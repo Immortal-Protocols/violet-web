@@ -54,3 +54,5 @@
   .read { grid-template-columns: 1fr 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { .seg i, .pane, .toast { transition: none; animation: none; } }
+
+#again { white-space: nowrap; }

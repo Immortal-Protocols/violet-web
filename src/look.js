@@ -12,22 +12,24 @@ export const ACCENTS = [
   { id: 'amber', name: 'Amber', v: '#ff7a00' },
 ];
 export const SCANS = ['auto', 'bone', 'thermal', 'spectrum', 'trace'];
+export const TEXTS = ['open', 'box'];   // the story's words: standing free, or in a box of the ground's own fill
 const KEY = 'violet-look', listeners = new Set();
 const q = new URLSearchParams(location.search);
 let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { /* first visit */ }
-const state = { mode: q.get('mode') || saved.mode || 'black', accent: q.get('accent') || saved.accent || 'signal', scan: q.get('scan') || saved.scan || 'auto' };
+const state = { mode: q.get('mode') || saved.mode || 'black', accent: q.get('accent') || saved.accent || 'signal', scan: q.get('scan') || saved.scan || 'auto', text: q.get('text') || saved.text || 'open' };
+if (!TEXTS.includes(state.text)) state.text = 'open';
 if (!SCANS.includes(state.scan)) state.scan = 'auto';
 if (!MODES.some((m) => m.id === state.mode)) state.mode = 'black';
 if (!ACCENTS.some((a) => a.id === state.accent)) state.accent = 'signal';
 
 export function look() {
   const m = MODES.find((x) => x.id === state.mode), a = ACCENTS.find((x) => x.id === state.accent);
-  return { ...m, accentId: a.id, ground: m.v.ground, accent: m.mono ? m.v.ink : a.v, onAccent: m.mono ? m.v.ground : '#0c0c0c', pure: m.mono ? m.v.ink : a.v, scan: state.scan };
+  return { ...m, accentId: a.id, ground: m.v.ground, accent: m.mono ? m.v.ink : a.v, onAccent: m.mono ? m.v.ground : '#0c0c0c', pure: m.mono ? m.v.ink : a.v, scan: state.scan, text: state.text };
 }
 function apply() {
   const L = look(), s = document.documentElement.style;
   for (const [k, val] of Object.entries({ ...L.v, ground: L.ground, accent: L.accent, onAccent: L.onAccent })) s.setProperty('--' + k.replace(/[A-Z0-9]/g, (c) => '-' + c.toLowerCase()), val);
-  document.documentElement.dataset.mode = L.id; document.documentElement.dataset.dark = L.dark ? '1' : '0';
+  document.documentElement.dataset.mode = L.id; document.documentElement.dataset.text = L.text; document.documentElement.dataset.dark = L.dark ? '1' : '0';
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', L.ground);
   for (const fn of listeners) fn(L);
 }
@@ -42,11 +44,12 @@ export function lookPanel() {
       <p>ground</p><div class="look-row" data-k="mode">${MODES.map((m) => `<button type="button" data-v="${m.id}" title="${m.name}" aria-label="${m.name}" style="--sw:${m.v.ground};--sw2:${m.v.ink}"></button>`).join('')}</div>
       <p>accent</p><div class="look-row" data-k="accent">${ACCENTS.map((a) => `<button type="button" data-v="${a.id}" title="${a.name}" aria-label="${a.name}" style="--sw:${a.v};--sw2:${a.v}"></button>`).join('')}</div>
       <p>scan colours</p><div class="look-words" data-k="scan">${SCANS.map((n) => `<button type="button" data-v="${n}">${n}</button>`).join('')}</div>
+      <p>the story’s words</p><div class="look-words" data-k="text">${TEXTS.map((n) => `<button type="button" data-v="${n}">${n}</button>`).join('')}</div>
     </div>`;
   (document.querySelector('.bar-links') || document.body).after(el); if (!el.parentElement.classList.contains('bar')) document.body.append(el);
   const key = el.querySelector('.look-key'), sheet = el.querySelector('.look-sheet');
   key.addEventListener('click', () => { const open = sheet.hidden; sheet.hidden = !open; key.setAttribute('aria-expanded', open); });
   el.addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (b) setLook({ [b.parentElement.dataset.k]: b.dataset.v }); });
-  onLook((L) => { el.querySelectorAll('[data-v]').forEach((b) => { const k = b.parentElement.dataset.k; b.setAttribute('aria-pressed', b.dataset.v === (k === 'mode' ? L.id : k === 'accent' ? L.accentId : L.scan)); }); });
+  onLook((L) => { el.querySelectorAll('[data-v]').forEach((b) => { const k = b.parentElement.dataset.k; b.setAttribute('aria-pressed', b.dataset.v === (k === 'mode' ? L.id : k === 'accent' ? L.accentId : k === 'text' ? L.text : L.scan)); }); });
 }
 apply();

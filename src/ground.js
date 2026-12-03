@@ -1,4 +1,5 @@
 // The base layer, drawn in one shader under everything: the ground's flat colour and film grain, nothing else.
+// (Strength: enough to be seen on the black ground at a glance, well under what the second round had.)
 // The grain is made per device pixel in two sizes (fine specks and soft clumps, as silver grain has) and changes
 // 24 times a second. It lies under the content: boxes, pictures and the handset stay clean.
 import { onLook } from './look.js';
@@ -12,7 +13,7 @@ void main(){
   vec2 g = gl_FragCoord.xy;
   float fine = (hash(g + uF*17.13) + hash(g*1.31 + uF*5.71 + 3.3) + hash(g*.77 - uF*9.41 + 7.7)) / 3. - .5;
   float clump = vn(g/2.4 + uF*31.7) - .5;
-  vec3 c = uGround + (fine*1.5 + clump*.8) * mix(.045, .034, uDark);
+  vec3 c = uGround + (fine*1.5 + clump*.8) * mix(.05, .054, uDark);
   gl_FragColor = vec4(max(c, 0.), 1.);
 }`;
 

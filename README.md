@@ -14,9 +14,10 @@ No framework: Vite, three.js, plain modules.
 | --- | --- |
 | `index.html`, `src/main.js`, `src/styles.css` | the landing page: the scrolled story and the sections |
 | `src/look.js`, `src/ground.js` | colour modes (black, grey, cobalt), accents, scan colours; the grain under the page |
-| `src/model.js`, `src/inside.js`, `src/phone.js` | the handset: its outside, what is under the back, and the stage that shows it lit, as glass, or as a scan |
-| `src/bench.js`, `laser/`, `src/laser.js` | the laser bench and the page that designs the back |
-| `src/specimens.js`, `src/reel.js` | the small 3D views and the picture reel |
-| `tools/` | pictures of the page for checking it (`shot.mjs`), the film of the OS for the handset's screen (`osfilm.mjs`, `encode.swift`) |
+| `src/model.js`, `src/inside.js`, `src/phone.js`, `src/slices.js` | the handset: its outside, what is under the back, and the stage that shows it lit, as glass, taken apart, or as a scan; the slice of a head that moulds into it |
+| `src/bench.js`, `laser/`, `src/laser.js`, `src/back2d.js` | the laser at work on the handset, and the page that designs the back |
+| `src/scenes.js` | the 3D views of the sections: an app being made, the Mac and the phones round it, pairing, tether, the phone to order, the wall of phones |
+| `src/drawings.js`, `src/machines.js`, `src/machine-*.js`, `lab.html` | the line drawings of the machines the kernel is used in, and a bench page to look at one |
+| `tools/` | pictures of the page for checking it (`shot.mjs`), the films of the OS for the handset's screen (`buildfilm.mjs`, `osfilm.mjs`, `encode.swift`) |
 
 How it should look and why is in `IDENTITY.md`.
