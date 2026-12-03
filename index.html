@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#050505">
+  <title>Violet OS — the open-source phone your agent builds</title>
+  <meta name="description" content="Violet OS: an open-source, agent-first phone on seL4, a military-grade, mathematically verifiable kernel. Any app you want, built live. $99.">
+  <link rel="stylesheet" href="/src/styles.css">
+</head>
+<body>
+  <header class="bar">
+    <a class="mark" href="#top" aria-label="Violet, to the top">violet</a>
+    <nav class="bar-links" aria-label="Sections">
+      <a href="#kernel">kernel</a>
+      <a href="#apps">apps</a>
+      <a href="#defense">defense</a>
+      <a href="#community">community</a>
+      <a href="#build">build</a>
+      <a href="/laser/">your back</a>
+    </nav>
+    <a class="key hot small" href="#order">order · $99</a>
+  </header>
+
+  <main id="top">
+    <section class="story" id="story" aria-label="Violet OS, step by step">
+      <div class="pin">
+        <canvas id="stage" aria-hidden="true"></canvas>
+        <div class="tags" id="tags" aria-hidden="true"></div>
+
+        <article class="ch ch-hero" data-ch="hero">
+          <h1>Violet OS</h1>
+          <p class="lead">The open-source phone your agent builds, on a kernel of proof. It is not finished, and it is not ours alone. Be part of what a phone becomes.</p>
+          <div class="keys">
+            <a class="key hot" href="#order">order · $99</a>
+            <a class="link" href="#kernel">see inside</a>
+          </div>
+        </article>
+        <dl class="spec" data-with="hero" aria-label="In short">
+          <div><dt>kernel</dt><dd>seL4, mathematically verified</dd></div>
+          <div><dt>apps</dt><dd>any you ask for, built live</dd></div>
+          <div><dt>source</dt><dd>all of it open</dd></div>
+          <div><dt>price</dt><dd>$99</dd></div>
+        </dl>
+
+        <article class="ch" id="kernel" data-ch="kernel" data-side="left">
+          <h2>A kernel of proof.</h2>
+          <p class="body">Violet runs on seL4, a military-grade, mathematically verifiable kernel. We are the first consumer hardware ever to have proofs our code does what it says it does.</p>
+        </article>
+
+        <article class="ch long" data-ch="chip" data-side="left">
+          <h2>The most mathematically verified consumer OS in the world.</h2>
+          <p class="body">Everything on the phone answers to one program on this chip. Ours is about 10,000 lines long, and every line is proven.</p>
+        </article>
+
+        <article class="ch" id="open" data-ch="open" data-side="right">
+          <h2>Open source. All of it.</h2>
+          <p class="body">The kernel, the OS, every app, this page. Read it, change it, build it yourself. It compiles in seconds, not hours.</p>
+          <div class="keys"><a class="link" href="https://github.com/Immortal-Protocols/VioletOS" rel="noopener">github.com/Immortal-Protocols/VioletOS</a></div>
+        </article>
+
+        <article class="ch" id="apps" data-ch="apps" data-side="left">
+          <h2>Any app you want.</h2>
+          <p class="body">Say it. Your agent builds it live, and it’s on your phone in under 20 seconds. Then share it, so anyone can have it.</p>
+        </article>
+
+        <article class="ch" id="defense" data-ch="defense" data-side="right">
+          <h2>Active defense.</h2>
+          <p class="body">An LLM on your Mac watches what your phone is doing and defends it while you use it. Nothing on the phone gets past four layers.</p>
+        </article>
+
+        <article class="ch" data-ch="layers" data-side="right">
+          <h2>Violet OS, layer by layer.</h2>
+          <ol class="layers" id="layers">
+            <li><b>Open RT</b><span>runs ordinary apps, each shut in its own cell</span></li>
+            <li><b>Sentinel</b><span>decides what every app may touch, and says no without a clear yes</span></li>
+            <li><b>Violet Shield</b><span>watches for what is off and tells you the moment it sees it</span></li>
+            <li><b>seL4</b><span>the proven kernel under all of it</span></li>
+          </ol>
+        </article>
+
+        <article class="ch" data-ch="end" hidden></article>
+
+        <div class="hint" aria-hidden="true"><i></i></div>
+      </div>
+    </section>
+
+    <section class="sec" id="sel4">
+      <header class="sec-head">
+        <h2>A military-grade, mathematically verifiable kernel.</h2>
+        <p class="body">The kernel is the one program that controls everything on a phone. On other phones it is too large for anyone to prove right. Ours is small enough to prove, line by line.</p>
+      </header>
+      <div class="scale" id="scale" aria-label="Kernel size, to scale">
+        <div class="scale-row"><p><b>30,000,000</b><span>lines in Linux, the kernel under Android. Tested, never proven.</span></p><i class="scale-bar"></i></div>
+        <div class="scale-row us"><p><b>10,000</b><span>lines in seL4, the kernel under Violet. Proven.</span></p><i class="scale-bar"></i></div>
+        <p class="print">both bars are to scale</p>
+      </div>
+      <h3 class="sub">Where our kernel is used, besides us.</h3>
+      <div class="uses">
+        <article class="use"><canvas data-spec="heli" aria-hidden="true"></canvas><p class="use-tag">aerospace</p><h4>Autonomous helicopters and drones</h4><p>DARPA’s HACMS programme flew them on it.</p></article>
+        <article class="use"><canvas data-spec="guard" aria-hidden="true"></canvas><p class="use-tag">defense</p><h4>Military cross-domain guards</h4><p>The box that stands between a secret network and an open one.</p></article>
+        <article class="use"><canvas data-spec="sat" aria-hidden="true"></canvas><p class="use-tag">space</p><h4>Satellites</h4><p>Where nobody can come and fix it.</p></article>
+        <article class="use"><canvas data-spec="arm" aria-hidden="true"></canvas><p class="use-tag">critical infrastructure</p><h4>Automotive and industrial platforms</h4><p>Like Kry10.</p></article>
+      </div>
+    </section>
+
+    <section class="sec" id="store">
+      <header class="sec-head">
+        <h2>Create and share apps.</h2>
+        <p class="body">It comes with these. Everything else you ask for, and what you make can go to the store for everyone.</p>
+      </header>
+      <ol class="flow">
+        <li><b>Say it</b><span>“make me a scorekeeper”</span></li>
+        <li><b>It’s built</b><span>by your agent, in seconds</span></li>
+        <li><b>It’s on your phone</b><span>with its own tile on Home</span></li>
+        <li><b>Share it</b><span>and anyone can have it</span></li>
+      </ol>
+      <div class="tiles" id="tiles"></div>
+    </section>
+
+    <section class="sec" id="community">
+      <header class="sec-head">
+        <h2>Community compute.</h2>
+        <p class="body">Share your computer and your AI with family, friends, church, company. One Mac thinks and builds for every Violet phone you let in.</p>
+      </header>
+      <div class="reel" id="reel">
+        <canvas aria-hidden="true"></canvas>
+        <ol class="reel-names" id="reel-names"></ol>
+      </div>
+    </section>
+
+    <section class="sec" id="connect">
+      <div class="panels">
+        <article class="panel">
+          <canvas data-spec="mac" aria-hidden="true"></canvas>
+          <h3>Mac companion app.</h3>
+          <p>Pair once with a code on the screen. Your Mac is where the agent thinks, where your apps are built and where the defense runs. Encrypted end to end, from any network.</p>
+        </article>
+        <article class="panel">
+          <canvas data-spec="tether" aria-hidden="true"></canvas>
+          <h3>Reverse tether.</h3>
+          <p>No SIM and no second contract. Violet gets online through the phone you already pay for.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="sec" id="back">
+      <div class="bench">
+        <canvas id="bench" aria-hidden="true"></canvas>
+        <div class="bench-text">
+          <h2>Design your phone’s back.</h2>
+          <p class="body">Draw it, describe it to the agent, or upload a picture. A laser lightens the surface, so you can see it but you can’t feel it.</p>
+          <div class="keys"><a class="key" href="/laser/">design yours</a></div>
+        </div>
+        <dl class="bench-read" aria-hidden="true"><div><dt>laser</dt><dd>UV 355 nm · 5 W</dd></div><div><dt>state</dt><dd id="bench-state">writing</dd></div><div><dt>line</dt><dd id="bench-line">0000 / 1312</dd></div></dl>
+      </div>
+    </section>
+
+    <section class="sec" id="compare">
+      <header class="sec-head"><h2>$99. Compare that.</h2></header>
+      <div class="cmp" id="cmp" role="table" aria-label="Violet beside other phones"></div>
+    </section>
+
+    <section class="sec" id="build">
+      <header class="sec-head">
+        <h2>Help build what comes next.</h2>
+        <p class="body">Violet is not finished, and that is the point. This is what the community builds next. Take one.</p>
+      </header>
+      <ol class="board" id="board"></ol>
+    </section>
+
+    <section class="sec" id="order">
+      <div class="order">
+        <div class="order-pic"><canvas data-spec="order" aria-label="The phone; drag to turn it"></canvas></div>
+        <div class="order-cart">
+          <h2>Order.</h2>
+          <div class="cart-item">
+            <div>
+              <p class="cart-name">Violet phone</p>
+              <p class="cart-state">ships with Violet OS installed</p>
+              <p class="cart-line">Moto G Play 2024 · 6.5 in · 5000 mAh</p>
+              <p class="cart-line">back: <span id="cart-back">halftone</span> · <a class="link" href="/laser/">change</a></p>
+            </div>
+            <div class="qty" role="group" aria-label="How many">
+              <button type="button" data-q="-1" aria-label="One fewer">−</button>
+              <output id="qty">1</output>
+              <button type="button" data-q="1" aria-label="One more">+</button>
+            </div>
+            <p class="cart-price">$<span id="price">99</span></p>
+          </div>
+          <dl class="cart-sum">
+            <div><dt>subtotal</dt><dd>$<span id="sub">99</span>.00</dd></div>
+            <div><dt>engraved back</dt><dd>included</dd></div>
+            <div><dt>shipping</dt><dd>at checkout</dd></div>
+          </dl>
+          <div class="cart-total"><span>cart total:</span><span>$<span id="total">99</span></span></div>
+          <button type="button" class="key wide" id="checkout">checkout</button>
+          <form class="pay" id="pay" hidden>
+            <label><span>email</span><input type="email" name="email" autocomplete="email" required></label>
+            <label><span>name</span><input type="text" name="name" autocomplete="name" required></label>
+            <label><span>address</span><input type="text" name="address" autocomplete="street-address" required></label>
+            <div class="pay-row"><label><span>city</span><input type="text" name="city" autocomplete="address-level2" required></label><label><span>postcode</span><input type="text" name="zip" autocomplete="postal-code" required></label></div>
+            <button type="submit" class="key wide hot">place order · $<span id="pay-total">99</span></button>
+            <p class="print" id="pay-note" role="status"></p>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="faq">
+      <div class="split">
+        <h2>Questions.</h2>
+        <div class="faq" id="faq-list"></div>
+      </div>
+    </section>
+
+    <section class="finale" id="finale">
+      <canvas data-spec="finale" aria-hidden="true"></canvas>
+      <div class="finale-text">
+        <h2>Be part of the future.</h2>
+        <div class="keys"><a class="key hot" href="#order">order · $99</a><a class="link" href="#build">help build it</a></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p class="mark">violet</p>
+    <p>open source · MIT</p>
+    <a class="link" href="https://github.com/Immortal-Protocols/VioletOS" rel="noopener">github.com/Immortal-Protocols/VioletOS</a>
+  </footer>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

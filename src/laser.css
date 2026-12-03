@@ -1,0 +1,56 @@
+/* The page where the back is designed: tools, the plate you draw on, and the laser writing it on the handset. */
+.laser-page { height: 100vh; height: 100svh; overflow: hidden; }
+.lz { position: absolute; inset: var(--bar) 0 0 0; display: grid; grid-template-columns: minmax(280px, 330px) auto 1fr; gap: var(--seam); padding: 0 var(--m) var(--m); }
+.lz-tools { background: var(--box); border-radius: var(--r); padding: 18px; display: flex; flex-direction: column; gap: 14px; overflow: auto; }
+.lz-tools h1 { font-size: clamp(26px, 2.5vw, 40px); font-weight: 300; letter-spacing: -0.04em; line-height: 1; margin-bottom: 6px; }
+.cap { font-family: var(--mono); font-size: 12px; color: var(--ink-3); margin: 6px 0 -6px; }
+
+/* one of three: the white part slides under the word */
+.seg { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); padding: 4px; border-radius: var(--r-key); background: var(--ground); }
+.seg i { position: absolute; left: 4px; top: 4px; bottom: 4px; width: calc((100% - 8px) / 3); border-radius: 7px; background: var(--ink); transform: translateX(calc(var(--i, 0) * 100%)); transition: transform 320ms var(--out); }
+.seg button { position: relative; height: 40px; font-size: 16px; color: var(--ink-2); transition: color 200ms var(--out); }
+.seg button[aria-selected='true'] { color: var(--ground); }
+
+.pane { display: flex; flex-direction: column; gap: 14px; animation: pane 360ms var(--out); }
+@keyframes pane { from { opacity: 0; transform: translateY(8px); } }
+.row { display: flex; gap: 4px; }
+.row button { flex: 1; height: 44px; border-radius: var(--r-key); background: var(--key); color: var(--ink-2); font-size: 15px; display: grid; place-items: center; transition: background-color 160ms var(--out), color 160ms var(--out), transform 140ms var(--out); }
+.row button:active { transform: scale(0.96); }
+.row button[aria-pressed='true'] { background: var(--ink); color: var(--ground); }
+.row button i { width: var(--d); height: var(--d); border-radius: 50%; background: currentColor; }
+.row.foot { margin-top: auto; padding-top: 10px; }
+.askbox { display: grid; grid-template-columns: 1fr auto auto; gap: 4px; }
+.askbox textarea { grid-column: 1 / -1; resize: none; border: 0; border-radius: var(--r-key); background: var(--ground); color: var(--ink); font: inherit; font-size: 17px; line-height: 1.3; padding: 12px 14px; }
+.askbox textarea::placeholder { color: var(--ink-3); }
+.askbox textarea:focus { outline: 2px solid var(--accent); outline-offset: 0; }
+.askbox .key { grid-column: 3; }
+.askbox #mic { grid-column: 2; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.chips button { height: 34px; padding: 0 12px; border-radius: 8px; background: var(--key); color: var(--ink-2); font-size: 14px; transition: transform 140ms var(--out); }
+.chips button:active { transform: scale(0.96); }
+.drop { display: grid; place-items: center; text-align: center; min-height: 120px; padding: 18px; border-radius: var(--r-key); background: var(--ground); color: var(--ink-2); font-size: 15px; cursor: pointer; transition: background-color 160ms var(--out); }
+.drop.over { background: var(--key); color: var(--ink); }
+.slide { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: center; font-family: var(--mono); font-size: 12px; color: var(--ink-3); }
+.slide input { appearance: none; height: 44px; background: transparent; }
+.slide input::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: var(--key); }
+.slide input::-webkit-slider-thumb { appearance: none; width: 22px; height: 22px; margin-top: -8px; border-radius: 6px; background: var(--ink); }
+
+.lz-plate { display: grid; place-items: center; min-height: 0; }
+.lz-plate canvas { height: calc(100svh - var(--bar) - var(--m)); max-height: 900px; width: auto; aspect-ratio: 7.5 / 16.4; touch-action: none; cursor: crosshair; }
+.lz-stage { position: relative; border-radius: var(--r); overflow: hidden; background: #070707; }
+.lz-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+.read { position: absolute; left: 18px; right: 18px; bottom: 16px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px 16px; font-family: var(--mono); font-size: 12px; line-height: 1.35; color: #f2f1ec; pointer-events: none; }
+.read dt { color: #74736d; }
+.read .bar-read { grid-column: 1 / -1; height: 2px; background: #2b2a28; margin-top: 8px; }
+.read .bar-read i { display: block; height: 100%; width: 100%; background: var(--accent); transform-origin: 0 50%; transform: scaleX(0); }
+.toast { position: fixed; z-index: 70; left: 50%; bottom: 28px; translate: -50% 0; padding: 12px 18px; border-radius: var(--r-key); background: var(--ink); color: var(--ground); font-size: 15px; animation: pane 360ms var(--out); }
+.toast a { color: var(--accent); margin-left: 10px; }
+
+@media (max-width: 900px) {
+  .laser-page { height: auto; overflow: auto; }
+  .lz { position: static; padding-top: var(--bar); grid-template-columns: 1fr 1fr; grid-template-areas: 'stage stage' 'plate tools'; }
+  .lz-stage { grid-area: stage; height: 56vh; } .lz-plate { grid-area: plate; } .lz-tools { grid-area: tools; }
+  .lz-plate canvas { height: auto; width: 100%; }
+  .read { grid-template-columns: 1fr 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { .seg i, .pane, .toast { transition: none; animation: none; } }
