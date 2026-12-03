@@ -16,12 +16,12 @@ export function pens() {
   const ink = new THREE.Color('#f2f1ec'), hot = new THREE.Color('#ff6200');
   const depth = new THREE.MeshBasicMaterial({ colorWrite: false, transparent: true, polygonOffset: true, polygonOffsetFactor: 1.5, polygonOffsetUnits: 2 });
   const P = { ink, hot, depth,
-    inner: new THREE.LineBasicMaterial({ color: ink, transparent: true, opacity: 0.4 }),
+    inner: new THREE.LineBasicMaterial({ color: ink, transparent: true, opacity: 0.42 }),
     hull: new LineMaterial({ color: 0xffffff, linewidth: 2.4, transparent: true, opacity: 0.95 }),
     hotL: new LineMaterial({ color: 0xffffff, linewidth: 2.4, transparent: true }),
     hotF: new THREE.MeshBasicMaterial({ color: hot, transparent: true, opacity: 0.22, depthWrite: false, toneMapped: false }),
     look(L) { ink.set(L.dark ? '#f2f1ec' : L.v.ink); hot.set(L.accent); P.inner.color.copy(ink); P.hull.color.copy(ink); P.hotL.color.copy(hot); P.hotF.color.copy(hot); P.inner.opacity = L.dark ? 0.4 : 0.5; },
-    size(w, h, d) { P.hull.resolution.set(w, h); P.hotL.resolution.set(w, h); P.hull.linewidth = 1.2 * d; P.hotL.linewidth = 1.3 * d; } };
+    size(w, h, d) { P.hull.resolution.set(w, h); P.hotL.resolution.set(w, h); P.hull.linewidth = 0.8 * d; P.hotL.linewidth = 1.0 * d; } };
   P.hull.color.copy(ink); P.hotL.color.copy(hot); return P;
 }
 
@@ -35,6 +35,8 @@ export class Sheet {
     const ed = new THREE.EdgesGeometry(g, th).applyMatrix4(M4); this.e[as].push(ed.attributes.position.array);
     const fg = (g.index ? g.toNonIndexed() : g.clone()).applyMatrix4(M4); this.f[as].push(fg.attributes.position.array); ed.dispose(); fg.dispose(); g.dispose(); return this;
   }
+  // a part that already stands somewhere (a mesh of another model): its geometry, and the matrix that puts it there
+  addAt(g, matrix, as = 'inner', th = 24) { const ed = new THREE.EdgesGeometry(g, th).applyMatrix4(matrix); if (ed.attributes.position) this.e[as].push(ed.attributes.position.array); const fg = (g.index ? g.toNonIndexed() : g.clone()).applyMatrix4(matrix); this.f[as].push(fg.attributes.position.array); ed.dispose(); fg.dispose(); return this; }
   // the same part at many places: [[x, y, z, rx, ry, rz], …]
   many(make, list, o = {}) { for (const p of list) this.add(make(), { ...o, at: [p[0], p[1], p[2]], rot: [p[3] || 0, p[4] || 0, p[5] || 0] }); return this; }
   child(at, rot) { const k = new Sheet(this.pen, at, rot); this.kids.push(k); this.group.add(k.group); return k; }

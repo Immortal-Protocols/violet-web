@@ -1,62 +1,52 @@
-// One slice, after the reference of a scanner's picture travelling through an object while the object moulds into
-// another: a single cross-section seen flat. At one end of `mind` it is a head (scalp, skull, the folded brain, its
-// hollows, with what is active lit), and the slice travels up and down through it; at the other end it is the handset,
-// cut by depth. The outline is a distance field, so the outline itself changes shape; what is inside dissolves across.
-// The handset's cuts come from the stage (its own scan, rendered once per depth into a sheet of tiles). The slice is
-// drawn into the scan's density picture, so it passes through the same palette as everything else.
+// One slice of a real head, after the reference of a scanner's picture travelling through an object while the object
+// moulds into another. The head is a real MRI scan (99 slices of 256 × 256: the "MRbrain" study from the Stanford
+// volume data archive, public domain, source: University of North Carolina), loaded as one sheet of its slices and cut
+// across here: the cut is seen from above and travels up and down through the brain. `mind` moulds it into the handset
+// cut by depth: both pictures go soft and flat, run into one another like wax, and come out sharp as the other.
+// The handset's cuts come from the stage. The slice is written into the scan's picture as a plain image (its fourth
+// channel), so it keeps its own greys and takes the palette and the accent like everything else.
 import * as THREE from 'three';
-import { W, H, R } from './model.js';
+import { W, H } from './model.js';
 
-export const SLICES = 12, EXT = 9, GRID = [4, 3], TILE = 448;
+export const SLICES = 12, EXT = 9, GRID = [4, 4], TILE = 448;   // twelve cuts by depth, and a thirteenth tile with the whole handset
 const SV = 'varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }';
-const SF = `precision highp float; uniform sampler2D tPhone; uniform vec2 uGrid; uniform float uMind, uAmt, uT, uU, uZ; varying vec2 vP;
+const SF = `precision highp float; uniform sampler2D tHead, tPhone; uniform vec2 uGrid; uniform float uMind, uAmt, uT, uRow, uZ, uReady; varying vec2 vP;
 float h31(vec3 p){ p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
 float vn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
   return mix(mix(mix(h31(i), h31(i + vec3(1., 0., 0.)), f.x), mix(h31(i + vec3(0., 1., 0.)), h31(i + vec3(1., 1., 0.)), f.x), f.y),
              mix(mix(h31(i + vec3(0., 0., 1.)), h31(i + vec3(1., 0., 1.)), f.x), mix(h31(i + vec3(0., 1., 1.)), h31(i + vec3(1., 1., 1.)), f.x), f.y), f.z); }
-float fbm3(vec3 p){ return vn3(p) * .55 + vn3(p * 2.03 + 3.1) * .3 + vn3(p * 4.1 + 7.7) * .15; }
-float sdRR(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
-vec2 tuv(vec2 p, float idx){ vec2 uv = clamp(p / ${(2 * EXT).toFixed(1)} + .5, .003, .997); return (vec2(mod(idx, uGrid.x), floor(idx / uGrid.x)) + uv) / uGrid; }
-vec2 headSize(float u){ return vec2(4.9, 6.2) * (.36 + .64 * sqrt(max(1. - pow(2. * u - 1., 2.) * .92, 0.))); }
-// a head cut across at height u: x = how dense, y = how active, z = distance to its outline
-vec3 head(vec2 p, float u){
-  vec2 hs = headSize(u); float s = (hs.y / 6.2 - .36) / .64;
-  vec2 q = p; q.x *= 1. + .13 * (p.y / hs.y);                                  // an egg: narrower at the brow
-  float d = (length(q / hs) - 1.) * min(hs.x, hs.y);
-  float scalp = smoothstep(.02, -.06, d) * smoothstep(-.34, -.26, d);
-  float din = -(d + .74);                                                      // how deep inside the brain
-  vec3 P = vec3(p * .52, u * 5.);
-  vec2 w = vec2(fbm3(P + 11.), fbm3(P + 23.)) - .5;
-  float line = abs(fbm3(vec3(p * .78 + w * 2.8, u * 6.)) - .5);                // the folds: the lines of a warped field
-  float zone = smoothstep(0., .08, din) * (1. - smoothstep(1.3, 2.5, din + (fbm3(P * 1.7) - .5) * 1.8));
-  float sulcus = smoothstep(.04, .012, line) * zone, grey = smoothstep(.16, .06, line) * zone;
-  float falx = smoothstep(.08, .02, abs(p.x)) * smoothstep(0., .3, din);
-  vec2 v = vec2(abs(p.x) - .72 * s - .1 * sin(p.y * 1.2), p.y + .25);
-  float vent = smoothstep(.12, -.1, length(v / vec2(.46, 1.65)) - 1.) * smoothstep(.5, .8, s);
-  float brain = (.15 + .05 * fbm3(P * 3.1)) * smoothstep(0., .06, din);
-  brain = mix(brain, .085, grey * .85) * (1. - sulcus * .9) * (1. - falx * .75) * (1. - vent * .92);
-  float act = smoothstep(.5, .74, fbm3(vec3(p * .5, uT * .22 + u * 2.))) * exp(-dot(p - vec2(0., .4), p - vec2(0., .4)) / (10. * s + 1.)) * smoothstep(.4, 1.2, din);
-  return vec3(scalp * .26 + brain, brain * act * 3.2, d); }
+// the scan: slice k of 99 (left to right), a place in it (column front to back, row top to bottom)
+float tile(vec2 q, float k){ vec2 uv = (vec2(mod(k, 10.), floor(k / 10.)) + clamp(q, .004, .996)) / 10.; return texture2D(tHead, vec2(uv.x, 1. - uv.y)).r; }
+// the head cut across at height uRow, seen from above: p.x left to right, p.y back to front, both from -1 to 1
+float head(vec2 p){ if (abs(p.x) > 1. || abs(p.y) > 1.) return 0.; float zc = (p.x * .5 + .5) * 98., k = floor(zc); vec2 q = vec2(.5 - p.y * .5, uRow);
+  return mix(tile(q, k), tile(q, min(k + 1., 98.)), zc - k); }
+float headSoft(vec2 p, float r){ float a = head(p); if (r < .004) return a; a *= .2; for (int i = 0; i < 8; i++) { float t = float(i) * .7854 + .4; a += head(p + vec2(cos(t), sin(t)) * r * (mod(float(i), 2.) < .5 ? 1. : .55)) * .1; } return a; }
+// the handset cut by depth (the stage's sheet of tiles), as brightness
+float cut(vec2 p){ if (abs(p.x) > ${EXT.toFixed(1)} || abs(p.y) > ${EXT.toFixed(1)}) return 0.; float kf = clamp(uZ, 0., 1.) * ${(SLICES - 1).toFixed(1)}, k = floor(kf); vec2 uv = clamp(p / ${(2 * EXT).toFixed(1)} + .5, .003, .997);
+  vec2 a = (vec2(mod(k, uGrid.x), floor(k / uGrid.x)) + uv) / uGrid, b = (vec2(mod(k + 1., uGrid.x), floor((k + 1.) / uGrid.x)) + uv) / uGrid;
+  vec2 f = (vec2(0., 3.) + uv) / uGrid;
+  return max(1. - exp(-mix(texture2D(tPhone, a).r, texture2D(tPhone, b).r, kf - k) * 14.), (1. - exp(-texture2D(tPhone, f).r * 5.)) * .8); }
+float cutSoft(vec2 p, float r){ float a = cut(p); if (r < .02) return a; a *= .2; for (int i = 0; i < 8; i++) { float t = float(i) * .7854 + .4; a += cut(p + vec2(cos(t), sin(t)) * r * (mod(float(i), 2.) < .5 ? 1. : .55)) * .1; } return a; }
 void main(){
-  float m = uMind * uMind * (3. - 2. * uMind);
-  vec2 hb = headSize(uU), hp = vec2(${(W / 2).toFixed(3)}, ${(H / 2).toFixed(3)}), hc = mix(hb, hp, m), pb = vP * hb / hc, pp = vP * hp / hc;
-  vec3 b = head(pb, uU);
-  float kf = clamp(uZ, 0., 1.) * ${(SLICES - 1).toFixed(1)}, k0 = floor(kf);
-  float ph = mix(texture2D(tPhone, tuv(pp, k0)).r, texture2D(tPhone, tuv(pp, min(k0 + 1., ${(SLICES - 1).toFixed(1)}))).r, kf - k0) * 2.4;
-  float melt = sin(m * 3.14159);
-  float d = mix(b.z, sdRR(pp, hp, ${R.toFixed(2)}), m) + (fbm3(vec3(vP * .45, uT * .3)) - .5) * 1.5 * melt; if (d > .12) discard;
-  float inside = smoothstep(.07, -.05, d);
-  float w = smoothstep(.3, .7, m * 1.7 - .35 + (fbm3(vec3(vP * .7, 3. + uT * .2)) - .5) * .8);
-  float dens = mix(b.x, ph, w) * inside + smoothstep(.22, .0, abs(d + .12)) * melt * .1;   // between the two the outline is drawn, so the shape is never lost
-  gl_FragColor = vec4(dens * uAmt, b.y * (1. - w) * inside * uAmt, 0., 1.); }`;
+  float m = uMind * uMind * (3. - 2. * uMind), melt = sin(m * 3.14159);
+  vec2 hb = vec2(6.57, 8.5), hp = vec2(${(W / 2).toFixed(3)}, ${(H / 2).toFixed(3)}), hc = mix(hb, hp, m), n = vP / hc;
+  float B = headSoft(n, melt * .11) * 1.3, P = cutSoft(n * hp, melt * .8) * 1.25;
+  float w = smoothstep(.2, .8, m + (vn3(vec3(vP * .35, uT * .25)) - .5) * .6 * melt);
+  B = max(0., B - .07) * 1.08;                                                       // the scan's own noise round the head is left out
+  float I = mix(B, P, w);
+  I = mix(I, smoothstep(.015, .2, I) * .5, melt * .8);                          // while it moulds, the picture is soft and flat, like wax
+  vec2 c = n * vec2(1., 1.1) - vec2(0., -.06);
+  float act = smoothstep(.58, .8, vn3(vec3(n * 4.2, uT * .3 + uRow * 9.))) * smoothstep(.42, .05, length(c)) * smoothstep(.2, .4, B) * (1. - w);   // what is active in it
+  gl_FragColor = vec4(0., I * act * .34 * uAmt * uReady, 0., I * uAmt * uReady); }`;
 
 export function createSlices({ phone }) {
-  const U = { tPhone: { value: phone }, uGrid: { value: new THREE.Vector2(...GRID) }, uMind: { value: 0 }, uAmt: { value: 0 }, uT: { value: 0 }, uU: { value: 0.5 }, uZ: { value: 0.3 } };
-  const m = new THREE.ShaderMaterial({ uniforms: U, vertexShader: SV, fragmentShader: SF, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor });
+  const head = new THREE.TextureLoader().load('/scan/head.jpg', () => { U.uReady.value = 1; }); head.generateMipmaps = false; head.minFilter = head.magFilter = THREE.LinearFilter; head.colorSpace = THREE.NoColorSpace;
+  const U = { tHead: { value: head }, tPhone: { value: phone }, uGrid: { value: new THREE.Vector2(...GRID) }, uMind: { value: 0 }, uAmt: { value: 0 }, uT: { value: 0 }, uRow: { value: 0.36 }, uZ: { value: 0.3 }, uReady: { value: 0 } };
+  const m = new THREE.ShaderMaterial({ uniforms: U, vertexShader: SV, fragmentShader: SF, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor });
   const group = new THREE.Mesh(new THREE.PlaneGeometry(2 * EXT, 2 * EXT), m); group.layers.set(1); group.visible = false;
-  // mind: 0 a head, 1 the handset; amt: how much of it shows. The slice travels by itself through whichever it is.
+  // mind: 0 the head, 1 the handset; amt: how much of it shows. The cut travels by itself through whichever it is.
   return { group, set({ mind, amt, t, still }) {
     group.visible = amt > 0.004; if (!group.visible) return;
-    U.uMind.value = mind; U.uAmt.value = amt; U.uT.value = t; U.uU.value = still ? 0.56 : 0.54 + 0.33 * Math.sin(t * 0.42); U.uZ.value = still ? 0.3 : 0.42 + 0.34 * Math.sin(t * 0.5 + 1);
+    U.uMind.value = mind; U.uAmt.value = amt; U.uT.value = t; U.uRow.value = still ? 0.36 : 0.365 + 0.105 * Math.sin(t * 0.36); U.uZ.value = still ? 0.3 : 0.42 + 0.34 * Math.sin(t * 0.5 + 1);
   } };
 }

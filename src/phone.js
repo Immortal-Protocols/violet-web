@@ -1,4 +1,7 @@
 // The handset on the stage. Ways of showing it, each a number from 0 to 1 that the page sets:
+//   light, rim, env: how much of the studio is on (0 leaves only the light along its edges), and where the lamps stand;
+//   wire:   it becomes a line drawing of itself (every part by its edges, hidden lines removed);
+//   laser:  how far down the back the laser has written the drawing;
 //   glass:  the back turns to glass and what is inside is seen, lit like the outside;
 //   lift, focus: the lid over the processor lifts away, the processor's die shows;
 //   ex:     the handset comes apart into its layers (cover, cameras, boards, battery, frame, display);
@@ -10,7 +13,7 @@
 //   sl, mind: slices of a brain that mould into slices of the handset (see slices.js); xr is how much of the handset's
 //           own scan shows beside them.
 import * as THREE from 'three';
-import { W, H, D, FW, FH, R, B, IX, IY, RY, flat, DESIGNS, drawDesign, wordmark, TW, TH, PLATE, studio, buildPhone } from './model.js';
+import { W, H, D, FW, FH, R, B, IX, IY, RY, flat, rr, DESIGNS, drawDesign, wordmark, TW, TH, PLATE, studio, buildPhone, islandH } from './model.js';
 import { buildInside, SOC, TAGS, L, BY } from './inside.js';
 import { createSlices, SLICES, EXT, GRID, TILE } from './slices.js';
 export { DESIGNS, TW, TH, PLATE, wordmark, SOC, TAGS, L };
@@ -33,7 +36,7 @@ void main(){ float zz = (vL.z + .46) / .92; if (zz < uZ0 || zz > uZ1) discard;  
   d *= uXr;
   float x = (vL.y - uBandY) / uBandT, band = exp(-x * x) * uBandAmt;
   float sel = uId < .5 ? 0. : (abs(uId - uSelA) < .5 ? 1. - uSelMix : 0.) + (abs(uId - uSelB) < .5 ? uSelMix : 0.);
-  gl_FragColor = vec4(d * (1. + band * 1.6), d * band * 1.3, d * sel * 3., 1.); }`;
+  gl_FragColor = vec4(d * (1. + band * 1.6), d * band * 1.3, d * sel * 3., 0.); }`;
 const PF = `uniform sampler2D tD; uniform float uAmt, uPal, uDark, uGain, uSpotAmt, uRing, uRingAmt, uSelOn; uniform vec2 uTexel, uSpot; uniform vec3 uInk, uHot; varying vec2 vUv;
 vec3 ramp(float t, vec3 a, vec3 b, vec3 c, vec3 d, vec3 e){ t = clamp(t, 0., 1.) * 4.; return t < 1. ? mix(a, b, t) : t < 2. ? mix(b, c, t - 1.) : t < 3. ? mix(c, d, t - 2.) : mix(d, e, t - 3.); }
 vec3 pal(float i, float d, float hot){
@@ -46,8 +49,8 @@ float dens(vec2 uv){ return 1. - exp(-texture2D(tD, uv).r * uGain); }
 void main(){ vec4 t = texture2D(tD, vUv); vec2 px = (vUv - uSpot) / uTexel; float rr = length(px);
   float heat = uSpotAmt * exp(-rr * rr / 5200.);
   float d = 1. - exp(-t.r * uGain * (1. + heat * 2.)), hot = 1. - exp(-(t.g + t.r * heat * 2.2) * uGain * 1.6), sel = 1. - exp(-t.b * uGain * 1.5);
-  float e = abs(dens(vUv + vec2(uTexel.x, 0.)) - dens(vUv - vec2(uTexel.x, 0.))) + abs(dens(vUv + vec2(0., uTexel.y)) - dens(vUv - vec2(0., uTexel.y)));
-  d = clamp(d * .8 + e * 2.4, 0., 1.);
+  vec2 o = uTexel * .55; float e = abs(dens(vUv + vec2(o.x, 0.)) - dens(vUv - vec2(o.x, 0.))) + abs(dens(vUv + vec2(0., o.y)) - dens(vUv - vec2(0., o.y)));
+  d = max(clamp(d * .8 + e * 1.9, 0., 1.), clamp(t.a, 0., 1.));                                                                   // edges, drawn fine; a plain image (the slice) keeps its own greys
   float gl = 0.; for (int i = 0; i < 8; i++) { float a = float(i) * .7854; gl += texture2D(tD, vUv + vec2(cos(a), sin(a)) * uTexel * 9.).b; } gl = 1. - exp(-gl * .125 * uGain);
   float lo = floor(uPal), fr = uPal - lo; vec3 c = mix(pal(lo, d, hot), pal(lo + 1., d, hot), smoothstep(0., 1., fr));
   vec3 lit = mix(uHot, vec3(1., .93, .74), smoothstep(.55, 1., sel));                                                             // the parts picked out: the accent, to white where they are dense
@@ -65,23 +68,24 @@ export const ALERTS = [
 ];
 
 export function createPhone(canvas, { shadows = true } = {}) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: false });
   const DPR = Math.min(window.devicePixelRatio || 1, 2); renderer.setPixelRatio(DPR);
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05; renderer.setClearColor(0x000000, 0);
   renderer.shadowMap.enabled = shadows; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const aniso = renderer.capabilities.getMaxAnisotropy();
   const scene = new THREE.Scene(); scene.environment = studio(renderer);
   const camera = new THREE.PerspectiveCamera(28, 1, 1, 200); camera.position.set(0, 0, 46);
+  // a studio that can be turned down to the two lamps behind the handset: what is left is the light along its edges
   const key = new THREE.DirectionalLight(0xfff6ec, 1.7), rimA = new THREE.DirectionalLight(0xfff0e4, 4.2), rimB = new THREE.DirectionalLight(0xdbe6ff, 4.4), fill = new THREE.HemisphereLight(0xffffff, 0x222222, 0.25);
   key.castShadow = shadows; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02; key.shadow.radius = 4;
   Object.assign(key.shadow.camera, { left: -13, right: 13, top: 13, bottom: -13, near: 1, far: 80 });
   scene.add(key, key.target, rimA, rimA.target, rimB, rimB.target, fill);
-  const lights = [[key, 1.7, [-9, 11, 20]], [rimA, 4.2, [13, 8, -12]], [rimB, 4.4, [-15, -3, -8]]];
+  const lights = [[key, 1.7, [-9, 11, 20], 0], [rimA, 4.2, [13, 8, -12], 1], [rimB, 4.4, [-15, -3, -8], 1]];
 
   const root = new THREE.Group(), turn = new THREE.Group(); root.add(turn); scene.add(root); root.rotation.order = 'XYZ';
   const P = buildPhone({ anisotropy: aniso }); turn.add(P.group);
   const cvs = DESIGNS.map(drawDesign); P.back.ctx.drawImage(cvs[0], 0, 0); P.back.touch();
-  const coverGlass = new Set(); P.parts.cover.traverse((o) => { if (o.material && P.shell.includes(o.material)) coverGlass.add(o.material); });
+  const coverGlass = new Set(); for (const g of [P.parts.cover, P.parts.rings]) g.traverse((o) => { if (o.material && P.shell.includes(o.material)) coverGlass.add(o.material); });
   // the glass that the back becomes: nothing of its own colour, only what it reflects
   const sheenM = new THREE.MeshPhysicalMaterial({ color: 0x000000, metalness: 0, roughness: 0.06, clearcoat: 1, clearcoatRoughness: 0.03, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
   const sheen = new THREE.Mesh(flat(FW, FH, R - B), sheenM); sheen.rotation.y = Math.PI; sheen.position.z = -D / 2 - 0.004; turn.add(sheen);
@@ -89,41 +93,61 @@ export function createPhone(canvas, { shadows = true } = {}) {
   const lidZ = I.lid.position.z;
   // two lamps close to the open back, so that flat parts shade from one end to the other
   const lampA = new THREE.PointLight(0xffe6cc, 0, 0, 2), lampB = new THREE.PointLight(0xcfe0ff, 0, 0, 2); lampA.position.set(-5.2, 9.5, -5.4); lampB.position.set(5.6, -8, -4.6); turn.add(lampA, lampB);
-  // the handset taken apart: how far each assembly travels, and when it leaves
-  const EX = [[P.parts.cover, -5.2, 0], [I.A.cams, -3.5, 0.08], [I.A.board, -2.5, 0.16], [I.A.low, -2.5, 0.16], [I.A.battery, -1.25, 0.24], [P.parts.display, 2.7, 0.1]];
-  // the back of the display, seen only when it is apart
-  const panel = new THREE.Group(); { const pic = (() => { const c = document.createElement('canvas'); c.width = 512; c.height = 1164; const x = c.getContext('2d'); x.fillStyle = '#2c2e32'; x.fillRect(0, 0, 512, 1164);
-      for (let i = 0; i < 1500; i++) { x.fillStyle = `rgba(${i % 2 ? 255 : 0},${i % 2 ? 255 : 0},${i % 2 ? 255 : 0},0.035)`; x.fillRect(0, (i * 7919) % 1164, 512, 1); }
-      x.fillStyle = '#3a3d42'; x.beginPath(); x.roundRect(26, 30, 460, 1010, 18); x.fill(); x.strokeStyle = 'rgba(255,255,255,0.1)'; x.lineWidth = 2; x.stroke();
-      x.strokeStyle = 'rgba(0,0,0,0.3)'; for (let i = 0; i < 9; i++) { x.beginPath(); x.moveTo(60, 120 + i * 104); x.lineTo(452, 120 + i * 104); x.stroke(); }
-      x.fillStyle = '#b4763a'; x.fillRect(300, 60, 150, 220); x.fillStyle = '#17181a'; x.fillRect(60, 420, 250, 330);
-      x.fillStyle = '#d9d7cf'; x.fillRect(84, 444, 120, 62); x.fillStyle = '#111'; for (let i = 0; i < 30; i++) x.fillRect(90 + i * 3.6, 452, i % 3 ? 1.4 : 2.6, 30);
-      x.fillStyle = 'rgba(255,255,255,0.4)'; x.font = '500 15px "Geist Mono Variable", monospace'; ['6.5 in  720 × 1600  LCD', 'TV065 A2  rev 3', 'do not bend'].forEach((tx, i) => x.fillText(tx, 84, 560 + i * 24));
-      x.fillStyle = '#a8691a'; x.fillRect(120, 1040, 150, 124); x.fillStyle = '#c9a85c'; for (let i = 0; i < 20; i++) x.fillRect(128 + i * 7, 1140, 3.4, 24);
-      const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = aniso; return tx; })();
-    const m = new THREE.MeshStandardMaterial({ color: 0xffffff, map: pic, metalness: 0.75, roughness: 0.4, transparent: true }), g = flat(FW - 0.06, FH - 0.06, R - B); const o = new THREE.Mesh(g, m); o.rotation.y = Math.PI; o.position.z = D / 2 - 0.06;
-    panel.add(o); panel.visible = false; P.parts.display.add(panel); }
+  // what a display is made of behind its glass: seen only when the handset is apart
+  const extras = [], sheetOf = (z, mat, inset = 0.06) => { const g = new THREE.Group(), o = new THREE.Mesh(flat(FW - inset, FH - inset, R - B), mat); o.rotation.y = Math.PI; o.position.z = z; g.add(o); g.visible = false; turn.add(g); extras.push(g); return g; };
+  const extraM = (o) => new THREE.MeshStandardMaterial({ transparent: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, ...o });
+  const panelG = sheetOf(D / 2 - 0.06, extraM({ color: 0x34363a, metalness: 0.8, roughness: 0.4 })), lightG = sheetOf(D / 2 - 0.045, extraM({ color: 0xd6d6cf, metalness: 0, roughness: 0.8 }), 0.2), lcdG = sheetOf(D / 2 - 0.03, extraM({ color: 0x0c0d12, metalness: 0.6, roughness: 0.15 }), 0.12);
+  { const add = (g, geo, x, y, z) => { const o = new THREE.Mesh(geo, g.children[0].material); o.position.set(x, y, z); g.add(o); };
+    for (let i = 0; i < 14; i++) add(lightG, new THREE.BoxGeometry(0.22, 0.12, 0.05), -2.9 + i * 0.44, -FH / 2 + 0.3, D / 2 - 0.07);                     // the lamps along the foot of the backlight
+    add(lcdG, new THREE.BoxGeometry(2.4, 1.1, 0.03), -1.2, -FH / 2 + 0.75, D / 2 - 0.05); add(lcdG, new THREE.BoxGeometry(1.0, 0.5, 0.06), -1.2, -FH / 2 + 0.75, D / 2 - 0.09);   // the driver on its flex
+    add(panelG, new THREE.BoxGeometry(2.6, 3.8, 0.02), 1.6, 3.6, D / 2 - 0.08); for (let i = 0; i < 6; i++) add(panelG, new THREE.BoxGeometry(FW - 1.2, 0.04, 0.03), 0, -5.6 + i * 2.1, D / 2 - 0.08); }
+  // the handset taken apart: every layer, how far it travels, and when it leaves
+  const EX = [[P.parts.cover, -10.4, 0], [P.parts.rings, -9.0, 0.03], [I.A.cams, -7.6, 0.06], [I.A.lids, -6.3, 0.09], [I.A.board, -5.1, 0.12], [I.A.low, -5.1, 0.12], [I.A.pcb, -3.9, 0.15], [I.A.battery, -2.6, 0.18], [I.A.frame, -1.3, 0.21], [panelG, 1.5, 0.1], [lightG, 2.7, 0.07], [lcdG, 3.9, 0.04], [P.parts.display, 5.2, 0]];
+  const NAMES = [['back', -10.4, 0], ['cameras', -7.6, 0.06], ['chips', -5.1, 0.12], ['battery', -2.6, 0.18], ['frame', 0, 0], ['backlight', 2.7, 0.07], ['display', 5.2, 0]];
   // a soft shadow on the floor under it, for the light grounds
   const shT = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(0.55, 'rgba(0,0,0,0.35)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: shT, transparent: true, opacity: 0, depthWrite: false })); floor.rotation.x = -Math.PI / 2; scene.add(floor);
 
+  // ── the handset as a line drawing of itself: the edges of every part, made the first time they are asked for
+  const wireM = new THREE.LineBasicMaterial({ color: 0xf2f1ec, transparent: true, opacity: 0, depthWrite: false }), wireHot = new THREE.LineBasicMaterial({ color: 0xff6200, transparent: true, opacity: 0, depthWrite: false });
+  let wired = false; const wires = [];
+  function wireUp() {
+    wired = true; const m4 = new THREE.Matrix4(), v = new THREE.Vector3(), skip = new Set([sheen, P.parts.shine, P.parts.hole, P.parts.eye, P.parts.ear, I.die]);
+    const line = (geo, parent, mat = wireM) => { const l = new THREE.LineSegments(geo, mat); l.renderOrder = 10; l.visible = false; parent.add(l); wires.push(l); return l; };
+    const todo = []; for (const g of [P.group, I.group, ...extras]) g.traverse((o) => { if (o.isMesh && !skip.has(o)) todo.push(o); });
+    for (const o of todo) {
+      const e = new THREE.EdgesGeometry(o.geometry, 26); if (!e.attributes.position || !e.attributes.position.count) continue;
+      if (o.isInstancedMesh) { const a = e.attributes.position.array, out = new Float32Array(a.length * o.count); for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m4); for (let j = 0; j < a.length; j += 3) v.fromArray(a, j).applyMatrix4(m4).toArray(out, i * a.length + j); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(out, 3)); line(g, o); }
+      else line(e, o, o === I.soc ? wireHot : wireM);
+    }
+    // what smooth shapes do not give by their edges: the body's outline at three depths, the island's lip on the back
+    const loop = (w, h, r, z) => { const l = line(new THREE.EdgesGeometry(new THREE.ShapeGeometry(rr(w, h, r), 20), 1), P.parts.body); l.position.z = z; };
+    loop(FW, FH, R - B, D / 2 - 0.001); loop(W, H, R, 0); loop(FW, FH, R - B, -D / 2 + 0.001);
+    { const x0 = FW / 2 - 3.12, y0 = FH / 2 - 4.44, r = 0.8, pts = [new THREE.Vector3(x0, FH / 2 - 0.2, 0)]; for (let i = 0; i <= 10; i++) { const a = Math.PI + (i / 10) * (Math.PI / 2); pts.push(new THREE.Vector3(x0 + r + Math.cos(a) * r, y0 + r + Math.sin(a) * r, 0)); } pts.push(new THREE.Vector3(FW / 2 - 0.2, y0, 0));
+      for (const p of pts) p.z = -islandH(p.x + 0.2, p.y + 0.2) - 0.004; const seg = []; for (let i = 0; i + 1 < pts.length; i++) seg.push(pts[i], pts[i + 1]); line(new THREE.BufferGeometry().setFromPoints(seg), P.parts.back); }
+  }
+
+  // ── the laser: a thin sheet of light from above down to the line it is writing on the back
+  const curtainU = { uC: { value: new THREE.Color(0xff6200) }, uA: { value: 0 } };
+  const curtain = new THREE.Mesh(new THREE.PlaneGeometry(FW, 1).translate(0, 0.5, 0), new THREE.ShaderMaterial({ uniforms: curtainU, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'uniform vec3 uC; uniform float uA; varying vec2 vUv; void main(){ float e = smoothstep(0., .04, vUv.x) * smoothstep(1., .96, vUv.x); gl_FragColor = vec4(uC * 1.15, (pow(1. - vUv.y, 3.) * .26 + smoothstep(.01, 0., vUv.y) * .8) * e * uA); }', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
+  curtain.rotation.x = -Math.PI / 2; curtain.scale.set(1, 13, 1); curtain.visible = false; turn.add(curtain);
+
   // ── the scanner's picture: density into a target, then through a palette onto the stage
-  const DG = { uInv: { value: new THREE.Matrix4() }, uBandY: { value: 0 }, uBandT: { value: 0.5 }, uBandAmt: { value: 0 }, uZ0: { value: -1 }, uZ1: { value: 2 }, uSelA: { value: 0 }, uSelB: { value: 0 }, uSelMix: { value: 0 }, uXr: { value: 1 } };
+  const DG = { uInv: { value: new THREE.Matrix4() }, uBandY: { value: 0 }, uBandT: { value: 0.42 }, uBandAmt: { value: 0 }, uZ0: { value: -1 }, uZ1: { value: 2 }, uSelA: { value: 0 }, uSelB: { value: 0 }, uSelMix: { value: 0 }, uXr: { value: 1 } };
   const dens = (x = {}) => new THREE.ShaderMaterial({ uniforms: { ...DG, uId: { value: x.id || 0 }, uK: { value: x.k ?? 1 }, uUseMap: { value: x.map ? 1 : 0 }, tMap: { value: x.map || null } }, vertexShader: DV, fragmentShader: DF, ...ADD });
   const xray = []; I.group.traverse((o) => { if (!o.isMesh) return; const x = o.userData.x || {}; if (x.k === 0) return; o.userData.xm = dens(x); o.layers.enable(1); xray.push(o); });
   const shellScan = new THREE.Group(); { const m = new THREE.Mesh(P.bodyG, dens({ k: 1 })), b = new THREE.Mesh(P.backG, dens({ k: 0.5 })); b.position.z = -D / 2; shellScan.add(m, b); shellScan.traverse((o) => o.layers.set(1)); turn.add(shellScan); }
-  const sheet = new THREE.Mesh(new THREE.BoxGeometry(W + 2.8, 0.03, 2.6), new THREE.ShaderMaterial({ uniforms: { uA: DG.uBandAmt }, vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `uniform float uA; varying vec3 vP; void main(){ float f = smoothstep(1., .25, length(vP.xz / vec2(${(W / 2 + 1.4).toFixed(2)}, 1.7))); gl_FragColor = vec4(.004 * f * uA, .11 * f * uA, 0., 1.); }`, ...ADD })); sheet.layers.set(1); turn.add(sheet);
   const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false, samples: 4 });
   const PU = { tD: { value: rt.texture }, uAmt: { value: 0 }, uPal: { value: 0 }, uDark: { value: 1 }, uGain: { value: 5 }, uTexel: { value: new THREE.Vector2(1, 1) }, uInk: { value: new THREE.Color(0xf2f1ec) }, uHot: { value: new THREE.Color(0xff6200) }, uSpot: { value: new THREE.Vector2(0.5, 0.5) }, uSpotAmt: { value: 0 }, uRing: { value: 60 }, uRingAmt: { value: 0 }, uSelOn: { value: 0 } };
   const post = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)), new THREE.ShaderMaterial({ uniforms: PU, vertexShader: 'varying vec2 vUv; void main(){ vUv = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: PF, transparent: true, depthTest: false, depthWrite: false, toneMapped: false }));
   post.frustumCulled = false; const postScene = new THREE.Scene(); postScene.add(post); const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const swap = (on) => { for (const o of xray) { if (on) { o.userData.lm = o.material; o.material = o.userData.xm; } else o.material = o.userData.lm; } };
 
-  // the handset's own slices, cut by depth, for the stack that moulds out of a brain
+  // the handset's own slices, cut by depth, for the slice that moulds out of a head
   const tiles = new THREE.WebGLRenderTarget(GRID[0] * TILE, GRID[1] * TILE, { type: THREE.HalfFloatType, depthBuffer: false }); tiles.scissorTest = true;
-  { const oc = new THREE.OrthographicCamera(-EXT, EXT, EXT, -EXT, 1, 100); oc.position.z = 50; oc.layers.set(1); root.updateMatrixWorld(true); DG.uInv.value.copy(turn.matrixWorld).invert(); I.group.visible = true; sheet.visible = false; swap(true);
-    for (let k = 0; k < SLICES; k++) { DG.uZ0.value = k / SLICES; DG.uZ1.value = (k + 1) / SLICES; tiles.viewport.set((k % GRID[0]) * TILE, Math.floor(k / GRID[0]) * TILE, TILE, TILE); tiles.scissor.copy(tiles.viewport); renderer.setRenderTarget(tiles); renderer.render(scene, oc); }
-    swap(false); renderer.setRenderTarget(null); DG.uZ0.value = -1; DG.uZ1.value = 2; I.group.visible = false; sheet.visible = true; }
+  { const oc = new THREE.OrthographicCamera(-EXT, EXT, EXT, -EXT, 1, 100); oc.position.z = 50; oc.layers.set(1); root.updateMatrixWorld(true); DG.uInv.value.copy(turn.matrixWorld).invert(); I.group.visible = true; swap(true);
+    for (let k = 0; k <= SLICES; k++) { DG.uZ0.value = k < SLICES ? k / SLICES : -1; DG.uZ1.value = k < SLICES ? (k + 1) / SLICES : 2; tiles.viewport.set((k % GRID[0]) * TILE, Math.floor(k / GRID[0]) * TILE, TILE, TILE); tiles.scissor.copy(tiles.viewport); renderer.setRenderTarget(tiles); renderer.render(scene, oc); }
+    swap(false); renderer.setRenderTarget(null); DG.uZ0.value = -1; DG.uZ1.value = 2; I.group.visible = false; }
   const slices = createSlices({ phone: tiles.texture }); turn.add(slices.group);
 
   // ── the screen: what is showing and what fades in over it, stills or film
@@ -146,56 +170,65 @@ export function createPhone(canvas, { shadows = true } = {}) {
     sc.globalAlpha = 1; sc.fillStyle = '#0b0b0b'; sc.fillRect(0, 0, 720, 1600);
     if (sA && sA.ready) sc.drawImage(sA.el, 0, 0, 720, 1600);
     if (sB && sB.ready && sMix > 0.003) { sc.globalAlpha = sMix; sc.drawImage(sB.el, 0, 0, 720, 1600); sc.globalAlpha = 1; }
-    P.screen.tex.needsUpdate = true;
+    api.onScreen?.(sc); P.screen.tex.needsUpdate = true;
   }
 
   // ── state
-  const s = { x: 0, y: 0, z: 0, s: 1, rx: 0, ry: 0, rz: 0, glass: 0, lift: 0, focus: 0, ex: 0, pulse: 0, scan: 0, xr: 1, band: 0, hl: 0, pal: 0, sl: 0, mind: 1, alert: 0, a: 1 };
+  const s = { x: 0, y: 0, z: 0, s: 1, rx: 0, ry: 0, rz: 0, glass: 0, lift: 0, focus: 0, ex: 0, wire: 0, pulse: 0, scan: 0, xr: 1, band: 0, hl: 0, pal: 0, sl: 0, mind: 1, alert: 0, a: 1, light: 1, rim: 1, env: 0, laser: 0 };
   const target = { ...s, spin: 0 };
-  let spin = 0, design = 0, auto = true, wasFront = true, px = 0, py = 0, tx = 0, ty = 0, w = 1, h = 1, t = 0, intro = 0, darkMode = true, own = -1, pin = -1, at = 0, ai = 0;
+  let spin = 0, design = 0, auto = true, wasFront = true, px = 0, py = 0, tx = 0, ty = 0, w = 1, h = 1, t = 0, intro = 0, darkMode = true, own = -1, pin = -1, at = 0, ai = 0, lasered = -1;
   const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches; if (still) intro = 1;
   const sm = (v) => { v = Math.min(1, Math.max(0, v)); return v * v * (3 - 2 * v); };
   const alert = { on: false, phase: 'idle', i: 0, x: 0, y: 0 };
 
   function paint(i) { P.back.ctx.drawImage(cvs[i], 0, 0); P.back.touch(); }
-  function setDesign(i, { user = false } = {}) { design = ((i % cvs.length) + cvs.length) % cvs.length; if (user) auto = false; paint(design); api.onDesign?.(design); }
+  // the back as far as the laser has written it: the drawing above the line, the bare plate below, the line itself lit
+  function paintLaser(p) { const y = Math.round(p * TH); if (y === lasered) return; lasered = y; const c = P.back.ctx; c.fillStyle = PLATE; c.fillRect(0, 0, TW, TH); if (y > 0) c.drawImage(cvs[design], 0, 0, TW, y, 0, 0, TW, y);
+    if (p > 0.001 && p < 0.999) { const g = c.createLinearGradient(0, y - 26, 0, y); g.addColorStop(0, 'rgba(255,120,40,0)'); g.addColorStop(1, 'rgba(255,120,40,0.3)'); c.fillStyle = g; c.fillRect(0, y - 26, TW, 26); c.fillStyle = '#ffb27a'; c.fillRect(0, y - 1.5, TW, 2.5); } P.back.touch(); }
+  function setDesign(i, { user = false } = {}) { design = ((i % cvs.length) + cvs.length) % cvs.length; if (user) auto = false; lasered = -1; paint(design); api.onDesign?.(design); }
   function addDesign(art) { const cv = document.createElement('canvas'); cv.width = TW; cv.height = TH; const c = cv.getContext('2d'); c.fillStyle = PLATE; c.fillRect(0, 0, TW, TH); c.drawImage(art, 0, 0, TW, TH); if (own < 0) own = cvs.push(cv) - 1; else cvs[own] = cv; return own; }
-  function resize(nw, nh) { w = nw; h = nh; renderer.setSize(nw, nh, false); camera.aspect = nw / nh; camera.updateProjectionMatrix(); const rw = Math.max(4, Math.round(nw * DPR)), rh = Math.max(4, Math.round(nh * DPR)); rt.setSize(rw, rh); PU.uTexel.value.set(1 / rw, 1 / rh); }
+  function resize(nw, nh, ratio = DPR) { w = nw; h = nh; renderer.setPixelRatio(ratio); renderer.setSize(nw, nh, false); camera.aspect = nw / nh; camera.updateProjectionMatrix(); const rw = Math.max(4, Math.round(nw * ratio)), rh = Math.max(4, Math.round(nh * ratio)); rt.setSize(rw, rh); PU.uTexel.value.set(1 / rw, 1 / rh); }
   function pointer(nx, ny) { tx = nx; ty = ny; }
-  function setMode(Lk) { darkMode = Lk.dark; PU.uInk.value.set(Lk.dark ? '#f2f1ec' : Lk.v.ink); PU.uHot.value.set(Lk.accent); PU.uDark.value = Lk.dark ? 1 : 0; I.die.material.color.set(Lk.pure || Lk.accent); I.pulse.uHot.value.set(Lk.pure || Lk.accent); }
+  function setMode(Lk) { darkMode = Lk.dark; PU.uInk.value.set(Lk.dark ? '#f2f1ec' : Lk.v.ink).convertLinearToSRGB(); PU.uHot.value.set(Lk.accent).convertLinearToSRGB(); PU.uDark.value = Lk.dark ? 1 : 0; I.die.material.color.set(Lk.pure || Lk.accent); I.pulse.uHot.value.set(Lk.pure || Lk.accent); wireM.color.set(Lk.dark ? '#f2f1ec' : Lk.v.ink); wireHot.color.set(Lk.accent); curtainU.uC.value.set(Lk.accent).convertLinearToSRGB(); }
 
   const v = new THREE.Vector3(), inv = new THREE.Matrix4();
-  function frame(dt) {
-    t += dt; if (intro < 1) intro = Math.min(1, intro + dt / 2.2);
-    const k = 1 - Math.exp(-dt / 0.13), kp = 1 - Math.exp(-dt / 0.4), rise = 1 - Math.pow(1 - intro, 3);
+  function frame(dt, { snap = false } = {}) {
+    t += dt; if (intro < 1) intro = Math.min(1, intro + dt / 1.6);
+    const k = snap ? 1 : 1 - Math.exp(-dt / 0.13), kp = 1 - Math.exp(-dt / 0.4), rise = 1 - Math.pow(1 - intro, 3);
     for (const n in s) s[n] += (target[n] - s[n]) * k;
     px += (tx - px) * kp; py += (ty - py) * kp;
-    // In the opening the handset turns by itself; when the story begins it comes round to its face and rests.
+    // where it turns by itself it does; when it should rest it comes round to the nearest whole turn
     const sw = target.spin; if (!still) spin += dt * 0.42 * sw;
     const rest = Math.round(spin / (Math.PI * 2)) * Math.PI * 2; spin += (rest - spin) * (1 - Math.min(1, sw * 3)) * (1 - Math.exp(-dt / 0.22));
-    const calm = 1 - Math.max(s.glass, s.scan), ry = s.ry + spin + px * 0.1 * calm + (1 - rise) * -1.4, bob = still ? 0 : Math.sin(t * 0.8) * 0.16 * Math.min(1, sw);
-    root.position.set(s.x, s.y + bob - (1 - rise) * 5, s.z); root.scale.setScalar(s.s); root.rotation.set(s.rx + py * 0.06 * calm, 0, s.rz + (still ? 0 : Math.sin(t * 0.5) * 0.012 * Math.min(1, sw))); turn.rotation.y = ry;
+    const calm = 1 - Math.max(s.glass, s.scan, s.wire), ry = s.ry + spin + px * 0.1 * calm, bob = still ? 0 : Math.sin(t * 0.8) * 0.16 * Math.min(1, sw);
+    root.position.set(s.x, s.y + bob, s.z); root.scale.setScalar(s.s); root.rotation.set(s.rx + py * 0.06 * calm, 0, s.rz); turn.rotation.y = ry;
     const front = Math.cos(ry) > 0.25; if (front && !wasFront && auto && sw > 0.5) setDesign(design + 1); wasFront = front;
     for (const [g, dz, wait] of EX) g.position.z = dz * sm((s.ex - wait) / (1 - wait));
     root.updateMatrixWorld(true);
 
-    // light follows the handset and comes up with it at the start
-    for (const [l, i, o] of lights) { l.intensity = i * rise * (darkMode ? 1 : 0.8); l.position.set(s.x + o[0], s.y + o[1], o[2]); l.target.position.set(s.x, s.y, 0); }
-    const gl = sm(s.glass), ex = sm(s.ex); fill.intensity = ((darkMode ? 0.2 : 0.9) + gl * 0.35) * rise; scene.environmentIntensity = ((darkMode ? 1 : 1.25) + gl * 0.2) * rise; scene.environmentRotation.y = t * 0.11; renderer.toneMappingExposure = 1.05 + gl * 0.12;
-    lampA.intensity = 44 * gl * s.s * s.s * (1 - 0.45 * ex); lampB.intensity = 30 * gl * s.s * s.s * (1 - 0.45 * ex);
-    // the shell: solid, or glass, or gone while the scanner's picture stands in its place
-    const lit = Math.max(0, 1 - s.scan * 1.6) * s.a;
-    for (const m of P.solid) { m.opacity = lit; m.depthWrite = lit > 0.6; }
-    for (const m of P.shell) { const g = gl * (coverGlass.has(m) ? 1 - ex : 1); m.opacity = lit * (1 - g * 0.94); m.depthWrite = lit > 0.6 && g < 0.3; }
-    P.parts.back.material.opacity = lit * (1 - gl * (1 - ex)); P.screen.mat.opacity = lit * rise; for (const o of [P.parts.hole, P.parts.ear]) o.material.opacity = lit; P.parts.shine.material.opacity = 0.55 * lit;
+    // the studio: how much of it is on, and the lamps going round
+    const Lk = s.light, gl = sm(s.glass), ex = sm(s.ex), wr = sm(s.wire);
+    for (const [l, i, o, isRim] of lights) { l.intensity = i * (isRim ? Math.max(Lk, s.rim) : Lk) * (darkMode ? 1 : 0.8); l.position.set(s.x + o[0], s.y + o[1], o[2]); l.target.position.set(s.x, s.y, 0); }
+    fill.intensity = ((darkMode ? 0.16 : 0.9) + gl * 0.35) * Lk; scene.environmentIntensity = Math.max(0.03, ((darkMode ? 1 : 1.25) + gl * 0.2) * Lk); scene.environmentRotation.y = t * 0.07 + s.env; renderer.toneMappingExposure = 1.05 + gl * 0.12;
+    lampA.intensity = 44 * gl * s.s * s.s * (1 - 0.45 * ex) * Lk; lampB.intensity = 30 * gl * s.s * s.s * (1 - 0.45 * ex) * Lk;
+    // the shell: solid, or glass, or gone while the scanner's picture stands in its place; as a drawing its surfaces only hide what is behind them
+    const lit = Math.max(0, 1 - s.scan * 1.6) * s.a; if (wr > 0.002 && !wired) wireUp();
+    const only = wr >= 0.5, fade = only ? 1 : 1 - wr * 2, vis = (m, o, dw) => { m.colorWrite = !only; m.opacity = only ? 1 : o * fade; m.depthWrite = only ? true : dw; };
+    for (const m of P.solid) vis(m, lit, lit > 0.6);
+    for (const m of P.shell) { const g = gl * (coverGlass.has(m) ? 1 - ex : 1); vis(m, lit * (1 - g * 0.94), lit > 0.6 && g < 0.3); }
+    vis(P.parts.back.material, lit * (1 - gl * (1 - ex)), lit > 0.6); const scr = lit * fade * (only ? 0 : 1); P.screen.mat.opacity = scr; for (const o of [P.parts.hole, P.parts.eye, P.parts.ear]) o.material.opacity = scr; P.parts.shine.material.opacity = 0.55 * scr;
     sheenM.opacity = gl * 0.3 * lit * (1 - ex); P.group.visible = lit > 0.004; sheen.visible = gl > 0.01 && lit > 0.004 && ex < 0.98;
-    panel.visible = ex > 0.01; panel.children.forEach((o) => { o.material.opacity = lit * sm(ex * 3); });
-    floor.material.opacity = (darkMode ? 0 : 0.2) * rise * lit; floor.position.set(s.x, s.y - (H / 2) * s.s - 0.9, 0); floor.scale.set(11 * s.s, 5 * s.s, 1);
+    for (const g of extras) { g.visible = ex > 0.01 && lit > 0.004; g.children.forEach((o) => vis(o.material, lit * sm(ex * 3), true)); }
+    floor.material.opacity = (darkMode || !api.shadow ? 0 : 0.2) * lit * Lk; floor.position.set(s.x, s.y - (H / 2) * s.s - 0.9, 0); floor.scale.set(11 * s.s, 5 * s.s, 1);
     drawScreen();
-    const inside = gl > 0.004 && lit > 0.004, fading = lit < 0.99, lf = sm(s.lift);
-    for (const m of I.mats) { const tr = fading || (m === I.lid.material && lf > 0.01); if (m.transparent !== tr) { m.transparent = tr; m.needsUpdate = true; } m.opacity = m === I.lid.material ? lit * (1 - sm(s.lift * 1.3)) : lit; }
+    const inside = (gl > 0.004 || ex > 0.004) && lit > 0.004, fading = lit < 0.99 || (wr > 0.002 && !only), lf = sm(s.lift);
+    for (const m of I.mats) { const tr = fading || (m === I.lid.material && lf > 0.01); if (m.transparent !== tr) { m.transparent = tr; m.needsUpdate = true; } vis(m, m === I.lid.material ? lit * (1 - sm(s.lift * 1.3)) : lit, true); }
     I.lid.position.z = lidZ - lf * 2.2; I.lid.rotation.x = lf * 0.5; I.lid.visible = lf < 0.98;
-    I.die.material.opacity = sm(s.focus) * lit; I.pulse.uT.value = t; I.pulse.uAmt.value = s.pulse * lit;
+    I.die.material.opacity = sm(s.focus) * lit * fade; I.pulse.uT.value = t; I.pulse.uAmt.value = s.pulse * lit;
+    const wo = sm((wr - 0.3) / 0.7) * lit; wireM.opacity = wo * 0.8; wireHot.opacity = wo; if (wired) for (const l of wires) l.visible = wo > 0.004;
+    // the laser
+    const lz = s.laser; if (lz > 0.002 && lit > 0.5) { paintLaser(Math.min(1, lz)); const on = lz < 0.998 && lz > 0.012 ? 1 : 0; curtainU.uA.value += (on - curtainU.uA.value) * k; curtain.visible = curtainU.uA.value > 0.01; const yy = FH / 2 - Math.min(1, lz) * FH; curtain.position.set(0, yy, -D / 2 - islandH(IX, yy) - 0.01); }
+    else { curtain.visible = false; if (lasered >= 0 && lz <= 0.002) { lasered = -1; paint(design); } }
 
     // the scanner's picture
     const scanning = s.scan > 0.004;
@@ -205,11 +238,11 @@ export function createPhone(canvas, { shadows = true } = {}) {
       const A = ALERTS[ai], p = project(...A.at), heat = sm(at / 1.0) * (1 - sm((at - 3.3) / 0.7)), held = at > 1.9 && at < 4.2;
       PU.uSpot.value.set(p.x / w, 1 - p.y / h); PU.uSpotAmt.value = heat * s.alert; PU.uRing.value = (26 + 150 * (1 - sm((at - 1.0) / 0.9))) * DPR; PU.uRingAmt.value = (at > 1.0 ? 1 - sm((at - 4.0) / 0.5) : 0) * s.alert * (0.75 + 0.25 * Math.sin(t * 9));
       Object.assign(alert, { on: s.alert > 0.5 && at < 4.6 && at > 0.25, phase: at < 1.9 ? 'seen' : held && at < 3.3 ? 'held' : 'done', i: ai, x: p.x, y: p.y });
-      DG.uInv.value.copy(inv.copy(turn.matrixWorld).invert()); DG.uBandAmt.value = s.band; DG.uBandY.value = still ? 2 : Math.sin(t * 0.62) * (H / 2 + 0.7); sheet.position.y = DG.uBandY.value;
+      DG.uInv.value.copy(inv.copy(turn.matrixWorld).invert()); DG.uBandAmt.value = s.band; DG.uBandY.value = still ? 2 : Math.sin(t * 0.62) * (H / 2 + 0.7);
       const hl = Math.max(0, s.hl), ha = Math.floor(hl); DG.uSelA.value = ha; DG.uSelB.value = ha + 1; DG.uSelMix.value = sm(hl - ha); DG.uXr.value = s.xr; PU.uSelOn.value = Math.min(1, hl);
-      PU.uAmt.value = sm(s.scan) * s.a; PU.uPal.value = pin >= 0 ? pin : s.pal;
+      PU.uAmt.value = sm(s.scan) * s.a * rise; PU.uPal.value = pin >= 0 ? pin : s.pal;
       slices.set({ mind: s.mind, amt: s.sl, t, still });
-      const xr = s.xr > 0.004; I.group.visible = xr; shellScan.visible = xr; sheet.visible = xr && s.band > 0.004; swap(true);
+      const xr = s.xr > 0.004; I.group.visible = xr; shellScan.visible = xr; swap(true);
       camera.layers.set(1); renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(scene, camera);
       renderer.setRenderTarget(null); swap(false); camera.layers.set(0);
     } else { alert.on = false; slices.group.visible = false; }
@@ -218,12 +251,12 @@ export function createPhone(canvas, { shadows = true } = {}) {
     renderer.autoClear = true; renderer.render(scene, camera);
     if (scanning) { renderer.autoClear = false; renderer.render(postScene, postCam); renderer.autoClear = true; }
   }
-  // where each assembly's foot is on the page while the handset is apart, for the names under them
-  const NAMES = [['back', -5.2, 0, -1], ['boards', -2.5, 0.16, 1], ['battery', -1.25, 0.24, -1], ['display', 2.7, 0.1, 1]];
-  function apart() { return NAMES.map(([name, dz, wait, side]) => ({ name, side, ...project(0, side * (H / 2 + 0.7), dz * sm((s.ex - wait) / (1 - wait))) })); }
+  // where each layer's edge is on the page while the handset is apart, for the names beside them
+  function apart() { return NAMES.map(([name, dz, wait]) => ({ name, ...project(-W / 2 - 0.3, -H / 2 + 1.2, dz * sm((s.ex - wait) / (1 - wait))) })); }
   function project(x, y, z) { v.set(x, y, z).applyMatrix4(turn.matrixWorld).project(camera); return { x: (v.x * 0.5 + 0.5) * w, y: (-v.y * 0.5 + 0.5) * h }; }
-  const api = { target, state: s, frame, resize, pointer, setDesign, addDesign, setScreens, replay, film, setMode, project, designCanvas: (i) => cvs[i], back: P.back, alert, apart,
-    get design() { return design; }, get designs() { return cvs.length; }, onDesign: null, skipIntro() { intro = 1; }, pinPalette(i) { pin = i; }, turnTo(a) { spin = a; },
-    repaint() { DESIGNS.forEach((d, i) => { cvs[i] = drawDesign(d); }); paint(design); } };
+  const api = { target, state: s, frame, resize, pointer, setDesign, addDesign, setScreens, replay, film, setMode, project, designCanvas: (i) => cvs[i], back: P.back, alert, apart, canvas,
+    get design() { return design; }, get designs() { return cvs.length; }, onDesign: null, onScreen: null, shadow: true, skipIntro() { intro = 1; }, pinPalette(i) { pin = i; }, turnTo(a) { spin = a; },
+    snap() { for (const n in s) s[n] = target[n]; }, redrawScreen() { sDirty = true; },
+    repaint() { DESIGNS.forEach((d, i) => { cvs[i] = drawDesign(d); }); lasered = -1; paint(design); } };
   return api;
 }

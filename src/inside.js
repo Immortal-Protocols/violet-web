@@ -136,9 +136,9 @@ function flexPicture() { const [cv, c] = canvas(96, 512); c.fillStyle = '#2a2622
 // reaches for: the processor, its can's lid, its die, and the two things that travel through the board's copper.
 export function buildInside({ anisotropy = 8 } = {}) {
   const group = new THREE.Group(), mats = [], rnd = rand(21), A = {};
-  for (const n of ['frame', 'battery', 'board', 'low', 'cams']) { A[n] = new THREE.Group(); A[n].name = n; group.add(A[n]); }
+  for (const n of ['frame', 'battery', 'pcb', 'board', 'lids', 'low', 'cams']) { A[n] = new THREE.Group(); A[n].name = n; group.add(A[n]); }
   let cur = A.frame, lay = L.none;                                      // the assembly and the layer of what is being added
-  const M = (o, Cls = THREE.MeshStandardMaterial) => { const m = new Cls(o); mats.push(m); return m; };
+  const M = (o, Cls = THREE.MeshStandardMaterial) => { const m = new Cls({ polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, ...o }); mats.push(m); return m; };
   const mark = (o, id, xk, xmap) => { o.userData.x = { id, k: xk, map: xmap }; return o; };
   const add = (g, m, x, y, z, { rz = 0, cast = true, parent = cur, id = lay, xk = 1, xmap = null } = {}) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.rotation.z = rz; o.castShadow = cast; o.receiveShadow = true; parent.add(o); return mark(o, id, xk, xmap); };
   const rb = (w, h, d, r = 0.04) => new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2.01, h / 2.01, d / 2.01));
@@ -198,7 +198,7 @@ export function buildInside({ anisotropy = 8 } = {}) {
   // shield cans: a frame of walls and a lid; the one over the processor has a lid that lifts
   const can = (x, v, w, h, ht = 0.15, seed = 1) => { for (const [dx, dv, ww, hh] of [[0, h / 2, w, 0.03], [0, -h / 2, w, 0.03], [w / 2, 0, 0.03, h], [-w / 2, 0, 0.03, h]]) { add(new THREE.BoxGeometry(ww, hh, ht), mCan, x + dx, BY + v + dv, PCBZ - ht / 2, { xk: 2 }); block(x + dx, v + dv, ww + 0.06, hh + 0.06); pad(x + dx, v + dv, ww + 0.05, hh + 0.05); }
     const g = rb(w + 0.04, h + 0.04, 0.02, 0.008), uv = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < p.count; i++) uv.setXY(i, 0.5 - p.getX(i) / (w + 0.04), 0.5 + p.getY(i) / (h + 0.04));
-    return add(g, M({ color: 0xffffff, map: tex(lidPicture(seed), anisotropy), metalness: 1, roughness: 0.3, normalMap: brushed, normalScale: new THREE.Vector2(0.3, 0.3), transparent: true }), x, BY + v, PCBZ - ht - 0.008, { xk: 0.5 }); };
+    return add(g, M({ color: 0xffffff, map: tex(lidPicture(seed), anisotropy), metalness: 1, roughness: 0.3, normalMap: brushed, normalScale: new THREE.Vector2(0.3, 0.3), transparent: true }), x, BY + v, PCBZ - ht - 0.008, { xk: 0.5, parent: A.lids }); };
   const lid = can(SOC.x + 0.5, 0.72, 2.6, 2.25, 0.15, 3); can(-1.72, -1.22, 2.75, 1.3, 0.15, 8); can(0.48, -1.22, 1.0, 1.3, 0.15, 13);
   // sockets with gold pins along the lower edge; two of them carry a cable under a steel stiffener
   const pins = []; for (const [x, n, cable] of [[-1.9, 16, 1], [0.1, 22, 0], [2.2, 18, 1]]) { const Ln = n * 0.045 + 0.16, v = -2.1; block(x, v, Ln + 0.1, 0.34); add(new THREE.BoxGeometry(Ln, 0.26, 0.07), mPlastic, x, BY + v, PCBZ - 0.035);
@@ -228,7 +228,7 @@ export function buildInside({ anisotropy = 8 } = {}) {
     const hole = new THREE.Path(); hole.moveTo(IX - 0.8, CV - 0.8); hole.lineTo(IX - 0.8, CV + 0.8); hole.lineTo(IX + 0.8, CV + 0.8); hole.lineTo(IX + 0.8, CV - 0.8); hole.closePath(); sh.holes.push(hole);
     const g = new THREE.ExtrudeGeometry(sh, { depth: 0.08, bevelEnabled: false }), p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, (BW / 2 - p.getX(i)) / BW, (p.getY(i) - BV0) / BH);
     const pic = boardPicture(BW, BH, 5, pads, bigs, labels); boardX = xt(boardDensity(pic, 51));
-    add(g, pulsing(M({ map: tex(pic, anisotropy), bumpMap: boardX, bumpScale: 1.4, metalness: 0.5, roughness: 0.38 })), 0, BY, PCBZ, { cast: false, xk: 0.5, xmap: boardX }); }
+    add(g, pulsing(M({ map: tex(pic, anisotropy), bumpMap: boardX, bumpScale: 1.4, metalness: 0.5, roughness: 0.38 })), 0, BY, PCBZ, { cast: false, xk: 0.5, xmap: boardX, parent: A.pcb }); }
   // tape, as there always is: amber over a joint, a copper patch over the power chips
   add(rb(1.3, 0.5, 0.006, 0.002), mKapton, 2.3, BY + 1.35, PCBZ - 0.11, { cast: false, rz: 0.06 }); add(rb(0.9, 0.9, 0.006, 0.002), mCopper, 0.48, BY - 1.22, PCBZ - 0.181, { cast: false });
 
@@ -255,7 +255,7 @@ export function buildInside({ anisotropy = 8 } = {}) {
 
   // ── lower board: USB-C in its steel shell, the speaker's box, the motor, two microphones
   cur = A.low;
-  { const sw = 6.3, sh2 = 1.5, sy = -FH / 2 + 1.1, pd = [], bg = []; const g = new THREE.BoxGeometry(sw, sh2, 0.08), pic = boardPicture(sw, sh2, 9, pd, bg), dx = xt(boardDensity(pic, 77)); add(g, pulsing(M({ map: tex(pic, anisotropy), bumpMap: dx, bumpScale: 1.4, metalness: 0.5, roughness: 0.38 })), 0, sy, PCBZ + 0.04, { cast: false, xk: 0.5, xmap: dx });
+  { const sw = 6.3, sh2 = 1.5, sy = -FH / 2 + 1.1, pd = [], bg = []; const g = new THREE.BoxGeometry(sw, sh2, 0.08), pic = boardPicture(sw, sh2, 9, pd, bg), dx = xt(boardDensity(pic, 77)); add(g, pulsing(M({ map: tex(pic, anisotropy), bumpMap: dx, bumpScale: 1.4, metalness: 0.5, roughness: 0.38 })), 0, sy, PCBZ + 0.04, { cast: false, xk: 0.5, xmap: dx, parent: A.pcb });
     lay = L.touch;
     add(rb(0.95, 0.8, 0.32, 0.12), mSteel, 0, -FH / 2 + 0.52, -0.03, { xk: 2 }); add(rb(0.74, 0.1, 0.2, 0.04), mPlastic, 0, -FH / 2 + 0.14, -0.03); many(new THREE.BoxGeometry(0.022, 0.3, 0.014), mGold, Array.from({ length: 12 }, (_, i) => ({ x: -0.3 + i * 0.055, y: -FH / 2 + 0.5, z: -0.03 })), { xk: 3 });
     add(rb(2.1, 1.3, 0.36, 0.09), mPlastic, -2.0, sy + 0.02, -0.12); add(rb(1.3, 0.8, 0.012, 0.004), mCan, -2.0, sy + 0.02, -0.305, { cast: false }); add(rb(1.9, 1.1, 0.02, 0.008), mRubber, -2.0, sy + 0.02, -0.298, { cast: false });

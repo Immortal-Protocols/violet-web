@@ -16,27 +16,34 @@
       <a href="#apps">apps</a>
       <a href="#defense">defense</a>
       <a href="#community">community</a>
-      <a href="#build">missions</a>
+      <a href="#source">build</a>
       <a href="/laser/">your back</a>
     </nav>
     <a class="key hot small" href="#order">order · $99</a>
   </header>
 
+  <canvas id="stage" aria-hidden="true"></canvas>
   <main id="top">
     <section class="story" id="story" aria-label="Violet OS, step by step">
       <div class="pin">
-        <canvas id="stage" aria-hidden="true"></canvas>
         <div class="tags" id="tags" aria-hidden="true"></div>
 
-        <article class="ch ch-hero" data-ch="hero">
+        <article class="ch ch-open" data-ch="brain">
           <h1>Violet OS</h1>
-          <div class="hero-side">
-            <p class="lead">The open-source phone your agent builds, on a kernel of proof. It is not finished, and it is not ours alone. Be part of what a phone becomes.</p>
+          <div class="open-foot">
+            <p class="lead">The open-source phone your agent builds, on a kernel of proof.</p>
             <div class="keys">
               <a class="key hot" href="#order">order · $99</a>
               <a class="link" href="#kernel">see inside</a>
             </div>
           </div>
+        </article>
+
+        <article class="ch" data-ch="mould" hidden></article>
+
+        <article class="ch ch-top" data-ch="reveal">
+          <h2>Be part of what a phone becomes.</h2>
+          <p class="body">It is not finished, and it is not ours alone.</p>
         </article>
 
         <article class="ch one" id="kernel" data-ch="kernel" data-side="left">
@@ -57,34 +64,33 @@
 
         <article class="ch one" id="apps" data-ch="apps" data-side="left">
           <h2>Any app you want.</h2>
-          <p class="body">Say it. Your agent writes it, builds it and puts it on your phone in under 20 seconds. No developer account, no review, no waiting.</p>
-          <ol class="making" id="making" aria-label="How an app is made, as it happens">
-            <li data-at="0.9"><b>you</b><span class="say" id="making-say">make me a simple scorekeeper</span></li>
-            <li data-at="2.6"><b>agent</b><span>looks in the store. nothing fits, so it starts one</span></li>
-            <li data-at="5.4"><b>writes</b><span>scorekeeper/main.py</span></li>
-            <li data-at="9.6"><b>builds</b><span>./build scorekeeper</span></li>
-            <li data-at="13.2"><b>installs</b><span>checked against its sha-256, onto Home</span></li>
-            <li class="clock" aria-hidden="true"><b id="making-clock">00.0 s</b><i><u id="making-bar"></u></i></li>
+          <p class="body">Ask for it. Your agent writes it, builds it and puts it on your phone in under 20 seconds.</p>
+          <ol class="steps" id="making" aria-label="How an app is made, as it happens">
+            <li data-at="0.9"><b>You say it</b><span id="making-say">“Make me a simple scorekeeper”</span></li>
+            <li data-at="2.6"><b>Your agent takes it</b><span>It looks in the store. Nothing fits, so it starts one.</span></li>
+            <li data-at="5.4"><b>It writes it</b><span>The code, on your Mac.</span></li>
+            <li data-at="9.6"><b>It builds it</b><span>In seconds, not hours.</span></li>
+            <li data-at="13.2"><b>It is on your phone</b><span>Checked, installed, with its own tile on Home.</span></li>
           </ol>
+          <p class="steps-clock" aria-hidden="true"><b id="making-clock">00.0 s</b><i><u id="making-bar"></u></i><span>no developer account · no review · no fee</span></p>
         </article>
-
-        <article class="ch" data-ch="mind" hidden></article>
 
         <article class="ch one" id="defense" data-ch="defense" data-side="right">
           <h2>Active defense.</h2>
           <p class="body">An LLM on your Mac watches what your phone is doing and defends it while you use it. When an app steps out of line it is seen, held and stopped.</p>
         </article>
 
-        <article class="ch" data-ch="layers" data-side="right">
+        <article class="ch" data-ch="layers" data-side="left">
           <h2>Violet OS, layer by layer.</h2>
-          <ol class="layers" id="layers">
-            <li><b>Open RT</b><div><span>Runs ordinary apps, each shut in its own cell. This is where your apps live.</span></div></li>
-            <li><b>Sentinel</b><div><span>Decides what every app may touch: camera, microphone, files, the port. It says no without a clear yes.</span></div></li>
-            <li><b>Violet Shield</b><div><span>Watches what leaves and enters the phone, and tells you the moment something is off.</span></div></li>
-            <li><b>seL4</b><div><span>The proven kernel under all of it, on this one chip.</span></div></li>
+          <ol class="steps layers" id="layers">
+            <li><b>Open RT</b><span>Runs ordinary apps, each shut in its own cell. This is where your apps live.</span></li>
+            <li><b>Sentinel</b><span>Decides what every app may touch: camera, microphone, files, the port. It says no without a clear yes.</span></li>
+            <li><b>Violet Shield</b><span>Watches what leaves and enters the phone, and tells you the moment something is off.</span></li>
+            <li><b>seL4</b><span>The proven kernel under all of it, on this one chip.</span></li>
           </ol>
         </article>
 
+        <article class="ch" data-ch="layers2" hidden></article>
         <article class="ch" data-ch="end" hidden></article>
 
         <div class="alert" id="alert" aria-hidden="true"><i></i><p><b></b><span></span><em></em></p></div>
@@ -97,64 +103,64 @@
         <h2>A military-grade, mathematically verifiable kernel.</h2>
         <p class="body">The kernel is the one program that controls everything on a phone. If it is wrong, nothing above it is safe.</p>
       </header>
-      <div class="proof" id="proof">
-        <article class="proof-box">
+      <div class="scale" id="proof">
+        <article class="box scale-theirs">
+          <div class="stat"><p class="stat-n">30,000,000</p><p class="stat-what">lines in the kernel under other phones</p></div>
           <canvas data-lines="wall" aria-hidden="true"></canvas>
-          <div class="proof-text">
-            <p class="proof-n">30,000,000</p>
-            <h3>lines in the kernel under other phones.</h3>
-            <p>Too many for anyone to check. It is tested, and its mistakes are found later, one at a time. What you see here is 10,000 of those lines. There are 2,999 more boxes like this one.</p>
-            <p class="print" id="wall-n">box 0001 of 3,000 · proven 0</p>
-          </div>
+          <p class="box-foot"><span>Each square is 10,000 lines of code, and there are 3,000 of them. Too many for anyone to check. It is tested, and its mistakes are found later, one at a time.</span><b id="wall-n">proven 0</b></p>
         </article>
-        <article class="proof-box us">
+        <article class="box scale-ours">
+          <div class="stat"><p class="stat-n">10,000</p><p class="stat-what">lines in ours</p></div>
           <canvas data-lines="ours" aria-hidden="true"></canvas>
-          <div class="proof-text">
-            <p class="proof-n">10,000</p>
-            <h3>lines in ours.</h3>
-            <p>Small enough to prove. A machine has checked, line by line, that the code does exactly what it says. All of it fits in this one box.</p>
-            <p class="print" id="ours-n">proven 0 of 10,000</p>
-          </div>
+          <p class="box-foot"><span>One square, at the same size. Small enough to prove: a machine has checked, line by line, that the code does exactly what it says.</span><b id="ours-n">proven 0 of 10,000</b></p>
         </article>
       </div>
-      <h3 class="sub">Where our kernel is used, besides us.</h3>
-      <div class="uses">
-        <article class="use"><canvas data-spec="heli" aria-hidden="true"></canvas><div><h4>Autonomous helicopters and drones</h4><p>DARPA’s HACMS programme flew them on it. Hackers were given the aircraft and could not take it.</p></div></article>
-        <article class="use"><canvas data-spec="guard" aria-hidden="true"></canvas><div><h4>Military cross-domain guards</h4><p>The box between a secret network and an open one: two computers that share nothing, and one guard between them.</p></div></article>
-        <article class="use"><canvas data-spec="sat" aria-hidden="true"></canvas><div><h4>Satellites</h4><p>Where nobody can come and fix it.</p></div></article>
-        <article class="use"><canvas data-spec="arm" aria-hidden="true"></canvas><div><h4>Automotive and industrial platforms</h4><p>Machines that work beside people, like those on Kry10.</p></div></article>
-      </div>
-      <p class="print uses-key"><i></i>in each, the part that runs on the kernel</p>
     </section>
 
-    <section class="sec" id="store">
-      <header class="sec-head">
-        <h2>Create and share apps.</h2>
-        <p class="body">Try it. Pick something to ask for and watch it get made. What you make can go to the store, so anyone can have it.</p>
+    <section class="sec" id="uses" data-layout="uses">
+      <header class="sec-head keyed">
+        <h2>Where our kernel is used, besides us.</h2>
+        <div class="layouts" data-layouts="uses" aria-label="Layout of this section"></div>
       </header>
-      <div class="try" id="try">
-        <div class="try-ask">
-          <div class="try-field" aria-live="polite"><span id="try-words">Make me a simple scorekeeper</span><i></i></div>
-          <div class="try-picks" role="group" aria-label="What to ask for">
-            <button type="button" data-film="build.mp4" data-say="Make me a simple scorekeeper" data-name="Scorekeeper" aria-pressed="true">a scorekeeper</button>
-            <button type="button" data-film="build-dice.mp4" data-say="Make me dice I can shake" data-name="Dice" aria-pressed="false">dice to shake</button>
-            <button type="button" data-film="build-moon.mp4" data-say="Make me a moon lander game" data-name="Moon Lander" aria-pressed="false">a moon lander</button>
+      <div class="uses" id="uses-list">
+        <article class="use on" data-use="phone"><canvas data-spec="phone" aria-hidden="true"></canvas><div class="use-text"><h3>The Violet phone</h3><p>Ours. The kernel runs on the one chip that everything else on the phone answers to.</p></div></article>
+        <article class="use" data-use="heli"><canvas data-spec="heli" aria-hidden="true"></canvas><div class="use-text"><h3>Autonomous helicopters and drones</h3><p>DARPA’s HACMS programme flew them on it. Hackers were given the aircraft and could not take it.</p></div></article>
+        <article class="use" data-use="guard"><canvas data-spec="guard" aria-hidden="true"></canvas><div class="use-text"><h3>Military cross-domain guards</h3><p>The box between a secret network and an open one: two computers that share nothing, and one guard between them.</p></div></article>
+        <article class="use" data-use="sat"><canvas data-spec="sat" aria-hidden="true"></canvas><div class="use-text"><h3>Satellites</h3><p>Where nobody can come and fix it.</p></div></article>
+        <article class="use" data-use="arm"><canvas data-spec="arm" aria-hidden="true"></canvas><div class="use-text"><h3>Automotive and industrial platforms</h3><p>Machines that work beside people, like those on Kry10.</p></div></article>
+      </div>
+    </section>
+
+    <section class="sec" id="store" data-layout="make">
+      <header class="sec-head keyed">
+        <h2>Create and share apps.</h2>
+        <div class="layouts" data-layouts="make" aria-label="Layout of this section"></div>
+        <p class="body">Try it. Say what you want, and watch your agent make it and put it on the phone.</p>
+      </header>
+      <div class="make" id="try">
+        <div class="box make-ask">
+          <label class="make-field"><span>Make me</span><input id="try-input" type="text" maxlength="34" value="a simple scorekeeper" spellcheck="false" autocomplete="off" aria-label="What your agent should make"></label>
+          <div class="make-row">
+            <div class="picks" role="group" aria-label="Or one of these"><button type="button" data-say="a simple scorekeeper">a scorekeeper</button><button type="button" data-say="dice I can shake">dice to shake</button><button type="button" data-say="a habit tracker">a habit tracker</button><button type="button" data-say="a moon lander game">a moon lander</button></div>
+            <button type="button" class="key hot" id="try-go">make it</button>
           </div>
-          <button type="button" class="key hot" id="try-go">make it</button>
-          <ol class="try-steps" id="try-steps">
-            <li data-at="0.9"><b>your agent takes it</b><span>and looks in the store for one that fits</span></li>
-            <li data-at="5.4"><b>writes it</b><span>with the coding agent you already use</span></li>
-            <li data-at="9.6"><b>builds it</b><span>in seconds, not hours</span></li>
-            <li data-at="13.2"><b>installs it</b><span>checked, and on Home</span></li>
-          </ol>
-          <p class="try-clock"><b id="try-clock">00.0 s</b><span>no developer account · no review · no fee</span></p>
         </div>
-        <div class="try-phone"><canvas data-spec="make" aria-label="The phone, as the app is made"></canvas></div>
-        <div class="try-share">
-          <h3>Then share it.</h3>
-          <p>One word to the agent and your app is public, tagged for the Violet store. It is listed within minutes, and anyone can have it.</p>
+        <div class="box make-phone"><canvas data-spec="make" aria-label="The phone, as the app is made"></canvas></div>
+        <div class="box make-steps">
+          <ol class="steps" id="try-steps">
+            <li data-at="0.9"><b>You say it</b><span id="try-said">“Make me a simple scorekeeper”</span></li>
+            <li data-at="2.6"><b>Your agent takes it</b><span>It looks in the store. Nothing fits, so it starts one.</span></li>
+            <li data-at="5.4"><b>It writes it</b><span>With the coding agent you already use, on your Mac.</span></li>
+            <li data-at="9.6"><b>It builds it</b><span>In seconds, not hours.</span></li>
+            <li data-at="13.2"><b>It is on your phone</b><span>Checked, installed, with its own tile on Home.</span></li>
+          </ol>
+          <p class="steps-clock"><b id="try-clock">00.0 s</b><i><u id="try-bar"></u></i><span>no developer account · no review · no fee</span></p>
+        </div>
+        <div class="box make-log" aria-hidden="true"><pre id="try-log"></pre></div>
+        <div class="box make-share">
+          <div><h3>Then share it.</h3><p>One word to the agent and your app is public, tagged for the Violet store. It is listed within minutes, and anyone can have it.</p></div>
           <button type="button" class="key" id="try-share" disabled>share it</button>
-          <ul class="try-store" id="try-store" aria-label="In the store"></ul>
+          <ul class="store-list" id="try-store" aria-label="In the store"></ul>
         </div>
       </div>
     </section>
@@ -165,81 +171,102 @@
         <p class="body">One Mac with enough memory runs the models. Share it with family, friends, church, company: their Violet phones send their work to it, so nobody needs a plan of their own.</p>
       </header>
       <div class="commons">
-        <canvas data-spec="commons" aria-hidden="true"></canvas>
-        <div class="commons-keys" id="commons-keys" role="group" aria-label="Who it is shared with">
-          <button type="button" data-n="4" aria-pressed="true">family</button><button type="button" data-n="8" aria-pressed="false">friends</button><button type="button" data-n="24" aria-pressed="false">church</button><button type="button" data-n="60" aria-pressed="false">company</button>
+        <div class="box commons-stage"><canvas data-spec="commons" aria-hidden="true"></canvas></div>
+        <div class="commons-side">
+          <div class="box"><div class="picks commons-keys" id="commons-keys" role="group" aria-label="Who it is shared with"><button type="button" data-n="4" aria-pressed="true">family</button><button type="button" data-n="8" aria-pressed="false">friends</button><button type="button" data-n="24" aria-pressed="false">church</button><button type="button" data-n="60" aria-pressed="false">company</button></div></div>
+          <div class="box fact"><b id="cm-phones">4</b><span>phones send their work</span></div>
+          <div class="box fact"><b>1</b><span>Mac does the thinking</span></div>
+          <div class="box fact hot"><b>0</b><span>plans they pay for</span></div>
         </div>
-        <dl class="commons-read"><div><dt>phones</dt><dd id="cm-phones">4</dd></div><div><dt>Macs</dt><dd>1</dd></div><div><dt>plans they pay for</dt><dd>0</dd></div></dl>
       </div>
     </section>
 
     <section class="sec" id="connect">
-      <div class="panels">
-        <article class="panel">
+      <div class="pairs">
+        <article class="box pair">
           <canvas data-spec="mac" aria-hidden="true"></canvas>
-          <div><h3>Mac companion app.</h3>
-          <p>Pair once by scanning a code. From then on your Mac is where the agent thinks, where your apps are built and where the defense runs. Encrypted end to end, over any network.</p></div>
+          <div class="pair-text"><h3>Mac companion app.</h3><p>Pair once by scanning a code. From then on the heavy work happens on your Mac, and reaches the phone encrypted end to end, over any network.</p></div>
+          <ul class="facts"><li><b>the agent</b><span>thinks on your Mac</span></li><li><b>your apps</b><span>are built on your Mac</span></li><li><b>the defense</b><span>runs on your Mac</span></li></ul>
         </article>
-        <article class="panel">
+        <article class="box pair">
           <canvas data-spec="tether" aria-hidden="true"></canvas>
-          <div><h3>Reverse tether.</h3>
-          <p>No SIM and no second contract. Violet goes online through the phone you already pay for.</p></div>
+          <div class="pair-text"><h3>Reverse tether.</h3><p>Violet goes online through the phone you already pay for. Its mobile data crosses to Violet; nothing else changes on it.</p></div>
+          <ul class="facts"><li><b>no SIM</b><span>in the Violet phone</span></li><li><b>no second contract</b><span>to pay for</span></li><li><b>any network</b><span>your other phone has</span></li></ul>
         </article>
       </div>
     </section>
 
-    <section class="sec" id="back">
-      <div class="bench">
-        <canvas id="bench" aria-hidden="true"></canvas>
-        <div class="bench-text">
+    <section class="act" id="back" aria-label="Design your phone's back">
+      <div class="pin">
+        <article class="ch" data-ch="plate" data-side="left">
           <h2>Design your phone’s back.</h2>
-          <p class="body">Draw it, say it, or upload a picture. A laser writes it into the whole back, edge to edge and round the camera. You can see it, but you can’t feel it.</p>
+          <p class="body">Draw it, say it, or upload a picture. It starts as a bare plate.</p>
+        </article>
+        <article class="ch" data-ch="write" data-side="left">
+          <h2>A laser writes it in.</h2>
+          <p class="body">Line by line, across the whole back, edge to edge and round the camera.</p>
+          <dl class="readout" aria-hidden="true"><div><dt>laser</dt><dd>UV 355 nm · 5 W</dd></div><div><dt>line</dt><dd id="laser-line">0000</dd></div></dl>
+        </article>
+        <article class="ch" data-ch="feel" data-side="left">
+          <h2>You can see it. You can’t feel it.</h2>
+          <p class="body">The laser only lightens the surface. Nothing is raised, nothing wears off.</p>
           <div class="keys"><a class="key" href="/laser/">design yours</a></div>
-        </div>
-        <dl class="bench-read" aria-hidden="true"><div><dt>laser</dt><dd>UV 355 nm · 5 W</dd></div><div><dt>state</dt><dd id="bench-state">writing</dd></div><div><dt>line</dt><dd id="bench-line">0000</dd></div></dl>
+        </article>
       </div>
     </section>
 
     <section class="sec" id="compare">
       <header class="sec-head"><h2>$99. Compare that.</h2></header>
-      <div class="cmp" id="cmp" role="table" aria-label="Violet beside other phones"></div>
+      <div class="cmp" id="cmp" aria-label="Violet beside other phones"></div>
     </section>
 
-    <section class="sec" id="build">
-      <header class="sec-head missions-head">
-        <div><h2>Missions.</h2>
-        <p class="body">Violet is not finished, and that is the point. This is what the community builds next. Take one.</p></div>
-        <a class="key" href="https://github.com/Immortal-Protocols/VioletOS" rel="noopener">open the repo on GitHub</a>
+    <section class="sec" id="source">
+      <header class="sec-head">
+        <h2>Not finished. Not ours alone.</h2>
+        <p class="body">Violet OS is an open-source project. Every line of it is public, and what it becomes is decided by the people who build it. This is how to be one of them.</p>
+      </header>
+      <div class="source">
+        <div class="source-steps">
+          <article class="box"><h3>Read it.</h3><p>The kernel, the OS, every app and this page are on GitHub under the MIT licence. Nothing is held back.</p></article>
+          <article class="box"><h3>Change it.</h3><p>It compiles in seconds, not hours, so trying an idea costs you a minute. Run it on the phone or in the emulator on your Mac.</p></article>
+          <article class="box"><h3>Send it back.</h3><p>Open a pull request. What is good goes to every Violet phone, with your name on it.</p></article>
+          <a class="key" href="https://github.com/Immortal-Protocols/VioletOS" rel="noopener">open the repo on GitHub</a>
+        </div>
+        <div class="box source-globe">
+          <canvas id="globe" aria-label="The Earth; drag to turn it"></canvas>
+          <dl class="globe-read"><div><dt>people who have written it</dt><dd id="gh-people">2</dd></div><div><dt>things open to build</dt><dd id="gh-open">16</dd></div><div><dt>where you are</dt><dd id="gh-you">not on it yet</dd></div></dl>
+          <button type="button" class="globe-key" id="globe-demo" aria-pressed="false">as it could look</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="build" data-layout="tiles">
+      <header class="sec-head keyed">
+        <h2>What gets built next.</h2>
+        <div class="layouts" data-layouts="tiles" aria-label="Layout of this section"></div>
+        <p class="body">These are open. Take one, or bring your own.</p>
       </header>
       <div class="missions" id="missions"></div>
     </section>
 
     <div class="tone" data-tone="grey">
     <section class="sec" id="order">
-      <div class="order">
-        <div class="order-pic"><canvas data-spec="order" aria-label="The phone; drag to turn it"></canvas></div>
-        <div class="order-cart">
-          <h2>Order.</h2>
-          <div class="cart-item">
-            <div>
-              <p class="cart-name">Violet phone</p>
-              <p class="cart-state">ships with Violet OS installed</p>
-              <p class="cart-line">Moto G Play 2024 · 6.5 in · 5000 mAh</p>
-              <p class="cart-line">back: <span id="cart-back">ridges</span> · <a class="link" href="/laser/">change</a></p>
-            </div>
-            <div class="qty" role="group" aria-label="How many">
-              <button type="button" data-q="-1" aria-label="One fewer">−</button>
-              <output id="qty">1</output>
-              <button type="button" data-q="1" aria-label="One more">+</button>
-            </div>
-            <p class="cart-price">$<span id="price">99</span></p>
-          </div>
-          <dl class="cart-sum">
-            <div><dt>subtotal</dt><dd>$<span id="sub">99</span>.00</dd></div>
-            <div><dt>engraved back</dt><dd>included</dd></div>
-            <div><dt>shipping</dt><dd>at checkout</dd></div>
-          </dl>
-          <div class="cart-total"><span>cart total:</span><span>$<span id="total">99</span></span></div>
+      <div class="buy">
+        <div class="buy-shots">
+          <figure class="box shot" id="shot"><img alt="The Violet phone" src="/shots/back.webp" width="1400" height="1750"><figcaption id="shot-name">the back, with your drawing</figcaption></figure>
+          <div class="shot-list" id="shot-list" role="group" aria-label="Pictures of the phone"></div>
+        </div>
+        <div class="box buy-cart">
+          <div class="buy-head"><h2>Violet phone</h2><p class="buy-price">$<span id="price">99</span></p></div>
+          <ul class="buy-has">
+            <li><b>The phone</b><span>Moto G Play 2024 · 6.5 in · 5000 mAh</span></li>
+            <li><b>Violet OS</b><span>installed, open source, on a kernel of proof</span></li>
+            <li><b>Your back</b><span id="cart-back">lasered in the drawing you choose · <a class="link" href="/laser/">design it</a></span></li>
+            <li><b>Your agent</b><span>the Mac companion app, free</span></li>
+          </ul>
+          <div class="buy-row"><div class="qty" role="group" aria-label="How many"><button type="button" data-q="-1" aria-label="One fewer">−</button><output id="qty">1</output><button type="button" data-q="1" aria-label="One more">+</button></div>
+            <dl class="cart-sum"><div><dt>subtotal</dt><dd>$<span id="sub">99</span>.00</dd></div><div><dt>shipping</dt><dd>at checkout</dd></div></dl></div>
+          <div class="cart-total"><span>total</span><span>$<span id="total">99</span></span></div>
           <button type="button" class="key wide" id="checkout">checkout</button>
           <form class="pay" id="pay" hidden>
             <label><span>email</span><input type="email" name="email" autocomplete="email" required></label>
@@ -260,20 +287,13 @@
       </div>
     </section>
     </div>
-
-    <section class="finale" id="finale">
-      <canvas data-spec="finale" aria-hidden="true"></canvas>
-      <div class="finale-text">
-        <h2>Be part of the future.</h2>
-        <div class="keys"><a class="key hot" href="#order">order · $99</a><a class="link" href="#build">take a mission</a></div>
-      </div>
-    </section>
   </main>
 
   <footer class="foot">
     <p class="mark">violet</p>
     <p>open source · MIT</p>
     <a class="link" href="https://github.com/Immortal-Protocols/VioletOS" rel="noopener">github.com/Immortal-Protocols/VioletOS</a>
+    <p class="foot-credit">head scan: University of North Carolina, from the Stanford volume data archive</p>
   </footer>
 
   <script type="module" src="/src/main.js"></script>

@@ -158,8 +158,8 @@ function lensPicture(lamp) {
 // The outside. Three groups (frame, cover, display) so a scene can take the handset apart; the materials that are the
 // shell (so a scene can turn them to glass); the two pictures (screen, back).
 export function buildPhone({ anisotropy = 8 } = {}) {
-  const group = new THREE.Group(), frame = new THREE.Group(), cover = new THREE.Group(), display = new THREE.Group(), solid = [], shell = []; group.add(frame, cover, display);
-  const std = (o, Cls = THREE.MeshStandardMaterial, list = solid) => { const m = new Cls({ transparent: true, ...o }); list.push(m); return m; };
+  const group = new THREE.Group(), frame = new THREE.Group(), cover = new THREE.Group(), rings = new THREE.Group(), display = new THREE.Group(), solid = [], shell = []; group.add(frame, cover, rings, display);
+  const std = (o, Cls = THREE.MeshStandardMaterial, list = solid) => { const m = new Cls({ transparent: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, ...o }); list.push(m); return m; };
   const mesh = (g, m, parent = frame, cast = true) => { const o = new THREE.Mesh(g, m); o.castShadow = cast; o.receiveShadow = true; parent.add(o); return o; };
   const lathe = (pts, seg = 72) => { const g = new THREE.LatheGeometry(pts.map(([r, h]) => new THREE.Vector2(r, h)), seg); g.rotateX(-Math.PI / 2); return g; };   // height runs out of the back
   const grain = grainMap();
@@ -196,13 +196,13 @@ export function buildPhone({ anisotropy = 8 } = {}) {
   const rimM = std({ color: 0x3a3a3f, metalness: 1, roughness: 0.24 }), glassM = std({ color: 0xffffff, metalness: 0, roughness: 0.03, clearcoat: 1 }, THREE.MeshPhysicalMaterial, shell);
   const z0 = -D / 2 - ISL.h;
   for (const [dy, lamp] of [[RY, false], [-RY, true]]) {
-    const rim = mesh(lathe([[RING - 0.16, 0], [RING - 0.16, 0.05], [RING - 0.12, 0.085], [RING - 0.03, 0.085], [RING, 0.05], [RING, 0]]), rimM, cover); rim.position.set(IX, IY + dy, z0);
-    const g = new THREE.CircleGeometry(RING - 0.16, 56); g.rotateY(Math.PI); const m = glassM.clone(); m.map = lensPicture(lamp); m.color.set(0xffffff); shell.push(m); const eyeM = mesh(g, m, cover, false); eyeM.position.set(IX, IY + dy, z0 - 0.05);
+    const rim = mesh(lathe([[RING - 0.16, 0], [RING - 0.16, 0.05], [RING - 0.12, 0.085], [RING - 0.03, 0.085], [RING, 0.05], [RING, 0]]), rimM, rings); rim.position.set(IX, IY + dy, z0);
+    const g = new THREE.CircleGeometry(RING - 0.16, 56); g.rotateY(Math.PI); const m = glassM.clone(); m.map = lensPicture(lamp); m.color.set(0xffffff); shell.push(m); const eyeM = mesh(g, m, rings, false); eyeM.position.set(IX, IY + dy, z0 - 0.05);
   }
   // the small print beside the rings, as it is on the handset
   { const c = document.createElement('canvas'); c.width = 512; c.height = 48; const x = c.getContext('2d'); x.fillStyle = 'rgba(205,205,210,0.55)'; x.font = '500 30px "Space Grotesk Variable", sans-serif'; x.textBaseline = 'middle'; x.fillText('50MP  |  QUAD PIXEL', 6, 25); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = anisotropy;
-    const g = new THREE.PlaneGeometry(2.15, 0.2); g.rotateY(Math.PI); const o = new THREE.Mesh(g, std({ map: t, color: 0xffffff, metalness: 0, roughness: 0.7, depthWrite: false }, THREE.MeshStandardMaterial, shell)); o.rotation.z = -Math.PI / 2; o.position.set(IX - RING - 0.36, IY, z0 - 0.003); cover.add(o); }
+    const g = new THREE.PlaneGeometry(2.15, 0.2); g.rotateY(Math.PI); const o = new THREE.Mesh(g, std({ map: t, color: 0xffffff, metalness: 0, roughness: 0.7, depthWrite: false }, THREE.MeshStandardMaterial, shell)); o.rotation.z = -Math.PI / 2; o.position.set(IX - RING - 0.36, IY, z0 - 0.003); rings.add(o); }
 
-  return { group, solid, shell, bodyG, backG, parts: { frame, cover, display, body, glass, back, scr, hole, ear, shine },
+  return { group, solid, shell, bodyG, backG, parts: { frame, cover, rings, display, body, glass, back, scr, hole, eye, ear, shine },
     screen: { canvas: scv, ctx: sc, tex: screenTex, mat: scrM }, back: { canvas: work, ctx: wc, tex: backTex, touch() { backTex.needsUpdate = true; } } };
 }
