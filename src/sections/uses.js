@@ -1,7 +1,10 @@
 // Where our kernel is used, besides us: five machines drawn seen-through (ours, a quadcopter, a cross-domain guard,
-// a satellite, a robot arm), each with its name and a sentence. Two ways of laying them out:
-//   a  a strip of five tall plates; the one under the pointer is wider and shows its sentence beside its name
+// a satellite, a robot arm), each with its name and a sentence. Three ways of laying them out:
+//   a  a strip of five tall plates; the one under the pointer is wider. Its words are one block with one left edge,
+//      begun at one height in every plate: the name on the first line, the sentence under it
 //   b  the four machines that are not ours, as four equal cards: the drawing, the name, the sentence
+//   c  the words beside the picture: the five as a list of rows at the left (the one chosen is open, its sentence under
+//      its name), and one large plate at the right with the chosen machine drawn large
 // One scale of type (a name 20 to 24 px light, a sentence 15 px grey), one padding (the container's plus 8) round the
 // words and round every drawing, 8 px between plates.
 // Every drawing is framed for the seat it is in: the camera is put where the whole machine, through all of its
@@ -99,13 +102,14 @@ const head = `<header class="sec-head keyed rise"><h2>${USES.head}</h2><div clas
 const seat = (spec, kind, hidden = false) => `<canvas data-use="${spec}" data-kind="${kind}" aria-hidden="true"${hidden ? ' hidden' : ''}></canvas>`;
 // The parts are the design system's (DESIGN-SYSTEM.md): a plate that holds a drawing is a .media.
 const MARKUP = {
-  a: () => `${head}<div class="uses-a rise">${LIST.map((u, i) => `<article class="uses-plate media${i ? '' : ' on'}" data-i="${i}" tabindex="0"><div class="uses-seat">${seat(u.spec, BARS.matches ? 'bar' : 'tall')}</div><div class="uses-text"><h3>${u.name}</h3><p>${u.text}</p></div></article>`).join('')}</div>`,
+  a: () => `${head}<div class="uses-a rise">${LIST.map((u, i) => `<article class="uses-plate media${i ? '' : ' on'}" data-i="${i}" tabindex="0"><div class="uses-seat">${seat(u.spec, BARS.matches ? 'bar' : 'tall')}</div><div class="uses-text"><h3>${u.name}</h3><b class="uses-one" aria-hidden="true">${u.name}</b><p>${u.text}</p></div></article>`).join('')}</div>`,
+  c: () => `${head}<div class="uses-c rise"><div class="uses-list">${LIST.map((u, i) => `<article class="uses-row cbox${i ? '' : ' on'}" data-i="${i}" tabindex="0"><h3>${u.name}</h3><p>${u.text}</p></article>`).join('')}</div><div class="uses-stage media"><div class="uses-seat">${seat(LIST[0].spec, 'stage')}</div></div></div>`,
   b: () => `${head}<div class="uses-b rise">${LIST.filter((u) => u.spec !== 'phone').map((u) => `<article class="uses-plate media"><div class="uses-seat">${seat(u.spec, 'card')}</div><h3>${u.name}</h3><p>${u.text}</p></article>`).join('')}</div>`,
 };
 
 export default {
   id: 'uses',
-  layouts: ['a', 'b'],
+  layouts: ['a', 'b', 'c'],
   mount(el, ctx) {
     const B = (theBench ||= bench(ctx.views)); let off = [], shown = false;
     new IntersectionObserver(([e], io) => { if (e.isIntersecting) { shown = true; io.disconnect(); B.warm([...new Set($$('canvas[data-use]', el).map((c) => c.dataset.use))]); } }, { rootMargin: '1400px' }).observe(el);
@@ -126,6 +130,17 @@ export default {
         const pick = (i) => { plates.forEach((p, j) => p.classList.toggle('on', j === i)); until = performance.now() + 900; };
         plates.forEach((p, i) => { p.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') pick(i); }); p.addEventListener('click', () => pick(i)); p.addEventListener('focus', () => pick(i)); });
         off.push(frame(() => { if (performance.now() < until) seatAll(el); }));
+      }
+      if (v === 'c') {
+        // the row under the pointer (or tapped, or reached with the keyboard) is the open one, and its machine is the one
+        // drawn: the new drawing comes over the old one, which is then taken away
+        const rows = $$('.uses-row', el), st = $('.uses-stage .uses-seat', el), timers = []; let cur = 0;
+        const pick = (i) => { if (i === cur) return; cur = i; rows.forEach((r, j) => r.classList.toggle('on', j === i));
+          const old = [...st.children], c = document.createElement('canvas'); c.dataset.use = LIST[i].spec; c.dataset.kind = 'stage'; c.setAttribute('aria-hidden', 'true'); c.className = 'uses-in'; st.append(c); delete st.dataset.k; seatAll(el);
+          ctx.views.add(c, B.shot(c.dataset.use, 'stage')); requestAnimationFrame(() => requestAnimationFrame(() => c.classList.remove('uses-in')));
+          for (const o of old) { o.classList.add('uses-out'); timers.push(setTimeout(() => { ctx.views.remove(o); o.remove(); }, 460)); } };
+        rows.forEach((r, i) => { r.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') pick(i); }); r.addEventListener('click', () => pick(i)); r.addEventListener('focus', () => pick(i)); });
+        off.push(() => timers.forEach(clearTimeout));
       }
     }
   },

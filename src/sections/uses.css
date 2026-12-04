@@ -1,4 +1,4 @@
-/* Where our kernel is used: two layouts (see uses.js), made of the design system's parts. A plate that holds a drawing
+/* Where our kernel is used: three layouts (see uses.js), made of the design system's parts. A plate that holds a drawing
    is a .media, 8 px from the next; nothing has a line. One padding (--p: the container's plus 8) round the words and
    round every drawing. A drawing sits in a "seat", and its canvas is given the seat's size in whole pixels by the
    script, so it is never scaled. Two sizes of words: a name (20 to 24 px, light) and a sentence (15 px, grey). */
@@ -10,19 +10,24 @@
 .uses-plate p { font-size: 15px; line-height: 1.4; color: var(--ink-2); text-wrap: pretty; }
 
 /* ── a: a strip of five tall plates; the one that is on is wider. The drawing has the plate less its padding, down to
-      the words. The words have one fixed width (that of the wide plate) and stand at the plate's bottom left; the
-      plate cuts them. The name is set in the width of a narrow plate, so it reads the same open or shut; the sentence
-      stands beside it, where only the wide plate reaches. The names' last lines and the sentences' last lines stand
-      on one line across the strip. (--n: a narrow plate's width; --t: the room kept for the words) */
-.uses-a { --g: 2; --n: calc((100cqw - 4 * var(--seam)) / (4 + var(--g))); --name: 20px; --t: calc(var(--p) + 116px);
+      the words. The words are one block at the plate's lower left, begun at one height in every plate (--t under the
+      plate's foot) and of one fixed width (that of the wide plate; the plate cuts it): the name on the first line, the
+      sentence under it, both from one left edge. A shut plate shows the name set in its own narrow width; as it opens
+      that goes and the name on one line comes in its place, from the same first letter, with the sentence under it.
+      Nothing is set anew while the plate moves. (--n: a narrow plate's width; --t: the room kept for the words) */
+.uses-a { --g: 2; --n: calc((100cqw - 4 * var(--seam)) / (4 + var(--g))); --name: 20px; --t: calc(var(--p) + 110px);
   container-type: inline-size; display: flex; gap: var(--seam); height: clamp(440px, min(38vw, 64svh), 720px); }
 .uses-a .uses-plate { flex: 1 1 0; cursor: pointer; transition: flex-grow 640ms var(--out), background-color 420ms var(--out); }
 .uses-a .uses-plate.on { flex-grow: var(--g); background: var(--soft-2); }
 .uses-a .uses-plate:focus-visible { outline-offset: -2px; border-radius: var(--r-media); }
 .uses-a .uses-seat { inset: var(--p) var(--p) var(--t) var(--p); }
-.uses-a .uses-text { position: absolute; left: var(--p); bottom: var(--p); width: calc(var(--n) * var(--g) - 2 * var(--p)); display: grid; grid-template-columns: calc(var(--n) - 2 * var(--p)) minmax(0, 1fr); column-gap: 24px; align-items: end; align-items: last baseline; }
-.uses-a p { opacity: 0; transition: opacity 160ms var(--out); }
-.uses-a .on p { opacity: 1; transition: opacity 420ms var(--out) 200ms; }
+.uses-a .uses-text { position: absolute; left: var(--p); top: calc(100% - var(--t) + 16px); width: calc(var(--n) * var(--g) - 2 * var(--p)); }
+.uses-a h3 { position: absolute; left: 0; top: 0; width: calc(var(--n) - 2 * var(--p)); transition: opacity 420ms var(--out) 120ms; }
+.uses-one { display: block; font-size: var(--name); font-weight: 300; letter-spacing: -0.03em; line-height: 1.15; white-space: nowrap; opacity: 0; transition: opacity 160ms var(--out); }
+.uses-a p { margin-top: 8px; opacity: 0; transition: opacity 160ms var(--out); }
+.uses-a .on h3 { opacity: 0; transition: opacity 160ms var(--out); }
+.uses-a .on .uses-one, .uses-a .on p { opacity: 1; transition: opacity 420ms var(--out) 200ms; }
+@media (min-width: 1280px) and (max-width: 1479px) { .uses-a { --name: 18px; } }
 
 /* ── b: the four that are not ours, equal cards. Every drawing has a seat of one shape, the card's padding round it;
       the names end on one line across the four, the sentences start on the next */
@@ -37,10 +42,35 @@
 @media (max-width: 1279px) {
   .uses-a { --c: 124px; flex-direction: column; height: calc((4 + var(--g)) * var(--c) + 4 * var(--seam)); }
   .uses-a .uses-seat { inset: 16px 16px 16px auto; width: calc(36% - 16px); }
-  .uses-a .uses-text { left: var(--p); top: var(--p); bottom: auto; width: calc(64% - 2 * var(--p)); display: block; }
-  .uses-a p { margin-top: 8px; max-width: 26em; }
+  .uses-a .uses-text { left: var(--p); top: var(--p); width: calc(64% - 2 * var(--p)); }
+  .uses-a h3, .uses-a .on h3 { position: static; width: auto; opacity: 1; }
+  .uses-one { display: none; }
+  .uses-a p { max-width: 26em; }
 }
+/* ── c: the words beside the picture. At the left the five as rows (containers, 8 px apart) that together are as high
+      as the plate; the open one is taller and has its sentence under its name, from the same left edge. A name stands
+      at one height in its row, open or shut (--c: a shut row's height). At the right, on the wider part of the golden
+      section, one plate with the chosen machine */
+.uses-c { --H: clamp(460px, min(42vw, 70svh), 760px); --g: 2.6; --c: calc((var(--H) - 4 * var(--seam)) / (4 + var(--g))); --line: calc(var(--name) * 1.15);
+  display: grid; grid-template-columns: minmax(0, 38.2fr) minmax(0, 61.8fr); gap: var(--seam); height: var(--H); }
+.uses-list { display: flex; flex-direction: column; gap: var(--seam); min-height: 0; }
+.uses-row { flex: 1 1 0; min-height: 0; overflow: hidden; padding: calc((var(--c) - var(--line)) / 2) var(--p) 0; cursor: pointer; transition: flex-grow 640ms var(--out), background-color 420ms var(--out); }
+.uses-row.on { flex-grow: var(--g); }
+.uses-row:focus-visible { outline-offset: -2px; }
+.uses-row h3 { font-size: var(--name); font-weight: 300; letter-spacing: -0.03em; line-height: 1.15; white-space: nowrap; }
+.uses-row p { margin-top: 10px; max-width: 26em; font-size: 15px; line-height: 1.4; color: var(--ink-2); text-wrap: pretty; opacity: 0; transition: opacity 160ms var(--out); }
+.uses-row.on p { opacity: 1; transition: opacity 420ms var(--out) 200ms; }
+.uses-stage .uses-seat { inset: calc(var(--p) + 16px); }
+.uses-stage canvas { transition: opacity 420ms var(--out); }
+.uses-stage canvas.uses-in, .uses-stage canvas.uses-out { opacity: 0; }
+
 @media (max-width: 1099px) {
+  /* c narrower: the plate first, the rows under it, each with its sentence */
+  .uses-c { grid-template-columns: minmax(0, 1fr); height: auto; }
+  .uses-stage { order: -1; aspect-ratio: 4 / 3; }
+  .uses-row { flex: none; padding: var(--pad); }
+  .uses-row h3 { white-space: normal; }
+  .uses-row p { opacity: 1; margin-top: 6px; }
   .uses-b { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 599px) {
@@ -48,5 +78,5 @@
   .uses-b .uses-seat { aspect-ratio: 1 / 0.62; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .uses-a .uses-plate, .uses-a p { transition: none; }
+  .uses-a .uses-plate, .uses-a p, .uses-a h3, .uses-one, .uses-row, .uses-row p, .uses-stage canvas { transition: none; }
 }

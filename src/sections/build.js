@@ -1,17 +1,22 @@
 // "We need you.": the call that the section above leads to. One list that reads as a checklist: first what is built
 // already (quiet: no container, --ink-3, a still dot picture, a small chip "built" with a tick, no action), then what is
 // open to build (a container each; the whole row is the link). The first open row is the first with a fill, so the step
-// from built to open is felt. A chip at the head counts both. Two layouts:
+// from built to open is felt. A chip at the head counts both. Four layouts, all of them the checklist (built first and
+// quiet, then open):
 //   a  list   the dot picture, the name, the sentence at the golden section, what it belongs to on a chip, and a round
 //             mark that fills while "build it" appears
+//   b  two columns   at the left, at the golden section, what is built as a short quiet list with a tick at the right
+//             of each (it stays in view while the right is read); at the right what is open, as large rows
+//   c  cards   what is built as one row of small chips with ticks; under it what is open as large soft cards in a
+//             grid: the dot picture, the name, the sentence, and at the foot the chip and a round key
 //   d  list, the mark large   the round mark at the right is 56 px, with "be the one to build it" beside it, always
-//             there on a desktop; under the pointer the mark fills with the accent from its middle and its arrow steps on
+//             there on a desktop; under the pointer the mark fills with the accent from its middle; its arrow stays in the middle
 import './build.css';
 import { BUILD } from '../content.js';
 import { $$, css, dotPicture, dotFrames, REPO } from '../kit.js';
 
 const LIST = BUILD.list, DONE = BUILD.done || [], LAST = LIST.length - 1;
-const say = () => `<header class="build-say rise"><h2 class="build-h">${BUILD.head}</h2><p class="body">${BUILD.body}</p>${DONE.length ? `<span class="chip build-count">${DONE.length} built · ${LIST.length} open</span>` : ''}<div class="layouts" data-layouts="build"></div></header>`;
+const say = (count = true) => `<header class="build-say rise"><h2 class="build-h">${BUILD.head}</h2><p class="body">${BUILD.body}</p>${DONE.length && count ? `<span class="chip build-count">${DONE.length} built · ${LIST.length} open</span>` : ''}<div class="layouts" data-layouts="build"></div></header>`;
 const hot = (i) => (i === LAST ? ' build-hot' : ''), ink = (i) => (i === LAST ? '--on-accent' : '--ink');
 
 // how far a picture's dots stand in from the edges of its 16 × 16 field (as a part of its width), so that a picture
@@ -38,15 +43,29 @@ function list(big) {
   return `${say()}<ul class="build-list${big ? ' build-big' : ''}">${done}${open}</ul>`;
 }
 
+// b: two columns. Built: a short quiet list (the still picture, the name, a tick at the right). Open: large rows.
+function cols() {
+  const done = DONE.map(([name, , dots], i) => `<li class="build-was rise" style="--d:${i * 30}ms">${pic(dots, '--ink-3', true)}<span>${name}</span><i class="build-tick" aria-hidden="true"></i></li>`).join('');
+  const open = LIST.map(([name, what, dots, text], i) => `<li class="rise" style="--d:${i * 40}ms"><a class="cbox build-go build-wide${hot(i)}" href="${REPO}" rel="noopener">${pic(dots, ink(i))}<div><h3>${name}</h3><p>${text}</p></div><span class="chip">${what}</span><b class="build-mark"></b></a></li>`).join('');
+  return `${say(false)}<div class="build-cols"><div class="build-left"><span class="chip build-count rise">${DONE.length} built</span><ul class="build-short">${done}</ul></div><div class="build-right"><span class="chip build-count rise">${LIST.length} open</span><ul class="build-list">${open}</ul></div></div>`;
+}
+// c: cards. Built: one row of small chips with ticks. Open: a grid of large soft cards.
+function cards() {
+  const done = DONE.map(([name]) => `<li class="chip build-built">${name}</li>`).join('');
+  const open = LIST.map(([name, what, dots, text], i) => `<li class="rise" style="--d:${i * 40}ms"><a class="cbox build-go build-card${hot(i)}" href="${REPO}" rel="noopener">${pic(dots, ink(i))}<h3>${name}</h3><p>${text}</p><span class="build-foot"><span class="chip">${what}</span><b class="build-mark"></b></span></a></li>`).join('');
+  return `${say()}<ul class="build-chips rise">${done}</ul><ul class="build-grid">${open}</ul>`;
+}
+const make = { a: () => list(false), b: cols, c: cards, d: () => list(true) };
+
 export default {
   id: 'build',
-  layouts: ['a', 'd'],
+  layouts: ['a', 'b', 'c', 'd'],
   mount(el, ctx) {
     // each layout is built once and kept, so its pictures are wired once
     const kept = {};
     ctx.onLayout((v) => {
-      if (v !== 'd') v = 'a';
-      if (!kept[v]) { const box = document.createElement('div'); box.className = 'build-wrap'; box.innerHTML = list(v === 'd'); kept[v] = box; el.replaceChildren(box); play(box); }
+      if (!make[v]) v = 'a';
+      if (!kept[v]) { const box = document.createElement('div'); box.className = 'build-wrap'; box.innerHTML = make[v](); kept[v] = box; el.replaceChildren(box); play(box); }
       else el.replaceChildren(kept[v]);
     });
     ctx.onLook(() => requestAnimationFrame(() => rests.forEach((draw) => draw())));

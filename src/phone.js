@@ -59,7 +59,7 @@ void main(){ vec4 t = texture2D(tD, vUv); vec2 px = (vUv - uSpot) / uTexel; floa
   c = mix(c * (1. - .5 * uSelOn * (1. - sel)), lit, sel) + uHot * gl * .3;
   float ring = smoothstep(2.2, .6, abs(rr - uRing)) * uRingAmt + smoothstep(1.6, .4, abs(rr - uRing * .62)) * uRingAmt * .35;
   c = mix(c, uHot, clamp(ring, 0., 1.));
-  float a = (uDark > .5 ? mix(smoothstep(0., .08, d), clamp(d * 1.15, 0., 1.), uFace) : clamp(d * 1.2 + hot * .3, 0., 1.)) * mix(1., uVeil, step(.002, t.a));   // with the screen on, the dark picture is clear where there is little in the way
+  float a = (uDark > .5 ? mix(smoothstep(0., .08, d), clamp(d * d * 1.5, 0., 1.), uFace) : mix(clamp(d * 1.2 + hot * .3, 0., 1.), clamp(d * d * 1.7 + hot * .3, 0., 1.), uFace)) * mix(1., uVeil, step(.002, t.a));   // with the screen on, the dark picture is clear where there is little in the way
   gl_FragColor = vec4(c, max(max(a, sel), max(gl * .5, ring)) * uAmt); }`;
 const ADD = { transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor };
 // what the defence catches, in turn: where on the handset, and what is said beside it
@@ -184,7 +184,11 @@ export function createPhone(canvas, { shadows = true } = {}) {
   function addDesign(art) { const cv = document.createElement('canvas'); cv.width = TW; cv.height = TH; const c = cv.getContext('2d'); c.fillStyle = PLATE; c.fillRect(0, 0, TW, TH); c.drawImage(art, 0, 0, TW, TH); if (own < 0) own = cvs.push(cv) - 1; else cvs[own] = cv; return own; }
   function resize(nw, nh, ratio = DPR) { w = nw; h = nh; renderer.setPixelRatio(ratio); renderer.setSize(nw, nh, false); camera.aspect = nw / nh; camera.updateProjectionMatrix(); const rw = Math.max(4, Math.round(nw * ratio)), rh = Math.max(4, Math.round(nh * ratio)); rt.setSize(rw, rh); PU.uTexel.value.set(1 / rw, 1 / rh); }
   function pointer(nx, ny) { tx = nx; ty = ny; }
-  function setMode(Lk) { darkMode = Lk.dark; if (Lk.ground) P.screen.look(Lk); PU.uInk.value.set(Lk.dark ? '#f2f1ec' : Lk.v.ink).convertLinearToSRGB(); PU.uHot.value.set(Lk.accent).convertLinearToSRGB(); PU.uDark.value = Lk.dark ? 1 : 0; I.die.material.color.set(Lk.pure || Lk.accent); I.pulse.uHot.value.set(Lk.pure || Lk.accent); wireM.color.set(Lk.dark ? '#f2f1ec' : Lk.v.ink); wireHot.color.set(Lk.accent); curtainU.uC.value.set(Lk.accent).convertLinearToSRGB(); }
+  let lookNow = null; const BONE = new THREE.Color('#f2f1ec');
+  // over the opening's sky the scanner's picture is the light one, whatever the look: v 1 over the sky, 0 on the page
+  let skyOn = false;
+  function sky(v, night) { if (!lookNow) return; const on = v > 0.5 && !!night && !lookNow.dark; if (on !== skyOn) { skyOn = on; P.screen.look(on ? night : lookNow); } PU.uInk.value.set(lookNow.dark ? '#f2f1ec' : lookNow.v.ink).lerp(BONE, v).convertLinearToSRGB(); PU.uDark.value = lookNow.dark || v > 0.5 ? 1 : 0; }
+  function setMode(Lk) { lookNow = Lk; skyOn = false; darkMode = Lk.dark; if (Lk.ground) P.screen.look(Lk); PU.uInk.value.set(Lk.dark ? '#f2f1ec' : Lk.v.ink).convertLinearToSRGB(); PU.uHot.value.set(Lk.accent).convertLinearToSRGB(); PU.uDark.value = Lk.dark ? 1 : 0; I.die.material.color.set(Lk.pure || Lk.accent); I.pulse.uHot.value.set(Lk.pure || Lk.accent); wireM.color.set(Lk.dark ? '#f2f1ec' : Lk.v.ink); wireHot.color.set(Lk.accent); curtainU.uC.value.set(Lk.accent).convertLinearToSRGB(); }
 
   const v = new THREE.Vector3(), inv = new THREE.Matrix4();
   function frame(dt, { snap = false } = {}) {
@@ -211,7 +215,7 @@ export function createPhone(canvas, { shadows = true } = {}) {
     const only = wr >= 0.5, fade = only ? 1 : 1 - wr * 2, vis = (m, o, dw) => { m.colorWrite = !only; m.opacity = only ? 1 : o * fade; m.depthWrite = only ? true : dw; };
     for (const m of P.solid) vis(m, lit, lit > 0.6);
     for (const m of P.shell) { const g = gl * (coverGlass.has(m) ? 1 - ex : 1); vis(m, lit * (1 - g * 0.94), lit > 0.6 && g < 0.3); }
-    vis(P.parts.back.material, lit * (1 - gl * (1 - ex)), lit > 0.6); const faceOn = s.face * s.a * sm(s.scan), scr = Math.max(lit * fade * (only ? 0 : 1), faceOn * 0.92); P.screen.mat.opacity = scr; for (const o of [P.parts.hole, P.parts.eye, P.parts.ear]) o.material.opacity = scr; P.parts.shine.material.opacity = 0.55 * scr;
+    vis(P.parts.back.material, lit * (1 - gl * (1 - ex)), lit > 0.6); const faceOn = s.face * s.a * sm(s.scan), scr = Math.max(lit * fade * (only ? 0 : 1), faceOn); P.screen.mat.opacity = scr; for (const o of [P.parts.hole, P.parts.eye, P.parts.ear]) o.material.opacity = scr; P.parts.shine.material.opacity = 0.55 * scr;
     sheenM.opacity = gl * 0.3 * lit * (1 - ex); P.group.visible = lit > 0.004 || faceOn > 0.004; sheen.visible = gl > 0.01 && lit > 0.004 && ex < 0.98;
     for (const g of extras) { g.visible = ex > 0.01 && lit > 0.004; g.children.forEach((o) => vis(o.material, lit * sm(ex * 3), true)); }
     drawScreen();
@@ -249,7 +253,7 @@ export function createPhone(canvas, { shadows = true } = {}) {
   // where each layer's edge is on the page while the handset is apart, for the names beside them
   function apart() { return NAMES.map(([name, dz, wait]) => ({ name, ...project(0, -H / 2 - 0.9, dz * sm((s.ex - wait) / (1 - wait))) })); }
   function project(x, y, z) { v.set(x, y, z).applyMatrix4(turn.matrixWorld).project(camera); return { x: (v.x * 0.5 + 0.5) * w, y: (-v.y * 0.5 + 0.5) * h }; }
-  const api = { target, state: s, frame, resize, pointer, setDesign, addDesign, setScreens, replay, film, scrub, setMode, project, designCanvas: (i) => cvs[i], back: P.back, alert, apart, canvas,
+  const api = { target, state: s, frame, resize, pointer, sky, setDesign, addDesign, setScreens, replay, film, scrub, setMode, project, designCanvas: (i) => cvs[i], back: P.back, alert, apart, canvas,
     get design() { return design; }, get designs() { return cvs.length; }, onDesign: null, onScreen: null, veil: 0, sel: null, toneEach: false, shadow: true, skipIntro() { intro = 1; }, pinPalette(i) { pin = i; }, turnTo(a) { spin = a; },
     snap() { for (const n in s) s[n] = target[n]; }, redrawScreen() { sDirty = true; },
     repaint() { DESIGNS.forEach((d, i) => { cvs[i] = drawDesign(d); }); lasered = -1; paint(design); } };

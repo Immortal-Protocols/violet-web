@@ -8,12 +8,13 @@
 // The land is the project's own land mask (src/land.json, a point for every 2° of land), painted once into a picture
 // of the whole Earth and smoothed; a small shader draws the ball from it, each frame, only while it is seen. It turns
 // by itself (once in 105 s; not for reduced motion) and can be dragged.
-// Layouts (they differ in the globe):
-//   a  the half globe rising from the foot of a wide card: flat land with three contour lines; a count on a pill per region
-//   b  the same card, the land plain, and every contributor a dot of their own (its size by their commits)
-//   c  a technical drawing: the land as fine dots, a graticule every 15°, degree ticks round the rim, the line between
-//      day and night as it is now, coordinates by the pills and of the middle of the view
-//   d  the whole globe in a large card, the four figures on pills in the card's corners
+// Two choices, apart from each other. The layout (how the parts are composed):
+//   a  the headline, the four figures in a soft box each, the half globe rising from the foot of a wide card
+//   b  the figures inside the headline: one large sentence, each number in a soft box of its own; then the half globe
+//   c  two columns: the headline and a 2 × 2 grid of figure boxes at the left, the whole globe in a tall card at the right
+//   d  the whole globe in a large card, the figure boxes laid over its foot as a row of translucent boxes
+// and the style of the globe (STYLES below; a small switch beside the layout keys; ?globe=…): contours, relief, two
+// tones, graticule, night, coast, every dot. Any globe in any layout.
 import './source.css';
 import LAND from '../land.json';
 import { SOURCE } from '../content.js';
@@ -51,7 +52,7 @@ function crowdDots() {
   for (let k = 0; k < 70; k++) { const i = 2 * Math.floor(rnd() * (LAND.length / 2)), la = LAND[i] / 10; if (la < -45 || la > 58) continue; put(la + rnd() - 0.5, LAND[i + 1] / 10 + rnd() - 0.5, 1 + Math.floor(rnd() * 3)); }
   return (CROWD = out);
 }
-// where the sun stands over the Earth now (for the line between day and night in layout c)
+// where the sun stands over the Earth now (for the night side in the globe's night style)
 const SUN = (() => { const d = new Date(), day = (Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - Date.UTC(d.getUTCFullYear(), 0, 0)) / 864e5; return unit(-23.44 * Math.cos((TAU * (day + 10)) / 365), (12 - d.getUTCHours() - d.getUTCMinutes() / 60) * 15); })();
 
 // what stays as the layout is changed: how far the ball has been turned by hand and by itself, and whether the example shows
@@ -138,17 +139,20 @@ function landMap() {
 }
 
 // ── the ball, drawn by a small shader over one triangle. Every strength is a part of the ink, so it follows every look.
-//    mode 0: the sea 8 %, the land 17 %, three contour lines 26 %, a graticule every 30°.
-//    mode 1: the sea 7 %, the land 13 %, nothing else (the people's dots are drawn over it).
-//    mode 2: the land as fine dots on the ball (rows `cell` apart), a graticule every 15°, the line between day and night
-//            (the dots are weaker in the night), the rim as a hairline and degree ticks round it (every 5°, longer every 30°).
+//    mode 0 contours:  the sea 8 %, the land 17 %, three contour lines 26 %, a graticule every 30°
+//    mode 1 relief:    finer lines inside the coasts (five of them, weaker) and a soft shade on the rise from the coast
+//    mode 2 two tones: the land in two flat tones (the inland darker) and a hairline along the coast
+//    mode 3 graticule: the contours, with a graticule every 15° that can be read
+//    mode 4 night:     the contours, the night side as it is now, and the line between day and night
+//    mode 5 coast:     the land a soft fill, the coast one strong line
+//    mode 6 every dot: the sea 7 %, the land 13 %, nothing else (the people's dots are drawn over it)
 const FRAG = `#extension GL_OES_standard_derivatives : enable
 #ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #else
 precision mediump float;
 #endif
-uniform sampler2D map; uniform vec3 at; uniform vec4 turn; uniform vec3 ink; uniform float px; uniform float mode; uniform vec3 sun; uniform float cell;
+uniform sampler2D map; uniform vec3 at; uniform vec4 turn; uniform vec3 ink; uniform float px; uniform float mode; uniform vec3 sun; uniform float dark;
 const vec2 TS = vec2(${TW}.0, ${TH}.0);
 vec4 cub(float v) { vec4 n = vec4(1.0, 2.0, 3.0, 4.0) - v, s = n * n * n; float x = s.x, y = s.y - 4.0 * s.x, z = s.z - 4.0 * s.y + 6.0 * s.x; return vec4(x, y, z, 6.0 - x - y - z) / 6.0; }
 // the picture read smoothly (a cubic through sixteen points, in four readings), so that its levels are clean curves
@@ -162,27 +166,30 @@ void main() {
   vec3 v = vec3(p.x * turn.y - z1 * turn.x, p.y * turn.w + z * turn.z, p.x * turn.x + z1 * turn.y);
   float lat = asin(clamp(v.y, -1.0, 1.0)), lon = atan(v.x, v.z), face = smoothstep(0.02, 0.32, z), edge = clamp((1.0 - r) * at.z + 0.5, 0.0, 1.0);
   vec4 m = land(vec2(lon / 6.2831853 + 0.5, 0.5 - lat / 3.14159265));
-  // the land: flat, with a soft edge
-  float ld = smoothstep(-1.1, 1.1, (m.r - 0.47) / (max(length(vec2(dFdx(m.r), dFdy(m.r))), 1e-5) * px));
+  // the land: flat, with a soft edge; and the coast as a line
+  float dr = (m.r - 0.47) / max(length(vec2(dFdx(m.r), dFdy(m.r))), 1e-5), ld = smoothstep(-1.1, 1.1, dr / px);
   // the graticule; gone where its lines would crowd (at the rim and at the poles)
-  vec3 dx = dFdx(v), dy = dFdy(v); float c2 = max(1e-4, v.x * v.x + v.z * v.z), k = (mode > 1.5 ? 12.0 : 6.0) / 3.14159265;
+  vec3 dx = dFdx(v), dy = dFdy(v); float c2 = max(1e-4, v.x * v.x + v.z * v.z), k = (mode > 2.5 && mode < 3.5 ? 12.0 : 6.0) / 3.14159265;
   float wl = length(vec2(v.z * dx.x - v.x * dx.z, v.z * dy.x - v.x * dy.z)) / c2 * k, wp = length(vec2(dx.y, dy.y)) / sqrt(c2) * k;
   float g = max(hair(abs(fract(lon * k - 0.5) - 0.5) / max(wl, 1e-6), px) * (1.0 - smoothstep(0.03, 0.12, wl)), hair(abs(fract(lat * k - 0.5) - 0.5) / max(wp, 1e-6), px) * (1.0 - smoothstep(0.03, 0.12, wp)) * step(abs(lat), 1.4));
-  // three lines inside the coasts
-  float fb = max(length(vec2(dFdx(m.g), dFdy(m.g))), 0.0012), c = max(max(hair(abs(m.g - 0.7196) / fb, px), hair(abs(m.g - 0.8608) / fb, px)), hair(abs(m.g - 0.9510) / fb, px));
+  // three lines inside the coasts; and, finer, five of them
+  vec2 gg = vec2(dFdx(m.g), dFdy(m.g)); float fb = max(length(gg), 0.0012), c = max(max(hair(abs(m.g - 0.7196) / fb, px), hair(abs(m.g - 0.8608) / fb, px)), hair(abs(m.g - 0.9510) / fb, px));
+  float cf = hair(abs(fract(m.g * 10.0) - 0.5) / (fb * 10.0), px) * step(0.5, m.g);
+  // the rise from the coast, lit from the upper left
+  float sh = clamp(dot(gg, vec2(0.7071, -0.7071)) * at.z * 0.12, -1.0, 1.0);
+  // the inland
+  float deep = smoothstep(-1.0, 1.0, (m.g - 0.8608) / fb / px);
   // the line between day and night
-  float sd = dot(v, sun), day = smoothstep(-0.03, 0.03, sd), term = hair(abs(sd) / max(length(vec2(dFdx(sd), dFdy(sd))), 1e-5), px);
-  // the land as dots: the nearest point of a net of rows on the ball, lit where the picture says land
-  float j = floor(lat / cell + 0.5), la = j * cell, n = max(1.0, floor(6.2831853 * cos(la) / cell + 0.5)), sl = 6.2831853 / n, off = mod(j, 2.0) * 0.5, lo = (floor(lon / sl - off + 0.5) + off) * sl;
-  vec3 q = vec3(cos(la) * sin(lo), sin(la), cos(la) * cos(lo));
-  float pt = (1.0 - smoothstep(0.9 * px, 1.9 * px, length(v - q) * at.z)) * step(0.47, texture2D(map, vec2(lo / 6.2831853 + 0.5, 0.5 - la / 3.14159265)).r) * face;
-  // the rim and its ticks
-  float ro = (r - 1.0) * at.z, ang = atan(p.y, p.x) * 57.29578, arc = 0.0174533 * r * at.z, in5 = step(7.0 * px, ro) * step(ro, 12.0 * px), in30 = step(7.0 * px, ro) * step(ro, 19.0 * px);
-  float rim = max(hair(abs(ro), px) * 0.45, max(hair(abs(fract(ang / 5.0 + 0.5) - 0.5) * 5.0 * arc, px) * in5, hair(abs(fract(ang / 30.0 + 0.5) - 0.5) * 30.0 * arc, px) * in30) * 0.4);
-  float a0 = mix(mix(0.08, 0.17, ld) + 0.05 * g * face, 0.26, c * ld * face) * edge;
-  float a1 = mix(0.07, 0.13, ld) * edge;
-  float a2 = max(max(mix(0.045 + 0.09 * g * face, 0.7, pt * mix(0.45, 1.0, day)), term * 0.3 * face) * edge, rim);
-  float a = mode < 0.5 ? a0 : mode < 1.5 ? a1 : a2;
+  float sd = dot(v, sun), night = 1.0 - smoothstep(-0.07, 0.07, sd), term = hair(abs(sd) / max(length(vec2(dFdx(sd), dFdy(sd))), 1e-5), px);
+  float a;
+  if (mode < 0.5) a = mix(mix(0.08, 0.17, ld) + 0.05 * g * face, 0.26, c * ld * face);
+  else if (mode < 1.5) a = mix(mix(0.07, 0.15 + 0.08 * sh * face, ld), 0.23, cf * ld * face * 0.75);
+  else if (mode < 2.5) a = mix(mix(0.07, mix(0.12, 0.2, deep), ld), 0.36, hair(abs(dr), px) * face);
+  else if (mode < 3.5) a = mix(mix(0.07, 0.15, ld) + 0.1 * g * face, 0.25, c * ld * face);
+  else if (mode < 4.5) { a = mix(mix(0.07, 0.15, ld), 0.24, c * ld * face); a = mix(dark > 0.5 ? a * (1.0 - 0.6 * night) : a + 0.2 * night, 0.4, term * 0.5 * face); }
+  else if (mode < 5.5) a = mix(mix(0.06, 0.1, ld), 0.52, hair(abs(dr), 1.5 * px) * face);
+  else a = mix(0.07, 0.13, ld);
+  a *= edge;
   gl_FragColor = vec4(ink * a, a);
 }`;
 // the one canvas of the globe, kept as the layout is changed (so there is one WebGL context, whatever is chosen)
@@ -207,18 +214,26 @@ function paint() {
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); const loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
   gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, TW, TH, 0, gl.RGBA, gl.UNSIGNED_BYTE, (G.map = G.map || landMap()));
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  G.u = Object.fromEntries(['at', 'turn', 'ink', 'px', 'mode', 'sun', 'cell'].map((n) => [n, gl.getUniformLocation(pr, n)])); gl.disable(gl.BLEND); gl.clearColor(0, 0, 0, 0); G.ok = true;
+  G.u = Object.fromEntries(['at', 'turn', 'ink', 'px', 'mode', 'sun', 'dark'].map((n) => [n, gl.getUniformLocation(pr, n)])); gl.disable(gl.BLEND); gl.clearColor(0, 0, 0, 0); G.ok = true;
 }
 const ready = () => { if (!G.tried && G.cv) paint(); };
 // a colour of the look as three parts of one
 const tint = (s) => { const c = (tint.c = tint.c || document.createElement('canvas').getContext('2d', { willReadFrequently: true })); c.canvas.width = c.canvas.height = 1; c.fillStyle = '#888'; c.fillStyle = s; c.fillRect(0, 0, 1, 1); const d = c.getImageData(0, 0, 1, 1).data; return [d[0] / 255, d[1] / 255, d[2] / 255]; };
 
+// ── the styles of the globe: a choice of its own, apart from the layout (any globe in any layout). Kept in the address
+//    (?globe=relief) and on the device. id, the word on its key, what the drawing needs to know.
+const STYLES = [['contours', 'contours', { mode: 0 }], ['relief', 'relief', { mode: 1 }], ['tones', 'two tones', { mode: 2 }], ['grid', 'graticule', { mode: 3, small: true }],
+  ['night', 'night', { mode: 4, night: true }], ['coast', 'coast', { mode: 5 }], ['dots', 'every dot', { mode: 6, dots: true }]];
+const GK = 'violet-globe', known = (v) => STYLES.some((s) => s[0] === v);
+T.globe = (() => { let v = null; try { v = new URLSearchParams(location.search).get('globe'); if (!known(v)) v = localStorage.getItem(GK); } catch { /* no store */ } return known(v) ? v : 'contours'; })();
+function setGlobe(v) { if (!known(v)) return; T.globe = v; try { localStorage.setItem(GK, v); } catch { /* private window */ }
+  try { const u = new URL(location.href); u.searchParams.set('globe', v); history.replaceState(history.state, '', u); } catch { /* no history */ } }
+
 // ── the globe in its place. host: the card it fills; o.at(w, h) → [centre x, centre y, radius] in CSS pixels; o.home:
 //    where on the ball your place stands at the start; o.mode: how the shader draws it; o.dots: everybody a dot;
-//    o.coords: coordinates by the named pills.
-const co = (v) => (v < 0 ? '−' : '') + Math.abs(v).toFixed(1), fix = (v, n) => (v < 0 ? '−' : '+') + Math.abs(v).toFixed(1).padStart(n + 2, '0');
+//    o.small: the pills smaller; o.night: a pill knows whether it stands in the night.
 function globe(host, el, o) {
-  const cv = canvas(), layer = $('.source-pins', host), read = $('.source-read', host), on = seen(host, '160px'), low = o.low || -0.3, H = home(o.home[0], o.home[1], low, 0.6); let ink = null, inkS = '', pin = [], disc = null, dc = null, tick = 0;
+  const cv = canvas(), layer = $('.source-pins', host), on = seen(host, '160px'), low = o.low || -0.3, H = home(o.home[0], o.home[1], low, 0.6); let ink = null, inkS = '', dark = 0, pin = [], disc = null, dc = null;
   host.prepend(cv);
   if (o.dots) { dc = document.createElement('canvas'); dc.className = 'source-dots'; dc.setAttribute('aria-hidden', 'true'); cv.after(dc); }
   const stop = frame((t, dt) => {
@@ -227,10 +242,10 @@ function globe(host, el, o) {
     // it turns by itself, once in 105 s; a push by hand runs on and dies out; a tip by hand eases back
     if (!G.down) { T.va -= 2.3 * T.va * dt; T.a += T.va * dt; T.b *= Math.exp(-0.6 * dt); if (!still) T.spin = (T.spin + (dt * TAU) / 105) % TAU; }
     const lon = H.lon + T.a + T.spin, tilt = clamp(H.tilt + T.b, low - 0.4, 1.1), sl = Math.sin(lon), cl = Math.cos(lon), st = Math.sin(tilt), ct = Math.cos(tilt);
-    if (!ink) { inkS = css('--ink', el); ink = tint(inkS); }
+    if (!ink) { inkS = css('--ink', el); ink = tint(inkS); dark = 0.3 * ink[0] + 0.59 * ink[1] + 0.11 * ink[2] > 0.5 ? 1 : 0; host.dataset.dark = dark; }   // a light ink: a dark look
     if (G.ok) { const gl = G.gl, d = Math.min(devicePixelRatio || 1, 2, Math.max(1, Math.sqrt(4e6 / (w * h)))), W = Math.round(w * d), Hh = Math.round(h * d); if (cv.width !== W || cv.height !== Hh) { cv.width = W; cv.height = Hh; }
       gl.viewport(0, 0, W, Hh); gl.uniform3f(G.u.at, cx * d, Hh - cy * d, R * d); gl.uniform4f(G.u.turn, sl, cl, st, ct); gl.uniform3f(G.u.ink, ink[0], ink[1], ink[2]); gl.uniform1f(G.u.px, d);
-      gl.uniform1f(G.u.mode, o.mode || 0); gl.uniform3f(G.u.sun, SUN[0], SUN[1], SUN[2]); gl.uniform1f(G.u.cell, Math.PI / Math.round((Math.PI * R) / 9)); gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.uniform1f(G.u.mode, o.mode || 0); gl.uniform3f(G.u.sun, SUN[0], SUN[1], SUN[2]); gl.uniform1f(G.u.dark, dark); gl.drawArrays(gl.TRIANGLES, 0, 3);
     } else if (G.tried) { if (!disc) { disc = document.createElement('i'); disc.className = 'source-disc'; host.prepend(disc); } disc.style.cssText = `left:${cx - R}px;top:${cy - R}px;width:${2 * R}px;height:${2 * R}px`; } // without WebGL: the plain disc
     // everybody a dot (the example crowd): a small disc where each one is, larger for more commits
     if (dc) { const d = Math.min(devicePixelRatio || 1, 2), W = Math.round(w * d), Hh = Math.round(h * d); if (dc.width !== W || dc.height !== Hh) { dc.width = W; dc.height = Hh; } const c = dc.getContext('2d'); c.clearRect(0, 0, W, Hh);
@@ -243,29 +258,33 @@ function globe(host, el, o) {
       if (X < -40 || Y < -16 || X > w + 16 || Y > h + 16) a = 0;
       if (a < 0.01) { if (e.on) { e.on = false; e.el.style.opacity = 0; } continue; }
       e.on = true; e.el.style.opacity = a.toFixed(2); e.el.style.transform = `translate(${(X - e.o).toFixed(1)}px, ${(Y - e.o).toFixed(1)}px)`; }
-    // the middle of the view, in degrees (north and east are +)
-    if (read && (tick -= dt) <= 0) { tick = 0.15; read.textContent = `view ${fix(tilt / RAD, 2)}, ${fix(((((-lon / RAD + 180) % 360) + 360) % 360) - 180, 3)}`; }
   });
-  const pins = () => { const named = tops().map((e) => ({ p: unit(e.la, e.lo), n: esc(e.name), who: true, co: o.coords ? `${co(e.la)}, ${co(e.lo)}` : '' })), you = { p: YOU, n: 'you', you: true, co: o.coords ? `${co(HERE[0])}, ${co(HERE[1])}` : '' };
+  const pins = () => { const named = tops().map((e) => ({ p: unit(e.la, e.lo), n: esc(e.name), who: true })), you = { p: YOU, n: 'you', you: true };
     const list = [...(T.demo && !o.dots ? EX.filter((e) => !named.some((m) => near(m.p, e.p))) : []), ...named, you];
-    layer.innerHTML = list.map((e) => `<span class="source-pin${e.you ? ' you' : e.who ? ' who' : e.n ? '' : ' lone'}">${e.n ? `<i></i>${e.n}` : ''}${e.co ? `<em>${e.co}</em>` : ''}</span>`).join('');
-    pin = list.map((e, i) => ({ p: e.p, el: layer.children[i], o: e.n ? 12 : 5, k: e.ex && !still ? 0 : 1, wait: i * 0.03, on: false })); };
+    // in the night style a place that lies in the night is lit
+    const lit = (e) => (o.night && e.p[0] * SUN[0] + e.p[1] * SUN[1] + e.p[2] * SUN[2] < 0 ? ' lit' : '');
+    layer.innerHTML = list.map((e) => `<span class="source-pin${e.you ? ' you' : e.who ? ' who' : e.n ? '' : ' lone'}${lit(e)}">${e.n ? `<i></i>${e.n}` : ''}</span>`).join('');
+    pin = list.map((e, i) => ({ p: e.p, el: layer.children[i], o: e.n ? (o.small ? 10 : 12) : o.small ? 4 : 5, k: e.ex && !still ? 0 : 1, wait: i * 0.03, on: false })); };
   pins();
-  return { stop, pins, look() { ink = null; } };
+  return { pins, look() { ink = null; }, end() { stop(); if (dc) dc.remove(); if (disc) disc.remove(); layer.innerHTML = ''; } };
 }
 
 // ── the parts every layout is made of
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-const HEAD = `<header class="source-say rise"><h2>${SOURCE.head}</h2></header>`, KEYS = '<div class="source-keys"><div class="layouts" data-layouts="source"></div></div>', PINS = '<div class="source-pins" aria-hidden="true"></div>';
-// a figure: the number (under it, unseen, the number it ends on: that gives it its width) and its word.
-// "things open to build" is a link to the list of them
-const fig = (k, cls) => { const inner = `<b class="source-n"><i>${fmt(live[k])}</i><span data-n="${k}">${still ? fmt(live[k]) : 0}</span></b><span class="source-w" data-w="${k}">${(live[k] === 1 ? ONE : MANY)[k]}</span>`;
-  return k === 'issues' ? `<a class="${cls} source-go" href="#build">${inner}</a>` : `<div class="${cls}">${inner}</div>`; };
-const figs = () => `<div class="source-figs rise">${SOURCE.live.map(([k]) => fig(k, 'source-fig')).join('')}</div>`;
-const corners = () => SOURCE.live.map(([k], i) => fig(k, `source-corner source-c${i}`)).join('');
+const HEAD = `<header class="source-say rise"><h2>${SOURCE.head}</h2></header>`, PINS = '<div class="source-pins" aria-hidden="true"></div>';
+// the two switches: the layout (the loader fills it) and, beside it, the style of the globe
+const KEYS = () => `<div class="source-keys"><div class="layouts" data-layouts="source"></div><div class="layouts source-styles" role="group" aria-label="Style of the globe"><span>globe</span>${STYLES.map(([id, name]) => `<button type="button" data-globe="${id}" aria-pressed="${id === T.globe}">${name}</button>`).join('')}</div></div>`;
+// a number (under it, unseen, the number it ends on: that gives it its width) and its word
+const num2 = (k) => `<b class="source-n"><i>${fmt(live[k])}</i><span data-n="${k}">${still ? fmt(live[k]) : 0}</span></b>`, word = (k) => `<span class="source-w" data-w="${k}">${(live[k] === 1 ? ONE : MANY)[k]}</span>`;
+// the four figures, each in a container of its own. "things open to build" is a link to the list of them, with a round mark
+const box = (k) => (k === 'issues' ? `<a class="cbox source-box source-go" href="#build">${num2(k)}${word(k)}<i class="source-arrow" aria-hidden="true"></i></a>` : `<div class="cbox source-box">${num2(k)}${word(k)}</div>`);
+const boxes = (cls = '') => `<div class="source-boxes ${cls}">${SOURCE.live.map(([k]) => box(k)).join('')}</div>`;
+// b: the figures inside the headline: one sentence, the numbers in soft boxes of their own
+const line = () => `<header class="source-say rise"><h2 class="source-line">${SOURCE.head.replace(/\.$/, ':')} ${SOURCE.live.map(([k], i, all) => { const inner = `${num2(k)} ${word(k)}`, end = i < all.length - 1 ? ',' : '.';
+  return k === 'issues' ? `<a class="source-in source-go" href="#build">${inner}</a>${end}` : `<span class="source-in">${inner}${end}</span>`; }).join(' ')}</h2></header>`;
 // the quiet key that switches between the example and today, and the note that says which it is
 const MODE = '<div class="source-mode"><button type="button" class="chip source-demo"></button><span class="source-note">an example of how it could look</span></div>';
-const card = (more = '') => `<div class="media source-card source-globe rise">${PINS}${MODE}${more}<a class="key source-key" href="${REPO}" rel="noopener">open the repo on github</a></div>`;
+const card = (cls = 'rise') => `<div class="media source-card source-globe ${cls}">${PINS}${MODE}<a class="key source-key" href="${REPO}" rel="noopener">open the repo on github</a></div>`;
 // who has written the most: a container each (a round mark with the first letter, the name, the commits), then you
 const who = () => { const t = tops(); return !t.length ? '' : t.map((e) => { const inner = `<i class="source-mark" aria-hidden="true">${esc(e.name[0])}</i><b>${esc(e.name)}</b><span>${fmt(e.n)} ${e.n === 1 ? 'commit' : 'commits'}${e.at ? ' · ' + e.at : ''}</span>`;
   return e.url ? `<a class="cbox source-one" href="${e.url}" rel="noopener">${inner}</a>` : `<div class="cbox source-one">${inner}</div>`; }).join('')
@@ -273,10 +292,10 @@ const who = () => { const t = tops(); return !t.length ? '' : t.map((e) => { con
 const WHO = '<div class="source-who rise" hidden></div>';
 
 const build = {
-  a: () => `<div class="source-a">${HEAD}${figs()}${KEYS}${card()}${WHO}</div>`,
-  b: () => `<div class="source-b">${HEAD}${figs()}${KEYS}${card()}${WHO}</div>`,
-  c: () => `<div class="source-c">${HEAD}${figs()}${KEYS}${card('<span class="source-read" aria-hidden="true"></span>')}${WHO}</div>`,
-  d: () => `<div class="source-d">${HEAD}${KEYS}${card(corners())}${WHO}</div>`,
+  a: () => `<div class="source-a">${HEAD}${KEYS()}${boxes('rise')}${card()}${WHO}</div>`,
+  b: () => `<div class="source-b">${line()}${KEYS()}${card()}${WHO}</div>`,
+  c: () => `<div class="source-c"><div class="source-cols"><div class="source-left"><div>${HEAD}<p class="body source-body rise">${SOURCE.body}</p>${KEYS()}</div>${boxes('rise')}</div>${card()}</div>${WHO}</div>`,
+  d: () => `<div class="source-d">${HEAD}${KEYS()}<div class="source-stage rise">${card('')}${boxes('source-foot')}</div>${WHO}</div>`,
 };
 // where the ball lies in its card (centre and radius from the card's width and height), and where on it you stand
 const phone = () => matchMedia('(max-width: 560px)').matches;
@@ -284,24 +303,28 @@ const phone = () => matchMedia('(max-width: 560px)').matches;
 // (on a phone the card is tall and the ball stands whole in it, above the key)
 const half = (k) => (w, h) => (w > 1.6 * h ? [w / 2, 0.93 * h, k * h] : [w / 2, 0.09 * h + 0.44 * w, 0.44 * w]), stand = () => (phone() ? [-0.3, 0.3] : [-0.16, 0.5]);
 const SET = {
-  a: () => ({ at: half(0.81), home: stand(), mode: 0 }),
-  b: () => ({ at: half(0.81), home: stand(), mode: 1, dots: true }),
-  c: () => ({ at: (w, h) => (w > 1.6 * h ? [w / 2, 0.93 * h, 0.78 * h] : [w / 2, 0.11 * h + 0.42 * w, 0.42 * w]), home: stand(), mode: 2, coords: true }),
-  // the ball whole, in the middle of a large card
-  d: () => ({ at: (w, h) => [w / 2, h / 2, Math.min(0.42 * w, 0.4 * h)], home: [-0.1, 0.3], mode: 0 }),
+  a: () => ({ at: half(0.81), home: stand() }),
+  b: () => ({ at: half(0.81), home: stand() }),
+  // the ball whole in a tall card
+  c: () => ({ at: (w, h) => [w / 2, 0.5 * h, Math.min(0.42 * w, 0.4 * h)], home: [-0.1, 0.3] }),
+  // the ball whole and large in a wide card; the row of figures lies over its foot (on a phone the row stands under the card)
+  d: () => ({ at: (w, h) => (phone() ? [w / 2, 0.47 * h, Math.min(0.44 * w, 0.4 * h)] : [w / 2, 0.47 * h, Math.min(0.42 * w, 0.42 * h)]), home: [-0.1, 0.36] }),
 };
 
 export default {
   id: 'source',
   layouts: ['a', 'b', 'c', 'd'],
   mount(el, ctx) {
-    let g = null, nums = null, close = false;
+    let g = null, nums = null, close = false, cur = 'a';
     const fill = () => { const w = $('.source-who', el), h = who(); if (w) { w.innerHTML = h; w.hidden = !h; } };
     const mode = () => { const b = $('.source-demo', el), n = $('.source-note', el); if (b) b.textContent = T.demo ? 'as it is today' : 'as it could look'; if (n) n.hidden = !T.demo; };
     const ask = () => askGitHub().then(() => { if (nums) nums.set(); fill(); return askPlaces(); }).then(() => g && g.pins());
+    // the globe in the chosen style, in the layout that stands (the turning is kept)
+    const draw = () => { if (g) g.end(); const host = $('.source-globe', el), st = STYLES.find((s) => s[0] === T.globe) || STYLES[0]; host.dataset.globe = st[0];
+      $$('.source-styles button', el).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.globe === st[0]))); g = globe(host, el, { ...SET[cur](), ...st[2] }); };
     ctx.onLayout((v) => {
-      if (g) g.stop(); if (nums) nums.stop(); if (!build[v]) v = 'a'; el.innerHTML = build[v]();
-      g = globe($('.source-globe', el), el, SET[v](el));
+      if (g) g.end(); g = null; if (nums) nums.stop(); if (!build[v]) v = 'a'; cur = v; el.innerHTML = build[v](); draw();
+      $('.source-styles', el).addEventListener('click', (e) => { const b = e.target.closest('button[data-globe]'); if (!b || b.dataset.globe === T.globe) return; setGlobe(b.dataset.globe); draw(); });
       $('.source-demo', el).addEventListener('click', () => { T.demo = !T.demo; mode(); fill(); g.pins(); });
       // "things open to build" goes to the list of them
       $('.source-go', el).addEventListener('click', (e) => { const to = document.getElementById('build'); if (!to) return; e.preventDefault(); to.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' }); });

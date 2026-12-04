@@ -1,6 +1,6 @@
 /* "We need you." The call the section above leads to, so it stands close under it: half the usual space above.
    One list as a checklist: what is built (quiet, no container), then what is open (a container each).
-   Two layouts (data-v on the section): a the list, d the list with the mark large. Containers, chips and keys are the
+   Four layouts (data-v on the section): a the list, b two columns, c cards, d the list with the mark large. Containers, chips and keys are the
    design system's (.cbox, .chip, .key); type is 12 px, 15 px (the sentences) and 20 to 24 px light (the names). */
 #build { --name: clamp(20px, 1.55vw, 24px); --take: 100px; padding-top: calc(clamp(96px, 11vw, 168px) / 2); }
 .build-say { display: grid; justify-items: center; text-align: center; gap: clamp(16px, 1.8vw, 28px); margin-bottom: clamp(36px, 4.4vw, 68px); }
@@ -25,7 +25,7 @@ a.build-row:active { transform: scale(0.995); }
 .build-take { display: inline-flex; align-items: center; justify-content: flex-end; gap: 12px; }
 .build-take i { font-style: normal; font-size: 15px; line-height: 1; white-space: nowrap; opacity: 0; transform: translateX(6px); transition: opacity 220ms var(--out), transform 220ms var(--out); }
 .build-mark { position: relative; flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--soft-2); color: var(--ink-2); transition: background-color 220ms var(--out), color 220ms var(--out); }
-.build-mark::before { content: ''; position: absolute; z-index: 1; left: 50%; top: 50%; width: 7px; height: 7px; margin: -3.5px 0 0 -5.25px; border-right: 1.5px solid currentColor; border-top: 1.5px solid currentColor; transform: rotate(45deg); }
+.build-mark::before { content: ''; position: absolute; z-index: 1; left: 50%; top: 50%; width: 7px; height: 7px; margin: -3.5px 0 0 -6px; border-right: 1.5px solid currentColor; border-top: 1.5px solid currentColor; transform: rotate(45deg); }
 .build-hot .build-mark { background: color-mix(in srgb, var(--on-accent) 14%, transparent); color: var(--on-accent); }
 .build-row:focus-visible { border-radius: var(--r); outline-offset: 2px; }
 .build-row:focus-visible .build-take i { opacity: 1; transform: none; }
@@ -49,14 +49,15 @@ a.build-row:active { transform: scale(0.995); }
 
 /* ── d: the list, the mark large. The round mark is 56 px with the paddle's arrow (two strokes); beside it, always there
    on a desktop, "be the one to build it" in 15 px. Under the pointer, as in a, the row steps to --soft-2; the mark fills
-   with the accent, growing from its middle, its arrow steps on, and the words go from grey to ink. */
+   with the accent, growing from its middle; its arrow stays where it is, in the middle of the circle (the two strokes
+   are set so that their bounding box, not their square, is centred); the words go from grey to ink. */
 #build[data-v='d'] { --take: 244px; }
 .build-big a.build-row { min-height: 96px; }
 .build-big .build-take { gap: 16px; }
-.build-big .build-take i { opacity: 1; transform: none; color: var(--ink-2); transition: color 220ms var(--out), transform 260ms var(--out); }
+.build-big .build-take i { opacity: 1; transform: none; color: var(--ink-2); transition: color 220ms var(--out); }
 .build-big .build-hot .build-take i { color: var(--on-accent); }
 .build-big .build-mark { width: 56px; height: 56px; color: var(--ink); }
-.build-big .build-mark::before { width: 11px; height: 11px; margin: -5.5px 0 0 -8.25px; transition: transform 260ms var(--out); }
+.build-big .build-mark::before { width: 11px; height: 11px; margin: -5.5px 0 0 -9.4px; }
 .build-big .build-mark::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: var(--accent); opacity: 0; transform: scale(0.4); transition: opacity 200ms var(--out), transform 260ms var(--out); }
 .build-big .build-hot .build-mark { color: var(--on-accent); }
 .build-big .build-hot .build-mark::after { background: var(--on-accent); }
@@ -68,10 +69,50 @@ a.build-row:active { transform: scale(0.995); }
   .build-big .build-row:hover .build-mark { background: var(--soft-2); color: var(--on-accent); }
   .build-big .build-row.build-hot:hover .build-mark { background: color-mix(in srgb, var(--on-accent) 14%, transparent); color: var(--accent); }
   .build-big .build-row:hover .build-mark::after { opacity: 1; transform: none; }
-  .build-big .build-row:hover .build-mark::before { transform: translateX(3px) rotate(45deg); }
-  .build-big .build-row:hover .build-take i { transform: translateX(-4px); }
   .build-big .build-row:not(.build-hot):hover .build-take i { color: var(--ink); }
 }
+/* ── b and c: the link is the whole container; under the pointer it steps to --soft-2 and its round mark (44 px) fills */
+.build-go { transition: background-color 220ms var(--out), transform 140ms var(--out); }
+.build-go:active { transform: scale(0.995); }
+.build-go:focus-visible { border-radius: var(--r); outline-offset: 2px; }
+.build-go .build-mark { width: 44px; height: 44px; color: var(--ink); }
+.build-go .build-mark::before { width: 9px; height: 9px; margin: -4.5px 0 0 -7.7px; }
+.build-go.build-hot .build-mark { color: var(--on-accent); }
+.build-go:focus-visible .build-mark { background: var(--accent); color: var(--on-accent); }
+.build-go.build-hot:focus-visible .build-mark { background: var(--on-accent); color: var(--accent); }
+@media (hover: hover) and (pointer: fine) {
+  .build-go:not(.build-hot):hover { background: var(--soft-2); }
+  .build-go:hover .build-mark { background: var(--accent); color: var(--on-accent); }
+  .build-go.build-hot:hover .build-mark { background: var(--on-accent); color: var(--accent); }
+}
+
+/* ── b: two columns at the golden section. Left: built, a short quiet list without containers, a tick in a soft circle
+   at the right of each row; it stays in view while the right column is read. Right: open, large rows. */
+.build-cols { display: grid; grid-template-columns: minmax(0, 38.2fr) minmax(0, 61.8fr); column-gap: clamp(24px, 4vw, 64px); align-items: start; }
+.build-left, .build-right { display: grid; gap: 16px; justify-items: start; }
+.build-left { position: sticky; top: 88px; }
+.build-short, .build-right .build-list { width: 100%; }
+.build-short { display: grid; }
+.build-was { display: grid; grid-template-columns: 24px minmax(0, 1fr) 28px; align-items: center; column-gap: 14px; min-height: 48px; font-size: 15px; line-height: 1.3; color: var(--ink-3); }
+.build-was .build-pic { width: 24px; }
+.build-tick { position: relative; width: 28px; height: 28px; border-radius: 50%; background: var(--soft); }
+.build-tick::before { content: ''; position: absolute; left: 50%; top: 50%; width: 9px; height: 5px; margin: -4.5px 0 0 -4.5px; border-left: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(-45deg); }
+.build-wide { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto 44px; align-items: center; column-gap: clamp(14px, 1.6vw, 24px); min-height: 100px; }
+.build-wide .build-pic { width: 32px; }
+.build-wide p { margin-top: 4px; }
+
+/* ── c: cards. Built: one row of small quiet chips with ticks. Open: a grid of large soft cards, four in a row: the
+   picture at the head, the name and the sentence at the foot, under them the chip and the round key. */
+.build-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 64em; margin: 0 auto clamp(24px, 2.6vw, 36px); }
+.build-chips .chip { background: var(--soft); color: var(--ink-3); }
+.build-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--seam); }
+.build-grid li { display: grid; }
+.build-card { display: flex; flex-direction: column; min-height: clamp(260px, 21vw, 320px); }
+.build-card .build-pic { width: 40px; margin-bottom: auto; }
+.build-card h3 { margin-top: 32px; }
+.build-card p { margin-top: 8px; }
+.build-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 24px; }
+
 @media (max-width: 1100px) { #build[data-v='d'] { --take: 56px; } .build-big .build-take i { display: none; } .build-big .build-built { padding: 0; width: 28px; justify-content: center; font-size: 0; gap: 0; } }
 
 @media (max-width: 760px) {
@@ -92,6 +133,21 @@ a.build-row:active { transform: scale(0.995); }
   .build-big a.build-row { grid-template-columns: 32px minmax(0, 1fr) 44px; min-height: 0; }
   .build-big .build-mark { width: 44px; height: 44px; }
   .build-big a.build-row .build-pic { align-self: center; }
+}
+@media (max-width: 1100px) { .build-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 900px) { .build-cols { grid-template-columns: minmax(0, 1fr); row-gap: 32px; } .build-left { position: static; } }
+@media (max-width: 560px) {
+  .build-grid { grid-template-columns: minmax(0, 1fr); }
+  .build-card { min-height: 0; }
+  .build-card .build-pic { margin-bottom: 8px; }
+  .build-card h3 { margin-top: 16px; }
+  .build-chips { justify-content: flex-start; }
+  .build-wide { grid-template-columns: 32px minmax(0, 1fr) 44px; align-items: start; row-gap: 12px; min-height: 0; }
+  .build-wide > .chip { grid-area: 2 / 2; justify-self: start; }
+  .build-wide .build-mark { grid-area: 1 / 3; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .build-go { transition: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .build-row, .build-take i, .build-mark, .build-mark::before, .build-mark::after { transition: none; }
