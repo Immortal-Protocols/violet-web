@@ -36,7 +36,7 @@ const COPY = {
   c: ['Borrow a computer. Lend yours.', `${PLANNED ? 'The plan: people' : 'People'} lend each other time on their Macs, so your apps can be built on more than your own.`],
 };
 const CK = 'violet-compute-copy', known = (v) => Object.hasOwn(COPY, v || '');
-let copy = (() => { let v = null; try { v = new URLSearchParams(location.search).get('compute-copy'); if (!known(v)) v = localStorage.getItem(CK); } catch { /* no store */ } return known(v) ? v : 'a'; })();
+let copy = (() => { let v = null; try { v = new URLSearchParams(location.search).get('compute-copy'); if (!known(v)) v = localStorage.getItem(CK); } catch { /* no store */ } return known(v) ? v : 'c'; })();
 function setCopy(v) { if (!known(v)) return; copy = v; try { localStorage.setItem(CK, v); } catch { /* private window */ }
   try { const u = new URL(location.href); u.searchParams.set('compute-copy', v); history.replaceState(history.state, '', u); } catch { /* no history */ } }
 const h2 = () => `<h2 data-h>${COPY[copy][0]}</h2>`, body = () => `<p class="body" data-b>${COPY[copy][1]}</p>`;
@@ -297,9 +297,19 @@ const PICTURE = {
 };
 PICTURE.f = PICTURE.a;   // f: the table as in a, small in its card
 
+// round fifteen: the owner chose the idea of the two plates (one Mac alone, and with everyone's); it is the first layout
+// now, in two settings, and the table of machines stays as the third. What is at work and what waits is no longer said
+// in words on pills: a: by small round marks (the accent, breathing: at work; hollow: waiting); b: by bars of time, one
+// after another for one Mac, side by side for many.
+{ const M0 = { ...MARKUP }, P0 = { ...PICTURE };
+  const bars = (many) => `<div class="compute-bars${many ? ' many' : ''}" aria-hidden="true"><i></i><i></i><i></i></div>`;
+  MARKUP.a = () => M0.e().replace('class="compute-e ', 'class="compute-e compute-tok ');
+  MARKUP.b = () => { let n = 0; return M0.e().replace('class="compute-e ', 'class="compute-e compute-bar ').replace(/<div class="compute-foot">/g, (m) => `${bars(n++ > 0)}${m}`); };
+  MARKUP.c = M0.a; PICTURE.a = P0.e; PICTURE.b = P0.e; PICTURE.c = P0.a; }
+
 export default {
   id: 'compute',
-  layouts: ['a', 'b', 'c', 'd', 'e', 'f'],
+  layouts: ['a', 'b', 'c'],
   mount(el, ctx) {
     let drawn = [], off = [];
     // other words: put into the layout that stands (nothing is built again, so the pictures go on)

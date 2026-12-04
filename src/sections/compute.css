@@ -124,3 +124,19 @@
 @media (prefers-reduced-motion: reduce) {
   .compute-plate .compute-build { transition: none; }
 }
+
+/* round fifteen: at work and waiting, without words. a: round marks; b: bars of time */
+.compute-tok .compute-pill, .compute-tok .compute-queue .chip, .compute-bar .compute-pill { width: 14px; height: 14px; min-width: 0; padding: 0; font-size: 0; border-radius: 50%; }
+#compute .compute-tok .compute-queue .chip { background: transparent; box-shadow: inset 0 0 0 1.5px var(--ink-3); }
+#compute .compute-tok .compute-on, #compute .compute-tok .compute-queue .compute-on, #compute .compute-bar .compute-pill { background: var(--accent); box-shadow: none; }
+.compute-tok .compute-queue { gap: 10px; }
+.compute-tok .compute-queue .compute-on, .compute-tok .compute-pill { animation: compute-breathe 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+.compute-tok .compute-pill:nth-of-type(2) { animation-delay: -0.6s; } .compute-tok .compute-pill:nth-of-type(3) { animation-delay: -1.2s; }
+@keyframes compute-breathe { 50% { opacity: 0.45; } }
+.compute-bar .compute-queue { display: none; }
+.compute-bars { position: absolute; left: var(--p); right: var(--p); bottom: calc(var(--p) + 92px); display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.compute-bars i { height: 8px; border-radius: var(--r-pill); background: var(--soft-2); }
+.compute-bars i:first-child { background: var(--accent); }
+.compute-bars.many { grid-template-columns: minmax(0, 1fr); max-width: 34%; }
+.compute-bars.many i { background: var(--accent); }
+@media (prefers-reduced-motion: reduce) { .compute-tok .compute-queue .compute-on, .compute-tok .compute-pill { animation: none; } }
