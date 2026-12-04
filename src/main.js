@@ -33,7 +33,7 @@ function poses(HW, narrow, secV, W, heroV, agentV) {
     hero: heroV === 'b' ? (narrow ? { x: 0, y: 2.3, s: 0.92, rx: 0.02, ry: PI + 0.3, scan: 1 } : { x: 0, y: 3.2, s: 0.9, rx: 0.03, ry: PI + 0.34, rz: -0.02, scan: 1 }) : heroV === 'c' || heroV === 'd' ? { x: 0, y: narrow ? 0.9 : 1.5, s: narrow ? 0.9 : 0.9, rx: narrow ? 0.06 : 0.1, ry: narrow ? -0.2 : -0.24, rz: narrow ? 0.02 : 0.05, scan: heroV === 'd' ? 1 : 0, light: 1.05, rim: 1, env: 0.4 } : H[0],
     hero2: heroV === 'b' ? (narrow ? { x: 0, y: 2.5, s: 0.92, rx: 0.02, ry: PI - 0.2, scan: 1 } : { x: 0, y: 3.2, s: 0.9, rx: 0.03, ry: PI - 0.2, scan: 1 }) : heroV === 'c' || heroV === 'd' ? { x: 0, y: narrow ? 1.1 : 1.7, s: narrow ? 0.9 : 0.9, rx: narrow ? 0.1 : 0.2, ry: 0.0, rz: narrow ? 0.04 : 0.12, scan: heroV === 'd' ? 1 : 0, light: 1.05, rim: 1, env: 0.8 } : H[1],
     // with the agent: built, its face to the reader, at the right of the words (on a phone: above them)
-    agent: narrow ? { x: 0, y: 3.9, s: 0.72, rx: 0.02, ry: -0.08, rz: 0 } : agentV === 'b' ? { x: HW * 0.36, y: -0.2, s: 1.1, rx: 0.03, ry: -0.3, rz: 0 } : { x: HW * 0.06, y: -0.3, s: 1.12, rx: 0.02, ry: -0.14, rz: 0 },
+    agent: narrow ? { x: 0, y: 3.9, s: 0.72, rx: 0.02, ry: -0.08, rz: 0 } : agentV === 'd' ? { x: 0, y: -0.5, s: 0.8, rx: 0.02, ry: -0.2, rz: 0 } : agentV === 'a' ? { x: HW * 0.1, y: -0.3, s: 1.12, rx: 0.02, ry: -0.14, rz: 0 } : agentV === 'b' ? { x: -HW * 0.02, y: -0.3, s: 1.12, rx: 0.02, ry: -0.14, rz: 0 } : { x: 0, y: -0.3, s: 1.08, rx: 0.02, ry: -0.12, rz: 0 },
   };
 }
 const HOLD = { layers: [0, 3.2] };   // how long a chapter's words stay before and after its own place in the scroll
@@ -93,9 +93,15 @@ function stage() {
     if (heroV === 'd') T.scan = still ? 1 : smooth((phone.front - 0.8) / 0.16);   // by the way it is turned: its face toward you, the phone as it is built; its back, the scanner's picture
     T.face = heroV === 'c' ? 0 : smooth((phone.front - 0.3) / 0.35); };
   // the agent: the handset is held, built, its face to the reader; on its screen the agent's run is drawn; the pointer leans it a little
-  acts[1].onTick = (q, T, dt, now) => { if (q < 0) return; const S = poseOf('agent'), w = demo.view(); for (const k of KEYS) T[k] = S[k]; T.scan = w.scan; T.face = w.face;
+  const tapEl = $('#agent-tap'); let tapWas = '';
+  acts[1].onTick = (q, T, dt, now) => { if (q < 0) return; const S = poseOf('agent'), w = demo.view(), z = demo.stage(); for (const k of KEYS) T[k] = S[k]; T.scan = w.scan; T.face = w.face;
+    // for the two presses the stage comes near the side key: the handset larger, turned so its right edge shows, the key in the middle of the view
+    // (how large, and where the key comes to stand, is chosen so that the handset does not lie over the words beside it)
+    if (z.near > 0.001 && (narrow || agentV !== 'd')) { const HWn = (VH / 2) * (W / H), zs = narrow ? 1.9 : agentV === 'a' ? 2.0 : agentV === 'd' ? 2.2 : 1.7, keyX = narrow ? 3.0 : agentV === 'a' ? HWn * 0.3 : 4, n = z.near; T.s = lerp(S.s, zs, n); T.ry = lerp(S.ry, -0.62, n); T.x = lerp(S.x, keyX - 3.05 * zs, n); T.y = lerp(S.y, (narrow ? 2.6 : agentV === 'd' ? 1.0 : 0) - 1.25 * zs, n); }
     if (T !== phone.target) return; const k = 1 - Math.exp(-dt / 0.2); ax += ((moused ? ptx : 0) - ax) * k; ay += ((moused ? pty : 0) - ay) * k; T.ry = S.ry + ax * 0.14; T.rx = S.rx + ay * 0.07;
-    demo.tick(dt, true); phone.onScreen = demo.draw; phone.redrawScreen(); phone.sel = w.sel; phone.glare = 0.1; phone.rawScreen(true); };
+    demo.tick(dt, true); phone.onScreen = demo.draw; phone.redrawScreen(); phone.sel = w.sel; phone.glare = 0.1; phone.rawScreen(true); phone.press(z.press);
+    // where the key is on the page: the two rings of the two presses are set there
+    if (tapEl) { const k = phone.project(PW / 2 + 0.06, 1.25, 0), css = z.hint || z.r1 < 1 || z.r2 < 1 ? `translate3d(${k.x.toFixed(1)}px, ${k.y.toFixed(1)}px, 0)` : ''; if (css !== tapWas) { tapWas = css; tapEl.style.transform = css; tapEl.style.visibility = css ? 'visible' : 'hidden'; } tapEl.style.setProperty('--r1', z.r1.toFixed(3)); tapEl.style.setProperty('--r2', z.r2.toFixed(3)); tapEl.style.setProperty('--dip', z.press.toFixed(3)); tapEl.style.setProperty('--hint', z.hint); } };
 
   // the words of an act's chapters: in place while their chapter is read, drifting up and out between
   const words = (A, q) => A.chs.forEach((el, j) => { const d0 = q - j, [hb, ha] = HOLD[A.names[j]] || [0, 0], d = d0 < 0 ? Math.min(0, d0 + hb) : Math.max(0, d0 - ha), o = 1 - smooth((Math.abs(d) - 0.2) / 0.22), mid = !narrow && el.dataset.side;
@@ -118,7 +124,7 @@ function stage() {
       // as the opening leaves, its lower edge melts into the page; the picture of the hand drifts a little slower than the page; the scanner's picture is the light one while the sky is behind it
       media.style.setProperty('--fade', smooth(gone / 0.22).toFixed(3)); hero.style.setProperty('--fade', smooth(gone / 0.16).toFixed(3)); media.style.setProperty('--wy', `${(-Math.min(scrollY, innerHeight) * 0.22).toFixed(1)}px`); grain.style.transform = media.style.transform; grain.style.visibility = media.style.visibility; media.style.setProperty('--par', `${(clamp(scrollY / innerHeight, 0, 2) * 46).toFixed(1)}px`); phone.sky(heroV === 'c' || heroV === 'd' ? 1 - smooth((gone - 0.3) / 0.4) : 0, night); }
     // which act is on the page, and how far through it the scroll is
-    const staged = 'ab'.includes(agentV); let A = null, r = null; for (const a of acts) { if (a === acts[1] && !staged) continue; const b = a.el.getBoundingClientRect(); if (b.height > 0 && b.top < innerHeight && b.bottom > 0) { A = a; r = b; break; } }
+    const staged = true; let A = null, r = null; for (const a of acts) { if (a === acts[1] && !staged) continue; const b = a.el.getBoundingClientRect(); if (b.height > 0 && b.top < innerHeight && b.bottom > 0) { A = a; r = b; break; } }
     // from the opening to the agent the handset is handed on: it leaves its place in the opening and comes to rest in its place there
     { const sr = secA.getBoundingClientRect(), hb = hero.getBoundingClientRect().bottom;
       if (staged && sr.height > 0 && hb < innerHeight && sr.top > 0) { const g = smooth(1 - sr.top / (innerHeight + sr.top - hb)), Ha = { ...BASE }, Sa = { ...BASE }; hold = 1 - g;
@@ -129,7 +135,7 @@ function stage() {
         phone.orientAmt = 0;
         // on the way it is the scanner's picture; as it comes to rest it is the built phone again, and its screen is on
         { const w = demo.view(); mix(T, Ha, Sa, g); T.scan = lerp(lerp(Ha.scan, 1, smooth(g / 0.22)), w.scan, smooth((g - 0.6) / 0.4)); T.face = smooth((g - 0.45) / 0.3) * (w.scan ? w.face : 1); T.a = heroV === 'a' && media.dataset.src ? g : 1; phone.glare = lerp(1, 0.1, g); }
-        if (g > 0.4) { demo.tick(0, false); phone.onScreen = demo.draw; phone.redrawScreen(); phone.rawScreen(true); } else { phone.onScreen = null; phone.rawScreen(false); }
+        phone.press(0); if (tapEl && tapWas) { tapWas = ''; tapEl.style.visibility = 'hidden'; } if (g > 0.4) { demo.tick(0, false); phone.onScreen = demo.draw; phone.redrawScreen(); phone.rawScreen(true); } else { phone.onScreen = null; phone.rawScreen(false); }
         if (first) { first = false; phone.snap(); phone.skipIntro(); } phone.frame(dt); words(acts[0], 1); words(acts[1], 0); return; }
       hold = 1; wasOver = false; }
     phone.orientAmt = 0;
@@ -138,7 +144,7 @@ function stage() {
     const N = A.N, q = N > 1 ? clamp(-r.top / (r.height - innerHeight)) * (N - 1) : 0;
     // the stage comes and goes with the act: up as its view arrives, out as it leaves
     T.a = smooth(1 - r.top / (innerHeight * 0.7)) * (1 - smooth((innerHeight - r.bottom) / (innerHeight * 0.5)));
-    if (A === acts[0]) { phone.onScreen = null; phone.glare = 1; phone.rawScreen(false); }
+    if (A === acts[0]) { phone.onScreen = null; phone.glare = 1; phone.rawScreen(false); phone.press(0); } if (A !== acts[1] && tapEl && tapWas) { tapWas = ''; tapEl.style.visibility = 'hidden'; }
     phone.sel = null; A.onTick(q, T, dt, now);
     if (first) { first = false; phone.snap(); phone.skipIntro(); }
     phone.frame(dt); words(A, q);
