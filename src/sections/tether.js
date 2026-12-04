@@ -235,7 +235,7 @@ const PICTURE = {
       return { az: 0.1, el: 0.07,
         reach() { const out = []; for (const a of [-SWAY, 0, SWAY]) { root.rotation.y = a; corners(THREE, V, VW, VH, VD, out); corners(THREE, O, MW, MH, MD, out); } root.rotation.y = 0; return out; },
         tick(t, camera, canvas) { M.violet.paint(); root.rotation.y = t === null ? 0 : Math.sin(t * 0.21) * SWAY; root.updateMatrixWorld(true);
-          const [u0, k0] = t === null ? [0, 0] : pass(t, 9, 0.6, 3.4), [u1, k1] = t === null ? [0, 0] : pass(t, 9, 4.6, 3.4), u = k1 > 0 ? 1 - u1 : u0, k = Math.max(k0, k1), at = -9.5 + u * 19;   // over to Violet, and back to the phone you have, again and again M.ml.set(at, k); M.vl.set(at, k);
+          const [u0, k0] = t === null ? [0, 0] : pass(t, 9, 0.6, 3.4), [u1, k1] = t === null ? [0, 0] : pass(t, 9, 4.6, 3.4), u = k1 > 0 ? 1 - u1 : u0, k = Math.max(k0, k1), at = -9.5 + u * 19; M.ml.set(at, k); M.vl.set(at, k);   // the light goes over to Violet, and back to the phone you have, again and again
           const at2 = [[O, MH], [V, VH]].map(([o, h]) => onCanvas(THREE, o, 0, -h / 2, 0, camera, canvas));   // each name stands under its handset, on the line of the three facts
           at2.forEach(([x], i) => { tags[i].style.transform = `translateX(${x.toFixed(1)}px) translateX(-50%)`; }); } };
     })];
