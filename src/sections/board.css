@@ -1,7 +1,7 @@
 /* The leaderboard: "The people who built it." Everything in the design system's parts (.cbox, .chip, .key); type is
    12 px, 15 px, 20 to 24 px light, and the large light sizes for the first places. Praise by position and size.
-   Layouts (data-v on the section), all of them one ranked list of soft rows with bars: a the row is the bar, b steps
-   with a fine bar at the foot, c three large and the rest close, d a table with the commits as a bar chart. */
+   Layouts (data-v on the section), all of them one ranked list of soft rows with bars: a a table with the commits as a bar chart
+   (the first row ink reversed, its bar in the accent), b the row is the bar. */
 #board { --name: clamp(20px, 1.55vw, 24px); --num: clamp(30px, 3.1vw, 48px); --big: clamp(38px, 4.8vw, 76px); --gap: clamp(14px, 1.6vw, 24px); }
 .board-say { display: grid; justify-items: center; text-align: center; gap: clamp(16px, 1.8vw, 28px); margin-bottom: clamp(36px, 4.4vw, 68px); }
 .board-h { font-size: clamp(34px, 4.2vw, 64px); line-height: 1.02; letter-spacing: -0.04em; white-space: nowrap; }
@@ -20,6 +20,9 @@
 .board-face svg { display: block; width: 50%; height: 50%; fill: currentColor; }
 .board-plus::before, .board-plus::after { content: ''; position: absolute; left: 50%; top: 50%; width: 13px; height: 1.5px; margin: -0.75px 0 0 -6.5px; background: currentColor; }
 .board-plus::after { transform: rotate(90deg); }
+/* the open place is the invitation: its mark is filled with the accent, like its key */
+.board-you .board-plus { background: var(--accent); color: var(--on-accent); }
+#board .board-you { background: var(--soft-2); }
 .board-chips { display: inline-flex; flex-wrap: wrap; gap: 6px; }
 .board-since, .board-share { font-size: 12px; line-height: 1.3; color: var(--ink-3); white-space: nowrap; font-variant-numeric: lining-nums; }
 .board-fig { font-size: 15px; line-height: 1.2; color: var(--ink-2); white-space: nowrap; font-variant-numeric: lining-nums tabular-nums; }
@@ -39,10 +42,10 @@ a.cbox:focus-visible { border-radius: var(--r); outline-offset: 2px; }
 .board-end { margin-top: var(--seam); }
 
 .board-lines { display: grid; gap: var(--seam); }
-.board-line h3, .board-step h3, .board-tr h3 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.board-line h3, .board-tr h3 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .board-you.board-line, .board-you.board-open { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; column-gap: var(--gap); min-height: 76px; padding-top: 14px; padding-bottom: 14px; }
 
-/* ── a: one list. Each row is its own bar: a fill as far as its commits reach, measured on the first. The first row is large */
+/* ── b: one list. Each row is its own bar: a fill as far as its commits reach, measured on the first. The first row is large */
 .board-line { position: relative; overflow: hidden; display: grid; grid-template-columns: var(--f, 44px) minmax(0, calc(38.2% - var(--f, 44px) - 2 * var(--gap))) minmax(0, 1fr) auto 132px 112px; align-items: center; column-gap: var(--gap); min-height: 76px; padding-top: 14px; padding-bottom: 14px; }
 .board-line > * { position: relative; }
 .board-line > .board-fill { position: absolute; inset: 0; background: var(--soft-2); transform-origin: 0 50%; transform: scaleX(0); transition: transform 900ms var(--out) 150ms; }
@@ -55,66 +58,41 @@ a.cbox:focus-visible { border-radius: var(--r); outline-offset: 2px; }
 .board-first { --f: 72px; min-height: clamp(140px, 13vw, 184px); }
 .board-first .board-face { width: 72px; height: 72px; }
 #board .board-first h3 { font-size: var(--big); letter-spacing: -0.045em; line-height: 1.1; }
-.board-first .board-fig b, .board-s0 .board-fig b, .board-t0 .board-fig b { display: block; font-size: var(--num); font-weight: 300; letter-spacing: -0.04em; line-height: 1.05; }
-.board-first .board-fig, .board-s0 .board-fig { text-align: right; }
+.board-first .board-fig b { display: block; font-size: var(--num); font-weight: 300; letter-spacing: -0.04em; line-height: 1.05; }
+.board-first .board-fig { text-align: right; }
 
-/* ── b: steps. The rows step down in size: the first, the next two, the rest. A fine bar runs along the foot of each,
-   as long as its commits reach (measured on the first). The chips begin at the golden section of the row */
-.board-step { display: grid; grid-template-columns: var(--f) minmax(0, calc(38.2% - var(--f) - 2 * var(--gap))) minmax(0, 1fr) auto 112px; align-items: center; gap: var(--row) var(--gap); padding-top: var(--row); padding-bottom: var(--row); }
-.board-step .board-face { width: var(--fs, var(--f)); height: var(--fs, var(--f)); }
-.board-step h3 { grid-column: 2; }
-.board-step .board-chips { grid-column: 3; }
-.board-step .board-since { grid-column: 4; }
-.board-step .board-fig { grid-column: 5; justify-self: end; }
-.board-step .board-bar { grid-column: 1 / -1; }
-.board-s0 { --f: 72px; --row: clamp(24px, 2.6vw, 40px); }
-.board-s1 { --f: 72px; --fs: 56px; --row: clamp(18px, 1.9vw, 28px); }
-.board-s2 { --f: 44px; --row: 14px; }
-#board .board-s0 h3 { font-size: var(--big); letter-spacing: -0.045em; line-height: 1.1; }
-#board .board-s1 h3, #board .board-top h3 { font-size: var(--num); letter-spacing: -0.04em; line-height: 1.1; }
-
-/* ── c: three and the rest. The first three as large rows: the name with a line under it, what they built, and at the
-   right, in a column of one width, the commits over a fine bar (so the three bars can be compared). Everybody else in
-   one container, in two close columns: a name, a thin bar, a figure */
-.board-top { --f: 56px; display: grid; grid-template-columns: var(--fc, 72px) minmax(0, 1.618fr) minmax(0, 0.618fr) minmax(0, 1fr); align-items: center; column-gap: var(--gap); padding-top: clamp(20px, 2.2vw, 32px); padding-bottom: clamp(20px, 2.2vw, 32px); }
-.board-top .board-face { width: var(--f); height: var(--f); }
-.board-t0 { --f: 72px; padding-top: clamp(28px, 3vw, 44px); padding-bottom: clamp(28px, 3vw, 44px); }
-#board .board-t0 h3 { font-size: var(--big); letter-spacing: -0.045em; line-height: 1.1; }
-.board-who { grid-column: 2; display: grid; gap: 8px; min-width: 0; }
-.board-top .board-chips { grid-column: 3; }
-.board-top .board-score { grid-column: 4; }
-.board-did { max-width: 34em; font-size: 15px; line-height: 1.42; color: var(--ink-2); text-wrap: pretty; }
-.board-score { display: grid; gap: 14px; }
-.board-dense { margin-top: var(--seam); columns: 2; column-gap: clamp(32px, 5vw, 80px); padding-top: 16px; padding-bottom: 16px; }
-.board-dense li { break-inside: avoid; }
-.board-mini { display: grid; grid-template-columns: minmax(0, 7.5em) minmax(0, 1fr) 2.5em; align-items: center; column-gap: 16px; height: 36px; font-size: 15px; line-height: 1; }
-.board-mini b { overflow: hidden; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
-.board-mini i { font-style: normal; text-align: right; color: var(--ink-2); font-variant-numeric: lining-nums tabular-nums; }
-.board-mini .board-bar i { min-width: 2px; }
-a.board-mini:focus-visible { border-radius: 8px; outline-offset: 2px; }
-
-/* ── d: a table. One set of columns for the words at the head and for every row: the mark, the name, what they built,
-   the weeks in a row, the commits as a figure and, from one axis, as a bar. The first row is a little larger */
-.board-table { --cols: 40px minmax(0, 1.3fr) minmax(0, 1fr) 120px 64px minmax(0, 1.618fr); }
+/* ── a: a table. One set of columns for the words at the head and for every row: the mark, the name, what they built,
+   the commits as a figure (mono, in one column) and, from one axis, as a bar. The first row is the strongest: ink
+   reversed, its bar in the accent. Rows two and three stand a step darker than the rest */
+.board-table { --cols: 44px minmax(0, 1.3fr) minmax(0, 1fr) 72px minmax(0, 1.618fr); --chip: color-mix(in srgb, var(--ink) 13%, transparent); }
 .board-cols, .board-tr { display: grid; grid-template-columns: var(--cols); align-items: center; column-gap: var(--gap); }
 .board-cols { padding: 0 var(--pad) 12px; font-size: 12px; line-height: 1.3; color: var(--ink-3); }
 .board-cols span:nth-child(1) { grid-column: 1 / span 2; }
-.board-cols span:nth-child(3) { text-align: right; }
-.board-cols span:nth-child(4) { grid-column: 5; text-align: right; }
-.board-tr { min-height: 64px; padding-top: 10px; padding-bottom: 10px; }
-.board-tr .board-face { width: 40px; height: 40px; }
-.board-weeks, .board-num { text-align: right; font-size: 15px; line-height: 1; font-variant-numeric: lining-nums tabular-nums; }
-.board-weeks { color: var(--ink-2); }
-.board-num { font-weight: 400; }
-.board-col { display: block; height: 6px; }
-.board-col i { display: block; height: 100%; min-width: 6px; border-radius: var(--r-pill); background: var(--ink); transform-origin: 0 50%; transform: scaleX(0); transition: transform 900ms var(--out) 150ms; width: calc(100% * var(--s)); }
+.board-cols span:nth-child(3) { grid-column: 4; text-align: right; }
+.board-tr { min-height: 72px; padding-top: 12px; padding-bottom: 12px; }
+#board .board-tr h3 { font-size: 24px; }
+.board-tr .board-face { width: 44px; height: 44px; background: var(--chip); }
+.board-tr .chip { background: var(--chip); color: var(--ink); }
+.board-num { text-align: right; font-family: var(--mono); font-size: 15px; font-weight: 400; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: lining-nums tabular-nums; }
+.board-col { display: block; height: 8px; }
+.board-col i { display: block; height: 100%; min-width: 8px; border-radius: var(--r-pill); background: var(--ink); transform-origin: 0 50%; transform: scaleX(0); transition: transform 900ms var(--out) 150ms; width: calc(100% * var(--s)); }
 .rise.in .board-col i { transform: none; }
-.board-tr0 { min-height: 88px; }
-#board .board-tr0 h3 { font-size: clamp(26px, 2.4vw, 36px); letter-spacing: -0.04em; line-height: 1.1; }
-.board-tr0 .board-num { font-size: var(--name); font-weight: 300; letter-spacing: -0.03em; }
-/* as it is today nobody has chips or weeks: those two columns are left out */
-.board-bare { --cols: 40px minmax(0, 1fr) 0 0 64px minmax(0, 1.618fr); }
-.board-bare .board-cols span:nth-child(2), .board-bare .board-cols span:nth-child(3) { visibility: hidden; }
+#board .board-tr1 { background: var(--soft-2); }
+#board .board-tr0 { --chip: color-mix(in srgb, var(--ground) 16%, transparent); min-height: 104px; background: var(--ink); color: var(--ground); }
+#board .board-tr0 h3 { font-size: clamp(28px, 2.7vw, 40px); letter-spacing: -0.04em; line-height: 1.1; }
+.board-tr0 .board-face, .board-tr0 .chip { color: var(--ground); }
+.board-tr0 .board-face { width: 44px; height: 44px; }
+.board-tr0 .board-num { font-size: 20px; }
+.board-tr0 .board-col { height: 10px; }
+.board-tr0 .board-col i { background: var(--accent); }
+#board[data-mono] .board-tr0 .board-col i { background: var(--ground); }
+@media (hover: hover) and (pointer: fine) {
+  #board a.board-tr0:hover { background: color-mix(in srgb, var(--ink) 88%, var(--ground)); }
+  #board a.board-tr1:hover { background: color-mix(in srgb, var(--ink) 13%, transparent); }
+}
+/* as it is today nobody has chips: that column is left out */
+.board-bare { --cols: 44px minmax(0, 1fr) 0 72px minmax(0, 1.618fr); }
+.board-bare .board-cols span:nth-child(2) { visibility: hidden; }
 
 @media (max-width: 900px) {
   .board-h { white-space: normal; }
@@ -122,14 +100,8 @@ a.board-mini:focus-visible { border-radius: 8px; outline-offset: 2px; }
   .board-line .board-chips, .board-line .board-since { display: none; }
   .board-line .board-share { grid-column: 3; }
   .board-line .board-fig { grid-column: 4; }
-  .board-step { grid-template-columns: var(--f) minmax(0, 1fr) auto; }
-  .board-step .board-chips, .board-step .board-since { display: none; }
-  .board-step .board-fig { grid-column: 3; }
-  .board-top { grid-template-columns: var(--fc, 72px) minmax(0, 1fr) minmax(0, 0.6fr); }
-  .board-top .board-chips { grid-column: 2; grid-row: 2; margin-top: 12px; }
-  .board-top .board-score { grid-column: 3; grid-row: 1; }
-  .board-table, .board-bare { --cols: 40px minmax(0, 1fr) 0 0 64px minmax(0, 1fr); }
-  .board-tr .board-chips, .board-tr .board-weeks, .board-cols span:nth-child(2), .board-cols span:nth-child(3) { visibility: hidden; }
+  .board-table, .board-bare { --cols: 44px minmax(0, 1fr) 0 64px minmax(0, 1fr); }
+  .board-tr .board-chips, .board-cols span:nth-child(2) { visibility: hidden; }
 }
 @media (max-width: 560px) {
   .board-line { grid-template-columns: var(--f, 44px) minmax(0, 1fr) auto; min-height: 68px; }
@@ -137,19 +109,16 @@ a.board-mini:focus-visible { border-radius: 8px; outline-offset: 2px; }
   .board-line .board-fig { grid-column: 3; }
   .board-first { --f: 56px; min-height: 120px; }
   .board-first .board-face { width: 56px; height: 56px; }
-  #board .board-first h3, #board .board-s0 h3, #board .board-t0 h3 { font-size: var(--num); }
-  .board-first .board-fig b, .board-s0 .board-fig b, .board-t0 .board-fig b { font-size: var(--name); }
-  .board-s0, .board-t0 { --f: 56px; }
-  .board-s1 { --f: 56px; --fs: 44px; }
-  .board-top { --f: 44px; --fc: 56px; }
-  #board .board-s1 h3, #board .board-top:not(.board-t0) h3 { font-size: var(--name); }
-  .board-top { grid-template-columns: var(--fc) minmax(0, 1fr); row-gap: 14px; }
-  .board-top .board-chips { display: none; }
-  .board-top .board-score { grid-column: 1 / -1; grid-row: 2; }
-  .board-dense { columns: 1; }
-  .board-table, .board-bare { --cols: 32px minmax(0, 1fr) 0 0 40px 28%; }
+  #board .board-first h3 { font-size: var(--num); }
+  .board-first .board-fig b { font-size: var(--name); }
+  .board-table, .board-bare { --cols: 32px minmax(0, 1fr) 0 44px 26%; }
   .board-table { --gap: 10px; }
+  .board-tr { min-height: 60px; }
   .board-tr .board-face { width: 32px; height: 32px; }
+  #board .board-tr h3 { font-size: 20px; }
+  #board .board-tr0 { min-height: 80px; }
+  #board .board-tr0 h3 { font-size: 24px; }
+  .board-tr0 .board-num { font-size: 15px; }
   .board-you.board-line, .board-you.board-open { grid-template-columns: auto minmax(0, 1fr) auto; }
   .board-you.board-line .board-ask, .board-you.board-open .board-ask { display: none; }
 }

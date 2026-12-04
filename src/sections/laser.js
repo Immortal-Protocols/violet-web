@@ -2,11 +2,14 @@
 // The widget holds everything: the back of the phone, large, as the surface that is drawn on; one field to say what you
 // want (the agent draws it); one slim pill of tools to work by hand; the ready drawings in a drawer that one key opens;
 // one quiet line that says what happened, and the one action, "keep this back", at the upper right.
-//   a  the back in the middle, the field as a dock across the foot, the tools as a pill at the back's left
-//   b  the back at the left, a narrow column at the right with what you asked and what was drawn (small bubbles with
-//      small backs you can go back to) and the field at its foot; the tools as a pill over the back
-//   c  the back alone, as tall as the widget; the tools as a pill over it, the field as a pill floating on its lower
-//      part; the rest shows when the pointer or the focus is in the widget
+//   a  the back alone, as tall as the widget; the tools as a pill over it, the field as a soft pill floating on its
+//      lower part; the rest shows when the pointer or the focus is in the widget (in the code and the CSS: lay c)
+//   b  the back in the middle, the field as a dock across the foot, the tools as a pill at the back's left (lay a)
+//   c  the back at the left, a narrow column at the right with what you asked and what was drawn (small bubbles with
+//      small backs you can go back to) and the field at its foot; the tools as a pill over the back (lay b)
+// While a line is drawn a point of light stands where the pen is, a few embers leave it, and the new line glows for a
+// moment before it settles: all of it on one small canvas over the back, drawn only while a line is drawn or cooling,
+// and not at all for reduced motion.
 // The tools, all in the pill: draw, erase, the line's three widths (one key, it goes round), mirror (one key, it goes
 // round: off, two sides, four sides, all round), undo, clear, add a picture; with a picture there, dots or lines and
 // invert. What is said: a stand-in reads the words and draws from what it knows; the line says so.
@@ -88,7 +91,7 @@ const MARKUP = `
     </div>
     <div class="laser-stage">
       <div class="laser-lib" id="laser-lib" inert><div><div class="laser-tiles" role="group" aria-label="drawings">${BACKS.map((b, i) => `<button type="button" class="laser-tile" data-i="${i}" aria-pressed="false" aria-label="${b.name}"><canvas width="224" height="510" aria-hidden="true"></canvas></button>`).join('')}</div></div></div>
-      <div class="laser-ph"><canvas class="laser-cv" role="img" aria-label="The Violet phone seen from its back, with your drawing on it."></canvas></div>
+      <div class="laser-ph"><canvas class="laser-cv" role="img" aria-label="The Violet phone seen from its back, with your drawing on it."></canvas><canvas class="laser-fx" aria-hidden="true"></canvas></div>
       <div class="laser-pill" role="toolbar" aria-label="tools">
         ${key('draw', SIGN.draw, 'draw', 'draw · b')}${key('erase', SIGN.erase, 'erase', 'erase · e')}
         ${key('width', '<i></i>', 'line', 'line', ' laser-sep')}${key('mirror', '', 'mirror')}
@@ -103,7 +106,7 @@ const MARKUP = `
         <div class="laser-chips" role="group"></div>
         <form class="laser-ask">
           <button type="button" class="laser-t" data-mic aria-label="speak" data-tip="speak" aria-pressed="false" hidden>${SIGN.mic}</button>
-          <input class="laser-field" type="text" placeholder="${IDEAS[0]}" aria-label="say what you want on the back" spellcheck="false" autocomplete="off" enterkeyhint="send">
+          <span class="laser-fw"><input class="laser-field" type="text" placeholder="${IDEAS[0]}" aria-label="say what you want on the back" spellcheck="false" autocomplete="off" enterkeyhint="send"><span class="laser-hints" aria-hidden="true"><i class="on">${IDEAS[0]}</i><i></i></span></span>
           <button type="submit" class="laser-t laser-send" aria-label="send" data-tip="send">${SIGN.send}</button>
         </form>
       </div>
@@ -198,8 +201,35 @@ export default {
       if (ax > hw || ay > hh || (ax > hw - rr && ay > hh - rr && Math.hypot(ax - hw + rr, ay - hh + rr) > rr)) return null;
       return [((hw - x) / FW) * TW, ((hh - y) / FH) * TH];
     }
+    // ── The laser. `hot` are the pieces of line just written (where they are on the screen, how wide, when); `sparks`
+    //    the embers. Both are young for less than half a second; the canvas is drawn only while there are any.
+    const fx = $('.laser-fx', el), fc = fx.getContext('2d'), hot = [], sparks = [], HOT = 0.4, STEPS = 10, COOL = '150, 186, 235'; let fxOn = false, acc = '255, 122, 60', warm = '255, 176, 120';
+    const toScreen = (p) => { G.v.set(FW / 2 - (p[0] / TW) * FW, FH / 2 - (p[1] / TH) * FH, 0).applyMatrix4(G.back.matrixWorld).project(G.camera); return [((G.v.x + 1) / 2) * ph.clientWidth, ((1 - G.v.y) / 2) * ph.clientHeight]; };
+    const burn = (a, b, erase, wd) => { if (still || !G) return; const t = now(), A = toScreen(a), B = toScreen(b), dx = B[0] - A[0], dy = B[1] - A[1]; hot.push({ a: A, b: B, w: wd / tpx, t, erase }); if (hot.length > 1200) hot.shift();
+      for (let i = erase ? (Math.random() < 0.25 ? 1 : 0) : 1 + (Math.random() < 0.4 ? 1 : 0); i > 0 && sparks.length < 140; i--) { const an = Math.atan2(-dy, -dx || 1e-3) + (Math.random() - 0.5) * 2.8, v = 26 + Math.random() * 120; sparks.push({ x: B[0], y: B[1], vx: Math.cos(an) * v, vy: Math.sin(an) * v, t, life: 0.13 + Math.random() * 0.12, erase }); } };
+    function laser(t) {
+      if (still) return; const live = stroke && hover && G;
+      while (hot.length && t - hot[0].t > HOT) hot.shift();
+      for (let i = sparks.length - 1; i >= 0; i--) if (t - sparks[i].t > sparks[i].life) sparks.splice(i, 1);
+      if (!live && !hot.length && !sparks.length) { if (fxOn) { fxOn = false; fc.setTransform(1, 0, 0, 1, 0, 0); fc.clearRect(0, 0, fx.width, fx.height); } return; }
+      const wpx = ph.clientWidth, hpx = ph.clientHeight, d = Math.min(devicePixelRatio || 1, 2), W = Math.round(wpx * d), Hh = Math.round(hpx * d); if (fx.width !== W || fx.height !== Hh) { fx.width = W; fx.height = Hh; }
+      fxOn = true; fc.setTransform(d, 0, 0, d, 0, 0); fc.globalCompositeOperation = 'source-over'; fc.clearRect(0, 0, wpx, hpx); fc.globalCompositeOperation = 'lighter'; fc.lineCap = 'round'; fc.lineJoin = 'round';
+      // the new line, glowing and cooling: the pieces of one age are one path (so they do not add up on themselves)
+      for (const er of [false, true]) for (let k = 0; k < STEPS; k++) { let w0 = 0, any = false; fc.beginPath();
+        for (const s of hot) { if (s.erase !== er || Math.min(STEPS - 1, Math.floor(((t - s.t) / HOT) * STEPS)) !== k) continue; any = true; w0 = Math.max(w0, s.w); fc.moveTo(s.a[0], s.a[1]); fc.lineTo(s.b[0] + 0.01, s.b[1]); }
+        if (!any) continue; const u = (k + 0.5) / STEPS, a = (1 - u) * (1 - u);
+        fc.strokeStyle = `rgba(${er ? COOL : acc}, ${(a * (er ? 0.07 : 0.2)).toFixed(3)})`; fc.lineWidth = w0 + 8; fc.stroke();
+        fc.strokeStyle = `rgba(${er ? COOL : warm}, ${(a * (er ? 0.2 : 0.85)).toFixed(3)})`; fc.lineWidth = Math.max(1, w0); fc.stroke(); }
+      // the embers: short streaks that fall a little and go out
+      fc.lineWidth = 1.1;
+      for (const s of sparks) { const g = t - s.t, u = g / s.life, x = s.x + s.vx * g, y = s.y + s.vy * g + 90 * g * g; fc.strokeStyle = `rgba(${s.erase ? COOL : u < 0.4 ? '255, 240, 222' : warm}, ${((1 - u) * (s.erase ? 0.35 : 0.9)).toFixed(3)})`; fc.beginPath(); fc.moveTo(x, y); fc.lineTo(x - s.vx * 0.022, y - s.vy * 0.022); fc.stroke(); }
+      // the point of light where the pen is (and where its mirrors are): a soft bloom, a core in the accent, white-hot in its middle
+      if (live) for (const m of stroke.ms) { const [x, y] = toScreen(m(hover)), er = stroke.erase, R = er ? 14 : 17, g = fc.createRadialGradient(x, y, 0, x, y, R), c = er ? COOL : acc;
+        g.addColorStop(0, `rgba(${c}, ${er ? 0.2 : 0.62})`); g.addColorStop(0.3, `rgba(${c}, ${er ? 0.08 : 0.24})`); g.addColorStop(1, `rgba(${c}, 0)`); fc.fillStyle = g; fc.beginPath(); fc.arc(x, y, R, 0, 7); fc.fill();
+        fc.fillStyle = `rgba(${c}, ${er ? 0.5 : 1})`; fc.beginPath(); fc.arc(x, y, er ? 1.5 : 1.9, 0, 7); fc.fill(); if (!er) { fc.fillStyle = '#fff'; fc.beginPath(); fc.arc(x, y, 1, 0, 7); fc.fill(); } }
+    }
     const rub = (a, b) => { for (const c of [ix, bx]) { c.globalCompositeOperation = 'destination-out'; seg(c, a, b, stroke.w, '#000'); c.globalCompositeOperation = 'source-over'; } };
-    const dab = (p) => { for (const m of stroke.ms) { const q = m(p); if (stroke.erase) rub(q, q); else { ix.fillStyle = INK; ix.beginPath(); ix.arc(q[0], q[1], stroke.w / 2, 0, 7); ix.fill(); } } };
+    const dab = (p) => { for (const m of stroke.ms) { const q = m(p); burn(q, q, stroke.erase, stroke.w); if (stroke.erase) rub(q, q); else { ix.fillStyle = INK; ix.beginPath(); ix.arc(q[0], q[1], stroke.w / 2, 0, 7); ix.fill(); } } };
     cv.addEventListener('pointerdown', (e) => {
       if (!tool || e.button > 0) return; const p = onBack(e); if (!p) return; e.preventDefault();
       try { cv.setPointerCapture(e.pointerId); } catch { /* a pointer that cannot be held */ }
@@ -211,7 +241,7 @@ export default {
       for (const ev of many.length ? many : [e]) { const p = onBack(ev); hover = p; if (!stroke) continue;
         if (!p) { stroke.last = null; continue; } if (!stroke.last) { stroke.last = p; dab(p); continue; }
         if (Math.hypot(p[0] - stroke.last[0], p[1] - stroke.last[1]) < 1.6) continue;
-        for (const m of stroke.ms) { const a = m(stroke.last), b = m(p); if (stroke.erase) rub(a, b); else seg(ix, a, b, stroke.w, INK); } stroke.last = p; }
+        for (const m of stroke.ms) { const a = m(stroke.last), b = m(p); burn(a, b, stroke.erase, stroke.w); if (stroke.erase) rub(a, b); else seg(ix, a, b, stroke.w, INK); } stroke.last = p; }
       ph.toggleAttribute('data-over', !!hover); dirty = true;
     });
     const lift = (e) => { stroke = null; delete w.dataset.stroke; if (e.pointerType !== 'mouse') hover = null; dirty = true; };
@@ -255,7 +285,12 @@ export default {
     field.addEventListener('input', () => dock.toggleAttribute('data-typing', !!field.value));
     chips.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if ('next' in b.dataset) { if (made) NEXT[b.textContent](); } else ask(b.textContent); });
     log.addEventListener('click', (e) => { const b = e.target.closest('.laser-shot'), s = b && listed.get(+b.dataset.e); if (!s || +b.dataset.e === cur) return; whole(() => { wipe(); ix.drawImage(s.ink, 0, 0); made = s.made; cur = +b.dataset.e; }); say(NOTE); });
-    if (!still) setInterval(() => { if (field.value || document.hidden || document.activeElement === field) return; field.classList.add('laser-swap'); setTimeout(() => { idea = (idea + 1) % IDEAS.length; field.placeholder = IDEAS[idea]; field.classList.remove('laser-swap'); }, 200); }, 3600);
+    // the ideas pass through the empty field, one fading into the next (two lines of words laid over the field)
+    const hints = $$('.laser-hints i', el); let hi = 0;
+    if (!still) setInterval(() => { if (field.value || document.hidden || document.activeElement === field) return; idea = (idea + 1) % IDEAS.length; field.placeholder = IDEAS[idea]; hints[hi].classList.remove('on'); hi ^= 1; hints[hi].textContent = IDEAS[idea]; hints[hi].classList.add('on'); }, 3600);
+    // the field shows that it is on by brightening; reached by the keyboard, it also takes a fine ring
+    let byKey = false; addEventListener('keydown', (e) => { if (e.key === 'Tab') byKey = true; }, true); addEventListener('pointerdown', () => { byKey = false; }, true);
+    field.addEventListener('focus', () => form.toggleAttribute('data-kb', byKey)); field.addEventListener('blur', () => form.removeAttribute('data-kb'));
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (SR) { const mic = $('[data-mic]', el); mic.hidden = false; form.dataset.mic = ''; let rec = null;
       mic.addEventListener('click', () => { if (rec) { rec.stop(); return; } rec = new SR(); rec.lang = 'en-US'; mic.setAttribute('aria-pressed', 'true'); say('listening');
@@ -304,7 +339,7 @@ export default {
       scene.environmentIntensity = 0.3; light.color.set(0xffffff); light.intensity = 1.7; light.position.set(-10, 9, 26); rim.intensity = 0.5; sky.intensity = 0.9;
       const m = hs.P.parts.back.material; m.roughness = 0.66; m.clearcoat = 0.16; m.clearcoatRoughness = 0.6; m.envMapIntensity = 0.7; m.needsUpdate = true;
       hs.show(Object.assign(new Image(), { src: '/screens/home-dark.png' })); scene.add(hs.group); hs.setBack(out);
-      G = { camera, back: hs.P.parts.back, rc: new THREE.Raycaster(), ndc: new THREE.Vector2(), inv: new THREE.Matrix4(), ray: new THREE.Ray() };
+      G = { camera, back: hs.P.parts.back, rc: new THREE.Raycaster(), ndc: new THREE.Vector2(), inv: new THREE.Matrix4(), ray: new THREE.Ray(), v: new THREE.Vector3() };
       let wasLined = false;
       return { scene, camera, tick() {
         camera.position.set(0, 0, (PH * ROOM) / (2 * tan)); camera.lookAt(0, 0, 0); tpx = (TH * PH * ROOM) / (FH * (cv.clientHeight || 1));
@@ -315,12 +350,17 @@ export default {
       } };
     } }));
 
-    frame(() => { const t = now(); if (axis && t > axis) { axis = 0; dirty = true; } if (dirty) compose(t); });
+    frame(() => { const t = now(); if (axis && t > axis) { axis = 0; dirty = true; } if (dirty) compose(t); laser(t); });
     // b needs room for its two columns: on a screen under 1160 px it is set as a
-    const tight = matchMedia('(max-width: 1160px)'); let variant = 'a';
+    // (the layouts' letters and the arrangements' names in the CSS: a is lay c, b is lay a, c is lay b)
+    const LAY = { a: 'c', b: 'a', c: 'b' }, tight = matchMedia('(max-width: 1160px)'); let variant = 'c';
     const lay = () => { w.dataset.lay = variant === 'b' && tight.matches ? 'a' : variant; dirty = true; requestAnimationFrame(() => { log.scrollTop = log.scrollHeight; }); };
-    ctx.onLayout((v) => { variant = v; lay(); }); tight.addEventListener('change', lay);
-    ctx.onLook((L) => w.toggleAttribute('data-dark', !!L.dark));
+    ctx.onLayout((v) => { variant = LAY[v] || 'c'; lay(); }); tight.addEventListener('change', lay);
+    ctx.onLook((L) => { w.toggleAttribute('data-dark', !!L.dark);
+      // the light of the laser is the accent; the line it leaves glows in the accent made warm and light
+      fc.fillStyle = '#ff7a3c'; fc.fillStyle = String(L.accent || ''); const h = /^#([0-9a-f]{6})$/i.exec(fc.fillStyle); if (h) { const c = [0, 2, 4].map((i) => parseInt(h[1].slice(i, i + 2), 16)), hotc = [255, 214, 170]; acc = c.join(', '); warm = c.map((x, i) => Math.round(x + (hotc[i] - x) * 0.55)).join(', '); } });
+    // the floating parts come softly when the widget is first seen
+    if (still || !('IntersectionObserver' in window)) w.dataset.in = ''; else { const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io.disconnect(); w.dataset.in = ''; } }, { threshold: 0.3 }); io.observe(w); }
     tools(); refresh();
     // begin with what was kept last time, or with the first of the drawings. It is simply there.
     document.fonts.ready.then(() => {

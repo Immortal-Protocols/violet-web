@@ -1,8 +1,9 @@
 // The phone to buy: the cart, after teenage engineering's. The parts are the system's (.cbox, .media, .chip, .key),
 // every space is 8, 16, 24 or 32 px, one padding (24 px) is used in every container, and every fact is one of ORDER's.
-//   a  pictures of the phone in a column of cards at the left; the cart holds beside them as four containers 8 px
-//      apart: the thing on a plate with how many and the price; what you get as rows; the sums and the total; one key
-//   b  the same cart as one tall container: the same parts in it, 32 px apart, the key at its foot
+//   a  pictures of the phone in a column of cards at the left; the cart holds beside them as one tall container in
+//      three zones with a fine line between them, each under a small quiet title: the thing on a plate with how many
+//      and the price; everything you get, a row each; the sums, the total and the key
+//   b  the same cart as four containers 8 px apart (the thing; what you get, in short; the sums; the key)
 // A card is exactly as tall as the cart, so the picture's upper and lower edge are the cart's; inside the cart the plate,
 // the names and the sums stand on one left edge, and the price, the marks and the figures on one right edge.
 // The picture is the back with the drawing kept in "Design your phone's back" (localStorage `violet-back`) when there
@@ -20,8 +21,19 @@ const QTY = `<div class="order-qty" role="group" aria-label="how many"><button t
 // a picture of the phone on a card of the system, its caption a chip lying on it at the lower left
 const img = (i) => `<img src="/shots/${PICS[i][0]}.webp" alt="" width="1400" height="1750" decoding="async" draggable="false">`;
 const card = (i, cls = '') => `<figure class="media order-card${cls ? ' ' + cls : ''}" data-pic="${PICS[i][0]}">${i ? img(i) : PIC}<figcaption class="chip">${PICS[i][1]}</figcaption></figure>`;
-// the cart; the key opens the form, and the key that takes its place places the order
-const CART = (one) => `<div class="order-cart${one ? ' order-one' : ''}">
+// everything that comes with the purchase, a row each: a short name and one plain clause (ORDER's facts and the owner's list)
+const GET = [['Violet phone', 'Moto G Play 2024 · 6.5 in · 5000 mAh, with Violet OS installed'], ['Your drawing', 'lasered on its back'], ['Violet OS updates', 'every new version of Violet OS'],
+  ['Violet Agent', 'the Mac companion app, free: your agent builds apps for the phone from your Mac'], ['Violet Relay', 'for iPhone: the phone goes online through the phone you have'], ['The open app store', 'apps for the phone']];
+const PAY = '<form class="order-pay"><div class="order-foldslot"></div><button type="button" class="key big order-go"><span>checkout</span></button><button type="submit" class="key big hot order-place" hidden><span>place order · <span data-sum></span></span></button><p class="print order-note" role="status"></p></form>';
+// a: the cart as one container in three zones
+const ONE = `<div class="order-cart order-one">
+    <div class="order-zone"><p class="order-zt">your cart</p><div class="order-item"><div class="order-tile">${PIC}</div>
+      <div class="order-what"><p class="order-name">${ORDER.head}</p><p class="order-state">lasered to order</p><div class="order-buy">${QTY}<p class="order-price" data-sum></p></div></div></div></div>
+    <div class="order-zone"><p class="order-zt">what you get</p><ul class="order-get">${GET.map(([n, t]) => `<li><b>${n}</b><span>${t}</span><i></i></li>`).join('')}</ul></div>
+    <div class="order-zone"><p class="order-zt">to pay</p><dl class="order-sum"><div><dt>subtotal</dt><dd data-sub></dd></div><div><dt>shipping</dt><dd>at checkout</dd></div></dl><p class="order-total"><span>cart total:</span><b data-sum></b></p>${PAY}</div>
+  </div>`;
+// b: the cart as four containers; the key opens the form, and the key that takes its place places the order
+const CART = (one) => one ? ONE : `<div class="order-cart">
     <div class="cbox order-item"><div class="order-tile">${PIC}</div>
       <div class="order-what"><p class="order-name">${ORDER.head}</p><p class="order-state">lasered to order</p><div class="order-buy">${QTY}<p class="order-price" data-sum></p></div></div>
     </div>
@@ -81,7 +93,7 @@ export default {
     }
 
     function build() {
-      el.innerHTML = PAGE(v === 'b');
+      el.innerHTML = PAGE(v !== 'b');
       const slot = $('.layouts', el); if (keys) slot.replaceWith(keys); else keys = slot;      // the loader fills these keys once; they are kept
       $('.order-foldslot', el).replaceWith(fold); picture(); swap();
       watch.disconnect(); cart = $('.order-cart', el); note = $('.order-note', el); watch.observe(cart); hold();

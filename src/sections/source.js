@@ -259,7 +259,7 @@ precision highp float;
 #else
 precision mediump float;
 #endif
-uniform sampler2D map; uniform vec3 at; uniform vec4 turn; uniform vec3 ink; uniform vec3 acc; uniform float px; uniform float dark; uniform vec4 sa; uniform vec4 sw; uniform vec4 so; uniform vec4 sg;
+uniform sampler2D map; uniform vec3 at; uniform vec4 turn; uniform vec3 ink; uniform vec3 acc; uniform vec3 cf; uniform vec3 ci; uniform vec3 cg; uniform vec3 cp; uniform vec3 cs; uniform float px; uniform float dark; uniform vec4 sa; uniform vec4 sw; uniform vec4 so; uniform vec4 sg;
 const vec2 TS = vec2(${TW}.0, ${TH}.0); const float PI = 3.14159265;
 vec4 cub(float v) { vec4 n = vec4(1.0, 2.0, 3.0, 4.0) - v, s = n * n * n; float x = s.x, y = s.y - 4.0 * s.x, z = s.z - 4.0 * s.y + 6.0 * s.x; return vec4(x, y, z, 6.0 - x - y - z) / 6.0; }
 // the picture read smoothly (a cubic through sixteen points, in four readings), so that its levels are clean curves
@@ -269,6 +269,8 @@ vec4 land(vec2 uv) { vec2 t = uv * TS - 0.5, f = fract(t); t -= f; vec4 xc = cub
 // a line of the width w (CSS pixels), d points of the screen away from its middle; under one point wide it is one point, fainter
 float hair(float d, float w) { float u = max(w * px, 1.0); return (1.0 - smoothstep(u * 0.5 - 0.5, u * 0.5 + 0.5, d)) * min(w * px, 1.0); }
 float over(float a, float b) { return a + (1.0 - a) * b; }
+// a layer of the colour c at the strength b laid over what is there (colours kept multiplied by their strength)
+void lay(inout vec4 o, vec3 c, float b) { o = vec4(o.rgb * (1.0 - b) + c * b, o.a + (1.0 - o.a) * b); }
 void main() {
   vec2 p = (gl_FragCoord.xy - at.xy) / at.z; float r = length(p), z = sqrt(max(0.0, 1.0 - r * r)), z1 = z * turn.w - p.y * turn.z;
   vec3 v = vec3(p.x * turn.y - z1 * turn.x, p.y * turn.w + z * turn.z, p.x * turn.x + z1 * turn.y);
@@ -286,18 +288,18 @@ void main() {
   vec3 dx = dFdx(v), dy = dFdy(v); float c2 = max(1e-4, v.x * v.x + v.z * v.z), gm = max(length(vec2(v.z * dx.x - v.x * dx.z, v.z * dy.x - v.x * dy.z)) / c2, 1e-6), gp = max(length(vec2(dx.y, dy.y)) / sqrt(c2), 1e-6);
   float K = 18.0 / PI, K3 = 6.0 / PI, dm = abs(fract(lon * K - 0.5) - 0.5) / (gm * K), dp = abs(fract(lat * K - 0.5) - 0.5) / (gp * K), dm3 = abs(fract(lon * K3 - 0.5) - 0.5) / (gm * K3), dp3 = abs(fract(lat * K3 - 0.5) - 0.5) / (gp * K3);
   float grid = max(hair(dm, sw.w) * (1.0 - smoothstep(1.3, 1.32, al)), hair(dp, sw.w) * step(al, 1.5));
-  float sec = max(hair(dm3, 0.7) * (1.0 - smoothstep(1.047, 1.052, al)), hair(dp3, 0.7) * step(al, 1.2)), arm = 4.5 * px;
-  float cross = max(hair(dm3, 1.1) * (1.0 - smoothstep(arm - 0.5, arm + 0.5, dp3)), hair(dp3, 1.1) * (1.0 - smoothstep(arm - 0.5, arm + 0.5, dm3))) * step(al, 1.1);
-  float arm2 = 3.0 * px, plus = max(hair(dm, 0.8) * (1.0 - smoothstep(arm2 - 0.5, arm2 + 0.5, dp)), hair(dp, 0.8) * (1.0 - smoothstep(arm2 - 0.5, arm2 + 0.5, dm))) * step(al, 1.25);
+  float sec = max(hair(dm3, 0.5) * (1.0 - smoothstep(1.047, 1.052, al)), hair(dp3, 0.5) * step(al, 1.2)), arm = 4.5 * px;
+  float cross = max(hair(dm3, 0.8) * (1.0 - smoothstep(arm - 0.5, arm + 0.5, dp3)), hair(dp3, 0.8) * (1.0 - smoothstep(arm - 0.5, arm + 0.5, dm3))) * step(al, 1.1);
+  float arm2 = 3.0 * px, plus = max(hair(dm, 0.6) * (1.0 - smoothstep(arm2 - 0.5, arm2 + 0.5, dp)), hair(dp, 0.6) * (1.0 - smoothstep(arm2 - 0.5, arm2 + 0.5, dm))) * step(al, 1.25);
   float dash = hair(min(abs(al - 0.4091), abs(al - 1.1617)) / gp, sw.w) * step(fract(lon * cos(lat) * at.z / (7.0 * px)), 0.56);
   // the paper: the land a faint tint, its slopes shaded as if lit from the north-west (on a dark ground the lit side is the one that shows, and much fainter, so that nothing glows)
-  float sh = (m.b - 0.5) * 2.0 * (dark > 0.5 ? -0.4 : 1.0), a = ld * clamp(so.x + so.y * sh, 0.0, 1.0);
-  a = over(a, sa.w * sea * face2); a = over(a, sa.x * fine * ld * face2); a = over(a, sa.y * index * face2); a = over(a, sa.z * coast * mix(0.5, 1.0, face));
+  float sh = (m.b - 0.5) * 2.0 * (dark > 0.5 ? -0.4 : 1.0), a = ld * clamp(so.x + so.y * sh, 0.0, 1.0); vec4 o = vec4(cp * a, a);
+  lay(o, cs, sa.w * sea * face2); lay(o, cf, sa.x * fine * ld * face2); lay(o, ci, sa.y * index * face2); lay(o, ci, sa.z * coast * mix(0.5, 1.0, face));
   float lineS = sg.y * max(0.72 * sec, cross) * face;
-  a = over(a, sg.x * grid * face * (1.0 - step(0.01, sg.y) * sec)); a = over(a, sg.z * plus * face); a = over(a, sg.w * dash * face);
+  lay(o, cg, sg.x * grid * face * (1.0 - step(0.01, sg.y) * sec)); lay(o, cg, sg.z * plus * face); lay(o, cg, sg.w * dash * face);
   // the rim of the ball: one fine line
-  a = over(a, 0.5 * hair(abs((1.0 - r) * at.z - 0.5 * px), 0.75));
-  gl_FragColor = vec4(ink * a * (1.0 - lineS) + acc * lineS, a + lineS - a * lineS) * edge;
+  lay(o, ink, 0.5 * hair(abs((1.0 - r) * at.z - 0.5 * px), 0.6));
+  gl_FragColor = vec4(o.rgb * (1.0 - lineS) + acc * lineS, o.a + lineS - o.a * lineS) * edge;
 }`;
 // the one canvas of the globe, kept as the layout is changed (so there is one WebGL context, whatever is chosen)
 const G = { cv: null, gl: null, u: null, ok: false, tried: false, fail: false, Rc: 200, down: false, labs: [] };
@@ -322,7 +324,7 @@ async function paint() {
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); const loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
   gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, TW, TH, 0, gl.RGBA, gl.UNSIGNED_BYTE, G.map);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  G.u = Object.fromEntries(['at', 'turn', 'ink', 'acc', 'px', 'dark', 'sa', 'sw', 'so', 'sg'].map((n) => [n, gl.getUniformLocation(pr, n)])); gl.disable(gl.BLEND); gl.clearColor(0, 0, 0, 0); G.ok = true;
+  G.u = Object.fromEntries(['at', 'turn', 'ink', 'acc', 'cf', 'ci', 'cg', 'cp', 'cs', 'px', 'dark', 'sa', 'sw', 'so', 'sg'].map((n) => [n, gl.getUniformLocation(pr, n)])); gl.disable(gl.BLEND); gl.clearColor(0, 0, 0, 0); G.ok = true;
 }
 const ready = () => { if (!G.tried && G.cv) paint(); };
 // a colour of the look as three parts of one
@@ -358,21 +360,40 @@ function sheet(R, d, inkS, accS, fam, show) {
 //    relief    the land tinted and shaded, four times as many contours, so close on the slopes that they read as a tone; the grid, summits, the oceans
 //    every dot the survey sheet, quieter, and on it everybody as a dot
 const STYLES = [
-  ['survey', 'survey', { sa: [0.5, 0.52, 0.74, 0.22], sw: [0.6, 1.2, 1, 0.5], so: [0.025, 0.04, 1, 2.4], sg: [0.56, 0.7, 0, 0], show: { sq: 0.5, spot: 0.92, fig: 0.66, sea: 0.5 } }],
-  ['lines', 'contours', { sa: [0.5, 0.92, 0.92, 0.3], sw: [0.5, 1.6, 1.6, 0.5], so: [0, 0, 2, 2.4], sg: [0, 0, 0.6, 0.42], show: {}, marks: true }],
-  ['relief', 'relief', { sa: [0.34, 0.6, 0.8, 0.2], sw: [0.5, 0.9, 1.1, 0.5], so: [0.07, 0.17, 4, 1.25], sg: [0.26, 0, 0, 0], show: { spot: 0.92, sea: 0.5 } }],
-  ['dots', 'every dot', { sa: [0.26, 0.28, 0.6, 0.14], sw: [0.6, 1.2, 1, 0.5], so: [0.025, 0.03, 1, 2.4], sg: [0.22, 0.45, 0, 0], show: { sq: 0.32 }, dots: true }]];
+  ['survey', 'survey', { sa: [0.62, 0.6, 0.78, 0.3], sw: [0.42, 0.8, 0.8, 0.4], so: [0.025, 0.04, 1, 2.4], sg: [0.56, 0.7, 0, 0], show: { sq: 0.5, spot: 0.92, fig: 0.66, sea: 0.5 } }],
+  ['lines', 'contours', { sa: [0.62, 0.92, 0.92, 0.36], sw: [0.4, 0.8, 0.9, 0.4], so: [0, 0, 2, 2.4], sg: [0, 0, 0.6, 0.42], show: {}, marks: true }],
+  ['relief', 'relief', { sa: [0.42, 0.64, 0.8, 0.24], sw: [0.35, 0.7, 0.8, 0.4], so: [0.07, 0.17, 4, 1.25], sg: [0.26, 0, 0, 0], show: { spot: 0.92, sea: 0.5 } }],
+  ['dots', 'every dot', { sa: [0.32, 0.32, 0.62, 0.18], sw: [0.42, 0.8, 0.8, 0.4], so: [0.025, 0.03, 1, 2.4], sg: [0.22, 0.45, 0, 0], show: { sq: 0.32 }, dots: true }]];
 const GK = 'violet-globe-2', known = (v) => STYLES.some((s) => s[0] === v);
 T.globe = (() => { let v = null; try { v = new URLSearchParams(location.search).get('globe'); if (!known(v)) v = localStorage.getItem(GK); } catch { /* no store */ } return known(v) ? v : 'survey'; })();
 function setGlobe(v) { if (!known(v)) return; T.globe = v; try { localStorage.setItem(GK, v); } catch { /* private window */ }
   try { const u = new URL(location.href); u.searchParams.set('globe', v); history.replaceState(history.state, '', u); } catch { /* no history */ } }
+
+// ── the tone of the globe: which colour the fine contours, the index contours (and the coast), the grid, the paper of the
+//    land and the depth lines of the sea take. Each is [a fixed hue or 'acc' or null (the ink), how much of it]; the rest
+//    is the look's ink, and on a dark look the hue is first lightened toward the ink, so every tone holds in every look.
+const SEPIA = [124, 88, 56], SLATE = [74, 98, 120], MOSS = [92, 110, 78];
+const TONES = [
+  ['ink', 'ink', { f: [null, 0], i: [null, 0], g: [null, 0], p: [null, 0], s: [null, 0] }],
+  ['sepia', 'sepia', { f: [SEPIA, 0.8], i: [SEPIA, 0.62], g: [SEPIA, 0.45], p: [SEPIA, 0.85], s: [SEPIA, 0.7] }],
+  ['slate', 'slate', { f: [SLATE, 0.82], i: [SLATE, 0.62], g: [SLATE, 0.5], p: [SLATE, 0.85], s: [SLATE, 0.8] }],
+  ['moss', 'moss', { f: [MOSS, 0.82], i: [MOSS, 0.62], g: [MOSS, 0.45], p: [MOSS, 0.85], s: [MOSS, 0.7] }],
+  ['rust', 'rust', { f: ['acc', 0.62], i: ['acc', 0.78], g: [null, 0], p: ['acc', 0.5], s: ['acc', 0.4] }],
+  ['two', 'two-tone', { f: [SEPIA, 0.82], i: [SEPIA, 0.64], g: [null, 0], p: [SEPIA, 0.85], s: [SLATE, 0.9] }]];
+const TK = 'violet-globe-tone', knownT = (v) => TONES.some((s) => s[0] === v);
+T.tone = (() => { let v = null; try { v = new URLSearchParams(location.search).get('tone'); if (!knownT(v)) v = localStorage.getItem(TK); } catch { /* no store */ } return knownT(v) ? v : 'ink'; })();
+function setTone(v) { if (!knownT(v)) return; T.tone = v; try { localStorage.setItem(TK, v); } catch { /* private window */ }
+  try { const u = new URL(location.href); u.searchParams.set('tone', v); history.replaceState(history.state, '', u); } catch { /* no history */ } }
+const toneOf = (ink, acc, dark) => { const t = (TONES.find((s) => s[0] === T.tone) || TONES[0])[2], out = {};
+  for (const k of 'figps') { const [hue, n] = t[k]; let c = hue === 'acc' ? acc : hue ? hue.map((x) => x / 255) : ink; if (hue && hue !== 'acc' && dark) c = c.map((x, j) => x + (ink[j] - x) * 0.3); out[k] = c.map((x, j) => ink[j] + (x - ink[j]) * n); }
+  return out; };
 
 // ── the globe in its place. host: the card it fills; o.at(w, h) → [centre x, centre y, radius] in CSS pixels; o.home:
 //    where on the ball your place stands at the start; o.sa, o.sw, o.so, o.sg: how the shader draws it; o.show: what is
 //    written on it; o.dots: everybody a dot.
 function globe(host, el, o) {
   const cv = canvas(), layer = $('.source-pins', host), on = seen(host, '160px'), low = o.low || -0.3, H = home(o.home[0], o.home[1], low, 0.6), oc = document.createElement('canvas'), fam = getComputedStyle(el).fontFamily;
-  let ink = null, acc = null, inkS = '', accS = '', dark = 0, pin = [], disc = null, S = null, last = '';
+  let ink = null, acc = null, tone = null, inkS = '', accS = '', dark = 0, pin = [], disc = null, S = null, last = '';
   host.prepend(cv); oc.className = 'source-dots'; oc.setAttribute('aria-hidden', 'true'); cv.after(oc);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { S = null; last = ''; });   // the words are drawn again once the page's type has come
   const stop = frame((t, dt) => {
@@ -381,12 +402,12 @@ function globe(host, el, o) {
     // it turns by itself, once in 105 s; a push by hand runs on and dies out; a tip by hand eases back
     if (!G.down) { T.va -= 2.3 * T.va * dt; T.a += T.va * dt; T.b *= Math.exp(-0.6 * dt); if (!still) T.spin = (T.spin + (dt * TAU) / 105) % TAU; }
     const lon = H.lon + T.a + T.spin, tilt = clamp(H.tilt + T.b, low - 0.4, 1.1), sl = Math.sin(lon), cl = Math.cos(lon), st = Math.sin(tilt), ct = Math.cos(tilt);
-    if (!ink) { inkS = css('--ink', el); accS = css('--accent', el); ink = tint(inkS); acc = tint(accS); dark = 0.3 * ink[0] + 0.59 * ink[1] + 0.11 * ink[2] > 0.5 ? 1 : 0; host.dataset.dark = dark; S = null; last = ''; }   // a light ink: a dark look
+    if (!ink) { inkS = css('--ink', el); accS = css('--accent', el); ink = tint(inkS); acc = tint(accS); dark = 0.3 * ink[0] + 0.59 * ink[1] + 0.11 * ink[2] > 0.5 ? 1 : 0; tone = toneOf(ink, acc, dark); host.dataset.dark = dark; S = null; last = ''; }   // a light ink: a dark look
     const d = Math.min(devicePixelRatio || 1, 2, Math.max(1, Math.sqrt(4e6 / (w * h)))), W = Math.round(w * d), Hh = Math.round(h * d), now = `${lon.toFixed(5)} ${tilt.toFixed(5)} ${W} ${Hh} ${R.toFixed(1)} ${T.demo} ${G.ok}`;
     // the drawing is made again only when something has changed
     if (now !== last && G.tried) { last = now;   // (while the picture is being made, and if the drawing is lost, nothing is written either)
       if (G.ok) { const gl = G.gl; if (cv.width !== W || cv.height !== Hh) { cv.width = W; cv.height = Hh; }
-        gl.viewport(0, 0, W, Hh); gl.uniform3f(G.u.at, cx * d, Hh - cy * d, R * d); gl.uniform4f(G.u.turn, sl, cl, st, ct); gl.uniform3f(G.u.ink, ink[0], ink[1], ink[2]); gl.uniform3f(G.u.acc, acc[0], acc[1], acc[2]); gl.uniform1f(G.u.px, d); gl.uniform1f(G.u.dark, dark);
+        gl.viewport(0, 0, W, Hh); gl.uniform3f(G.u.at, cx * d, Hh - cy * d, R * d); gl.uniform4f(G.u.turn, sl, cl, st, ct); gl.uniform3f(G.u.ink, ink[0], ink[1], ink[2]); gl.uniform3f(G.u.acc, acc[0], acc[1], acc[2]); gl.uniform3fv(G.u.cf, tone.f); gl.uniform3fv(G.u.ci, tone.i); gl.uniform3fv(G.u.cg, tone.g); gl.uniform3fv(G.u.cp, tone.p); gl.uniform3fv(G.u.cs, tone.s); gl.uniform1f(G.u.px, d); gl.uniform1f(G.u.dark, dark);
         gl.uniform4fv(G.u.sa, o.sa); gl.uniform4fv(G.u.sw, o.sw); gl.uniform4fv(G.u.so, o.so); gl.uniform4f(G.u.sg, o.sg[0] * clamp(R / 300, 0.55, 1), o.sg[1] * clamp(R / 260, 0.6, 1), o.sg[2], o.sg[3]); gl.drawArrays(gl.TRIANGLES, 0, 3);   // (on a small ball the grid is fainter)
       } else if (G.fail) { if (!disc) { disc = document.createElement('i'); disc.className = 'source-disc'; host.prepend(disc); } disc.style.cssText = `left:${cx - R}px;top:${cy - R}px;width:${2 * R}px;height:${2 * R}px`; } // without WebGL: the plain disc
       if (oc.width !== W || oc.height !== Hh) { oc.width = W; oc.height = Hh; } const c = oc.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, Hh);
@@ -420,7 +441,7 @@ function globe(host, el, o) {
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const HEAD = `<header class="source-say rise"><h2>${SOURCE.head}</h2></header>`, PINS = '<div class="source-pins" aria-hidden="true"></div>';
 // the two switches: the layout (the loader fills it) and, beside it, the style of the globe
-const KEYS = () => `<div class="source-keys"><div class="layouts" data-layouts="source"></div><div class="layouts source-styles" role="group" aria-label="Style of the globe"><span>globe</span>${STYLES.map(([id, name]) => `<button type="button" data-globe="${id}" aria-pressed="${id === T.globe}">${name}</button>`).join('')}</div></div>`;
+const KEYS = () => `<div class="source-keys"><div class="layouts" data-layouts="source"></div><div class="layouts source-styles" role="group" aria-label="Style of the globe"><span>globe</span>${STYLES.map(([id, name]) => `<button type="button" data-globe="${id}" aria-pressed="${id === T.globe}">${name}</button>`).join('')}</div><div class="layouts source-styles source-tones" role="group" aria-label="Tone of the globe"><span>tone</span>${TONES.map(([id, name]) => `<button type="button" data-tone="${id}" aria-pressed="${id === T.tone}">${name}</button>`).join('')}</div></div>`;
 // a number (under it, unseen, the number it ends on: that gives it its width) and its word
 const num2 = (k) => `<b class="source-n"><i>${fmt(live[k])}</i><span data-n="${k}">${still ? fmt(live[k]) : 0}</span></b>`, word = (k) => `<span class="source-w" data-w="${k}">${(live[k] === 1 ? ONE : MANY)[k]}</span>`;
 // the four figures, each in a container of its own. "things open to build" is a link to the list of them, with a round mark
@@ -468,9 +489,10 @@ export default {
     const ask = () => askGitHub().then(() => { if (nums) nums.set(); fill(); return askPlaces(); }).then(() => g && g.pins());
     // the globe in the chosen style, in the layout that stands (the turning is kept)
     const draw = () => { if (g) g.end(); const host = $('.source-globe', el), st = STYLES.find((s) => s[0] === T.globe) || STYLES[0]; host.dataset.globe = st[0];
-      $$('.source-styles button', el).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.globe === st[0]))); g = globe(host, el, { ...SET[cur](), ...st[2] }); };
+      $$('.source-styles button[data-globe]', el).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.globe === st[0]))); g = globe(host, el, { ...SET[cur](), ...st[2] }); };
     ctx.onLayout((v) => {
       if (g) g.end(); g = null; if (nums) nums.stop(); if (!build[v]) v = 'a'; cur = v; el.innerHTML = build[v](); draw();
+      $('.source-tones', el).addEventListener('click', (e) => { const b = e.target.closest('button[data-tone]'); if (!b || b.dataset.tone === T.tone) return; setTone(b.dataset.tone); $$('.source-tones button', el).forEach((x) => x.setAttribute('aria-pressed', String(x === b))); if (g) g.look(); });
       $('.source-styles', el).addEventListener('click', (e) => { const b = e.target.closest('button[data-globe]'); if (!b || b.dataset.globe === T.globe) return; setGlobe(b.dataset.globe); draw(); });
       $('.source-demo', el).addEventListener('click', () => { T.demo = !T.demo; mode(); fill(); g.pins(); });
       // "things open to build" goes to the list of them

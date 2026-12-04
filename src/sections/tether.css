@@ -8,6 +8,13 @@
 #tether .sec-head .body { max-width: 30em; }
 .tether-cv { position: absolute; display: block; }
 .tether-facts { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; }
+/* the two switches, one under the other: the layout, and the words */
+.tether-keys { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+/* in a head with keys the headline has the whole width (it is never broken); the switches stand beside the sentence under it */
+#tether .sec-head.keyed > h2 { grid-column: 1 / -1; }
+#tether .sec-head.keyed > .body { grid-column: 1; grid-row: 2; }
+#tether .sec-head.keyed > .tether-keys { grid-column: 2; grid-row: 2; align-self: end; }
+@media (hover: hover) and (pointer: fine) { .tether-copy button:not([aria-pressed='true']):hover { color: var(--ink); } }
 
 /* ── a: one very large card. The two handsets have its right-hand part (the wider part of the golden section), and
       stand a little below its middle; the sentence and the three facts have its lower left, on the page's own margin
@@ -48,7 +55,41 @@
 .tether-status.on b { opacity: 0; } .tether-status.on b + b { opacity: 1; }
 .tether-under { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-top: 16px; }
 
+/* ── d: one very large card, the two handsets large on its middle with a clear gap between them. Under each a chip that
+      says which it is; in the gap, at the handsets' middle, the one pill in the reversed ink: what passes, and which way.
+      Under the card the three facts. */
+.tether-d { height: clamp(500px, 46vw, 840px); }
+.tether-d .tether-pic .tether-cv { --x0: 0.2; --x1: 0.8; --y0: 0.08; --y1: 0.8; }
+.tether-pass { position: absolute; left: 0; top: 0; display: inline-flex; align-items: center; gap: 10px; height: 44px; padding: 0 18px 0 20px; border-radius: var(--r-pill); background: var(--ink); color: var(--ground); font-size: 15px; line-height: 1; white-space: nowrap; will-change: transform; }
+.tether-pass b { font-weight: 400; color: var(--accent); }
+.tether-d + .tether-under { justify-content: flex-start; }
+
+/* ── e: three tall plates, a step each. A chip at the plate's upper left names what is shown; one short line and a
+      shorter one at its foot. */
+.tether-e { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--seam); }
+.tether-step { height: clamp(460px, 41vw, 720px); }
+.tether-step .tether-cv { --x0: 0.14; --x1: 0.86; --y0: 0.16; --y1: 0.74; }
+.tether-what { position: absolute; left: var(--p); top: var(--p); }
+#tether .tether-what { background: var(--ground); color: var(--ink-2); }
+
+/* ── f: the statement very large on the wider part of the golden section, the sentence and the three facts under it,
+      the switches at its foot; the two handsets small in a tall card on the narrower part */
+.tether-f { display: grid; grid-template-columns: minmax(0, 61.8fr) minmax(0, 38.2fr); gap: clamp(24px, 4vw, 64px); }
+.tether-fsay { display: flex; flex-direction: column; align-items: flex-start; }
+#tether .tether-f h2 { font-size: clamp(44px, 6.6vw, 108px); line-height: 0.98; letter-spacing: -0.05em; }
+.tether-fsay .body { margin-top: clamp(24px, 2.6vw, 40px); max-width: 26em; font-size: clamp(17px, 1.4vw, 21px); line-height: 1.36; text-wrap: pretty; }
+.tether-fsay .tether-facts { margin-top: 24px; }
+.tether-fsay .tether-keys { margin-top: auto; padding-top: 32px; justify-content: flex-start; }
+.tether-fcard { height: clamp(460px, 42vw, 720px); }
+.tether-f .tether-pic .tether-cv { --x0: 0.1; --x1: 0.9; --y0: 0.12; --y1: 0.8; }
+
 @media (max-width: 1099px) {
+  .tether-keys { justify-content: flex-start; }
+  #tether .sec-head.keyed > .body, #tether .sec-head.keyed > .tether-keys { grid-column: 1; grid-row: auto; }
+  .tether-e { grid-template-columns: minmax(0, 1fr); }
+  .tether-step { height: clamp(400px, 70vw, 560px); }
+  .tether-f { grid-template-columns: minmax(0, 1fr); }
+  .tether-d, .tether-fcard { height: auto; }
   /* a: the picture has the card's upper part, the words stand under it */
   .tether-a { height: auto; display: flex; flex-direction: column; }
   .tether-pic { position: relative; inset: auto; width: 100%; height: clamp(380px, 62vw, 620px); }
@@ -69,6 +110,8 @@
   .tether-c .tether-cv.far { width: 26%; --x0: -1.5; --x1: 0.7; }
   .tether-under { justify-content: center; }
   .tether-under .tether-facts { justify-content: center; }
+  .tether-d .tether-pic .tether-cv { --x0: 0.04; --x1: 0.96; }
+  .tether-pass { height: 32px; padding: 0 12px; gap: 6px; font-size: 13px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .tether-status b { transition: none; }

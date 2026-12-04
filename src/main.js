@@ -55,11 +55,12 @@ function security() {
 
 function stage() {
   const canvas = $('#stage'), phone = createPhone(canvas); onLook((L) => { phone.setMode(L); phone.pinPalette(SCANS.indexOf(L.scan) - 1); });
-  registerLayouts('hero', ['a', 'b', 'c', 'd']); registerLayouts('words', ['a', 'b', 'c', 'd', 'e']); registerLayouts('security', ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']); layoutKeys();
-  const sec = security(), hero = $('#hero'), secA = $('#sec-a'), media = $('#hero-media'), air = sky(media); let secV = 'a', heroV = 'a', spin = 0, born = performance.now(), hold = 1, turns = 0, vel = 0, held = false, lastX = 0, wasFront = true, clipR = '', wordsV = 'a', vx = 0, vy = 0, lastY = 0, wasOver = false;
+  registerLayouts('hero', ['a', 'b', 'c', 'd']); registerLayouts('sky', ['a', 'b', 'c', 'd']); registerLayouts('words', ['a', 'b', 'c', 'd', 'e']); registerLayouts('security', ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']); layoutKeys();
+  const sec = security(), hero = $('#hero'), secA = $('#sec-a'), media = $('#hero-media'), air = sky(media); let secV = 'a', heroV = 'a', spin = 0, born = performance.now(), hold = 1, turns = 0, vel = 0, held = false, lastX = 0, wasFront = true, clipR = '', wordsV = 'a', skyV = 'a', idle = 9, vx = 0, vy = 0, lastY = 0, wasOver = false;
   // the film's grain lies over the sky and the handset alike: one small tile of noise, laid over both and moved 24 times a second
   document.body.insertAdjacentHTML('beforeend', '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="smear" x="-5%" y="-25%" width="110%" height="150%"><feGaussianBlur stdDeviation="0 0"/></filter></svg>'); const smear = $('#smear feGaussianBlur'); let smeared = false;
   const grain = document.createElement('div'); grain.className = 'hero-grain'; grain.setAttribute('aria-hidden', 'true'); canvas.after(grain);
+  { const sl = $('#grain'); let g = 26; try { g = +(localStorage.getItem('violet-grain') ?? 26); } catch { /* private window */ } const put = () => { grain.style.setProperty('--g', (g / 100).toFixed(2)); }; if (sl) { sl.value = g; sl.addEventListener('input', () => { g = +sl.value; put(); try { localStorage.setItem('violet-grain', g); } catch { /* private window */ } }); } put(); }
   { const n = 256, cv = document.createElement('canvas'); cv.width = cv.height = n; const c = cv.getContext('2d'), im = c.createImageData(n, n), d = im.data, r = () => (Math.random() + Math.random() + Math.random()) / 3 - 0.5;
     for (let i = 0; i < d.length; i += 4) { const l = r() * 150; d[i] = 128 + l + r() * 46; d[i + 1] = 128 + l + r() * 30; d[i + 2] = 128 + l + r() * 52; d[i + 3] = 255; } c.putImageData(im, 0, 0); grain.style.backgroundImage = `url(${cv.toDataURL('image/png')})`;
     if (!still) setInterval(() => { if (grain.classList.contains('on') && !document.hidden && hero.getBoundingClientRect().bottom > 0) grain.style.backgroundPosition = `${Math.round(Math.random() * 256)}px ${Math.round(Math.random() * 256)}px`; }, 1000 / 24); }
@@ -71,10 +72,10 @@ function stage() {
   let narrow = false, W = 1, H = 1, P = {};
   const lay = () => { P = poses((VH / 2) * (W / H), narrow, secV, W, heroV); };
   const size = () => { W = innerWidth; H = innerHeight; narrow = W < 820; phone.resize(W, H); lay(); }; addEventListener('resize', size); size();
-  onLook((L) => { secV = L.layouts.security; heroV = L.layouts.hero; wordsV = L.layouts.words; document.documentElement.dataset.words = wordsV; clipR = ''; lay(); heroSet(); });
+  onLook((L) => { secV = L.layouts.security; heroV = L.layouts.hero; wordsV = L.layouts.words; document.documentElement.dataset.words = wordsV; document.documentElement.dataset.type = L.layouts.type; if (L.layouts.sky !== skyV) { skyV = L.layouts.sky; born = performance.now(); } air.mode('abcd'.indexOf(skyV)); clipR = ''; lay(); heroSet(); });
   // the handset aloft can be turned by hand: a drag across the opening turns it, and it keeps a little of the push
   hero.addEventListener('pointerdown', (e) => { if (heroV === 'a' || e.target.closest('a, button')) return; held = true; lastX = e.clientX; lastY = e.clientY; vx = vy = 0; hero.classList.add('held'); });
-  addEventListener('pointermove', (e) => { if (!held) return; const dx = (e.clientX - lastX) * 0.0055, dy = (e.clientY - lastY) * 0.0055; lastX = e.clientX; lastY = e.clientY; phone.turnBy(dx, dy); vx = clamp(dx * 60, -1.6, 1.6); vy = clamp(dy * 60, -1.6, 1.6); }, { passive: true });
+  addEventListener('pointermove', (e) => { if (!held) return; const dx = (e.clientX - lastX) * 0.0075, dy = (e.clientY - lastY) * 0.0075; idle = 0; lastX = e.clientX; lastY = e.clientY; phone.turnBy(dx, dy); vx = clamp(dx * 60, -0.5, 0.5) * 0.3; vy = clamp(dy * 60, -0.5, 0.5) * 0.3; }, { passive: true });
   const drop = () => { held = false; hero.classList.remove('held'); }; addEventListener('pointerup', drop); addEventListener('pointercancel', drop);
   addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') phone.pointer((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1); }, { passive: true });
   const KEYS = Object.keys(BASE), full = (p) => ({ ...BASE, ...p }), mix = (T, a, b, f) => { for (const k of KEYS) T[k] = lerp(a[k], b[k], f); };
@@ -87,11 +88,11 @@ function stage() {
   acts[0].onTick = (q, T, dt, now) => { if (q < 0) return; const u = smooth(q / 0.9), A = poseOf('hero'), B = poseOf('hero2'); mix(T, A, B, u);
     if (heroV === 'a') { T.ry += still ? 0 : 0.04 * Math.sin(now / 3200); if (media.dataset.src) T.a = 0; return; }
     if (wordsV === 'c' && !narrow) T.x += (VH / 2) * (W / H) * 0.24 * (1 - u);
-    const t = (now - born) / 1000; if (!held && !still) { spin += dt * (heroV === 'b' ? 0.2 : 0.14) * hold; if (T === phone.target || hold < 1) { phone.turnBy(vx * dt, vy * dt); const f = Math.exp(-dt * 1.8); vx *= f; vy *= f; } }
+    const t = (now - born) / 1000; if (!held && !still) { idle += dt; spin += dt * (heroV === 'b' ? 0.2 : 0.14) * hold * smooth((idle - 0.6) / 1.6); if (T === phone.target || hold < 1) { phone.turnBy(vx * dt, vy * dt); const f = Math.exp(-dt * 6); vx *= f; vy *= f; } }
     // seen through and whole: it turns about its own length, slowly, so the face and the back both come round
     if (heroV === 'b') { T.ry += spin; if (!still) T.rx += 0.06 * Math.sin(t * 0.4); }
     // aloft: thrown up into the picture tilted and edge-on, then it settles nearly upright and turns slowly, staying longest on its face and on its back
-    else { const k = still ? 0.3 : 0.3 + 0.7 * Math.exp(-t / 3.2), f = T.ry + spin; T.ry = f - 0.32 * Math.sin(2 * f); T.rx = T.rx * k + (still ? 0 : 0.1 * Math.sin(t * 0.23)); T.rz = T.rz * k + (still ? 0 : 0.12 * Math.sin(t * 0.17 + 1)); if (!still) T.y += Math.sin(t * 0.5) * 0.25 - 17 * Math.exp(-t * 1.25); }
+    else { const k = still ? 0.3 : 0.3 + 0.7 * Math.exp(-t / 3.2), f = T.ry + spin; T.ry = f - 0.32 * Math.sin(2 * f); T.rx = T.rx * k + (still ? 0 : 0.1 * Math.sin(t * 0.23)); T.rz = T.rz * k + (still ? 0 : 0.12 * Math.sin(t * 0.17 + 1)); if (!still) T.y += Math.sin(t * 0.5) * 0.25 - (skyV === 'c' || skyV === 'd' ? 4 : 17) * Math.exp(-t * 1.25); }
     // which way its face looks; seen through, the screen shows only while the face is toward the reader; solid, its back carries another drawing each time it has come round
     const front = phone.front > 0.25; if (heroV === 'c' && front && !wasFront) phone.setDesign(phone.design + 1); wasFront = front;
     T.face = heroV === 'c' ? 0 : smooth((phone.front - 0.3) / 0.35); };
@@ -113,9 +114,9 @@ function stage() {
       // a camera on a long lens, held by hand: the whole picture trembles a little, most while it follows the throw; and what moves fast through the open shutter is smeared along its way
       const aloft = (heroV === 'c' || heroV === 'd') && !still && hb > 0, t = (now - born) / 1000, amp = aloft ? (1.6 + 10 * Math.exp(-t * 0.85)) * (1 - smooth(gone / 0.45)) : 0;
       const sx = amp * (0.5 * Math.sin(t * 5.3) + 0.3 * Math.sin(t * 8.9 + 1.3) + 0.2 * Math.sin(t * 14.1 + 2.2)), sy = amp * (0.5 * Math.sin(t * 4.7 + 0.6) + 0.3 * Math.sin(t * 9.7 + 2.1) + 0.2 * Math.sin(t * 13.3 + 0.4)), sr = amp * 0.016 * Math.sin(t * 3.1 + 1.7);
-      media.style.transform = `translate3d(${sx.toFixed(2)}px, ${(Math.min(0, hb - innerHeight) + sy).toFixed(1)}px, 0)${amp ? ` rotate(${sr.toFixed(3)}deg) scale(1.04)` : ''}`;
+      media.style.transform = `translate3d(0, ${Math.min(0, hb - innerHeight).toFixed(1)}px, 0)`; air.el.style.transform = amp > 0.02 ? `translate3d(${sx.toFixed(2)}px, ${sy.toFixed(2)}px, 0) rotate(${sr.toFixed(3)}deg) scale(1.04)` : '';
       canvas.style.transform = amp > 0.02 ? `translate3d(${sx.toFixed(2)}px, ${sy.toFixed(2)}px, 0) rotate(${sr.toFixed(3)}deg)` : '';
-      { const blur = aloft ? 21 * Math.exp(-t * 1.25) * (innerHeight / VH) / 48 / 2.2 : 0, on = blur > 0.35; if (on) smear.setAttribute('stdDeviation', `0 ${blur.toFixed(2)}`); if (on !== smeared) { smeared = on; canvas.style.filter = on ? 'url(#smear)' : ''; } }
+      { const blur = aloft ? (skyV === 'c' || skyV === 'd' ? 5 : 21) * Math.exp(-t * 1.25) * (innerHeight / VH) / 48 / 2.2 : 0, on = blur > 0.35; if (on) smear.setAttribute('stdDeviation', `0 ${blur.toFixed(2)}`); if (on !== smeared) { smeared = on; canvas.style.filter = on ? 'url(#smear)' : ''; } }
       // as the opening leaves, its lower edge melts into the page; the picture of the hand drifts a little slower than the page; the scanner's picture is the light one while the sky is behind it
       media.style.setProperty('--fade', smooth(gone / 0.22).toFixed(3)); grain.style.transform = media.style.transform; grain.style.visibility = media.style.visibility; media.style.setProperty('--par', `${(clamp(scrollY / innerHeight, 0, 2) * 46).toFixed(1)}px`); phone.sky(heroV === 'c' || heroV === 'd' ? 1 - smooth((gone - 0.3) / 0.4) : 0, night); }
     { const want = !narrow && 'deg'.includes(secV) && panel && secA.getBoundingClientRect().top <= 0 ? (() => { const r = panel.getBoundingClientRect(); return `inset(${r.top.toFixed(1)}px ${(innerWidth - r.right).toFixed(1)}px ${(innerHeight - r.bottom).toFixed(1)}px ${r.left.toFixed(1)}px round ${getComputedStyle(panel).borderTopLeftRadius})`; })() : ''; if (want !== clipR) { clipR = want; canvas.style.clipPath = want; } }

@@ -14,7 +14,7 @@ export const MODES = [
   // after Dieter Rams's Braun: ivory and warm greys with the strong orange; and its dark, a warm brown-black
   { id: 'ivory', name: 'Ivory', dark: false, v: { ground: '#ebe5d6', box: '#e0d9c8', box2: '#d5cdba', key: '#cac2ae', ink: '#2b2622', ink2: '#5f574e', ink3: '#8c8376', line: '#cfc7b6', tile: '#e0d9c8', onTile: '#2b2622' } },
   { id: 'stone', name: 'Stone', dark: false, v: { ground: '#d8d4cc', box: '#ccc8bf', box2: '#c1bcb2', key: '#b6b1a6', ink: '#26221e', ink2: '#57514a', ink3: '#857e75', line: '#bdb8ae', tile: '#ccc8bf', onTile: '#26221e' } },
-  { id: 'braun', name: 'Braun', dark: true, v: { ground: '#151413', box: '#1e1c1a', box2: '#272523', key: '#32302d', ink: '#ebe7de', ink2: '#a7a29a', ink3: '#716d66', line: '#312f2c', tile: '#1e1c1a', onTile: '#ebe7de' } },
+  { id: 'braun', name: 'Braun', dark: true, v: { ground: '#111110', box: '#191817', box2: '#21201e', key: '#2b2a28', ink: '#e8e5df', ink2: '#a4a09a', ink3: '#6d6a65', line: '#2a2927', tile: '#191817', onTile: '#e8e5df' } },
   { id: 'grey', name: 'Grey', dark: false, v: { ground: '#e5e5e5', box: '#d9d9d9', box2: '#cfcfcf', key: '#c8c8c8', ink: '#0c0c0c', ink2: '#4d4d4d', ink3: '#7a7a7a', line: '#bebebe', tile: '#d9d9d9', onTile: '#0c0c0c' } },
   // after the sheet of black dots, the keyboard, the drawn globe: paper and black
   { id: 'paper', name: 'Paper', dark: false, v: { ground: '#f2f1ee', box: '#e7e6e2', box2: '#dddcd7', key: '#d3d2cd', ink: '#0b0b0b', ink2: '#484846', ink3: '#807f7b', line: '#cfcec9', tile: '#e7e6e2', onTile: '#0b0b0b' } },
@@ -61,6 +61,9 @@ const state = { mode: th ? th.mode : pick('mode', MODES.map((m) => m.id), 'stone
 const FIRST = { hero: 'd', security: 'e', can: 'b', source: 'b', build: 'd' };
 export function registerLayouts(key, list) { LAYOUTS[key] = list; state[key] = pick(key, list, FIRST[key] || list[0]); }
 
+// the faces to try the page in (those installed on this Mac; none is shipped): chosen in the look menu
+export const TYPES = ['space', 'diatype', 'favorit', 'inter', 'host', 'mona', 'md']; registerLayouts('type', TYPES);
+
 export function look() {
   const m = MODES.find((x) => x.id === state.mode), a = ACCENTS.find((x) => x.id === state.accent), acc = m.mono ? m.v.ink : !m.dark && a.id === 'bone' ? m.v.ink : a.v;
   const lum = ((h) => { const n = parseInt(h.slice(1), 16); return (0.3 * (n >> 16 & 255) + 0.59 * (n >> 8 & 255) + 0.11 * (n & 255)) / 255; })(acc);
@@ -80,7 +83,7 @@ export function setLook(patch) { Object.assign(state, patch); try { localStorage
 // the small keys that change a section's layout while the design is open: any <div class="layouts" data-layouts="key"> under root
 export function layoutKeys(root = document) {
   root.querySelectorAll('[data-layouts]').forEach((box) => { const k = box.dataset.layouts; if (!LAYOUTS[k] || box.dataset.k) return; box.dataset.k = k; box.setAttribute('aria-label', 'Layout of this section');
-    box.innerHTML = `<span>layout</span>${LAYOUTS[k].map((n) => `<button type="button" data-v="${n}">${n}</button>`).join('')}`; box.addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (b) setLook({ [k]: b.dataset.v }); }); });
+    box.innerHTML = `<span>${box.dataset.label || 'layout'}</span>${LAYOUTS[k].map((n) => `<button type="button" data-v="${n}">${n}</button>`).join('')}`; box.addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (b) setLook({ [k]: b.dataset.v }); }); });
   apply();
 }
 
@@ -93,6 +96,7 @@ export function lookPanel() {
       <p>look</p><div class="look-words" data-k="theme">${THEMES.map((t) => `<button type="button" data-v="${t.id}">${t.name}</button>`).join('')}</div>
       <p>ground</p><div class="look-row" data-k="mode">${MODES.map((m) => `<button type="button" data-v="${m.id}" title="${m.name}" aria-label="${m.name}" style="--sw:${m.v.ground};--sw2:${m.v.ink}"></button>`).join('')}</div>
       <p>accent</p><div class="look-row" data-k="accent">${ACCENTS.map((a) => `<button type="button" data-v="${a.id}" title="${a.name}" aria-label="${a.name}" style="--sw:${a.v};--sw2:${a.v}"></button>`).join('')}</div>
+      <p>type</p>${words('type', TYPES)}
       <p>corners</p>${words('corners', CORNERS)}
       <p>grain</p>${words('grain', GRAINS)}
       <p>scan colours</p>${words('scan', SCANS)}

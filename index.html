@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="/src/styles.css">
 </head>
 <body>
-  <header class="bar">
+  <header class="bar"><span class="bar-blur" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
     <a class="mark" href="#top" aria-label="Violet, to the top">violet</a>
     <a class="key hot small" href="#order">order · $99</a>
   </header>
@@ -21,8 +21,10 @@
     <section class="act hero" id="hero" data-layout="hero" aria-label="Violet phone">
       <div class="pin">
         <div class="hero-media" id="hero-media" data-src="/hero/hand.jpg"><div class="hero-word" aria-hidden="true">Violet phone</div></div>
-        <div class="layouts hero-keys" data-layouts="hero"></div>
-        <div class="layouts hero-keys words-keys" data-layouts="words"></div>
+        <div class="layouts hero-keys" data-layouts="hero" data-label="hero"></div>
+        <div class="layouts hero-keys words-keys" data-layouts="words" data-label="words"></div>
+        <div class="layouts hero-keys sky-keys" data-layouts="sky" data-label="sky"></div>
+        <label class="layouts hero-keys grain-key"><span>grain</span><input type="range" id="grain" min="0" max="70" step="1" aria-label="Film grain"></label>
         <article class="ch ch-hero" data-ch="hero">
           <h1>Violet phone</h1>
           <p class="lead">The open-source phone your agent builds, on a kernel of proof.</p>

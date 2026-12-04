@@ -5,7 +5,7 @@
    pressed on it (the pill, the field, the keys) is the ground's own colour.
    The handset's view (.laser-ph) is a box of 75 : 164, the phone's outline, never above 940 px tall: the phone is drawn
    into it whole and never stretched. */
-#laser { --lz: var(--ground); --lz-over: var(--ground); }
+#laser { --lz: var(--ground); --lz-over: var(--ground); --lz-e: cubic-bezier(0.16, 1, 0.3, 1); }
 /* on a dark ground what floats over the dark phone has to be told from it */
 #laser .laser-w[data-dark] { --lz-over: color-mix(in srgb, var(--ink) 18%, var(--ground)); }
 #laser [hidden] { display: none !important; }
@@ -15,10 +15,12 @@
 .laser-stage { position: relative; display: grid; min-width: 0; min-height: 0; }
 /* the ground the back lies on: a field of small dots, 24 px apart, set from the middle so the back stands on it evenly */
 .laser-stage::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle, color-mix(in srgb, var(--ink) 16%, transparent) 0.75px, transparent 1.25px) center / 24px 24px; pointer-events: none; }
-.laser-ph { position: relative; height: 100%; max-height: 940px; aspect-ratio: 75 / 164; }
+.laser-ph { position: relative; height: 100%; max-height: 940px; aspect-ratio: 75 / 164; isolation: isolate; }
 .laser-cv { display: block; width: 100%; height: 100%; touch-action: pan-y; }
 .laser-ph[data-tool] .laser-cv { touch-action: none; cursor: crosshair; }
 .laser-ph[data-tool][data-over] .laser-cv { cursor: none; }
+/* the laser's light: one canvas over the back, its light added to what is under it */
+.laser-fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; mix-blend-mode: screen; }
 .laser-file { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 
 /* ── a key of the tool: round, 44 px, a sign in one line. The one in the hand is in ink. */
@@ -69,11 +71,23 @@
 .laser-dock { position: relative; }
 .laser-ask { display: flex; align-items: center; height: 64px; padding: 0 10px 0 24px; border-radius: var(--r-pill); background: var(--lz); }
 .laser-ask[data-mic] { padding-left: 10px; }
-.laser-field { flex: 1; min-width: 0; height: 100%; padding: 0 16px 0 0; outline: none; caret-color: var(--accent); font-size: 20px; font-weight: 300; letter-spacing: -0.02em; line-height: 1; color: var(--ink); }
+.laser-ask { transition: background-color 420ms var(--lz-e); }
+.laser-fw { position: relative; flex: 1; display: flex; min-width: 0; height: 100%; }
+.laser-field { flex: 1; width: 100%; min-width: 0; height: 100%; padding: 0 16px 0 0; outline: none; caret-color: var(--accent); font-size: 20px; font-weight: 300; letter-spacing: -0.02em; line-height: 1; color: var(--ink); }
 .laser-ask[data-mic] .laser-field { padding-left: 8px; }
-.laser-field::placeholder { color: var(--ink-3); opacity: 1; transition: opacity 200ms var(--out); }
-.laser-field.laser-swap::placeholder { opacity: 0; }
-.laser-send { background: var(--ink); color: var(--ground); }
+/* the ideas in the empty field: two lines of words laid over it, one fading into the other */
+.laser-field::placeholder { color: transparent; }
+.laser-hints { position: absolute; inset: 0 16px 0 0; overflow: hidden; pointer-events: none; font-size: 20px; font-weight: 300; letter-spacing: -0.02em; color: var(--ink-3); transition: opacity 200ms var(--out); }
+.laser-ask[data-mic] .laser-hints { left: 8px; }
+.laser-hints i { position: absolute; left: 0; top: 50%; font-style: normal; line-height: 1.3; white-space: nowrap; opacity: 0; transform: translateY(calc(-50% + 4px)); transition: opacity 520ms var(--lz-e), transform 520ms var(--lz-e); }
+.laser-hints i.on { opacity: 1; transform: translateY(-50%); }
+.laser-dock[data-typing] .laser-hints { opacity: 0; }
+/* the key that sends grows in when there is something to send (enter sends the idea shown) */
+.laser-send { background: var(--ink); color: var(--ground); opacity: 0; transform: scale(0.6); pointer-events: none; transition: opacity 280ms var(--lz-e), transform 420ms var(--lz-e); }
+.laser-dock[data-typing] .laser-send { opacity: 1; transform: none; pointer-events: auto; }
+.laser-dock[data-typing] .laser-send:active { transform: scale(0.94); }
+/* the field reached by the keyboard: a fine ring inside the pill */
+.laser-ask[data-kb]:focus-within { box-shadow: inset 0 0 0 1.5px var(--ink); }
 /* a few ideas; after the agent has drawn, what can be done with the drawing */
 .laser-chips { display: flex; gap: 8px; transition: opacity 200ms var(--out); }
 .laser-chips .chip { position: relative; flex: none; text-transform: lowercase; animation: laser-in 240ms var(--out) both; transition: background-color 200ms var(--out), color 200ms var(--out), transform 160ms var(--out); }
@@ -119,7 +133,7 @@
   #laser :is([data-lay='b'], [data-lay='c']) .laser-ph { grid-row: 2; }
   #laser :is([data-lay='b'], [data-lay='c']) .laser-ask { height: 56px; padding: 0 6px 0 24px; }
   #laser :is([data-lay='b'], [data-lay='c']) .laser-ask[data-mic] { padding-left: 6px; }
-  #laser :is([data-lay='b'], [data-lay='c']) .laser-field { font-size: 17px; font-weight: 400; letter-spacing: -0.01em; }
+  #laser :is([data-lay='b'], [data-lay='c']) :is(.laser-field, .laser-hints) { font-size: 17px; font-weight: 400; letter-spacing: -0.01em; }
 
   /* ── b: the back at the left; at the right a narrow column with what you asked and what was drawn, the field at its foot */
   #laser .laser-w[data-lay='b'] { grid-template-columns: minmax(0, 61.8fr) minmax(300px, 38.2fr); }
@@ -130,25 +144,37 @@
   #laser [data-lay='b'] .laser-chips { flex-wrap: wrap; }
   #laser [data-lay='b'] .laser-chips .chip { background: var(--lz); }
 
-  /* ── c: the back alone, as tall as the widget; the field as a pill floating on its lower part, clear of the name
-     engraved at its foot. While a line is drawn the field steps back. */
-  #laser [data-lay='c'] .laser-talk { position: absolute; z-index: 2; left: 50%; bottom: calc(24px + 10%); width: min(480px, calc(100% - 48px)); transform: translateX(-50%); transition: opacity 200ms var(--out); }
-  #laser .laser-w[data-lay='c'][data-stroke] .laser-talk { opacity: 0; pointer-events: none; }
-  #laser [data-lay='c'] .laser-ask { background: var(--lz-over); }
+  /* ── c: the back alone, as tall as the widget; the field as a soft pill floating on its lower part, clear of the name
+     engraved at its foot. Everything that floats comes and goes in one soft manner: it fades, rises 8 px and grows from
+     0.98, in 420 ms, one part a little after the other. While a line is drawn the field and its chips step back.
+     (The field itself fades, not its holder: what is blurred behind it stays right all the way.) */
+  #laser [data-lay='c'] .laser-talk { position: absolute; z-index: 2; left: 0; right: 0; bottom: calc(24px + 10%); width: min(480px, calc(100% - 48px)); margin: 0 auto; }
+  #laser [data-lay='c'] :is(.laser-ask, .laser-chips, .laser-pill, .laser-key[data-lib], .laser-keep) { opacity: 0; transform: translateY(8px) scale(0.98); transition: opacity 420ms var(--lz-e), transform 420ms var(--lz-e), background-color 420ms var(--lz-e), color 200ms var(--out); }
+  #laser [data-lay='c'] .laser-chips { transition-delay: 40ms; }
+  #laser [data-lay='c'] .laser-pill { transition-delay: 80ms; }
+  #laser [data-lay='c'] :is(.laser-key[data-lib], .laser-keep) { transition-delay: 120ms; }
+  #laser .laser-w[data-lay='c'][data-in] :is(.laser-pill, .laser-key[data-lib], .laser-keep), #laser .laser-w[data-lay='c'][data-in]:not([data-stroke]) :is(.laser-ask, .laser-chips) { opacity: 1; transform: none; }
+  #laser .laser-w[data-lay='c'][data-in] .laser-key:active { transform: scale(0.97); transition-delay: 0s; }
+  #laser .laser-w[data-lay='c'][data-stroke] .laser-talk { pointer-events: none; }
+  #laser [data-lay='c'] .laser-ask { height: 54px; padding: 0 7px 0 28px; border-radius: 27px; background: color-mix(in srgb, var(--lz-over) 76%, transparent); -webkit-backdrop-filter: blur(28px) saturate(1.3); backdrop-filter: blur(28px) saturate(1.3); }
+  #laser [data-lay='c'] .laser-hints { color: var(--ink-2); }
+  #laser [data-lay='c'] .laser-ask[data-mic] { padding-left: 7px; }
+  #laser [data-lay='c'] .laser-ask:focus-within { background: color-mix(in srgb, var(--lz-over) 94%, transparent); }
+  #laser [data-lay='c'] .laser-ask .laser-t { width: 40px; height: 40px; }
   #laser [data-lay='c'] .laser-chips { position: absolute; left: 0; right: 0; bottom: calc(100% + 16px); justify-content: center; }
-  #laser [data-lay='c'] .laser-chips .chip { background: var(--lz-over); color: var(--ink); }
+  #laser [data-lay='c'] .laser-chips .chip { background: color-mix(in srgb, var(--lz-over) 70%, transparent); -webkit-backdrop-filter: blur(20px) saturate(1.3); backdrop-filter: blur(20px) saturate(1.3); color: var(--ink); }
+  #laser [data-lay='c'] .laser-pill { background: color-mix(in srgb, var(--lz) 82%, transparent); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
 }
 @media (hover: hover) and (pointer: fine) {
   :is(.laser-tile, .laser-shot):hover { opacity: 0.86; }
   .laser-t:not([aria-pressed='true'], :disabled):hover, .laser-key:not(.laser-keep, [aria-expanded='true']):hover, .laser-keep.laser-kept:hover { background: var(--soft-2); }
-  .laser-send:hover, .laser-keep:not(.laser-kept):hover, .laser-key[aria-expanded='true']:hover { opacity: 0.86; }
+  .laser-dock[data-typing] .laser-send:hover, .laser-keep:not(.laser-kept):hover, .laser-key[aria-expanded='true']:hover { opacity: 0.86; }
   .laser-t[data-tip]:hover::after { opacity: 1; transition-delay: 360ms; }
   #laser .laser-chips .chip:hover { background: var(--ink); color: var(--ground); }
 }
 /* c, where there is a pointer to hover with: the drawer's key, the action and the chips wait until the pointer or the focus is in the widget */
 @media (min-width: 901px) and (hover: hover) and (pointer: fine) {
-  #laser [data-lay='c'] :is(.laser-key[data-lib], .laser-keep:not(.laser-kept), .laser-chips) { opacity: 0; }
-  #laser .laser-w[data-lay='c']:is(:hover, :focus-within, [data-open]) :is(.laser-key[data-lib], .laser-keep, .laser-chips) { opacity: 1; }
+  #laser .laser-w[data-lay='c']:not(:hover, :focus-within, [data-open]) :is(.laser-key[data-lib], .laser-keep:not(.laser-kept), .laser-chips) { opacity: 0; transform: translateY(8px) scale(0.98); }
 }
 
 /* ── a narrow screen: one arrangement. The keys of the corners, the drawer as one row that opens under them, the back
@@ -174,9 +200,9 @@
   .laser-chips .chip { background: var(--lz); }
   .laser-ask { height: 56px; padding: 0 6px 0 20px; }
   .laser-ask[data-mic] { padding-left: 6px; }
-  .laser-field { font-size: 17px; font-weight: 400; letter-spacing: -0.01em; }
+  .laser-field, .laser-hints { font-size: 17px; font-weight: 400; letter-spacing: -0.01em; }
 }
 @media (prefers-reduced-motion: reduce) {
   .laser-chips .chip, .laser-log li, .laser-keep.laser-kept svg { animation: none; }
-  .laser-lib, .laser-t i, .laser-field::placeholder { transition: none; }
+  .laser-lib, .laser-t i, .laser-hints i, .laser-send, .laser-ask, #laser [data-lay] :is(.laser-ask, .laser-chips, .laser-pill, .laser-key, .laser-keep) { transition: none; }
 }

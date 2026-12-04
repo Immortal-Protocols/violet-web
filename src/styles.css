@@ -51,8 +51,18 @@ h2 { font-size: clamp(36px, 4.6vw, 80px); font-weight: 300; letter-spacing: -0.0
 /* The bar */
 .bar { position: fixed; z-index: 40; top: 0; left: 0; right: 0; height: var(--bar); padding: 0 var(--m); display: flex; align-items: center; gap: 28px; color: var(--ink); transition: background-color 260ms var(--out), color 260ms var(--out); }
 /* over the page the bar has no edge: a blur and a little of the ground's colour that run out downward */
-.bar::before { content: ''; position: absolute; z-index: -1; left: 0; right: 0; top: 0; bottom: -36px; background: linear-gradient(to bottom, color-mix(in srgb, var(--ground) 82%, transparent) 0, color-mix(in srgb, var(--ground) 58%, transparent) 50%, transparent 100%); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 45%, transparent 100%); mask-image: linear-gradient(to bottom, #000 0, #000 45%, transparent 100%); opacity: 0; transition: opacity 260ms var(--out); pointer-events: none; }
+.bar::before { content: ''; position: absolute; z-index: -2; left: 0; right: 0; top: 0; bottom: -44px; background: linear-gradient(to bottom, color-mix(in srgb, var(--ground) 72%, transparent) 0, color-mix(in srgb, var(--ground) 40%, transparent) 55%, transparent 100%); opacity: 0; transition: opacity 260ms var(--out); pointer-events: none; }
 .bar.over::before { opacity: 1; }
+/* a blur in steps: six sheets, each a little stronger and each shown only in its own band, strongest at the top, none at the lower edge */
+.bar-blur { position: absolute; z-index: -1; left: 0; right: 0; top: 0; bottom: -44px; pointer-events: none; opacity: 0; transition: opacity 260ms var(--out); }
+.bar.over .bar-blur { opacity: 1; }
+.bar-blur i { position: absolute; inset: 0; }
+.bar-blur i:nth-child(1) { backdrop-filter: blur(1px); -webkit-backdrop-filter: blur(1px); -webkit-mask-image: linear-gradient(to top, transparent 0, #000 12.5%, #000 25%, transparent 37.5%); mask-image: linear-gradient(to top, transparent 0, #000 12.5%, #000 25%, transparent 37.5%); }
+.bar-blur i:nth-child(2) { backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); -webkit-mask-image: linear-gradient(to top, transparent 12.5%, #000 25%, #000 37.5%, transparent 50%); mask-image: linear-gradient(to top, transparent 12.5%, #000 25%, #000 37.5%, transparent 50%); }
+.bar-blur i:nth-child(3) { backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); -webkit-mask-image: linear-gradient(to top, transparent 25%, #000 37.5%, #000 50%, transparent 62.5%); mask-image: linear-gradient(to top, transparent 25%, #000 37.5%, #000 50%, transparent 62.5%); }
+.bar-blur i:nth-child(4) { backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px); -webkit-mask-image: linear-gradient(to top, transparent 37.5%, #000 50%, #000 62.5%, transparent 75%); mask-image: linear-gradient(to top, transparent 37.5%, #000 50%, #000 62.5%, transparent 75%); }
+.bar-blur i:nth-child(5) { backdrop-filter: blur(11px); -webkit-backdrop-filter: blur(11px); -webkit-mask-image: linear-gradient(to top, transparent 50%, #000 62.5%, #000 75%, transparent 87.5%); mask-image: linear-gradient(to top, transparent 50%, #000 62.5%, #000 75%, transparent 87.5%); }
+.bar-blur i:nth-child(6) { backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); -webkit-mask-image: linear-gradient(to top, transparent 62.5%, #000 78%, #000 100%); mask-image: linear-gradient(to top, transparent 62.5%, #000 78%, #000 100%); }
 [data-dark='1'] .bar[data-tone='grey'] { --ground: #e5e5e5; --key: #c8c8c8; --ink: #0c0c0c; --ink-2: #4d4d4d; --ink-3: #7a7a7a; }
 .mark { font-size: 21px; font-weight: 500; letter-spacing: -0.04em; }
 .bar-links { display: flex; gap: 22px; margin-left: auto; margin-right: -6px; font-size: 14px; color: var(--ink-2); }
@@ -275,7 +285,18 @@ body > .look { position: fixed; right: var(--m); top: 12px; }
 #hero:not([data-v='a']) .pin { cursor: grab; touch-action: pan-y; } #hero.held .pin { cursor: grabbing; } #hero.held { user-select: none; -webkit-user-select: none; }
 .words-keys { bottom: calc(clamp(20px, 4vh, 36px) + 44px); }
 .hero-grain { position: fixed; z-index: 1; left: 0; right: 0; top: 0; height: 100vh; height: 100svh; background-size: 256px 256px; mix-blend-mode: overlay; opacity: 0; pointer-events: none; }
-.hero-grain.on { opacity: 0.5; }
+.hero-grain.on { opacity: var(--g, 0.26); }
+.sky-keys { bottom: calc(clamp(20px, 4vh, 36px) + 88px); } .grain-key { bottom: calc(clamp(20px, 4vh, 36px) + 132px); height: 36px; padding-right: 12px; }
+.layouts.named button { width: auto; padding: 0 9px; }
+.grain-key input { width: 120px; accent-color: var(--ink); }
+html:not([data-hero='c'], [data-hero='d']) :is(.sky-keys, .grain-key) { display: none; }
+/* type to try (faces installed on this Mac; none is shipped with the page) */
+[data-type='diatype'] { --sans: 'ABC Diatype Variable Unlicensed Trial', 'ABC Diatype', 'Space Grotesk Variable', system-ui, sans-serif; }
+[data-type='favorit'] { --sans: 'ABC Favorit Variable Unlicensed Trial', 'ABC Favorit', 'Space Grotesk Variable', system-ui, sans-serif; }
+[data-type='inter'] { --sans: 'Inter', 'Inter Variable', system-ui, sans-serif; }
+[data-type='host'] { --sans: 'Host Grotesk', 'Space Grotesk Variable', system-ui, sans-serif; }
+[data-type='mona'] { --sans: 'Mona Sans', 'Space Grotesk Variable', system-ui, sans-serif; }
+[data-type='md'] { --sans: 'MD System Trial', 'Space Grotesk Variable', system-ui, sans-serif; }
 /* e: the name very large behind the handset, the rest at the foot */
 .hero-word { display: none; position: absolute; z-index: 1; inset: 0; place-items: center; padding-bottom: 20vh; font-size: 14.2vw; font-weight: 300; letter-spacing: -0.055em; line-height: 1; white-space: nowrap; color: #f2f1ec; }
 [data-words='e'] .hero-word { display: grid; }

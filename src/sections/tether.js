@@ -21,28 +21,61 @@ const FACTS = ['your number stays', 'your plan stays', 'violet relay, an iphone 
 const SAY = 'Two phones: the phone you already have, and the Violet phone. A sheet of light goes from the first to the second.';
 const PI = Math.PI, VW = 7.5, VH = 16.4, VD = 0.83, MW = 7.1, MH = 14.7, MD = 1.1;   // Violet's measures and the other phone's, in centimetres
 
-const keys = '<div class="layouts" data-layouts="tether"></div>';
+// ── the words, in three registers, apart from the layout (any words in any layout). Kept in the address
+//    (?tether-copy=b) and on the device, as the style of the globe is in source.js.
+//    a  what it is, said plainly   b  what you gain   c  the shortest
+const COPY = {
+  a: [HEAD, BODY],
+  b: ['No second contract.', 'Violet uses the internet of the phone in your pocket. Your number and your plan stay as they are.'],
+  c: ['Bring your own signal.', 'The Violet phone goes online through your iPhone, with the app Violet Relay.'],
+};
+const CK = 'violet-tether-copy', known = (v) => Object.hasOwn(COPY, v || '');
+let copy = (() => { let v = null; try { v = new URLSearchParams(location.search).get('tether-copy'); if (!known(v)) v = localStorage.getItem(CK); } catch { /* no store */ } return known(v) ? v : 'a'; })();
+function setCopy(v) { if (!known(v)) return; copy = v; try { localStorage.setItem(CK, v); } catch { /* private window */ }
+  try { const u = new URL(location.href); u.searchParams.set('tether-copy', v); history.replaceState(history.state, '', u); } catch { /* no history */ } }
+const B_OWN = 'Violet Relay, an app for your iPhone, shares its connection with the Violet phone.';   // layout b's own sentence, with the plain words
+const head = () => COPY[copy][0], body = (v) => (v === 'b' && copy === 'a' ? B_OWN : COPY[copy][1]);
+const h2 = () => `<h2 data-h>${head()}</h2>`;
+// the two switches: the layout (the loader fills it) and, under it, the words
+const keys = () => `<div class="tether-keys"><div class="layouts" data-layouts="tether"></div><div class="layouts tether-copy" role="group" aria-label="Words of this section"><span>copy</span>${Object.keys(COPY).map((k) => `<button type="button" data-copy="${k}" aria-pressed="${k === copy}">${k}</button>`).join('')}</div></div>`;
+const tags = (mine = 'your phone') => `<span class="chip tether-tag" data-of="mine" aria-hidden="true">${mine}</span><span class="chip tether-tag" data-of="violet" aria-hidden="true">violet</span>`;
 const facts = `<ul class="tether-facts">${FACTS.map((f) => `<li class="chip">${f}</li>`).join('')}</ul>`;
 const cv = (cls = '') => `<canvas class="tether-cv ${cls}" aria-hidden="true"></canvas>`;
 
 const MARKUP = {
-  a: () => `<header class="sec-head keyed rise"><h2>${HEAD}</h2>${keys}</header>
+  a: () => `<header class="sec-head keyed rise">${h2()}${keys()}</header>
     <figure class="media tether-a rise" role="img" aria-label="${SAY}">
       <div class="tether-pic">${cv()}<span class="chip tether-tag" data-of="mine" aria-hidden="true">your phone</span><span class="chip tether-tag" data-of="violet" aria-hidden="true">violet</span></div>
-      <figcaption class="tether-say"><p class="tether-lead">${BODY}</p>${facts}</figcaption>
+      <figcaption class="tether-say"><p class="tether-lead" data-b>${body('a')}</p>${facts}</figcaption>
     </figure>`,
-  b: () => `<header class="sec-head keyed rise"><h2>${HEAD}</h2>${keys}<p class="body">Violet Relay, an app for your iPhone, shares its connection with the Violet phone.</p></header>
+  b: () => `<header class="sec-head keyed rise">${h2()}${keys()}<p class="body" data-b>${body('b')}</p></header>
     <div class="tether-b rise" role="img" aria-label="${SAY}">
       <article class="media tether-plate">${cv('mine')}<div class="tether-text"><h3>The phone you have</h3><p>Your number and your plan stay where they are. Nothing new to sign, no second SIM.</p></div></article>
       <article class="media tether-plate">${cv('violet')}<div class="tether-text"><h3>The Violet phone</h3><p>It has no working mobile radio of its own yet, so it goes online through that phone.</p></div></article>
       <span class="tether-relay" aria-hidden="true"><i></i>violet relay</span>
     </div>`,
-  c: () => `<header class="tether-mid rise"><h2>${HEAD}</h2><p class="body">${BODY}</p></header>
+  c: () => `<header class="tether-mid rise">${h2()}<p class="body" data-b>${body('c')}</p></header>
     <figure class="media tether-c rise" role="img" aria-label="The Violet phone, seen through from the back, without a network. Light comes from a second phone at the edge; the Violet phone turns round, its screen on.">
       ${cv('far')}${cv('violet')}
       <span class="chip tether-status" aria-hidden="true"><b><i></i>no network</b><b><i></i>online through your phone</b></span>
     </figure>
-    <div class="tether-under rise">${facts}${keys}</div>`,
+    <div class="tether-under rise">${facts}${keys()}</div>`,
+  // d: the two handsets large in one card, a pill under each that says which it is, one pill between them that says what passes
+  d: () => `<header class="sec-head keyed rise">${h2()}${keys()}<p class="body" data-b>${body('d')}</p></header>
+    <figure class="media tether-d rise" role="img" aria-label="${SAY}">
+      <div class="tether-pic">${cv()}${tags('the phone you have')}<span class="tether-pass" aria-hidden="true">its internet<b>→</b></span></div>
+    </figure>
+    <div class="tether-under rise">${facts}</div>`,
+  // e: three tall plates, one short line each: your phone alone; the two, the light passing; Violet, its screen on
+  e: () => `<header class="sec-head keyed rise">${h2()}${keys()}<p class="body" data-b>${body('e')}</p></header>
+    <div class="tether-e rise" role="img" aria-label="Three pictures. The phone you have. The same phone beside the Violet phone, light passing from the first to the second. The Violet phone, its screen on.">
+      ${[['the phone you have', 'Keep your phone.', 'Your number and your plan stay.'], ['violet relay', 'Open Violet Relay.', 'An app on your iPhone. It shares the connection.'], ['violet', 'Violet is online.', 'Through the phone in your pocket.']].map(([c, a, b]) => `<article class="media tether-plate tether-step">${cv()}<span class="chip tether-what" aria-hidden="true">${c}</span><div class="tether-text"><h3>${a}</h3><p>${b}</p></div></article>`).join('')}
+    </div>`,
+  // f: the statement very large; the two handsets small, in a tall card beside it
+  f: () => `<div class="tether-f">
+      <header class="tether-fsay rise">${h2()}<p class="body" data-b>${body('f')}</p>${facts}${keys()}</header>
+      <figure class="media tether-fcard rise" role="img" aria-label="${SAY}"><div class="tether-pic">${cv()}${tags('the phone you have')}</div></figure>
+    </div>`,
 };
 
 // ── the two handsets, made once and shared by the three layouts; and the light that passes through them
@@ -59,7 +92,9 @@ function models(tools) {
     return { mat, set(at, amt) { mat.uniforms.uP.value.w = at; mat.uniforms.uA.value = amt * 0.85; const on = amt > 0.004; for (const l of made) l.visible = on; } }; };
   const violet = tools.wireHandset(), mine = DESK.otherPhone(pen), home = Object.assign(new Image(), { src: '/screens/home-many.png' }); violet.show(home);
   violet.P.parts.scr.position.z += 0.04;   // the screen stands clear of the drawing's own sheet of glass, which would hide it seen from straight in front
-  bench = { violet, mine, home, vl: lit(violet.group, light()), ml: lit(mine.group, light()) };
+  bench = { violet, mine, home, vl: lit(violet.group, light()), ml: lit(mine.group, light()),
+    // a second pair, made when a layout shows the handsets twice (e)
+    more() { return (bench.x ||= (() => { const v = tools.wireHandset(), m = DESK.otherPhone(pen); v.P.parts.scr.position.z += 0.04; return { violet: v, mine: m, vl: lit(v.group, light()), ml: lit(m.group, light()) }; })()); } };
   return bench;
 }
 
@@ -142,17 +177,56 @@ const PICTURE = {
         tick(t) { const k = on(t), [u, b] = t === null ? [0, 0] : pass(t, EVERY, 2.7, 1.9); V.rotation.set(0, BACK + (FACE - BACK) * k + (t === null ? 0 : 0.1 * Math.sin(t * 0.3)), 0); M.violet.paint(); M.vl.set(-5 + u * 10, b);
           const now = k > 0.6; if (now !== was) { was = now; status.classList.toggle('on', now); } } }; })];
   },
+  // ── d: side by side and large, a clear gap between them. The phone you have at the left, its back to us; Violet at
+  //       the right, its screen on. The light goes through the first, across the gap (where the pill is) and into the second.
+  d(el, views, off) {
+    const pic = $('.tether-pic', el), tags = $$('.tether-tag', el), mid = $('.tether-pass', el), SWAY = 0.05, X = 8.4;
+    return [picture(views, fill($('canvas', pic), off), (M, root, { THREE }) => {
+      const V = M.violet.group, O = M.mine.group; root.add(V, O); root.rotation.set(0, 0, 0);
+      V.position.set(X, 0, 0); V.rotation.set(0, -0.3, 0); O.position.set(-X, (MH - VH) / 2, 0); O.rotation.set(0, PI + 0.3, 0); M.violet.P.screen.mat.opacity = 0.9;
+      return { az: 0, el: 0.06,
+        reach() { const out = []; for (const a of [-SWAY, 0, SWAY]) { root.rotation.y = a; corners(THREE, V, VW, VH, VD, out); corners(THREE, O, MW, MH, MD, out); } root.rotation.y = 0; return out; },
+        tick(t, camera, canvas) { M.violet.paint(); root.rotation.y = t === null ? 0 : Math.sin(t * 0.21) * SWAY; root.updateMatrixWorld(true);
+          const [u, k] = t === null ? [0, 0] : pass(t, 7.5, 0.8, 4), at = -X - 6 + u * (2 * X + 12); M.ml.set(at, k); M.vl.set(at, k);
+          const a = onCanvas(THREE, O, 0, -MH / 2, 0, camera, canvas), b = onCanvas(THREE, V, 0, -VH / 2, 0, camera, canvas), c = onCanvas(THREE, root, 0, 0, 0, camera, canvas);
+          tags[0].style.transform = `translateX(${a[0].toFixed(1)}px) translateX(-50%)`; tags[1].style.transform = `translateX(${b[0].toFixed(1)}px) translateX(-50%)`;
+          mid.style.transform = `translate(${((a[0] + b[0]) / 2).toFixed(1)}px, ${c[1].toFixed(1)}px) translate(-50%, -50%)`; } };
+    })];
+  },
+  // ── e: a plate for each step, one loop of nine seconds. The phone you have, alone. Then the two together, Violet's
+  //       screen still dark, the light going from the first into the second. Then Violet alone, its screen on.
+  e(el, views) {
+    const cvs = $$('.tether-cv', el), EVERY = 9;
+    return [picture(views, cvs[0], (M, root, { THREE }) => { const O = M.mine.group; root.add(O); root.rotation.set(0, 0, 0); O.position.set(0, 0, 0);
+      return { az: 0, el: 0.1,
+        reach() { const out = []; for (const a of [PI, PI + 0.3, PI + 0.6]) { O.rotation.set(0, a, 0); corners(THREE, O, MW, MH, MD, out); } return out; },
+        tick(t) { O.rotation.set(0, PI + 0.3 + (t === null ? 0 : 0.3 * Math.sin(t * 0.22)), 0); M.ml.set(0, 0); } }; }),
+    picture(views, cvs[1], (M, root, { THREE }) => { const x = M.more(), V = x.violet.group, O = x.mine.group; root.add(V, O); root.rotation.set(0, 0, 0);
+      V.position.set(3.5, 0, 2.6); V.rotation.set(0, -0.34, 0); O.position.set(-3.1, (MH - VH) / 2, -4.2); O.rotation.set(0, PI + 0.5, 0);
+      return { az: 0.1, el: 0.07,
+        reach() { const out = []; for (const a of [-0.08, 0, 0.08]) { root.rotation.y = a; corners(THREE, V, VW, VH, VD, out); corners(THREE, O, MW, MH, MD, out); } root.rotation.y = 0; return out; },
+        tick(t) { x.violet.P.screen.mat.opacity = 0; root.rotation.y = t === null ? 0 : Math.sin(t * 0.21) * 0.08; const [u, k] = t === null ? [0, 0] : pass(t, EVERY, 0.6, 3.6), at = -9.5 + u * 19; x.ml.set(at, k); x.vl.set(at, k); } }; }),
+    picture(views, cvs[2], (M, root, { THREE }) => { const V = M.violet.group; root.add(V); root.rotation.set(0, 0, 0); V.position.set(0, 0, 0);
+      return { az: 0, el: 0.06,
+        reach() { const out = []; for (const a of [-0.48, -0.18, 0.12]) { V.rotation.set(0, a, 0); corners(THREE, V, VW, VH, VD, out); } return out; },
+        tick(t) { M.violet.P.screen.mat.opacity = 0.9; V.rotation.set(0, -0.18 + (t === null ? 0 : 0.3 * Math.sin(t * 0.22 + 0.9)), 0); M.violet.paint(); const [u, k] = t === null ? [0, 0] : pass(t, EVERY, 4.4, 2.2); M.vl.set(-5.2 + u * 10.4, k); } }; })];
+  },
 };
+PICTURE.f = PICTURE.a;   // f: the two together, as in a, small in its card
 
 export default {
   id: 'tether',
-  layouts: ['a', 'b', 'c'],
+  layouts: ['a', 'b', 'c', 'd', 'e', 'f'],
   mount(el, ctx) {
-    let drawn = [], off = [];
+    let drawn = [], off = [], cur = 'a';
     ctx.onLayout((v) => {
       for (const c of drawn) ctx.views.remove(c); for (const f of off) f(); off = [];
-      el.innerHTML = MARKUP[v]();
+      cur = v; el.innerHTML = MARKUP[v]();
       drawn = PICTURE[v](el, ctx.views, off);
     });
+    // other words: put into the layout that stands (nothing is built again, so the pictures go on)
+    el.addEventListener('click', (e) => { const b = e.target.closest('button[data-copy]'); if (!b || b.dataset.copy === copy) return; setCopy(b.dataset.copy);
+      $$('[data-h]', el).forEach((n) => { n.textContent = head(); }); $$('[data-b]', el).forEach((n) => { n.textContent = body(cur); });
+      $$('.tether-copy button', el).forEach((k) => k.setAttribute('aria-pressed', String(k.dataset.copy === copy))); });
   },
 };

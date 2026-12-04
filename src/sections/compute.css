@@ -12,6 +12,19 @@
 /* the chip that says where the build is: the one thing in the reversed ink */
 .compute-build { position: absolute; left: 0; top: 0; opacity: 0; pointer-events: none; will-change: transform, opacity; }
 #compute .compute-build { background: var(--ink); color: var(--ground); }
+/* the two switches, the layout and the words. In a head with keys the headline has the whole width (it is never
+   broken); the switches stand beside the sentence under it */
+.compute-keys { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+@media (hover: hover) and (pointer: fine) { .compute-copy button:not([aria-pressed='true']):hover { color: var(--ink); } }
+#compute .sec-head.keyed > h2 { grid-column: 1 / -1; }
+#compute .sec-head.keyed > .body { grid-column: 1; grid-row: 2; }
+#compute .sec-head.keyed > .compute-keys { grid-column: 2; grid-row: 2; align-self: end; }
+/* a pill that stands on a picture at the thing it names (put there by the drawing); the one in the reversed ink is the build */
+.compute-pill { position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform; }
+#compute .compute-pill, #compute .compute-when .chip, #compute .compute-queue .chip { background: var(--ground); color: var(--ink-2); }
+#compute .compute-on, #compute .compute-queue .compute-on { background: var(--ink); color: var(--ground); }
+.compute-d .compute-pic, .compute-half .compute-pic, .compute-fcard .compute-pic { position: absolute; inset: 0; }
+.compute-d .compute-cv, .compute-half .compute-cv, .compute-fcard .compute-cv { left: 0; top: 0; width: 100%; height: 100%; transform-origin: 0 0; }
 
 /* ── a: one very large card, the table of machines across the whole of it, the chip that says it is a plan at its
       upper left; under the card the three facts as plain sentences in three columns */
@@ -53,7 +66,39 @@
 .compute-say .compute-act { margin-top: clamp(20px, 2vw, 32px); }
 #compute .compute-say .chip { background: var(--ground); color: var(--ink); }
 
+/* ── d: one very large card. The table of machines has its right-hand part and goes away to the right; the Violet
+      phone stands large at the front left. Four pills on the picture say who is who. */
+.compute-d { height: clamp(480px, 46vw, 840px); }
+.compute-cv.tab { --x0: 0.3; --x1: 0.95; --y0: 0.2; --y1: 0.84; }
+.compute-cv.you { --x0: 0.07; --x1: 0.21; --y0: 0.36; --y1: 0.9; }
+
+/* ── e: two plates on the golden section: the narrow one is today (one Mac), the wide one the plan (many). A chip at
+      each plate's upper left says which; two short lines at its foot. */
+.compute-e { display: grid; grid-template-columns: minmax(0, 38.2fr) minmax(0, 61.8fr); gap: var(--seam); }
+.compute-half { height: clamp(460px, 42vw, 760px); }
+.compute-cv.one { --x0: 0.2; --x1: 0.8; --y0: 0.3; --y1: 0.7; }
+.compute-cv.many { --x0: 0.08; --x1: 0.92; --y0: 0.24; --y1: 0.74; }
+.compute-queue { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); display: flex; gap: 6px; }
+.compute-when { position: absolute; left: var(--p); top: var(--p); display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.compute-foot { position: absolute; left: var(--p); right: var(--p); bottom: var(--p); }
+.compute-foot h3 { font-size: var(--name); font-weight: 300; letter-spacing: -0.03em; line-height: 1.15; }
+.compute-foot p { margin-top: 8px; max-width: 25em; font-size: 15px; line-height: 1.4; color: var(--ink-2); text-wrap: pretty; }
+
+/* ── f: the statement very large on the wider part of the golden section, the sentence, the key and the chip under it,
+      the switches at its foot; the table small in a tall card on the narrower part */
+.compute-f { display: grid; grid-template-columns: minmax(0, 61.8fr) minmax(0, 38.2fr); gap: clamp(24px, 4vw, 64px); }
+.compute-fsay { display: flex; flex-direction: column; align-items: flex-start; }
+#compute .compute-f h2 { font-size: clamp(44px, 6.6vw, 108px); line-height: 0.98; letter-spacing: -0.05em; }
+.compute-fsay .body { margin-top: clamp(24px, 2.6vw, 40px); max-width: 26em; font-size: clamp(17px, 1.4vw, 21px); line-height: 1.36; text-wrap: pretty; }
+.compute-fsay .compute-act { margin-top: 24px; }
+.compute-fsay .compute-keys { margin-top: auto; padding-top: 32px; justify-content: flex-start; }
+.compute-fcard { height: clamp(460px, 42vw, 720px); }
+.compute-fcard .compute-cv { --x0: 0.04; --x1: 0.96; --y0: 0.3; --y1: 0.74; }
+
 @media (max-width: 1099px) {
+  .compute-keys { justify-content: flex-start; }
+  #compute .sec-head.keyed > .body, #compute .sec-head.keyed > .compute-keys { grid-column: 1; grid-row: auto; }
+  .compute-f { grid-template-columns: minmax(0, 1fr); }
   .compute-b { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .compute-c { height: auto; display: flex; flex-direction: column; }
   .compute-top { position: static; order: -1; padding: var(--in) var(--in) 0; flex-wrap: wrap; }
@@ -70,6 +115,11 @@
   .compute-plate { grid-row: auto; grid-template-rows: none; }
   .compute-seat { aspect-ratio: 1 / 0.72; }
   .compute-plate h3 { align-self: start; }
+  .compute-e { grid-template-columns: minmax(0, 1fr); }
+  .compute-half, .compute-fcard { height: clamp(380px, 100vw, 480px); }
+  .compute-d { height: clamp(420px, 116vw, 520px); }
+  .compute-cv.tab { --x0: 0.04; --x1: 0.98; --y0: 0.16; --y1: 0.52; }
+  .compute-cv.you { --x0: 0.08; --x1: 0.34; --y0: 0.5; --y1: 0.92; }
 }
 @media (prefers-reduced-motion: reduce) {
   .compute-plate .compute-build { transition: none; }

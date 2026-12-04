@@ -95,7 +95,11 @@ a.source-one:active { transform: scale(0.99); }
 .source-line .source-n span { text-align: center; }
 .source-line .source-w { font-size: 1em; line-height: inherit; color: inherit; }
 a.source-in:focus-visible { border-radius: 12px; outline-offset: 4px; }
-@media (hover: hover) and (pointer: fine) { a.source-in:hover .source-n { background: var(--ink); color: var(--ground); } }
+/* the one to press: "things open to build" in the accent, its number in a box filled with the accent */
+a.source-in.source-go { color: var(--accent); }
+a.source-in.source-go .source-n { background: var(--accent); color: var(--on-accent); }
+a.source-in.source-go .source-w { background: linear-gradient(currentColor, currentColor) 0 94% / 0 1px no-repeat; transition: background-size 320ms var(--out); }
+@media (hover: hover) and (pointer: fine) { a.source-in.source-go:hover .source-w { background-size: 100% 1px; } }
 
 /* ── c: two columns. At the left the headline (on one line: its size follows the column) and, at the foot, the figures
    two by two; at the right the whole globe in a tall card */

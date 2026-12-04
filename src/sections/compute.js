@@ -27,7 +27,22 @@ const FACTS = [
 const PLATES = [['lap-shut', 'Someone’s Mac, asleep'], ['tower', 'A desktop under a desk'], ['mini', 'A small box on a shelf']];
 const PI = Math.PI, TX = [PI / 2, 0, 0], TZ = [0, 0, PI / 2];
 
-const keys = '<div class="layouts" data-layouts="compute"></div>';
+// ── the words, in three registers, apart from the layout (any words in any layout). Kept in the address
+//    (?compute-copy=b) and on the device, as the style of the globe is in source.js.
+//    a  what it is, said plainly   b  what you gain   c  the shortest. Each sentence says that it is a plan.
+const COPY = {
+  a: [HEAD, BODY],
+  b: ['Your apps get built while your Mac sleeps.', `${PLANNED ? 'The plan: when' : 'When'} your own Mac is asleep or busy, the agent that builds your apps runs on a Mac someone else has lent. Yours does the same for them.`],
+  c: ['Borrow a computer. Lend yours.', `${PLANNED ? 'The plan: people' : 'People'} lend each other time on their Macs, so your apps can be built on more than your own.`],
+};
+const CK = 'violet-compute-copy', known = (v) => Object.hasOwn(COPY, v || '');
+let copy = (() => { let v = null; try { v = new URLSearchParams(location.search).get('compute-copy'); if (!known(v)) v = localStorage.getItem(CK); } catch { /* no store */ } return known(v) ? v : 'a'; })();
+function setCopy(v) { if (!known(v)) return; copy = v; try { localStorage.setItem(CK, v); } catch { /* private window */ }
+  try { const u = new URL(location.href); u.searchParams.set('compute-copy', v); history.replaceState(history.state, '', u); } catch { /* no history */ } }
+const h2 = () => `<h2 data-h>${COPY[copy][0]}</h2>`, body = () => `<p class="body" data-b>${COPY[copy][1]}</p>`;
+// the two switches: the layout (the loader fills it) and, beside it, the words
+const keys = () => `<div class="compute-keys"><div class="layouts" data-layouts="compute"></div><div class="layouts compute-copy" role="group" aria-label="Words of this section"><span>copy</span>${Object.keys(COPY).map((k) => `<button type="button" data-copy="${k}" aria-pressed="${k === copy}">${k}</button>`).join('')}</div></div>`;
+const pill = (text, cls = '') => `<span class="chip compute-pill ${cls}" aria-hidden="true">${text}</span>`;
 const chip = PLANNED ? '<span class="chip compute-plan">planned</span>' : '';
 const note = (text = 'an example') => (PLANNED ? `<span class="compute-note">${text}</span>` : '');
 const lend = `<a class="key" href="${REPO}" rel="noopener">lend your mac</a>`;
@@ -35,21 +50,46 @@ const cv = (cls = '') => `<canvas class="compute-cv ${cls}" aria-hidden="true"><
 const build = '<span class="chip compute-build" aria-hidden="true">your build</span>';
 
 const MARKUP = {
-  a: () => `<header class="sec-head keyed rise"><h2>${HEAD}</h2>${keys}<p class="body">${BODY}</p></header>
+  a: () => `<header class="sec-head keyed rise">${h2()}${keys()}${body()}</header>
     <figure class="media compute-a rise" role="img" aria-label="Computers standing in a line on a long table: portable Macs, a desktop and a small box. One after another lights for a while.">
       <div class="compute-pic">${cv()}${build}</div>
       <div class="compute-tag">${chip}${note('an example of how a build would travel')}</div>
     </figure>
     <div class="compute-facts rise">${FACTS.map(([a, b]) => `<p><b>${a}.</b> ${b}</p>`).join('')}</div>`,
-  b: () => `<header class="sec-head keyed rise"><h2>${HEAD}</h2>${keys}<p class="body">${BODY}</p></header>
+  b: () => `<header class="sec-head keyed rise">${h2()}${keys()}${body()}</header>
     <div class="compute-b rise">
       ${PLATES.map(([kind, name]) => `<article class="media compute-plate"><div class="compute-seat">${cv(kind)}</div>${build}<h3>${name}</h3><p>${PLANNED ? 'An example.' : ''}</p></article>`).join('')}
       <article class="media compute-plate compute-yours"><div class="compute-seat">${cv('lap')}</div><h3>Yours?</h3><div class="compute-act">${lend}${chip}</div></article>
     </div>`,
   c: () => `<div class="media compute-c rise">
       <div class="compute-pic" role="img" aria-label="The Violet phone. Far behind it, an arc of small computers; one after another lights for a while.">${cv('far')}${cv('near')}</div>
-      <header class="compute-top"><h2>${HEAD}</h2>${keys}</header>
-      <div class="compute-say"><p class="body">${BODY}</p><div class="compute-act">${lend}${chip}${note()}</div></div>
+      <header class="compute-top">${h2()}${keys()}</header>
+      <div class="compute-say">${body()}<div class="compute-act">${lend}${chip}${note()}</div></div>
+    </div>`,
+  // d: the table of machines with a pill on three of them, and at the front the Violet phone: "you ask here"
+  d: () => `<header class="sec-head keyed rise">${h2()}${keys()}${body()}</header>
+    <figure class="media compute-d rise" role="img" aria-label="The Violet phone at the front: you ask here. Behind it, computers on a long table: one is asleep, one is idle, one is lit: it is building your app.">
+      <div class="compute-pic">${cv('tab')}${cv('you')}${pill('asleep')}${pill('idle')}${pill('building your app', 'compute-on')}${pill('you ask here')}</div>
+      <div class="compute-tag">${chip}${note()}</div>
+    </figure>`,
+  // e: before and after as two plates: one Mac, one build and two that wait; many machines, three builds at once
+  e: () => `<header class="sec-head keyed rise">${h2()}${keys()}${body()}</header>
+    <div class="compute-e rise">
+      <article class="media compute-half" role="img" aria-label="One Mac. One build runs on it; two more wait.">
+        <div class="compute-pic">${cv('one')}<div class="compute-queue" aria-hidden="true"><span class="chip compute-on">building</span><span class="chip">waiting</span><span class="chip">waiting</span></div></div>
+        <div class="compute-when"><span class="chip">today</span></div>
+        <div class="compute-foot"><h3>Your Mac alone</h3><p>One build at a time. While it is asleep, nothing gets built.</p></div>
+      </article>
+      <article class="media compute-half" role="img" aria-label="Five computers on a table. Three of them are lit: each is building.">
+        <div class="compute-pic">${cv('many')}${pill('building', 'compute-on').repeat(3)}</div>
+        <div class="compute-when">${chip || '<span class="chip">with the community</span>'}${note()}</div>
+        <div class="compute-foot"><h3>With everyone’s</h3><p>Many builds at once, also while your own Mac is asleep.</p></div>
+      </article>
+    </div>`,
+  // f: the statement very large; the table small, in a tall card beside it
+  f: () => `<div class="compute-f">
+      <header class="compute-fsay rise">${h2()}${body()}<div class="compute-act">${lend}${chip}${note()}</div>${keys()}</header>
+      <figure class="media compute-fcard rise" role="img" aria-label="Computers standing in a line on a long table. One after another lights for a while."><div class="compute-pic">${cv()}${build}</div></figure>
     </div>`,
 };
 
@@ -221,13 +261,51 @@ const PICTURE = {
         reach() { const out = []; for (const a of [-0.42, -0.26, -0.1]) { V.group.rotation.set(0, a, 0); V.group.updateWorldMatrix(true, false); for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) { v.set((x * W) / 2, (y * H) / 2, (z * D) / 2).applyMatrix4(V.group.matrixWorld); out.push(v.x, v.y, v.z); } } return out; },
         tick(t) { V.group.rotation.set(0, -0.26 + (t === null ? 0 : 0.16 * Math.sin(t * 0.2)), 0); V.paint(); } }; })];
   },
+  // ── d: the table as in a (without its first machine, where the phone now stands), nothing travelling: one machine
+  //       is lit and stays lit. A pill stands over three of them. At the front, on a canvas of its own, the Violet phone.
+  d(el, views, off) {
+    const pills = $$('.compute-pill', el), KINDS = ['mini', 'lap', 'lap-shut', 'lap', 'tower', 'lap'], TURN = [-0.2, 0.34, 0.1, 0.3, -0.5, -0.24], NAMED = [2, 0, 3], LIT = 3;   // asleep, idle, building
+    const put = (p, x, y) => { p.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`; };
+    return [picture(views, fill($('.compute-cv.tab', el), off), (M, root, { THREE }) => {
+      const ms = KINDS.map((kind, i) => { const m = M.get(`d${i}`, kind); root.add(m.group); m.group.position.set(-50 + i * 40, 0, 28 - i * 22); m.group.rotation.set(0, TURN[i], 0); m.group.scale.setScalar(1); return m; }); root.rotation.set(0, 0, 0);
+      return { az: -0.1, el: 0.3, fov: 28,
+        reach() { const out = []; for (let i = 0; i < 5; i++) corners(THREE, ms[i], out); return out; },
+        tick(t, camera, canvas) { root.updateMatrixWorld(true); ms.forEach((m, j) => m.work(t, j === LIT ? (t === null ? 1 : 0.82 + 0.18 * Math.sin(t * 0.8)) : 0));
+          NAMED.forEach((i, n) => { const [x, y] = above(THREE, ms[i], camera, canvas); put(pills[n], x, y); }); } };
+    }), picture(views, fill($('.compute-cv.you', el), off), (M, root, { THREE }) => { const V = M.phone(); root.add(V.group); root.rotation.set(0, 0, 0); V.group.position.set(0, 0, 0); V.P.screen.mat.opacity = 1; const W = 7.5, H = 16.4, D = 0.83, v = new THREE.Vector3();
+      return { az: 0, el: 0.05,
+        reach() { const out = []; for (const a of [0.1, 0.26, 0.42]) { V.group.rotation.set(0, a, 0); V.group.updateWorldMatrix(true, false); for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) { v.set((x * W) / 2, (y * H) / 2, (z * D) / 2).applyMatrix4(V.group.matrixWorld); out.push(v.x, v.y, v.z); } } return out; },
+        tick(t, camera, canvas) { V.group.rotation.set(0, 0.26 + (t === null ? 0 : 0.14 * Math.sin(t * 0.2)), 0); V.group.updateWorldMatrix(true, false); V.paint(); const k = canvas._s || 1;
+          v.set(0, H / 2, 0).applyMatrix4(V.group.matrixWorld).project(camera); put(pills[3], (v.x * 0.5 + 0.5) * canvas.clientWidth * k, (0.5 - v.y * 0.5) * canvas.clientHeight * k - 12); } }; })];
+  },
+  // ── e: at the left one Mac, lit: it builds. At the right five machines on the table, three of them lit at once,
+  //       a pill over each of the three.
+  e(el, views, off) {
+    const pills = $$('.compute-pill', el), KINDS = ['lap', 'lap-shut', 'tower', 'mini', 'lap'], TURN = [0.34, 0.1, -0.5, -0.2, 0.3], LIT = [0, 2, 4], beat = (t, n) => (t === null ? 1 : 0.8 + 0.2 * Math.sin(t * 0.8 + n * 2.1));
+    return [picture(views, fill($('.compute-cv.one', el), off), (M, root, { THREE }) => { const m = M.get('e-one', 'lap'); root.add(m.group); m.group.position.set(0, 0, 0); m.group.scale.setScalar(1); root.rotation.set(0, 0, 0);
+      return { az: 0.42, el: 0.3,
+        reach() { const out = []; for (const a of [-0.2, 0, 0.2]) { m.group.rotation.set(0, a, 0); corners(THREE, m, out); } return out; },
+        tick(t) { m.group.rotation.set(0, t === null ? 0 : Math.sin(t * 0.2) * 0.2, 0); m.work(t, beat(t, 0)); } }; }),
+    picture(views, fill($('.compute-cv.many', el), off), (M, root, { THREE }) => {
+      const ms = KINDS.map((kind, i) => { const m = M.get(`e${i}`, kind); root.add(m.group); m.group.position.set(-80 + i * 40, 0, 44 - i * 22); m.group.rotation.set(0, TURN[i], 0); m.group.scale.setScalar(1); return m; }); root.rotation.set(0, 0, 0);
+      return { az: -0.1, el: 0.3, fov: 28,
+        reach() { const out = []; for (const m of ms) corners(THREE, m, out); return out; },
+        tick(t, camera, canvas) { root.updateMatrixWorld(true); ms.forEach((m, j) => m.work(t, LIT.includes(j) ? beat(t, j) : 0));
+          LIT.forEach((i, n) => { const [x, y] = above(THREE, ms[i], camera, canvas); pills[n].style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`; }); } };
+    })];
+  },
 };
+PICTURE.f = PICTURE.a;   // f: the table as in a, small in its card
 
 export default {
   id: 'compute',
-  layouts: ['a', 'b', 'c'],
+  layouts: ['a', 'b', 'c', 'd', 'e', 'f'],
   mount(el, ctx) {
     let drawn = [], off = [];
+    // other words: put into the layout that stands (nothing is built again, so the pictures go on)
+    el.addEventListener('click', (e) => { const b = e.target.closest('button[data-copy]'); if (!b || b.dataset.copy === copy) return; setCopy(b.dataset.copy);
+      $$('[data-h]', el).forEach((n) => { n.textContent = COPY[copy][0]; }); $$('[data-b]', el).forEach((n) => { n.textContent = COPY[copy][1]; });
+      $$('.compute-copy button', el).forEach((k) => k.setAttribute('aria-pressed', String(k.dataset.copy === copy))); });
     ctx.onLayout((v) => {
       for (const c of drawn) ctx.views.remove(c); for (const f of off) f(); off = [];
       el.innerHTML = MARKUP[v]();

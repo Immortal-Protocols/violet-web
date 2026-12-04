@@ -1,4 +1,4 @@
-/* The phone to buy: the cart (a), and the same cart as one tall container (b). Containers, cards, chips and pill keys
+/* The phone to buy: the cart as one tall container in three zones (a), and the same cart as four containers (b). Containers, cards, chips and pill keys
    are the system's. Every space is 8, 16, 24 or 32 px; one padding (--order-pad, 24 px) is used in every container and
    for the chip on a card, so inside the cart there is one left edge and one right edge.
    Type: 12 px print, 15 px text (24 px line), 24 px light names (32 px line); larger only the price and the total. */
@@ -91,10 +91,32 @@
 }
 @container (max-width: 360px) { #order .order-item { grid-template-columns: 96px minmax(0, 1fr); column-gap: 16px; } .order-price, .order-total b { font-size: 32px; } }
 
-/* ── b: the same cart as one tall container, rounded like the card beside it; its parts 32 px apart, the key at its foot */
-.order-one { gap: 32px; padding: var(--order-pad); border-radius: var(--r-media); background: var(--soft); }
-#order .order-one .cbox { padding: 0; border-radius: 0; background: none; }
+/* ── a: the cart as one tall container, rounded like the card beside it. Three zones with a fine line between them
+   (here lines are wanted), each under a small quiet title: the thing, what you get, the sums with the key. One padding
+   of 32 px round the container and above and under every line (24 px in a narrow cart) */
+.order-one { --op: 32px; gap: 0; padding: var(--op); border-radius: var(--r-media); background: var(--soft); }
+.order-zone { display: grid; gap: 24px; padding: var(--op) 0; border-top: 1px solid color-mix(in srgb, var(--ink) 10%, transparent); }
+.order-zone:first-child { padding-top: 0; border-top: 0; }
+.order-zone:last-child { padding-bottom: 0; }
+.order-zt { font-size: 12px; line-height: 16px; color: var(--ink-3); }
+.order-one .order-item { display: grid; grid-template-columns: 120px minmax(0, 1fr); column-gap: 24px; }
+.order-one .order-tile { background: var(--ground); }
+/* everything you get: a row each, the name on one left edge, its clause beside it, a small round mark at the right */
+.order-get { display: grid; gap: 12px; }
+.order-get li { display: grid; grid-template-columns: 136px minmax(0, 1fr) 6px; align-items: baseline; column-gap: 16px; font-size: 15px; line-height: 22px; }
+.order-get b { font-weight: 400; }
+.order-get span { color: var(--ink-2); text-wrap: pretty; }
+.order-get i { align-self: start; width: 6px; height: 6px; margin-top: 8px; border-radius: 50%; background: var(--ink); }
+.order-one .order-total { margin-top: -8px; }
+.order-one .order-pay { margin-top: 8px; }
 .order-one .order-note { padding: 0; }
+@container (max-width: 470px) {
+  .order-get li { grid-template-columns: minmax(0, 1fr) 6px; }
+  .order-get span { grid-row: 2; grid-column: 1; }
+  .order-get i { grid-row: 1; grid-column: 2; }
+}
+@container (max-width: 400px) { .order-one .order-item { grid-template-columns: 96px minmax(0, 1fr); column-gap: 16px; } }
+@media (max-width: 720px) { .order-one { --op: 24px; } }
 
 /* ── a phone: the pictures in one row to swipe, the cart under it */
 .order-a-m { display: block; }
