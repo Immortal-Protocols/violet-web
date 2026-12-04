@@ -1,6 +1,6 @@
 import { createPhone, SOC } from './phone.js';
 import { BY, BW, BH } from './inside.js';
-import { H as PH, FH, IX, IY, RY } from './model.js';
+import { W as PW, H as PH, FH, IX, IY, RY } from './model.js';
 import { ground } from './ground.js';
 import { onLook, lookPanel, SCANS, MODES, registerLayouts, layoutKeys } from './look.js';
 import { scenes } from './scenes.js';
@@ -135,8 +135,12 @@ function stage() {
   const words = (A, q) => A.chs.forEach((el, j) => { const d0 = q - j, [hb, ha] = HOLD[A.names[j]] || [0, 0], d = d0 < 0 ? Math.min(0, d0 + hb) : Math.max(0, d0 - ha), o = 1 - smooth((Math.abs(d) - 0.2) / 0.22), mid = !narrow && el.dataset.side;
     el.style.opacity = o; el.style.visibility = o < 0.01 ? 'hidden' : 'visible'; el.style.transform = `translate3d(0, calc(${mid ? '-50%' : '0px'} + ${(-d * 70 - (A === acts[0] ? Math.min(scrollY, innerHeight) * 0.42 : 0)).toFixed(1)}px), 0)`; });
 
+  // the large word behind the handset has a hole of the handset's own outline (as it stood a frame ago): seen through or not, the word is never read through it
+  const wordEl = $('.hero-word'), OUT = (() => { const pts = [], w = PW / 2 - 0.06, h = PH / 2 - 0.06, r = 1.0; for (const [cx, cy, a0] of [[w - r, h - r, 0], [-(w - r), h - r, 90], [-(w - r), -(h - r), 180], [w - r, -(h - r), 270]]) for (let k = 0; k <= 5; k++) { const a = ((a0 + k * 18) * PI) / 180; pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); } return pts; })(); let holeWas = '';
+  const hole = () => { let v = ''; if (wordsV === 'e' && heroV !== 'a' && live && phone.state.a > 0.03 && hero.getBoundingClientRect().bottom > 0) { const b = wordEl.getBoundingClientRect(), p = OUT.map(([x, y]) => { const q = phone.project(x, y, 0); return `${(q.x - b.left).toFixed(1)}px ${(q.y - b.top).toFixed(1)}px`; }); v = `polygon(evenodd, -20% -20%, 120% -20%, 120% 120%, -20% 120%, -20% -20%, ${p.join(', ')}, ${p[0]}, -20% -20%)`; } if (v !== holeWas) { holeWas = v; wordEl.style.clipPath = v; } };
+
   function tick(now) {
-    requestAnimationFrame(tick);
+    requestAnimationFrame(tick); hole();
     const dt = Math.min(0.05, (now - last) / 1000), T = phone.target; last = now;
     { const hb = hero.getBoundingClientRect().bottom, gone = clamp((innerHeight - hb) / innerHeight); media.style.visibility = hb > 0 ? 'visible' : 'hidden';
       // a camera on a long lens, held by hand: the whole picture trembles a little, most while it follows the throw; and what moves fast through the open shutter is smeared along its way

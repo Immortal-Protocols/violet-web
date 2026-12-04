@@ -30,9 +30,9 @@ const SWAY = { a: 0.1, T: 1.1 };                    // the turn as it comes (6 d
 const FOV = 22, ROOM = 1.03, AXIS = 1.6;            // the camera; the air round the phone in its view; seconds the axis shows after mirror is set
 const IDEAS = ['mountains under a full moon', 'waves', 'a circuit', 'orbits', 'a sun', 'a flower', 'my name: Ada'], CHIPS = ['waves', 'orbits', 'a circuit'];
 const HEAD = 'Design your phone’s back.', BODY = 'Say what you want or draw it yourself, and it is engraved on the back of the phone you order.';
-const KEEP = 'order', KEPT = 'order', LARGE = 'too large to keep here';
+const KEEP = 'save design', KEPT = 'order', LARGE = 'too large to keep here';
 const NOTE = 'a stand‑in drew this. the agent is not connected on this page yet.', EMPTY = 'Ask for a drawing below. Each one is listed here, so you can go back to it.';
-const WIDTHS = [[3, 'fine', 0.3, 16], [7, 'medium', 0.57, 40], [16, 'bold', 1, 72]];          // the brush, its name, its dot in the key, the eraser
+const WIDTHS = [[3, 'fine', 0.34, 16], [7, 'medium', 0.66, 40]];          // the brush, its name, its dot in the key, the eraser
 const MIRRORS = [[1, 'off', 1], [2, 'two sides', 1], [4, 'four sides', 2]];
 const RADIALS = [0, 6, 8, 12, 16];   // the radial tool: what is drawn is drawn so many times round the middle
 const MOD = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'ctrl ';
@@ -100,14 +100,14 @@ const SIGN = {
 const drawn0 = (d) => `<svg class="laser-fine" viewBox="0 0 32 32" aria-hidden="true">${d}</svg>`;
 const LISS = Array.from({ length: 241 }, (_, i) => { const a = (i / 240) * Math.PI * 2; return `${i ? 'L' : 'M'}${(16 + 11 * Math.sin(3 * a + 0.6)).toFixed(2)} ${(16 + 11 * Math.sin(4 * a)).toFixed(2)}`; }).join('');
 const ICON = {
-  draw: drawn0('<g transform="rotate(42 16 16)"><path d="M12.2 7h7.600v14.500L16 28.500l-3.800-7z"/><path d="M14.730 7v14.500M17.270 7v14.500"/><path d="M12.200 21.500q1.270-1.500 2.530 0 1.270-1.500 2.540 0 1.270-1.500 2.530 0"/><path d="M12.200 7V5a1.700 1.700 0 0 1 1.700-1.700h4.200A1.700 1.700 0 0 1 19.800 5v2"/><path d="M12.200 5.200h7.600"/><path class="a" d="M14.700 26.100h2.600L16 28.500z"/></g>'),
-  erase: drawn0('<g transform="rotate(-32 16 15)"><path class="f" d="M5 12.200A2.200 2.200 0 0 1 7.200 10H14v10H7.200A2.200 2.200 0 0 1 5 17.800z"/><rect x="5" y="10" width="22" height="10" rx="2.200"/><path d="M14 10v10M16.400 10v10"/></g><path d="M8 27.500h16"/>'),
-  mirror: (n) => drawn0(`<path d="M16 4v24" stroke-dasharray="1.600 2.400"/>${n > 2 ? '<path d="M4 16h24" stroke-dasharray="1.600 2.400"/>' : ''}<path d="M12.500 9 5 23h7.500z"/><path class="f" d="M19.500 9 27 23h-7.500z"/><path d="M19.500 9 27 23h-7.500z"/>`),
-  radial: drawn0(`<circle cx="16" cy="16" r="11.500"/>${Array.from({ length: 12 }, (_, k) => { const a = (k * Math.PI) / 6, c = Math.cos(a), q = Math.sin(a); return `<path d="M${(16 + 9.6 * c).toFixed(2)} ${(16 + 9.6 * q).toFixed(2)}L${(16 + 11.5 * c).toFixed(2)} ${(16 + 11.5 * q).toFixed(2)}"/>`; }).join('')}${Array.from({ length: 6 }, (_, k) => { const a = (k * Math.PI) / 3 - Math.PI / 2, c = Math.cos(a), q = Math.sin(a); return `<path d="M${(16 + 3.4 * c).toFixed(2)} ${(16 + 3.4 * q).toFixed(2)}L${(16 + 7.6 * c).toFixed(2)} ${(16 + 7.6 * q).toFixed(2)}"/>`; }).join('')}<circle class="a" cx="16" cy="16" r="1.700"/>`),
-  shape: drawn0(`<path d="${LISS}"/>`),
+  draw: drawn0('<g transform="rotate(42 16 16)"><path d="M12 6.500h8v15l-4 7-4-7z"/><path d="M12 21.500h8"/><path d="M12 6.500V5a1.800 1.800 0 0 1 1.800-1.800h4.400A1.800 1.800 0 0 1 20 5v1.500"/><path class="a" d="M14.600 26h2.800L16 28.500z"/></g>'),
+  erase: drawn0('<g transform="rotate(-32 16 15)"><path class="f" d="M5 12.200A2.200 2.200 0 0 1 7.200 10H14v10H7.200A2.200 2.200 0 0 1 5 17.800z"/><rect x="5" y="10" width="22" height="10" rx="2.200"/><path d="M14 10v10"/></g><path d="M8 27.500h16"/>'),
+  mirror: (n) => drawn0(`<path d="M16 4.500v23" stroke-dasharray="2 2.600"/>${n > 2 ? '<path d="M4.500 16h23" stroke-dasharray="2 2.600"/>' : ''}<path d="M12 9.500 5 22.500h7z"/><path class="f" d="M20 9.500l7 13h-7z"/><path d="M20 9.500l7 13h-7z"/>`),
+  radial: drawn0(`<circle cx="16" cy="16" r="11"/>${Array.from({ length: 6 }, (_, k) => { const a = (k * Math.PI) / 3 - Math.PI / 2, c = Math.cos(a), q = Math.sin(a); return `<path d="M${(16 + 4 * c).toFixed(2)} ${(16 + 4 * q).toFixed(2)}L${(16 + 8 * c).toFixed(2)} ${(16 + 8 * q).toFixed(2)}"/>`; }).join('')}<circle class="a" cx="16" cy="16" r="1.800"/>`),
+  shape: drawn0('<circle cx="16" cy="11.500" r="6.500"/><circle cx="11.800" cy="19" r="6.500"/><circle cx="20.200" cy="19" r="6.500"/>'),
   undo: drawn0('<path d="M11.500 7.500 6 13l5.500 5.500"/><path d="M6 13h12.500a6.500 6.500 0 0 1 0 13H14"/>'),
-  clear: drawn0('<path d="M6 9h20"/><path d="M12.500 9V6.300h7V9"/><path class="f" d="M8.300 9h15.400l-1 15.300a1.800 1.800 0 0 1-1.800 1.700h-9.800a1.800 1.800 0 0 1-1.800-1.700z"/><path d="M8.300 9l1 15.300a1.800 1.800 0 0 0 1.800 1.700h9.800a1.800 1.800 0 0 0 1.800-1.700l1-15.300"/><path d="M13 13v9M16 13v9M19 13v9"/>'),
-  zoom: (more) => drawn0(`<circle class="f" cx="14" cy="14" r="8.500"/><circle cx="14" cy="14" r="8.500"/><path d="M10.500 14h7${more ? 'M14 10.500v7' : ''}"/><path d="M20.300 20.300 27 27"/>`),
+  clear: drawn0('<path d="M6 9h20"/><path d="M12.500 9V6.300h7V9"/><path d="M8.300 9l1 15.300a1.800 1.800 0 0 0 1.800 1.700h9.800a1.800 1.800 0 0 0 1.800-1.700l1-15.300"/><path d="M14 13.500v8M18 13.500v8"/>'),
+  zoom: (more) => drawn0(`<circle cx="14" cy="14" r="8.500"/><path d="M10.500 14h7${more ? 'M14 10.500v7' : ''}"/><path d="M20.300 20.300 27 27"/>`),
   pic: drawn0('<rect x="4.500" y="6.500" width="23" height="19" rx="3"/><circle class="a" cx="11" cy="12.500" r="1.900"/><path d="M5 22.500l6.500-6 5 4.700 3.500-3 7 6"/>'),
 };
 const key = (k, inner, label, tip = label, more = '') => `<button type="button" class="laser-t${more}" data-k="${k}" aria-label="${label}" data-tip="${tip}">${inner}</button>`;
@@ -187,7 +187,7 @@ export default {
       c.restore();
     }
     function compose(t) {
-      dirty = false; plain(sx); sx.fillStyle = PLATE; sx.fillRect(0, 0, TW, TH); marks(sx); wordmark(sx);
+      dirty = false; plain(sx); sx.fillStyle = PLATE; sx.fillRect(0, 0, TW, TH); marks(sx);
       plain(ox);
       if (fade) { const u = (t - fade.t0) / FADE; ox.drawImage(was, 0, 0); ox.globalAlpha = ease(u); ox.drawImage(shown, 0, 0); ox.globalAlpha = 1; if (u >= 1) fade = null; else dirty = true; }
       else ox.drawImage(shown, 0, 0);
@@ -230,9 +230,10 @@ export default {
     function undo() { const s = past.pop(); if (!s) return; if (dirty) compose(now()); ix.clearRect(0, 0, TW, TH); ix.drawImage(s.ink, 0, 0); bx.clearRect(0, 0, TW, TH); hasBase = !!s.base; if (s.base) bx.drawImage(s.base, 0, 0); ({ chosen, made, cur } = s); kept(false); say('one step back'); soft(false); refresh(); }
     const buy = $('.laser-buy', el); $('[data-go]', buy).addEventListener('click', (e) => { e.preventDefault(); buy.hidden = true; document.getElementById('order')?.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' }); });
     addEventListener('pointerdown', (e) => { if (!buy.hidden && !buy.contains(e.target) && !useKey.contains(e.target)) buy.hidden = true; }, true);
-    useKey.addEventListener('click', () => { buy.hidden = !buy.hidden;
+    // first the design is saved; the key then becomes the order (a design changed again is to be saved again)
+    useKey.addEventListener('click', () => { if (useKey.classList.contains('laser-kept')) { buy.hidden = !buy.hidden; return; }
       const [c, x] = mk(); marks(x);
-      try { localStorage.setItem('violet-back', c.toDataURL('image/png')); kept(true); say(''); } catch { say(LARGE); return; }
+      try { localStorage.setItem('violet-back', c.toDataURL('image/png')); kept(true); say('saved'); } catch { say(LARGE); return; }
       try { const i = ctx.phone.addDesign(c); ctx.phone.setDesign(i, { user: true }); } catch { /* the handset of the story is not there */ }
     });
 

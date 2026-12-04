@@ -70,8 +70,8 @@ const MARKUP = {
 
 // ── the mast: a dot picture on the system's grid of sixteen, drawn as its own are (round dots, 0.36 of the pitch).
 //    '#' the mast, 'i' the near waves, 'o' the far ones. The waves go out: none, near, both, both, both, far.
-const MAST = ['...o........o...', '..o..........o..', '.o...i....i...o.', '.o..i..##..i..o.', '.o..i..##..i..o.', '.o...i.##.i...o.', '..o....##....o..', '...o...##...o...',
-  '.......##.......', '......#..#......', '......####......', '.....#....#.....', '.....######.....', '....#......#....', '....#......#....', '...##......##...'];
+const MAST = ['...o........o...', '..o..........o..', '.o...i....i...o.', '.o..i......i..o.', '.o..i..##..i..o.', '.o...i.##.i...o.', '..o....##....o..', '...o...##...o...',
+  '.......##.......', '.......##.......', '.......##.......', '.......##.......', '.......##.......', '.......##.......', '.....######.....', '................'];
 const WAVES = [0, 1, 3, 3, 3, 3, 2, 0], BEAT = 0.3;
 function mast(c, x, y, size, f, ink, hot) { const p = size / 16, r = p * 0.36;
   for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) { const ch = MAST[j][i]; if (ch === '.' || (ch === 'i' && !(f & 1)) || (ch === 'o' && !(f & 2))) continue;
@@ -141,6 +141,7 @@ function models(tools) {
     for (const [o, a] of found) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(a, 3)); const l = new THREE.LineSegments(g, mat); l.renderOrder = o.renderOrder + 0.2; l.visible = false; o.parent.add(l); made.push(l); }
     return { mat, set(at, amt) { mat.uniforms.uP.value.w = at; mat.uniforms.uA.value = amt * 0.85; const on = amt > 0.004; for (const l of made) l.visible = on; } }; };
   const violet = tools.wireHandset(), mine = DESK.otherPhone(pen), home = Object.assign(new Image(), { src: '/screens/home-many.png' }); violet.show(home);
+  violet.sheet.group.children.forEach((o) => { if (o.isMesh && o.renderOrder === 0) o.visible = false; });   // seen from its face: no part of the inside hides another, so all of it is drawn and the light can go through it
   violet.P.parts.scr.position.z += 0.04;   // the screen stands clear of the drawing's own sheet of glass, which would hide it seen from straight in front
   bench = { violet, mine, home, vl: lit(violet.group, light()), ml: lit(mine.group, light()),
     // a second pair, made when a layout shows the handsets twice (e)
@@ -240,7 +241,7 @@ const PICTURE = {
       return { az: 0.1, el: 0.07,
         reach() { const out = []; for (const a of [-SWAY, 0, SWAY]) { root.rotation.y = a; corners(THREE, V, VW, VH, VD, out); corners(THREE, O, MW, MH, MD, out); } root.rotation.y = 0; return out; },
         tick(t, camera, canvas) { { const tc = t === null ? 5 : t % 9, pw = smooth((tc - 2.5) / 1.1) * (1 - smooth((tc - 8.0) / 0.8)), n = Math.round(pw * 5), f = pw > 0.95 ? WAVES[Math.floor((tc - 3.6) / BEAT) % WAVES.length] : pw > 0.5 ? 1 : 0, key = n * 10 + f;
-            if (key !== M.pk) { M.pk = key; const c = M.mast.c, ink = css('--ink', el) || '#1c1b19', hot = css('--accent', el) || S_HOT; c.clearRect(0, 0, 360, 800); mast(c, 180 - 84, 350 - 84, 168, t === null ? 3 : f, n > 0 ? ink : 'rgba(120, 118, 112, 0.7)', hot); for (let i = 0; i < 5; i++) { c.fillStyle = i < n ? hot : 'rgba(120, 118, 112, 0.45)'; c.beginPath(); c.arc(180 + (i - 2) * 19, 452, 4.4, 0, 7); c.fill(); } M.mast.tex.needsUpdate = true; } }
+            if (key !== M.pk) { M.pk = key; const c = M.mast.c, ink = css('--ink', el) || '#1c1b19', hot = css('--accent', el) || S_HOT; c.clearRect(0, 0, 360, 800); mast(c, 180 - 58, 340 - 58, 116, t === null ? 3 : f, n > 0 ? ink : 'rgba(120, 118, 112, 0.7)', hot); for (let i = 0; i < 5; i++) { c.fillStyle = i < n ? hot : 'rgba(120, 118, 112, 0.45)'; c.beginPath(); c.arc(180 + (i - 2) * 13, 416, 3, 0, 7); c.fill(); } M.mast.tex.needsUpdate = true; } }
           M.violet.paint(); root.rotation.y = t === null ? 0 : Math.sin(t * 0.21) * SWAY; root.updateMatrixWorld(true);
           const [u0, k0] = t === null ? [0, 0] : pass(t, 9, 0.6, 3.4), [u1, k1] = t === null ? [0, 0] : pass(t, 9, 4.6, 3.4), u = k1 > 0 ? 1 - u1 : u0, k = Math.max(k0, k1), at = -9.5 + u * 19; M.ml.set(at, k); M.vl.set(at, k);   // the light goes over to Violet, and back to the phone you have, again and again
           const at2 = [[O, MH], [V, VH]].map(([o, h]) => onCanvas(THREE, o, 0, -h / 2, 0, camera, canvas));   // each name stands under its handset, on the line of the three facts

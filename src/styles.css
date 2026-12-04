@@ -582,3 +582,10 @@ html:is([data-hero='c'], [data-hero='d']) :is(.hero-media, .hero-grain) { -webki
 [data-lines='rough'] :is(.uses-seat canvas, .compute-cv, .tether-pic canvas) { filter: url(#ln-rough); }
 [data-lines='wiggle'] :is(.uses-seat canvas, .compute-cv, .tether-pic canvas) { filter: url(#ln-wiggle); }
 [data-lines='texture'] :is(.uses-seat canvas, .compute-cv, .tether-pic canvas) { filter: url(#ln-texture); }
+
+/* round 23 */
+/* the last part of the page (the order and the questions) comes in with round upper corners */
+.tone { border-radius: clamp(28px, 4vw, 64px) clamp(28px, 4vw, 64px) 0 0; }
+/* grain in containers: on every kind of container, and it stays when a container changes its fill (under the pointer, pressed, chosen) */
+[data-cgrain='1'] :is(.cbox, .media, .sec-panel, .chip, .laser-w, .laser-side, .laser-pill, .laser-tabs, .can-pill, .sec-pill, .build-sw, .key:not(.hot), .set-pop, .tone) { background-image: var(--cgrain) !important; background-size: 200px 200px !important; animation: cgrain 1s steps(1) infinite; }
+@media (prefers-reduced-motion: reduce) { [data-cgrain='1'] :is(.cbox, .media, .sec-panel, .chip, .laser-w, .laser-side, .laser-pill, .laser-tabs, .can-pill, .sec-pill, .build-sw, .key, .set-pop, .tone) { animation: none; } }

@@ -213,3 +213,17 @@
 /* round 22: the line that says what happened is read out, not shown */
 #laser .laser-status { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 #laser .laser-foot { gap: 0; }
+
+/* round 23: the signs plainer (a firmer line, fewer parts); a tool that is switched on is plain to see: its key is filled
+   and carries a small mark in the accent; the key at the foot first saves the design, then it is the order */
+.laser-t svg.laser-fine { stroke-width: 1.5; }
+.laser-t.laser-off svg.laser-fine { opacity: 1; }
+#laser .laser-pill .laser-t:is([data-k='mirror'], [data-k='radial'], [data-k='shape'], [data-k='zoom']):not(.laser-off) { background: var(--ink); color: var(--ground); }
+#laser .laser-pill .laser-t:is([data-k='mirror'], [data-k='radial'], [data-k='shape'], [data-k='zoom']):not(.laser-off)::before { content: ''; position: absolute; right: 5px; top: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+#laser .laser-pill .laser-t[aria-pressed='true'] { background: var(--ink); color: var(--ground); }
+.laser-keep:not(.laser-kept) { background: var(--ink); color: var(--ground); }
+.laser-keep:not(.laser-kept) b { display: none; }
+@media (max-width: 820px) {
+  #laser .laser-pill .laser-t:is([data-k='mirror'], [data-k='radial'], [data-k='shape'], [data-k='zoom']):not(.laser-off), #laser .laser-pill .laser-t[aria-pressed='true'] { background: var(--ground); color: var(--ink); }
+  #laser .laser-keep:not(.laser-kept) { background: var(--ground); color: var(--ink); }
+}
