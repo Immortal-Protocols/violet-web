@@ -166,3 +166,40 @@ a.cbox:focus-visible { border-radius: var(--r); outline-offset: 2px; }
 @media (max-width: 700px) { .board-pr, .board-p1, .board-p2 { grid-template-columns: 22px 40px minmax(0, 1fr) auto; } .board-p1 h3 { font-size: 24px; } .board-p1 .board-pts b { font-size: 36px; } .board-p2 .board-pts b { font-size: 30px; } .board-p1 .board-face, .board-p2 .board-face { width: 40px; height: 40px; } }
 
 .board-c .board-say { display: grid; } .board-c .board-say .body { display: none; } .board-c .board-h { font-size: clamp(26px, 2.6vw, 40px); }
+
+/* round 27: "Built together." People as cards: the mark of dots large, the name, what they built, the points.
+   d: one at a time in the middle, the neighbours looking in; e: a row of smaller cards, several in view */
+#board:has(.board-xd), #board:has(.board-xe) { padding-top: clamp(48px, 6vw, 96px); }
+:is(.board-xd, .board-xe) .board-say { display: grid; justify-items: center; text-align: center; }
+:is(.board-xd, .board-xe) .board-mode { display: none; }
+.board-row { display: flex; gap: 8px; margin: 0 calc(-1 * var(--m)); overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.board-row::-webkit-scrollbar { display: none; }
+.board-card { position: relative; flex: none; display: grid; grid-template-rows: auto 1fr auto auto auto; justify-items: start; gap: 6px; padding: clamp(20px, 2.2vw, 32px); border-radius: var(--r-media); background: var(--soft); color: var(--ink); }
+.board-card .board-place { font-size: 15px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.board-card .board-face { align-self: center; justify-self: center; width: min(62%, 240px); height: auto; aspect-ratio: 1; margin: 8px 0 16px; }
+.board-card h3 { font-size: clamp(26px, 2.6vw, 40px); font-weight: 300; letter-spacing: -0.04em; line-height: 1.05; }
+.board-card .board-made { font-size: clamp(15px, 1.15vw, 18px); line-height: 1.35; color: var(--ink-2); min-height: 2.7em; }
+.board-card .board-pts { margin-top: 8px; font-size: 15px; color: var(--ink-3); } .board-card .board-pts b { font-size: clamp(40px, 4.4vw, 68px); font-weight: 300; letter-spacing: -0.04em; color: var(--ink); }
+.board-card:first-child .board-pts b { color: var(--accent); }
+.board-mid { --bw: min(460px, 78vw); padding: 0 calc((100vw - var(--bw)) / 2); }
+.board-mid .board-card { flex-basis: var(--bw); height: clamp(480px, 42vw, 620px); scroll-snap-align: center; cursor: pointer; opacity: 0.42; transform: scale(0.94); transition: opacity 480ms var(--out), transform 480ms var(--out); }
+.board-mid .board-card.on { opacity: 1; transform: none; cursor: default; }
+.board-many { padding: 0 var(--m); scroll-padding: 0 var(--m); }
+.board-many .board-card { flex-basis: clamp(240px, 22vw, 320px); height: clamp(380px, 32vw, 460px); scroll-snap-align: start; }
+.board-many .board-card .board-face { width: min(54%, 150px); } .board-many .board-card h3 { font-size: clamp(22px, 2vw, 28px); } .board-many .board-card .board-pts b { font-size: clamp(30px, 3vw, 44px); }
+.board-nav { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 16px; }
+.board-xdots { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 18px; border-radius: var(--r-pill); background: var(--soft-2); }
+.board-xdots i { width: 8px; height: 8px; border-radius: 4px; background: var(--ink); opacity: 0.3; transition: width 320ms var(--out), opacity 320ms var(--out); } .board-xdots i.on { width: 26px; opacity: 1; }
+.board-pads { display: flex; gap: 8px; } #board .board-pads .paddle { width: 44px; height: 44px; } #board .board-pads .paddle:disabled { opacity: 0.35; cursor: default; }
+.board-xe .board-nav { justify-content: flex-end; }
+#board .board-card.board-yours { background: var(--accent); color: var(--on-accent); }
+#board .board-card.board-yours :is(h3, .board-made, .board-place, .board-pts, .board-pts b) { color: var(--on-accent); }
+@media (prefers-reduced-motion: reduce) { .board-mid .board-card, .board-xdots i { transition: none; } }
+#board .board-card h3 { font-size: clamp(26px, 2.6vw, 40px); font-weight: 300; letter-spacing: -0.04em; line-height: 1.05; }
+#board .board-many .board-card h3 { font-size: clamp(22px, 2vw, 28px); }
+@media (max-width: 820px) { .board-mid .board-card { height: 480px; } .board-many .board-card { flex-basis: 70vw; height: 400px; } }
+
+/* the cards keep their own arrangement on a phone (older rules for the rows of the list place these parts by name) */
+#board .board-card :is(.board-place, .board-face, h3, .board-made, .board-pts) { grid-column: 1; grid-row: auto; }
+#board .board-card .board-pts { display: block; justify-items: start; text-align: left; } #board .board-card .board-pts b { margin-right: 4px; }
+#board .board-card .board-face { width: min(62%, 240px); height: auto; } #board .board-many .board-card .board-face { width: min(54%, 150px); }

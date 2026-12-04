@@ -1,0 +1,85 @@
+// The agent's own drawings, taken over from the system's reference (faceplate/os/edge.js, orb.js, interactions.js) so
+// that the page shows what the phone shows, not a likeness of it. All of it is drawn in the screen's own measures
+// (360 by 800; the caller scales its canvas by two), and all of it has a memory, so it is stepped with the time that
+// has passed and then drawn.
+//   edge()    two rows of fine dots along the screen's edge in each upper corner. Left is the agent, in the accent;
+//             right is you, in ink. A voice travels: a level leaves the corner and runs along the edge, so a syllable
+//             is a band of light on its way outward. Listening: the agent's side is lit softly and breathes.
+//             Thinking: beads of light run outward along the agent's rows.
+//   ring()    the agent as dust on a circle: many small squares, dense on the line and thinning away from it, each on
+//             its own slow orbit. A voice enters at the top and runs round both sides; thinking, a comet goes round.
+//   opened()  how far the agent's screen is open so many milliseconds after it began (the curve measured on the phone)
+//   bump()    the liquid at the right edge: a plateau standing out of the edge with long soft shoulders; the same
+//             outline, grown, is what the agent's screen opens through
+const smooth = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+// a cubic curve of the kind CSS has (x1, y1, x2, y2), solved for the share of the time that has passed
+export const curve = ([x1, y1, x2, y2]) => { const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx, cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
+  return (x) => { x = Math.max(0, Math.min(1, x)); let lo = 0, hi = 1, t = x; for (let i = 0; i < 24; i++) { const fx = ((ax * t + bx) * t + cx) * t; if (Math.abs(fx - x) < 1e-5) break; if (fx < x) lo = t; else hi = t; t = (lo + hi) / 2; } return ((ay * t + by) * t + cy) * t; }; };
+// the system's strong ease-out (what appears), a strong in-and-out (what moves from one place to another), and a spring that goes a little past and settles (what is set down)
+export const OUT = curve([0.2, 0, 0, 1]), INOUT = curve([0.77, 0, 0.175, 1]), spring = (x, bounce = 0.22) => { x = Math.max(0, x); if (x >= 1.6) return 1; const w = 9.5, z = 1 - bounce * 1.6; return 1 - Math.exp(-z * w * x) * Math.cos(w * Math.sqrt(Math.max(0, 1 - z * z)) * x); };
+const MEASURED = [[0, 0.08], [17, 0.19], [33, 0.3], [50, 0.42], [67, 0.52], [83, 0.6], [100, 0.68], [133, 0.79], [167, 0.87], [200, 0.92], [250, 0.962], [300, 0.983], [350, 0.992], [400, 0.996], [483, 1]];
+export const opened = (ms) => { if (ms <= 0) return 0; if (ms >= 483) return 1; for (let i = 1; i < MEASURED.length; i++) if (ms <= MEASURED[i][0]) { const [a, x] = MEASURED[i - 1], [b, y] = MEASURED[i]; return x + (y - x) * ((ms - a) / (b - a)); } return 1; };
+
+const RATE = 120, HIST = 256, SPEED = 320, TOP = 104, SIDE = 50;
+const ROWS = { rows: 2, pitch: 5, first: 4, gap: 4.6, min: 0.5, max: 1.3 };
+const HERE = { bright: 0.94, reach: 0.8, soft: 0.3, breath: 0.045, rows: 3, rowBright: [1, 0.84, 0.68], inner: 0.82, marked: [0.2, 0.14, 0.1], you: { bright: 0.8, reach: 0.8, marked: [0.2, 0.14, 0.1] } };
+function memory(up = 30, down = 7) {
+  const hist = new Float32Array(HIST); let at = 0, e = 0, acc = 0;
+  return { lvl: 0,
+    step(dt) { e += (this.lvl - e) * (1 - Math.exp(-dt * (this.lvl > e ? up : down))); acc += dt * RATE; while (acc >= 1) { acc -= 1; at = (at + 1) % HIST; hist[at] = e; } },
+    ago(seconds) { const f = Math.min(HIST - 2, Math.max(0, seconds * RATE)), i = f | 0, a = hist[(at - i + HIST) % HIST], b = hist[(at - i - 1 + 2 * HIST) % HIST]; return a + (b - a) * (f - i); },
+    clear() { hist.fill(0); e = this.lvl = 0; } };
+}
+export function edge(radius = 33, width = 360) {
+  const R = Math.max(ROWS.first + ROWS.gap * ROWS.rows + 2, radius), ARC = (R * Math.PI) / 4, dots = [];
+  for (let row = 0; row < ROWS.rows; row++) { const d = ROWS.first + row * ROWS.gap, r = R - d, half = (r * Math.PI) / 4;
+    for (let u = -(SIDE - ARC + half); u <= TOP - ARC + half; u += ROWS.pitch) { const n = Math.round(u / ROWS.pitch) * ROWS.pitch; let x, y, s;
+      if (n > half) { x = R + (n - half); y = d; s = ARC + (n - half); } else if (n < -half) { x = d; y = R + (-n - half); s = -(ARC + (-n - half)); } else { const th = Math.PI / 4 + n / r; x = R - Math.cos(th) * r; y = R - Math.sin(th) * r; s = (n / r) * R; }
+      const a = Math.abs(s), far = a / (s > 0 ? TOP : SIDE); if (far > 1) continue; dots.push({ a, far, row, x, y, end: Math.min(1, (1 - far) / 0.2) }); } }
+  const lit = [new Float32Array(dots.length), new Float32Array(dots.length)], rad = [new Float32Array(dots.length), new Float32Array(dots.length)], side = [memory(), memory()]; let t = 0, phase = 'idle', born = 0;
+  return {
+    /** idle · listening · thinking · speaking */
+    set(ph) { if (ph === phase) return; if (phase === 'idle') { born = 0; for (const L of lit) L.fill(0); for (const Q of side) Q.clear(); } phase = ph; },
+    /** the two levels of this moment, 0…1: the agent's voice and yours */
+    push(agent, you) { side[0].lvl = Math.max(0, Math.min(1, agent || 0)); side[1].lvl = Math.max(0, Math.min(1, you || 0)); },
+    step(dt) { t += dt; born = Math.min(1, born + dt / 0.45); const show = phase === 'idle' ? 0 : OUT(born);
+      for (let sd = 0; sd < 2; sd++) { const Q = side[sd], thinking = sd === 0 && phase === 'thinking', L = lit[sd]; Q.step(dt);
+        for (let i = 0; i < dots.length; i++) { const { a, far, row, end } = dots[i]; let want, glow = 1;
+          if (thinking) want = (0.5 + 0.5 * Math.cos(((a - t * 84) / 44 - row * 0.12) * 6.2832)) ** 5 * (1 - far) ** 0.7 * (row ? 0.7 : 1);
+          else { const lv = Q.ago(a / SPEED + row * 0.02); want = smooth((lv * 1.3 - far - row * 0.04) / 0.2); glow = 0.62 + 0.38 * Math.min(1, lv * 1.4); }
+          if (row < HERE.rows || (sd === 0 && phase === 'speaking')) { const Wd = sd === 0 ? HERE : HERE.you, here = Wd.bright * HERE.rowBright[Math.min(2, row)] * smooth((Wd.reach + HERE.breath * Math.sin(t * 1.25 + sd * 1.6) - far - row * 0.03) / HERE.soft); if (here > want * glow) { want = here; glow = 1; } }
+          L[i] += (want - L[i]) * (1 - Math.exp(-dt * (want > L[i] ? 28 : 9)));
+          const rest = (sd === 0 ? HERE.marked : HERE.you.marked)[Math.min(2, row)] * (1 - far) ** (0.9 + row * 0.3), level = Math.min(1, rest + L[i] * glow) * end;
+          rad[sd][i] = level < 0.04 ? 0 : (ROWS.min + (ROWS.max - ROWS.min) * level) * HERE.inner ** row * (0.35 + 0.65 * show) * Math.min(1, show * 1.5); } } },
+    /** g is scaled so that one unit is one of the screen's own pixels */
+    draw(g, ink, accent) { if (phase === 'idle') return; for (let sd = 0; sd < 2; sd++) { g.fillStyle = sd === 0 ? accent : ink; g.beginPath(); for (let i = 0; i < dots.length; i++) { const r = rad[sd][i]; if (r < 0.3) continue; const px = sd === 1 ? width - dots[i].x : dots[i].x; g.moveTo(px + r, dots[i].y); g.arc(px, dots[i].y, r, 0, 6.2832); } g.fill(); } },
+  };
+}
+
+const TAU = Math.PI * 2, seeded = (a) => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+export function ring(points = 90) {
+  let level = 0, eased = 0, mode = 'idle', spin = 0, acc = 0, t = 0; const HN = 40, hist = new Float32Array(HN); let head = 0;
+  const past = (u) => hist[(head - 1 - Math.min(HN - 1, Math.max(0, Math.round(u * (HN - 1)))) + 2 * HN) % HN], rnd = seeded(points * 7 + 3), D = [];
+  for (let i = 0; i < points * 3.4; i++) { const stray = rnd() < 0.2, o = stray ? (rnd() < 0.72 ? 1 : -0.7) * (0.07 + rnd() ** 2 * 0.3) : (rnd() + rnd() + rnd() - 1.5) * 0.085;
+    D.push({ a: rnd() * TAU, o, s: 0.55 + rnd() ** 2 * 1.3, v: (0.35 + rnd() * 0.9) * (rnd() < 0.85 ? 1 : -0.5), ph: rnd() * TAU, k: 0.35 + rnd() * 0.9, faint: stray ? 0.55 : 1 }); }
+  return {
+    /** idle · listen · think · speak */
+    set(m) { mode = m; }, push(l) { level = Math.max(0, Math.min(1, l)); },
+    step(dt) { t += dt; eased += (level - eased) * (1 - Math.exp(-dt * (level > eased ? 20 : 6))); acc += dt; while (acc > 1 / 60) { hist[head] = eased; head = (head + 1) % HN; acc -= 1 / 60; } spin += dt * (mode === 'think' ? 2.2 : mode === 'idle' ? 0.2 : 0.45 + eased * 1.2); },
+    /** in a square of `size` about (cx, cy) */
+    draw(g, cx, cy, size, colour, alpha = 1) { const think = mode === 'think', R = size * 0.33 * (1 + 0.08 * eased), px = Math.max(0.5, size / 170), comet = t * 4.2; g.fillStyle = colour;
+      for (const d of D) { const a = d.a + spin * d.v * 0.5, c = Math.cos(a), s = Math.sin(a); let from = Math.atan2(c, -s); from = Math.abs(from) / Math.PI; const L = think ? 0 : past(from);
+        let near = 0; if (think) { let dd = (((a - comet) % TAU) + TAU) % TAU; if (dd > Math.PI) dd = TAU - dd; near = Math.exp(-dd * dd * 1.6); }
+        const breath = 0.014 * Math.sin(t * 1.3 + d.ph), r = R * (1 + d.o * (1 + 2.4 * L * d.k + 0.5 * eased + 0.8 * near) + 0.18 * L + breath), sz = px * d.s * (0.8 + 0.9 * L + 0.7 * near);
+        g.globalAlpha = alpha * Math.min(1, (think ? 0.3 + 0.7 * near : 0.55 + 0.45 * L + (mode === 'idle' ? -0.1 : 0)) * d.faint * (1 - Math.min(0.6, Math.abs(d.o) * 1.6))); g.fillRect(cx + c * r - sz / 2, cy + s * r - sz / 2, sz, sz); }
+      g.globalAlpha = 1; },
+  };
+}
+
+// the liquid's outline on the right edge: `out` how far it stands out, `half` half the height of its flat part about
+// `cy`, `shoulder` how long each soft shoulder is. Grown (out to the whole width, half past the whole height) it is the
+// whole screen. The path is left open for the caller to fill or to cut by.
+export function bump(g, { out, half, shoulder, cy = 297.5, w = 360, h = 800 }) {
+  const prof = (d) => { d = Math.max(0, Math.min(1, d)); return 1 - d * d * d * (d * (d * 6 - 15) + 10); }, y0 = Math.max(-2, cy - half - shoulder), y1 = Math.min(h + 2, cy + half + shoulder), n = 64;
+  g.beginPath(); g.moveTo(w + 2, y0); for (let i = 0; i <= n; i++) { const y = y0 + ((y1 - y0) * i) / n, d = (Math.abs(y - cy) - half) / shoulder; g.lineTo(w - out * prof(d), y); } g.lineTo(w + 2, y1); g.closePath();
+}

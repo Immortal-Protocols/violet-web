@@ -40,7 +40,7 @@ const HOLD = { layers: [0, 3.2] };   // how long a chapter's words stay before a
 
 function stage() {
   const canvas = $('#stage'), phone = createPhone(canvas); onLook((L) => { phone.setMode(L); phone.pinPalette(SCANS.indexOf(L.scan) - 1); });
-  registerLayouts('hero', ['a', 'b', 'c', 'd']); registerLayouts('sky', ['a', 'b', 'c', 'd']); registerLayouts('words', ['a', 'b', 'c', 'd', 'e']); registerLayouts('agent', ['a', 'b', 'c', 'd']); registerLayouts('security', ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']); layoutKeys();
+  registerLayouts('hero', ['a', 'b', 'c', 'd']); registerLayouts('sky', ['a', 'b', 'c', 'd']); registerLayouts('words', ['a', 'b', 'c', 'd', 'e']); registerLayouts('agent', ['a', 'b']); registerLayouts('security', ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']); layoutKeys();
   const hero = $('#hero'), secA = $('#agent'), demo = agentDemo(secA), media = $('#hero-media'), air = sky(media); let secV = 'a', heroV = 'a', spin = 0, born = performance.now(), hold = 1, turns = 0, vel = 0, held = false, lastX = 0, wasFront = true, clipR = '', wordsV = 'a', skyV = 'a', idle = 9, vx = 0, vy = 0, lastY = 0, wasOver = false, ptx = 0, pty = 0, mx = 0, my = 0, dir = 1, moused = false, flips = 0, mat = 1, ax = 0, ay = 0, agentV = 'a';
   // the film's grain lies over the sky and the handset alike: one small tile of noise, laid over both and moved 24 times a second
   document.body.insertAdjacentHTML('beforeend', '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="smear" x="-5%" y="-25%" width="110%" height="150%"><feGaussianBlur stdDeviation="0 0"/></filter></svg>'); const smear = $('#smear feGaussianBlur'); let smeared = false;
@@ -139,7 +139,7 @@ function stage() {
         if (first) { first = false; phone.snap(); phone.skipIntro(); } phone.frame(dt); words(acts[0], 1); words(acts[1], 0); return; }
       hold = 1; wasOver = false; }
     phone.orientAmt = 0;
-    if (!A) { if (live) { T.a = 0; phone.frame(dt); if (phone.state.a < 0.01) { live = false; canvas.style.visibility = 'hidden'; } } return; }
+    if (!A) { if (tapEl && tapWas) { tapWas = ''; tapEl.style.visibility = 'hidden'; } if (live) { T.a = 0; phone.frame(dt); if (phone.state.a < 0.01) { live = false; canvas.style.visibility = 'hidden'; } } return; }
     if (!live) { live = true; canvas.style.visibility = 'visible'; }
     const N = A.N, q = N > 1 ? clamp(-r.top / (r.height - innerHeight)) * (N - 1) : 0;
     // the stage comes and goes with the act: up as its view arrives, out as it leaves

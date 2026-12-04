@@ -679,3 +679,18 @@ html:is([data-hero='c'], [data-hero='d']) :is(.hero-media, .hero-grain) { -webki
   #agent[data-v] .agent-step { width: auto; } #agent[data-v] .agent-step.on { width: 100%; }
   #agent[data-v] .agent-steps { justify-items: start; } #agent[data-v] .agent-steps li { justify-items: start; }
 }
+
+/* round 27: the agent's steps have one line for the whole run (at the left, behind their numbers), not one under each */
+.agent-steps { position: relative; }
+.agent-rail { position: absolute; left: 23px; top: 24px; bottom: 24px; width: 2px; border-radius: 1px; background: var(--soft-2); pointer-events: none; }
+.agent-rail b { display: block; width: 100%; height: 100%; border-radius: 1px; background: var(--accent); transform: scaleY(0); transform-origin: 50% 0; }
+.agent-step { background: transparent; } .agent-step.on { background: var(--soft); }
+.agent-step > i { z-index: 1; background: color-mix(in srgb, var(--ground) 100%, transparent); box-shadow: inset 0 0 0 100px var(--soft-2); }
+.agent-step.on > i { box-shadow: none; background: var(--accent); } .agent-step.was > i { box-shadow: none; background: var(--ink); }
+@media (max-width: 820px) { .agent-rail { display: none; } .agent-step { background: var(--soft); } }
+@media (hover: hover) and (pointer: fine) { .agent-step:not(.on):hover { background: var(--soft); } }
+
+@media (max-width: 820px) {
+  #agent[data-v] .agent-steps li.agent-rail { display: none; }
+  #agent[data-v] .agent-steps li:not(:has(.on)) .agent-step p { display: none; }
+}

@@ -52,7 +52,15 @@ const you = (cls) => `<a class="cbox board-you ${cls}" href="#build"><i class="b
 // what each of the example's first eight would have built (made up with them), and the points it brought
 const MADE = { 'emre.k': 'Phone internet, Bluetooth', 'maya-r': 'The camera app, agent voices', 'anika.s': 'Verified boot', 'tobi-w': 'A podcast app, a reader', 'lucia.m': 'Violet on a second phone', 'kenji-o': 'Wi-Fi calling', 'sam.ade': 'A chess app, share sheets', 'ines-p': 'All eight cores' };
 const points = (p) => p.n * 25;
+// a person as a card: the mark of dots large (in place of a photograph), the name, what they built, the points
+const person = (p, i) => wrap(p, 'media board-card', `<span class="board-place">${i + 1}</span>${face(p.name)}<h3>${esc(p.name)}</h3><span class="board-made">${esc(MADE[p.name] || `${fmt(p.n)} ${commits(p.n)}`)}</span><span class="board-pts"><b>${fmt(points(p))}</b> pt</span>`);
+const yours = (n) => `<a class="media board-card board-yours" href="#build"><span class="board-place">${n}</span><i class="board-face board-plus" aria-hidden="true"></i><h3>you?</h3><span class="board-made">Take a mission and your card stands here.</span><span class="board-pts"><b>0</b> pt</span></a>`;
+const pad = (d) => `<button type="button" class="paddle${d < 0 ? ' back' : ''}" aria-label="${d < 0 ? 'the one before' : 'the next one'}" data-d="${d}"></button>`;
 const body = {
+  // d: one person at a time, large, in the middle; the next ones look in from the sides; arrows and dots under the row
+  d() { const all = people().slice(0, 8); return `<div class="board-row board-mid">${all.map(person).join('')}${yours(all.length + 1)}</div><div class="board-nav"><div class="board-dots" aria-hidden="true">${all.map(() => '<i></i>').join('')}<i></i></div><div class="board-pads">${pad(-1)}${pad(1)}</div></div>`; },
+  // e: a row of smaller cards, several in view, pushed along with the arrows
+  e() { const all = people().slice(0, 10); return `<div class="board-row board-many">${all.map(person).join('')}${yours(all.length + 1)}</div><div class="board-nav"><div class="board-pads">${pad(-1)}${pad(1)}</div></div>`; },
   // c: the list of the round of 5 Dec: narrow, a screen high. Each row: the place, the mark and the name; what they built; the points
   c() { const all = people().slice(0, 8);
     const row = (p, i) => `<li class="rise" style="--d:${i * 30}ms">${wrap(p, `cbox board-pr${i < 3 ? ` board-p${i + 1}` : ''}`, `<span class="board-place">${i + 1}</span>${face(p.name)}<h3>${esc(p.name)}</h3><span class="board-made">${esc(MADE[p.name] || `${fmt(p.n)} ${commits(p.n)}`)}</span><span class="board-pts"><b>${fmt(points(p))}</b> pt</span>`)}</li>`;
@@ -71,11 +79,15 @@ const HEAD = `<header class="board-say rise"><h2 class="board-h">Top contributor
 
 export default {
   id: 'board',
-  layouts: ['c', 'a', 'b'],
+  layouts: ['d', 'e', 'c', 'a', 'b'],
   mount(el, ctx) {
     let cur = 'a';
-    const fill = () => { const box = $('.board-body', el); if (!box) return; box.innerHTML = (body[cur] || body.a)(); $('.board-demo', el).textContent = demo ? 'as it is today' : 'as it could look'; $('.board-note', el).hidden = !demo; rise(el); };
-    ctx.onLayout((v) => { cur = body[v] ? v : 'a'; el.innerHTML = `<div class="board-${cur}">${HEAD}<div class="board-body"></div></div>`; fill();
+    const wire = () => { const row = $('.board-row', el); if (!row) return; const cards = [...row.children], dots = [...el.querySelectorAll('.board-dots i')], pads = [...el.querySelectorAll('.paddle')], mid = row.classList.contains('board-mid'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches; let on = -1;
+      const mark = () => { const m = row.scrollLeft + (mid ? row.clientWidth / 2 : cards[0].offsetWidth / 2 + parseFloat(getComputedStyle(row).paddingLeft)); let best = 0, d = 1e9; cards.forEach((c, i) => { const x = Math.abs(c.offsetLeft + c.offsetWidth / 2 - m); if (x < d) { d = x; best = i; } }); if (best !== on) { on = best; cards.forEach((c, j) => c.classList.toggle('on', j === best)); dots.forEach((x, j) => x.classList.toggle('on', j === best)); } pads[0].disabled = row.scrollLeft < 4; pads[1].disabled = row.scrollLeft > row.scrollWidth - row.clientWidth - 4; };
+      const to = (i) => { const c = cards[Math.max(0, Math.min(cards.length - 1, i))]; row.scrollTo({ left: mid ? c.offsetLeft + c.offsetWidth / 2 - row.clientWidth / 2 : c.offsetLeft - parseFloat(getComputedStyle(row).paddingLeft), behavior: calm ? 'auto' : 'smooth' }); };
+      row.addEventListener('scroll', mark, { passive: true }); new ResizeObserver(mark).observe(row); mark(); pads.forEach((b) => b.addEventListener('click', () => to(on + +b.dataset.d * (mid ? 1 : 2)))); if (mid) cards.forEach((c, i) => c.addEventListener('click', (e) => { if (i !== on) { e.preventDefault(); to(i); } })); };
+    const fill = () => { const box = $('.board-body', el); if (!box) return; box.innerHTML = (body[cur] || body.a)(); wire(); $('.board-demo', el).textContent = demo ? 'as it is today' : 'as it could look'; $('.board-note', el).hidden = !demo; rise(el); };
+    ctx.onLayout((v) => { cur = body[v] ? v : 'a'; el.innerHTML = `<div class="board-${'de'.includes(cur) ? 'x' + cur : cur}">${'de'.includes(cur) ? HEAD.replace('Top contributors.', 'Built together.') : HEAD}<div class="board-body"></div></div>`; fill();
       $('.board-demo', el).addEventListener('click', () => { demo = !demo; fill(); if (!demo) ask().then(() => { if (!demo) fill(); }); }); });
     // "be on it" goes to the open parts
     // a look whose accent is its ink (the lilac one): the leader's bar is then drawn in the ground's colour
