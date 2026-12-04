@@ -203,3 +203,8 @@ a.cbox:focus-visible { border-radius: var(--r); outline-offset: 2px; }
 #board .board-card :is(.board-place, .board-face, h3, .board-made, .board-pts) { grid-column: 1; grid-row: auto; }
 #board .board-card .board-pts { display: block; justify-items: start; text-align: left; } #board .board-card .board-pts b { margin-right: 4px; }
 #board .board-card .board-face { width: min(62%, 240px); height: auto; } #board .board-many .board-card .board-face { width: min(54%, 150px); }
+
+/* round 28: one headline for the section; the podium row */
+:is(.board-xd, .board-xe) .board-h { font-size: clamp(38px, 4.8vw, 76px); max-width: 13em; text-wrap: balance; }
+.board-loop .board-card:first-child .board-pts b { color: var(--ink); }
+.board-loop .board-card.on .board-pts b { color: var(--accent); }

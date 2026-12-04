@@ -57,6 +57,10 @@ const person = (p, i) => wrap(p, 'media board-card', `<span class="board-place">
 const yours = (n) => `<a class="media board-card board-yours" href="#build"><span class="board-place">${n}</span><i class="board-face board-plus" aria-hidden="true"></i><h3>you?</h3><span class="board-made">Take a mission and your card stands here.</span><span class="board-pts"><b>0</b> pt</span></a>`;
 const pad = (d) => `<button type="button" class="paddle${d < 0 ? ' back' : ''}" aria-label="${d < 0 ? 'the one before' : 'the next one'}" data-d="${d}"></button>`;
 const body = {
+  // f: the first in the middle, the second at the left, the third at the right, and so on outward: it begins on the first
+  // and can be pushed either way without end (the row is laid three times; at rest it steps back into its middle copy)
+  f() { const all = people().slice(0, 9), left = all.filter((_, i) => i % 2 === 1).reverse(), right = all.filter((_, i) => i && i % 2 === 0), seq = [...left, all[0], ...right], one = seq.map((p) => person(p, all.indexOf(p))).join('');
+    return `<div class="board-row board-mid board-loop" data-n="${seq.length}" data-first="${left.length}">${one}${one}${one}</div><div class="board-nav"><div class="board-pads">${pad(-1)}${pad(1)}</div></div>`; },
   // d: one person at a time, large, in the middle; the next ones look in from the sides; arrows and dots under the row
   d() { const all = people().slice(0, 8); return `<div class="board-row board-mid">${all.map(person).join('')}${yours(all.length + 1)}</div><div class="board-nav"><div class="board-dots" aria-hidden="true">${all.map(() => '<i></i>').join('')}<i></i></div><div class="board-pads">${pad(-1)}${pad(1)}</div></div>`; },
   // e: a row of smaller cards, several in view, pushed along with the arrows
@@ -79,15 +83,19 @@ const HEAD = `<header class="board-say rise"><h2 class="board-h">Top contributor
 
 export default {
   id: 'board',
-  layouts: ['d', 'e', 'c', 'a', 'b'],
+  layouts: ['d', 'f', 'e', 'c', 'a', 'b'],
   mount(el, ctx) {
     let cur = 'a';
     const wire = () => { const row = $('.board-row', el); if (!row) return; const cards = [...row.children], dots = [...el.querySelectorAll('.board-dots i')], pads = [...el.querySelectorAll('.paddle')], mid = row.classList.contains('board-mid'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches; let on = -1;
-      const mark = () => { const m = row.scrollLeft + (mid ? row.clientWidth / 2 : cards[0].offsetWidth / 2 + parseFloat(getComputedStyle(row).paddingLeft)); let best = 0, d = 1e9; cards.forEach((c, i) => { const x = Math.abs(c.offsetLeft + c.offsetWidth / 2 - m); if (x < d) { d = x; best = i; } }); if (best !== on) { on = best; cards.forEach((c, j) => c.classList.toggle('on', j === best)); dots.forEach((x, j) => x.classList.toggle('on', j === best)); } pads[0].disabled = row.scrollLeft < 4; pads[1].disabled = row.scrollLeft > row.scrollWidth - row.clientWidth - 4; };
+      const mark = () => { const m = row.scrollLeft + (mid ? row.clientWidth / 2 : cards[0].offsetWidth / 2 + parseFloat(getComputedStyle(row).paddingLeft)); let best = 0, d = 1e9; cards.forEach((c, i) => { const x = Math.abs(c.offsetLeft + c.offsetWidth / 2 - m); if (x < d) { d = x; best = i; } }); if (best !== on) { on = best; cards.forEach((c, j) => c.classList.toggle('on', j === best)); dots.forEach((x, j) => x.classList.toggle('on', j === best)); } const loop = row.classList.contains('board-loop'); pads[0].disabled = !loop && row.scrollLeft < 4; pads[1].disabled = !loop && row.scrollLeft > row.scrollWidth - row.clientWidth - 4; };
       const to = (i) => { const c = cards[Math.max(0, Math.min(cards.length - 1, i))]; row.scrollTo({ left: mid ? c.offsetLeft + c.offsetWidth / 2 - row.clientWidth / 2 : c.offsetLeft - parseFloat(getComputedStyle(row).paddingLeft), behavior: calm ? 'auto' : 'smooth' }); };
+      // the endless row: it begins on the first of its middle copy; whenever it has come to rest in another copy it is set back by one copy's width
+      if (row.classList.contains('board-loop')) { const n = +row.dataset.n, first = +row.dataset.first, span = () => cards[n].offsetLeft - cards[0].offsetLeft, home = () => { const c = cards[n + first]; row.scrollLeft = c.offsetLeft + c.offsetWidth / 2 - row.clientWidth / 2; }; let timer = 0;
+        requestAnimationFrame(() => { row.style.scrollSnapType = 'none'; home(); row.style.scrollSnapType = ''; mark(); });
+        row.addEventListener('scroll', () => { clearTimeout(timer); timer = setTimeout(() => { if (on < 0) return; const copy = Math.floor(on / n); if (copy !== 1) { row.style.scrollSnapType = 'none'; row.style.scrollBehavior = 'auto'; row.scrollLeft += (1 - copy) * span(); row.style.scrollSnapType = ''; row.style.scrollBehavior = ''; mark(); } }, 140); }, { passive: true }); }
       row.addEventListener('scroll', mark, { passive: true }); new ResizeObserver(mark).observe(row); mark(); pads.forEach((b) => b.addEventListener('click', () => to(on + +b.dataset.d * (mid ? 1 : 2)))); if (mid) cards.forEach((c, i) => c.addEventListener('click', (e) => { if (i !== on) { e.preventDefault(); to(i); } })); };
     const fill = () => { const box = $('.board-body', el); if (!box) return; box.innerHTML = (body[cur] || body.a)(); wire(); $('.board-demo', el).textContent = demo ? 'as it is today' : 'as it could look'; $('.board-note', el).hidden = !demo; rise(el); };
-    ctx.onLayout((v) => { cur = body[v] ? v : 'a'; el.innerHTML = `<div class="board-${'de'.includes(cur) ? 'x' + cur : cur}">${'de'.includes(cur) ? HEAD.replace('Top contributors.', 'Built together.') : HEAD}<div class="board-body"></div></div>`; fill();
+    ctx.onLayout((v) => { cur = body[v] ? v : 'a'; el.innerHTML = `<div class="board-${'def'.includes(cur) ? 'x' + (cur === 'f' ? 'd' : cur) : cur}">${'def'.includes(cur) ? HEAD.replace('Top contributors.', 'An operating system built by a crowd.').replace('Everyone who builds a part of Violet earns points for it.', 'The top contributors. Everyone who builds a part of Violet earns points for it.') : HEAD}<div class="board-body"></div></div>`; fill();
       $('.board-demo', el).addEventListener('click', () => { demo = !demo; fill(); if (!demo) ask().then(() => { if (!demo) fill(); }); }); });
     // "be on it" goes to the open parts
     // a look whose accent is its ink (the lilac one): the leader's bar is then drawn in the ground's colour
