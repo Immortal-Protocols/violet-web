@@ -8,7 +8,7 @@ import { mountSections } from './sections/index.js';
 import { SECURITY } from './content.js';
 import { sky } from './sky.js';
 import { sectionSettings } from './settings.js';
-import { agentDemo } from './agent.js';
+import { agentDemo, setAccent } from './agent.js';
 import { $, $$, clamp, smooth, lerp, still, rise, liquid } from './kit.js';
 
 // ── The stage and its acts ───────────────────────────────────────────────────────────────────────────────────
@@ -62,7 +62,7 @@ function stage() {
   const lay = () => { P = poses((VH / 2) * (W / H), narrow, secV, W, heroV, agentV); };
   const coarse = matchMedia('(pointer: coarse)'), tall = () => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;top:0;left:0;width:0;height:100lvh;visibility:hidden'; document.body.append(d); const h = d.offsetHeight; d.remove(); return h; }; let sizedW = 0;
   const size = () => { const touch = coarse.matches; if (touch && innerWidth === sizedW) return; sizedW = innerWidth; W = innerWidth; H = touch ? Math.max(innerHeight, tall()) : innerHeight; narrow = W < 820; canvas.style.height = touch ? `${H}px` : ''; phone.resize(W, H); lay(); }; addEventListener('resize', size); size();
-  onLook((L) => { agentV = L.layouts.agent || 'a'; secA.dataset.v = agentV; demo.layout(agentV); secV = L.layouts.security; heroV = L.layouts.hero; wordsV = L.layouts.words; document.documentElement.dataset.words = wordsV; document.documentElement.dataset.type = L.layouts.type; document.documentElement.dataset.lines = L.layouts.lines; if (L.layouts.sky !== skyV) { skyV = L.layouts.sky; born = performance.now(); } air.mode('abcd'.indexOf(skyV)); clipR = ''; lay(); heroSet(); });
+  onLook((L) => { setAccent(L.accent); agentV = L.layouts.agent || 'a'; secA.dataset.v = agentV; demo.layout(agentV); secV = L.layouts.security; heroV = L.layouts.hero; wordsV = L.layouts.words; document.documentElement.dataset.words = wordsV; document.documentElement.dataset.type = L.layouts.type; document.documentElement.dataset.lines = L.layouts.lines; if (L.layouts.sky !== skyV) { skyV = L.layouts.sky; born = performance.now(); } air.mode('abcd'.indexOf(skyV)); clipR = ''; lay(); heroSet(); });
   // the handset aloft can be turned by hand: a drag across the opening turns it, and it keeps a little of the push
   hero.addEventListener('pointerdown', (e) => { if (heroV === 'a' || e.target.closest('a, button')) return; held = true; lastX = e.clientX; lastY = e.clientY; vx = vy = 0; hero.classList.add('held'); });
   addEventListener('pointermove', (e) => { if (!held) return; const dx = (e.clientX - lastX) * 0.0085; idle = 0; lastX = e.clientX; lastY = e.clientY; spin += dx; vx = clamp(dx * 60, -2.4, 2.4) * 0.5; dir = dx > 0 ? Math.abs(dir) || 0.6 : dx < 0 ? -(Math.abs(dir) || 0.6) : dir; }, { passive: true });
@@ -97,11 +97,11 @@ function stage() {
   acts[1].onTick = (q, T, dt, now) => { if (q < 0) return; const S = poseOf('agent'), w = demo.view(), z = demo.stage(); for (const k of KEYS) T[k] = S[k]; T.scan = w.scan; T.face = w.face;
     // for the two presses the stage comes near the side key: the handset larger, turned so its right edge shows, the key in the middle of the view
     // (how large, and where the key comes to stand, is chosen so that the handset does not lie over the words beside it)
-    if (z.near > 0.001 && (narrow || agentV !== 'd')) { const HWn = (VH / 2) * (W / H), zs = narrow ? 1.9 : agentV === 'a' ? 2.0 : agentV === 'd' ? 2.2 : 1.7, keyX = narrow ? 3.0 : agentV === 'a' ? HWn * 0.3 : 4, n = z.near; T.s = lerp(S.s, zs, n); T.ry = lerp(S.ry, -0.62, n); T.x = lerp(S.x, keyX - 3.05 * zs, n); T.y = lerp(S.y, (narrow ? 2.6 : agentV === 'd' ? 1.0 : 0) - 1.25 * zs, n); }
+    if (z.near > 0.001 && (narrow || agentV !== 'd')) { const HWn = (VH / 2) * (W / H), zs = lerp(S.s, narrow ? 1.9 : agentV === 'a' ? 2.0 : agentV === 'd' ? 2.2 : 1.7, z.zoom), keyX = narrow ? 3.0 : agentV === 'a' ? HWn * 0.3 : 4, n = z.near; T.s = lerp(S.s, zs, n); T.ry = lerp(S.ry, -0.62, n); T.x = lerp(S.x, keyX - 3.05 * zs, n); T.y = lerp(S.y, (narrow ? 2.6 : agentV === 'd' ? 1.0 : 0) - 1.25 * zs, n); }
     if (T !== phone.target) return; const k = 1 - Math.exp(-dt / 0.2); ax += ((moused ? ptx : 0) - ax) * k; ay += ((moused ? pty : 0) - ay) * k; T.ry = S.ry + ax * 0.14; T.rx = S.rx + ay * 0.07;
     // it comes seen through and is the built phone only once it stands in its place; the run begins when it is
-    agentIn += dt; if (!w.scan) { const land = smooth((agentIn - 0.15) / 0.9); T.scan = 1 - land; T.face = 1; }
-    demo.tick(dt, agentIn > 0.8); phone.onScreen = demo.draw; phone.redrawScreen(); phone.sel = w.sel; phone.glare = 0.1; phone.rawScreen(true); phone.press(z.press);
+    agentIn += dt; if (!w.scan) { const land = smooth(agentIn / 0.4); T.scan = 0.3 * (1 - land); T.face = 1; }
+    demo.tick(dt, agentIn > 0.3); phone.onScreen = demo.draw; phone.redrawScreen(); phone.sel = w.sel; phone.glare = 0.1; phone.rawScreen(true); phone.press(z.press);
     // where the key is on the page: the two rings of the two presses are set there
     if (tapEl) { const k = phone.project(PW / 2 + 0.06, 1.25, 0), css = z.hint || z.r1 < 1 || z.r2 < 1 ? `translate3d(${k.x.toFixed(1)}px, ${k.y.toFixed(1)}px, 0)` : ''; if (css !== tapWas) { tapWas = css; tapEl.style.transform = css; tapEl.style.visibility = css ? 'visible' : 'hidden'; } tapEl.style.setProperty('--r1', z.r1.toFixed(3)); tapEl.style.setProperty('--r2', z.r2.toFixed(3)); tapEl.style.setProperty('--dip', z.press.toFixed(3)); tapEl.style.setProperty('--hint', z.hint); tapEl.style.setProperty('--finger', z.finger.toFixed(3)); } };
 
@@ -136,7 +136,7 @@ function stage() {
         if (!wasOver) { wasOver = true; const k = Math.round((Ha.ry - Sa.ry) / (2 * PI)); if (k) { spin -= k * 2 * PI; Ha.ry -= k * 2 * PI; phone.state.ry -= k * 2 * PI; } }
         phone.orientAmt = 0;
         // on the way it is the scanner's picture; as it comes to rest it is the built phone again, and its screen is on
-        { const w = demo.view(); mix(T, Ha, Sa, g); T.scan = lerp(Ha.scan, 1, smooth(g / 0.22)); T.face = smooth((g - 0.45) / 0.3) * (w.scan ? w.face : 1); T.a = heroV === 'a' && media.dataset.src ? g : 1; phone.glare = lerp(1, 0.1, g); agentIn = 0; }
+        { const w = demo.view(); mix(T, Ha, Sa, g); T.scan = lerp(Ha.scan, 1, smooth(g / 0.22)) * (w.scan ? 1 : 1 - 0.7 * smooth((g - 0.5) / 0.5)); T.face = smooth((g - 0.45) / 0.3) * (w.scan ? w.face : 1); T.a = heroV === 'a' && media.dataset.src ? g : 1; phone.glare = lerp(1, 0.1, g); agentIn = 0; }
         phone.press(0); if (tapEl && tapWas) { tapWas = ''; tapEl.style.visibility = 'hidden'; } if (g > 0.4) { demo.tick(0, false); phone.onScreen = demo.draw; phone.redrawScreen(); phone.rawScreen(true); } else { phone.onScreen = null; phone.rawScreen(false); }
         if (first) { first = false; phone.snap(); phone.skipIntro(); } phone.frame(dt); words(acts[0], 1); words(acts[1], 0); return; }
       hold = 1; wasOver = false; }

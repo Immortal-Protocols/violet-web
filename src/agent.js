@@ -15,18 +15,34 @@
 import { $, $$, clamp, lerp, still } from './kit.js';
 import { edge, ring, opened, bump, OUT, INOUT, spring } from './osagent.js';
 
-const W = 720, H = 1600, G = '#e0dfd8', CARD = '#f3f2ed', INK = '#292827', INK2 = '#77756f', HOT = '#ff5a14', NIGHT = '#141414', NTEXT = '#f3f2ed', NTEXT2 = '#9b9b98', FONT = '"Space Grotesk Variable", system-ui, sans-serif', MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+const W = 720, H = 1600, G = '#e0dfd8', CARD = '#f3f2ed', INK = '#292827', INK2 = '#77756f', NIGHT = '#141414', NTEXT = '#f3f2ed', NTEXT2 = '#9b9b98', FONT = '"Space Grotesk Variable", system-ui, sans-serif', MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
 const pic = (n) => Object.assign(new Image(), { src: `/screens/${n}.png` }), IM = { side: pic('home-agent-liquid'), talk: pic('home-agent-talk'), talkL: pic('home-agent-talk-listening'), agent: pic('agent-app-talking') };
-const ok = (im) => im.complete && im.naturalWidth > 0;
-// the agent's screen in the reference is a warm dark grey; here it is black (the owner: "more black and less brown"): its
-// picture is taken over once, grey for grey, onto that black; what is in the accent stays as it is
-let AGENT = null; IM.agent.addEventListener('load', () => { try { const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(IM.agent, 0, 0, W, H); const im = g.getImageData(0, 0, W, H), d = im.data;
-    for (let i = 0; i < d.length; i += 4) { if (d[i] > 170 && d[i + 2] < 120 && d[i] - d[i + 2] > 90) continue; const l = (d[i] + d[i + 1] + d[i + 2]) / 3, v = l <= 41 ? 20 : Math.min(255, 20 + (l - 41) * 1.1); d[i] = d[i + 1] = d[i + 2] = v; } g.putImageData(im, 0, 0); AGENT = cv; } catch { /* the picture stays as it is */ } });
+const ok = (im) => !!im && (im instanceof HTMLCanvasElement || (im.complete && im.naturalWidth > 0));
+let HOT = '#ff5a14';
+// The pictures as they are drawn. The agent's screen in the reference is a warm dark grey; here it is black (the owner:
+// "more black and less brown"): grey for grey onto that black. And what is in the system's orange takes the page's
+// accent when that is another colour (a red tone, the blue of mist), so the handset belongs to the look around it.
+const SK = {}, ORANGE = [255, 90, 20];
+function skin(name) { const im = IM[name], black = name === 'agent', h = [1, 3, 5].map((i) => parseInt(HOT.slice(i, i + 2), 16)), same = h.every((v, i) => v === ORANGE[i]); delete SK[name]; if (!ok(im) || (same && !black)) return;
+  try { const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, W, H); const px = g.getImageData(0, 0, W, H), d = px.data;
+    for (let i = 0; i < d.length; i += 4) { const o = clamp((d[i] - d[i + 2] - 14) / 220);
+      if (black && o < 0.06) { const l = (d[i] + d[i + 1] + d[i + 2]) / 3, v = l <= 41 ? 20 : Math.min(255, 20 + (l - 41) * 1.1); d[i] = d[i + 1] = d[i + 2] = v; }
+      else if (o > 0 && !same) for (let k = 0; k < 3; k++) d[i + k] = Math.max(0, Math.min(255, d[i + k] + o * (h[k] - ORANGE[k]))); }
+    g.putImageData(px, 0, 0); SK[name] = cv; } catch { /* the picture stays as it is */ } }
+for (const n in IM) IM[n].addEventListener('load', () => skin(n));
+const P = { get side() { return SK.side || IM.side; }, get talk() { return SK.talk || IM.talk; }, get talkL() { return SK.talkL || IM.talkL; }, get agent() { return SK.agent || IM.agent; } };
+// the page's accent, for everything in the handset that is in the system's orange
+// (a dark accent, like the red of the drawn plan, would be lost on the handset's black: there it is the same hue, as bright as it goes)
+export function setAccent(hex) { let v = /^#[0-9a-f]{6}$/i.test(hex || '') ? (hex.toLowerCase() === '#ff6200' ? '#ff5a14' : hex.toLowerCase()) : '#ff5a14';
+  { const c = [1, 3, 5].map((i) => parseInt(v.slice(i, i + 2), 16)), top = Math.max(...c); if (top < 200 && top > 0) v = '#' + c.map((x) => Math.round((x * 236) / top).toString(16).padStart(2, '0')).join(''); }
+  if (v === HOT) return; HOT = v; for (const n in IM) skin(n); }
+// the run's clock: seconds, and hundredths of them
+const stamp = (t) => t.toFixed(2).padStart(5, '0');
 const ASK = 'Build me a game', APP = 'Dot maze', WORDS = ASK.split(' ');
 
 // ── the script, in seconds. How the agent is called differs; from the first word on the two ways are one.
-const SIDE = { p1: 1.3, p2: 1.7, open: 1.9, far: 2.0 }, TALK = { tiles: 0.2, key: 1.0, press: 2.15, open: 2.6 };
-const T = { say: 3.5, said: 5.3, send: 5.9, plan: 6.3, write: 6.9, wrote: 10.1, built1: 10.8, built: 11.4, app: 12.0, close: 15.6, home: 16.7, len: 19.1 };
+const SIDE = { p1: 1.3, p2: 1.7, open: 1.9, far: 2.0 }, TALK = { tiles: 0.15, key: 0.75, press: 1.5, open: 1.9 };
+const T = { say: 2.6, said: 4.4, send: 5.0, plan: 5.4, write: 6.0, wrote: 9.2, built1: 9.9, built: 10.5, app: 11.1, close: 14.7, home: 15.8, len: 18.2 };
 const heard = (t) => (t < T.say ? 0 : Math.min(WORDS.length, Math.floor(((t - T.say) / (T.said - T.say)) * WORDS.length + 0.999)));
 const voice = (t) => { if (t < T.say || t > T.said + 0.15) return 0; const u = ((t - T.say) / (T.said - T.say)) * WORDS.length, w = u - Math.floor(u), syll = Math.sin(Math.min(1, w * 1.3) * Math.PI); return Math.min(1, 0.16 + 0.84 * syll * (0.6 + 0.4 * Math.abs(Math.sin(t * 13.7)))); };
 const STEPS = (start) => [
@@ -67,7 +83,7 @@ const font = (c, px, weight = 400, face = FONT) => { c.font = `${weight} ${px}px
 const dot = (c, x, y, r, colour) => { c.fillStyle = colour; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
 const img = (c, im, fill = G) => { if (ok(im)) c.drawImage(im, 0, 0, W, H); else { c.fillStyle = fill; c.fillRect(0, 0, W, H); } };
 function lines(c, text, max) { const out = []; let line = ''; for (const w of text.split(' ')) { const next = line ? line + ' ' + w : w; if (c.measureText(next).width > max && line) { out.push(line); line = w; } else line = next; } if (line) out.push(line); return out; }
-const tick = (c, x, y, k, colour = NIGHT, s = 1) => { c.strokeStyle = colour; c.lineWidth = 4 * s; c.lineCap = 'round'; c.lineJoin = 'round'; c.beginPath(); c.moveTo(x - 8 * s, y + 1 * s); c.lineTo(x - 2 * s, y + 7 * s); c.lineTo(x - 2 * s + 11 * s * k, y + 7 * s - 13 * s * k); c.stroke(); };
+const tick = (c, x, y, k, colour = NIGHT, s = 1) => { if (k <= 0) return; const a = clamp(k / 0.32), b = clamp((k - 0.32) / 0.68); c.strokeStyle = colour; c.lineWidth = 4 * s; c.lineCap = 'round'; c.lineJoin = 'round'; c.beginPath(); c.moveTo(x - 8 * s, y + 1 * s); c.lineTo(x - 8 * s + 6 * s * a, y + 1 * s + 6 * s * a); if (b > 0) c.lineTo(x - 2 * s + 11 * s * b, y + 7 * s - 13 * s * b); c.stroke(); };
 function icon(c, name, x, y, cell, colour) { let h = 2166136261; for (const ch of name) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } h >>>= 0;
   for (let j = 0; j < 5; j++) for (let i = 0; i < 3; i++) if ((h >> (j * 3 + i)) & 1 || (i === 2 && j === 2)) { dot(c, x + (i + 0.5) * cell, y + (j + 0.5) * cell, cell * 0.36, colour); if (i < 2) dot(c, x + (4 - i + 0.5) * cell, y + (j + 0.5) * cell, cell * 0.36, colour); } }
 const toast = (c, text, k) => { if (k <= 0.003) return; font(c, 26); const w = c.measureText(text).width + 64; c.globalAlpha = k; c.fillStyle = INK; box(c, 360 - w / 2, 96 - (1 - k) * 26, w, 60, 30); c.fill(); c.fillStyle = CARD; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, 360, 127 - (1 - k) * 26); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.globalAlpha = 1; };
@@ -108,12 +124,12 @@ function home2(c, k, t, base) {
 // its tiles come one after another, then the key like a drop; pressed, it listens.
 const TILES = [[24, 80, 672, 331], [24, 420, 332, 331], [364, 420, 332, 331], ...[760, 930, 1100, 1270].flatMap((y) => [[24, y, 332, 160], [364, y, 332, 160]])];
 function home(c, t, start) {
-  if (start !== 'talk') { img(c, IM.side); return; }
-  c.fillStyle = G; c.fillRect(0, 0, W, H); if (!ok(IM.talk)) return;
-  c.globalAlpha = OUT(t / 0.5); c.drawImage(IM.talk, 0, 0, 720, 78, 0, 0, 720, 78);
-  TILES.forEach(([x, y, w, h], i) => { const a = OUT((t - TALK.tiles - i * 0.06) / 0.62); if (a <= 0) return; c.globalAlpha = Math.min(1, a * 1.4); c.drawImage(IM.talk, x - 4, y - 4, w + 8, h + 8, x - 4, y - 4 + (1 - a) * 46, w + 8, h + 8); });
+  if (start !== 'talk') { img(c, P.side); return; }
+  c.fillStyle = G; c.fillRect(0, 0, W, H); if (!ok(P.talk)) return;
+  c.globalAlpha = OUT(t / 0.5); c.drawImage(P.talk, 0, 0, 720, 78, 0, 0, 720, 78);
+  TILES.forEach(([x, y, w, h], i) => { const a = OUT((t - TALK.tiles - i * 0.06) / 0.62); if (a <= 0) return; c.globalAlpha = Math.min(1, a * 1.4); c.drawImage(P.talk, x - 4, y - 4, w + 8, h + 8, x - 4, y - 4 + (1 - a) * 46, w + 8, h + 8); });
   // the key: it comes like a drop set down (a spring that goes a little too far), from the middle of its place
-  const k = spring((t - TALK.key) / 0.9, 0.3); if (k > 0) { const kw = 672 * (0.24 + 0.76 * Math.min(1.04, k)), kh = 128 * (0.5 + 0.5 * Math.min(1.06, k)), kx = 360 - kw / 2, ky = 1496 - kh / 2, on = t >= TALK.press, im = on && ok(IM.talkL) ? IM.talkL : IM.talk;
+  const k = spring((t - TALK.key) / 0.9, 0.3); if (k > 0) { const kw = 672 * (0.24 + 0.76 * Math.min(1.04, k)), kh = 128 * (0.5 + 0.5 * Math.min(1.06, k)), kx = 360 - kw / 2, ky = 1496 - kh / 2, on = t >= TALK.press, im = on && ok(P.talkL) ? P.talkL : P.talk;
     c.save(); c.globalAlpha = clamp(k * 2.2); box(c, kx, ky, kw, kh, Math.min(14, kh / 2)); c.clip(); c.fillStyle = HOT; c.fillRect(kx, ky, kw, kh); c.globalAlpha = clamp((k - 0.55) * 3); c.drawImage(im, 24, 1432, 672, 128, 24, 1432, 672, 128);
     const down = Math.sin(clamp((t - TALK.press) / 0.3) * Math.PI); if (down > 0) { c.globalAlpha = 0.16 * down; c.fillStyle = '#000'; c.fillRect(kx, ky, kw, kh); } c.restore(); }
   c.globalAlpha = 1;
@@ -122,13 +138,13 @@ function home(c, t, start) {
 
 // the agent's screen: listening (the voice shown as the system shows it), then at work
 function agentScreen(c, t, R) {
-  const go = INOUT((t - T.said - 0.25) / 0.85), k = OUT((t - T.send) / 0.6), said = OUT((t - T.say + 0.1) / 0.4);
-  if (AGENT) c.drawImage(AGENT, 0, 0); else img(c, IM.agent, NIGHT);
+  const go = INOUT((t - T.said - 0.25) / 0.85), k = OUT((t - T.send) / 0.6);
+  img(c, P.agent, NIGHT);
   c.fillStyle = NIGHT; c.fillRect(0, 0, W, 124); c.fillRect(50, 500, 230, 250);   // (the picture's own dots and ring: drawn live instead)
-  if (said > 0) { c.globalAlpha = said; c.fillRect(14, 790, 692, 560); c.globalAlpha = 1; }      // "Ask, or say what to build" and the four suggestions give way to what you say
+  c.fillRect(14, 790, 692, 560);                                                                 // no "Ask, or say what to build" and no suggestions: it is listening as it opens (the owner: "just start with the already talking screen")
   if (k > 0) { c.globalAlpha = k; c.fillRect(0, 124, W, H - 124); c.globalAlpha = 1; }           // … and the whole page to the work
   // the ring: it moves with your voice; when you have spoken it goes up to where the state stands, and a comet runs round it
-  const done = t >= T.built; if (!done) R.draw(c, lerp(160, 74, go), lerp(628, 200, go), lerp(250, 96, go), NTEXT); else { dot(c, 74, 200, 20, HOT); tick(c, 74, 197, OUT((t - T.built) / 0.35), NIGHT, 1.2); }
+  const done = t >= T.built, fin = t - T.built; if (fin < 0.3) R.draw(c, lerp(160, 74, go), lerp(628, 200, go), lerp(250, 96, go), NTEXT, 1 - OUT(fin / 0.3)); if (done) { c.globalAlpha = clamp(fin / 0.14); dot(c, 74, 200, 20 * (0.5 + 0.5 * spring(fin / 0.55, 0.2)), HOT); c.globalAlpha = 1; tick(c, 74, 197, OUT((fin - 0.14) / 0.36), NIGHT, 1.2); }
   // your words, as they are said: each one comes as it is spoken; then they are the request
   { const n = t >= T.send ? WORDS.length : heard(t), px = lerp(58, 46, go), x = lerp(50, 48, go), y = lerp(872, 330, go); font(c, px, 300); c.textBaseline = 'alphabetic'; const all = lines(c, ASK, 620); let i = 0;
     all.forEach((l, li) => { let lx = x; for (const w of l.split(' ')) { if (i < n) { const age = t >= T.send ? 1 : clamp(((t - T.say) / (T.said - T.say)) * WORDS.length - i); c.globalAlpha = OUT(age * 1.5); c.fillStyle = NTEXT; c.fillText(w, lx, y + li * px * 1.16 + (1 - OUT(age * 1.5)) * 14); } lx += c.measureText(w + ' ').width; i++; } }); c.globalAlpha = 1; }
@@ -139,7 +155,7 @@ function agentScreen(c, t, R) {
     for (let i = 0; i <= n; i++) { const y = y0 + 52 + i * lh - slide; if (y < y0 + 10 || y > y0 + high - 10) continue; const line = CODE[i], show = i === n && wrote < CODE.length ? line.slice(0, Math.ceil(line.length * (wrote - n))) : line; c.fillStyle = line.trimStart().startsWith('//') ? NTEXT2 : /^(use|const|struct|impl|\s+fn|\s+for|\s+if)\b/.test(line) ? '#ffb38f' : NTEXT; c.fillText(show, 64, y);
       if (i === n && t < T.wrote) { c.fillStyle = HOT; c.fillRect(64 + c.measureText(show).width + 3, y - size + 1, size * 0.52, size + 3); } }
     c.restore(); c.globalAlpha = k; };
-  font(c, 30); c.fillStyle = NTEXT2; c.fillText(word, 126, 211); c.textAlign = 'right'; c.fillText(`0:${String(Math.floor(t)).padStart(2, '0')}`, 672, 211); c.textAlign = 'left';
+  font(c, 30); c.fillStyle = NTEXT2; c.fillText(word, 126, 211); c.textAlign = 'right'; font(c, 26, 400, MONO); c.fillText(`${stamp(t)} s`, 672, 210); c.textAlign = 'left';
   if (R.view === 'code') {
     // the other arrangement: the four parts of the work as one line of four pieces, and the code large under it
     PH.forEach(([name, , a, b], i) => { const x = 48 + i * 158, w = 150, on = OUT((t - T.send - i * 0.07) / 0.5), part = clamp((t - a) / (b - a)); c.globalAlpha = k * on; c.fillStyle = '#2e2e2e'; box(c, x, 430, w, 8, 4); c.fill(); if (part > 0) { c.fillStyle = t >= b ? NTEXT : HOT; box(c, x, 430, w * part, 8, 4); c.fill(); }
@@ -147,7 +163,9 @@ function agentScreen(c, t, R) {
     c.globalAlpha = k; code(520, 1010, 23, 37);
   } else {
     PH.forEach(([name, what, a, b], i) => { const y = 470 + i * 60, on = OUT((t - a) / 0.4); if (on <= 0) return; c.globalAlpha = k * on; const dy = (1 - on) * 16;
-      if (t >= b) { dot(c, 62, y + dy, 13, NTEXT); tick(c, 62, y - 3 + dy, OUT((t - b) / 0.25), NIGHT, 0.8); } else { c.strokeStyle = NTEXT2; c.lineWidth = 3.5; c.lineCap = 'round'; c.beginPath(); c.arc(62, y + dy, 11, t * 7, t * 7 + 4.4); c.stroke(); }
+      { const fin = t - b, shut = OUT(fin / 0.3), A = k * on, gone = OUT((fin - 0.14) / 0.22);
+        if (gone < 1) { c.globalAlpha = A * (1 - gone); c.strokeStyle = NTEXT2; c.lineWidth = 3.5; c.lineCap = 'round'; c.beginPath(); c.arc(62, y + dy, 11, t * 7, t * 7 + 4.4 + (Math.PI * 2 - 4.4) * shut); c.stroke(); }
+        if (fin > 0) { c.globalAlpha = A * clamp(fin / 0.18); dot(c, 62, y + dy, 13 * (0.6 + 0.4 * spring(fin / 0.5, 0.18)), NTEXT); c.globalAlpha = A; tick(c, 62, y - 3 + dy, OUT((fin - 0.12) / 0.34), NIGHT, 0.8); } c.globalAlpha = A; }
       font(c, 30); c.fillStyle = NTEXT; c.fillText(name, 96, y + 10 + dy); font(c, 25); c.fillStyle = NTEXT2; c.textAlign = 'right'; c.fillText(what, 672, y + 9 + dy); c.textAlign = 'left'; });
     c.globalAlpha = k; code(716, 820, 21, 34);
   }
@@ -160,7 +178,7 @@ function agentScreen(c, t, R) {
 // swell on a spring and come back; after the second it stays out and, as ONE outline, grows into the whole screen.
 function run(c, t, S) {
   const { start, E, R } = S, talk = start === 'talk', open0 = talk ? TALK.open : SIDE.open, p = opened((t - open0) * (talk ? 700 : 760)), app = OUT((t - T.app) / 0.7), close = t >= T.close ? 1 - Math.exp(-(t - T.close) / 0.16) : 0;
-  if (close > 0) home2(c, clamp((t - T.close - 0.1) / 1.2), t, talk ? IM.talk : IM.side);
+  if (close > 0) home2(c, clamp((t - T.close - 0.1) / 1.2), t, talk ? P.talk : P.side);
   else if (app < 1) { home(c, t, start);
     c.save();
     if (talk) { if (p > 0) { box(c, lerp(24, 0, p), lerp(1432, 0, p), lerp(672, W, p), lerp(128, H, p), lerp(14, 66, p)); c.fillStyle = mixc(HOT, NIGHT, (p - 0.1) / 0.16); c.fill(); } }
@@ -177,14 +195,14 @@ function run(c, t, S) {
 }
 
 export function agentDemo(root) {
-  const S = { start: 'side', E: edge(33), R: ring(90) }; S.R.view = 'list'; let t = still ? T.app + 3.4 : 0, xr = false, on = -1, shown = '', steps = STEPS(S.start);
-  try { const q = new URLSearchParams(location.search), v = q.get('agent-phone') || localStorage.getItem('violet-agent-phone'), s = q.get('agent-start') || localStorage.getItem('violet-agent-start'), b = q.get('agent-build') || localStorage.getItem('violet-agent-build'); xr = v === 'x-ray'; if (s === 'talk' || s === 'side') S.start = s; if (b === 'code' || b === 'list') S.R.view = b; } catch { /* no store */ }
+  const S = { start: 'side', E: edge(33), R: ring(90) }; S.R.view = 'list'; let t = still ? T.app + 3.4 : 0, xr = false, wide = false, on = -1, shown = '', steps = STEPS(S.start);
+  try { const q = new URLSearchParams(location.search), v = q.get('agent-phone') || localStorage.getItem('violet-agent-phone'), s = q.get('agent-start') || localStorage.getItem('violet-agent-start'), b = q.get('agent-build') || localStorage.getItem('violet-agent-build'); xr = v === 'x-ray'; wide = (q.get('agent-zoom') || localStorage.getItem('violet-agent-zoom')) === 'wide'; if (s === 'talk' || s === 'side') S.start = s; if (b === 'code' || b === 'list') S.R.view = b; } catch { /* no store */ }
   const list = $('#agent-steps', root), sets = $$('.agent-set', root); let keys = [], says = [], rail = null; const time = $('#agent-time', root), clockEl = time && $('span', time);
   const fill = () => { steps = STEPS(S.start); if (!list) return; list.innerHTML = steps.map((p, i) => `<li><button type="button" class="agent-step" data-i="${i}"><i aria-hidden="true">${i + 1}</i><b>${p.name}</b><p><span></span></p></button></li>`).join('');
     keys = $$('.agent-step', list); says = $$('.agent-step p span', list); if (time) { $('.agent-bar', time).innerHTML = `<b></b>${steps.slice(1).map((p) => `<i style="left:${((p.at / T.len) * 100).toFixed(2)}%"></i>`).join('')}`; rail = $('.agent-bar b', time); } says.forEach((el, i) => { el.textContent = steps[i].text(steps[i].at); }); on = -1; shown = ''; };
   if (list) list.addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (b) t = steps[+b.dataset.i].at + 0.01; });
-  const show = () => { root.dataset.phone = xr ? 'x-ray' : 'built'; root.dataset.start = S.start; for (const set of sets) $$('button', set).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.to === (set.dataset.k === 'start' ? S.start : set.dataset.k === 'build' ? S.R.view : xr ? 'x-ray' : 'built')))); };
-  for (const set of sets) set.addEventListener('click', (e) => { const b = e.target.closest('button[data-to]'); if (!b) return; if (set.dataset.k === 'start') { S.start = b.dataset.to; t = 0; fill(); } else if (set.dataset.k === 'build') { S.R.view = b.dataset.to; t = T.send - 0.4; } else xr = b.dataset.to === 'x-ray'; try { localStorage.setItem(`violet-agent-${set.dataset.k}`, b.dataset.to); } catch { /* private window */ } show(); });
+  const show = () => { root.dataset.phone = xr ? 'x-ray' : 'built'; root.dataset.start = S.start; for (const set of sets) $$('button', set).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.to === (set.dataset.k === 'start' ? S.start : set.dataset.k === 'build' ? S.R.view : set.dataset.k === 'zoom' ? (wide ? 'wide' : 'near') : xr ? 'x-ray' : 'built')))); };
+  for (const set of sets) set.addEventListener('click', (e) => { const b = e.target.closest('button[data-to]'); if (!b) return; if (set.dataset.k === 'start') { S.start = b.dataset.to; t = 0; fill(); } else if (set.dataset.k === 'build') { S.R.view = b.dataset.to; t = T.send - 0.4; } else if (set.dataset.k === 'zoom') { wide = b.dataset.to === 'wide'; t = 0; } else xr = b.dataset.to === 'x-ray'; try { localStorage.setItem(`violet-agent-${set.dataset.k}`, b.dataset.to); } catch { /* private window */ } show(); });
   fill(); show();
   const step = () => { let i = 0; for (let k = 0; k < steps.length; k++) if (t >= steps[k].at) i = k; return i; };
   return {
@@ -197,14 +215,14 @@ export function agentDemo(root) {
       const i = step(), end = i < steps.length - 1 ? steps[i + 1].at : T.len, p = clamp((t - steps[i].at) / (end - steps[i].at));
       if (i !== on) { on = i; keys.forEach((k, j) => { k.classList.toggle('on', j === i); k.classList.toggle('was', j < i); }); }
       const say = steps[i].text(t); if (say !== shown && says[i]) { shown = say; says[i].textContent = say; }
-      if (rail) rail.style.transform = `scaleX(${(t / T.len).toFixed(4)})`; const sec = `0:${String(Math.floor(t)).padStart(2, '0')}`; if (clockEl && clockEl.textContent !== sec) clockEl.textContent = sec; },
+      if (rail) rail.style.transform = `scaleX(${(t / T.len).toFixed(4)})`; const sec = stamp(t); if (clockEl && clockEl.textContent !== sec) clockEl.textContent = sec; },
     draw(c) { c.globalAlpha = 1; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; run(c, t, S); c.globalAlpha = 1; },
     // built, or seen through: seen through, the call sends light to the main chip and on, and the screen comes up with it
     view() { if (!xr) return { scan: 0, face: 0, sel: null }; const a = S.start === 'talk' ? TALK.press : SIDE.p1, lit = OUT((t - a) / 0.6) * (1 - OUT((t - a - 2.6) / 1.0)); return { scan: 1, face: 0.22 + 0.78 * OUT((t - a - 0.3) / 1.4), sel: lit > 0.01 ? [4, 1, INOUT((t - a - 0.5) / 1.0), lit] : null }; },
     // for the stage: how near it is to the side key (1 near, 0 the whole handset), how far the key is in, and the two rings of the two presses
-    stage() { if (S.start === 'talk' || still) return { near: 0, press: 0, r1: 1, r2: 1, hint: 0, finger: 0 };
-      const dip = (a) => Math.sin(clamp((t - a) / 0.2) * Math.PI), tap = (a) => OUT(clamp((t - a) / 0.7)), back = INOUT((t - (T.len - 1.1)) / 1.1);
-      return { near: Math.max(1 - INOUT((t - SIDE.far) / 1.15), back), press: Math.max(dip(SIDE.p1), dip(SIDE.p2)), r1: tap(SIDE.p1), r2: tap(SIDE.p2), hint: t < SIDE.far ? 1 : 0, finger: OUT((t - SIDE.p1 + 0.75) / 0.6) * (1 - OUT((t - SIDE.p2 - 0.3) / 0.45)) }; },
+    stage() { if (S.start === 'talk' || still) return { near: 0, press: 0, r1: 1, r2: 1, hint: 0, finger: 0, zoom: 1 };
+      const dip = (a) => Math.sin(clamp((t - a) / 0.2) * Math.PI), tap = (a) => OUT(clamp((t - a) / 0.7)), back = INOUT((t - (T.len - 1.7)) / 1.7), settle = (x) => { if (x <= 0) return 0; const g = (tau) => 1 - (1 + x / tau) * Math.exp(-x / tau); return 0.8 * g(0.17) + 0.2 * g(1.0); };
+      return { near: Math.max(1 - settle(t - SIDE.far), back), zoom: wide ? 0.55 : 1, press: Math.max(dip(SIDE.p1), dip(SIDE.p2)), r1: tap(SIDE.p1), r2: tap(SIDE.p2), hint: t < SIDE.far ? 1 : 0, finger: OUT((t - SIDE.p1 + 0.75) / 0.6) * (1 - OUT((t - SIDE.p2 - 0.3) / 0.45)) }; },
   };
 }
 

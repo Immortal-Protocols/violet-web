@@ -20,12 +20,15 @@ export const MODES = [
   { id: 'paper', name: 'Paper', dark: false, v: { ground: '#f2f1ee', box: '#e7e6e2', box2: '#dddcd7', key: '#d3d2cd', ink: '#0b0b0b', ink2: '#484846', ink3: '#807f7b', line: '#cfcec9', tile: '#e7e6e2', onTile: '#0b0b0b' } },
   // blue alone: on this ground the accent is the blue itself
   { id: 'cobalt', name: 'Cobalt', dark: false, mono: true, v: { ground: '#c4c9cc', box: '#b7bdc1', box2: '#adb4b8', key: '#a5adb2', ink: '#1a27d6', ink2: '#3a45c8', ink3: '#636cc6', line: '#9aa3bd', tile: '#b7bdc1', onTile: '#1a27d6' } },
+  // after the drawn plan on its grey sheet: the grey of mist with the blue taken out of it, black lines, and the dark red of its measures as the accent
+  { id: 'plan', name: 'Plan', dark: false, v: { ground: '#a3a6a8', box: '#989b9d', box2: '#8e9193', key: '#85888a', ink: '#0e0e0e', ink2: '#2f3031', ink3: '#565859', line: '#8a8d8f', tile: '#989b9d', onTile: '#0e0e0e' } },
   // after the drawing seen through in indigo on pale lilac
   { id: 'lilac', name: 'Lilac', dark: false, mono: true, v: { ground: '#e2dfe7', box: '#d6d2df', box2: '#cbc7d7', key: '#c1bcd0', ink: '#2419b8', ink2: '#463db8', ink3: '#7c76bd', line: '#bdb8d2', tile: '#d6d2df', onTile: '#2419b8' } },
 ];
 export const ACCENTS = [
   { id: 'signal', name: 'Orange', v: '#ff6200' },
   { id: 'red', name: 'Red', v: '#ff3b1f' },
+  { id: 'oxide', name: 'Oxide', v: '#9c1717' },
   { id: 'pink', name: 'Pink', v: '#ff2e93' },
   { id: 'green', name: 'Green', v: '#35e067' },
   { id: 'acid', name: 'Acid', v: '#d8ff2a' },
@@ -44,6 +47,7 @@ export const THEMES = [
   { id: 'terminal', name: 'terminal', mode: 'moss', accent: 'green' },
   { id: 'macro', name: 'macro', mode: 'ember', accent: 'red' },
   { id: 'mist', name: 'mist', mode: 'cobalt', accent: 'signal' },
+  { id: 'plan', name: 'plan', mode: 'plan', accent: 'oxide' },
   { id: 'te', name: 'grey', mode: 'grey', accent: 'signal' },
 ];
 export const SCANS = ['auto', 'bone', 'thermal', 'spectrum', 'trace'];
@@ -69,7 +73,10 @@ state.t2 = 1;
 export function registerLayouts(key, list) { LAYOUTS[key] = list; state[key] = pick(key, list, FIRST[key] || list[0]); }
 
 // the faces to try the page in (those installed on this Mac; none is shipped): chosen in the look menu
-export const TYPES = ['space', 'diatype', 'favorit', 'inter', 'host', 'mona', 'md']; registerLayouts('type', TYPES);
+export const TYPES = ['space', 'diatype', 'favorit', 'system', 'inter', 'geist', 'instrument', 'hanken', 'manrope', 'figtree', 'onest', 'albert', 'host', 'mona', 'md']; registerLayouts('type', TYPES);
+// the open faces come from a font host (Bunny Fonts), and only when one of them is chosen: so they are seen on any machine
+const WEB = { inter: 'inter:300,400,500', geist: 'geist:300,400,500', instrument: 'instrument-sans:400,500', hanken: 'hanken-grotesk:300,400,500', manrope: 'manrope:300,400,500', figtree: 'figtree:300,400,500', onest: 'onest:300,400,500', albert: 'albert-sans:300,400,500' }, fetched = new Set();
+function face(id) { if (!WEB[id] || fetched.has(id)) return; fetched.add(id); const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = `https://fonts.bunny.net/css?family=${WEB[id]}&display=swap`; document.head.append(l); }
 export const LINES = ['plain', 'rough', 'wiggle', 'texture']; registerLayouts('lines', LINES);
 
 export function look() {
@@ -82,7 +89,7 @@ function apply() {
   for (const [k, val] of Object.entries({ ...L.v, ground: L.ground, accent: L.accent, onAccent: L.onAccent })) s.setProperty('--' + k.replace(/[A-Z0-9]/g, (c) => '-' + c.toLowerCase()), val);
   // the soft fills as plain rgba (not color-mix): a colour made by color-mix is carried from one state to the next through another colour space, and between a warm ink and the accent that way passes through an olive green
   { const m = /^#([0-9a-f]{6})$/i.exec(L.v.ink || ''); if (m) { const n = parseInt(m[1], 16), c = `${n >> 16}, ${(n >> 8) & 255}, ${n & 255}`; s.setProperty('--soft', `rgba(${c}, 0.05)`); s.setProperty('--soft-2', `rgba(${c}, 0.09)`); } }
-  containerGrain(state.cgrain); d.mode = L.id; d.dark = L.dark ? '1' : '0'; d.corners = L.corners; for (const k in LAYOUTS) document.querySelectorAll(`[data-layout="${k}"]`).forEach((el) => { el.dataset.v = state[k]; });
+  face(state.type); containerGrain(state.cgrain); d.mode = L.id; d.dark = L.dark ? '1' : '0'; d.corners = L.corners; for (const k in LAYOUTS) document.querySelectorAll(`[data-layout="${k}"]`).forEach((el) => { el.dataset.v = state[k]; });
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', L.ground);
   for (const fn of listeners) fn(L);
 }
