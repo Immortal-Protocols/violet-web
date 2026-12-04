@@ -185,3 +185,8 @@ a.source-go:is(:focus-visible, .icons) .source-bl { animation: source-blink 1.8s
 .source-n em.source-dg.in { animation: source-dg 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 @keyframes source-dg { from { opacity: 0; transform: translate3d(0, 0.42em, 0); } }
 @media (prefers-reduced-motion: reduce) { .source-n em.source-dg.in { animation: none; } }
+
+/* round 21 */
+#source .source-mode { display: none; }
+#source .source-key { background: var(--ground); color: var(--ink); }
+@media (hover: hover) and (pointer: fine) { #source .source-key:hover { background: var(--ink); color: var(--ground); } }

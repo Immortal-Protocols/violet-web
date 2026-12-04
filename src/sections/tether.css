@@ -134,3 +134,12 @@
   .tether-s .tether-cv.mine { left: 0; width: 46%; } .tether-s .tether-cv.xr { left: 50%; width: 50%; }
   .tether-w .tether-cv.xr { left: 8%; width: 84%; } .tether-from { left: 12px; top: 18%; }
 }
+
+/* round 21: where the sentence stands in a (a setting): at the foot, at the top, or large */
+#tether .tether-words button { width: auto; padding: 0 9px; }
+@media (min-width: 821px) {
+  #tether[data-words='top'] .tether-say { bottom: auto; top: var(--in); }
+  #tether[data-words='large'] .tether-say { width: min(44%, 40em); top: var(--in); bottom: var(--in); display: flex; flex-direction: column; justify-content: space-between; }
+  #tether[data-words='large'] .tether-lead { max-width: 13em; font-size: clamp(30px, 3.1vw, 52px); line-height: 1.06; letter-spacing: -0.04em; }
+  #tether[data-words='large'] .tether-pic .tether-cv { --x0: 0.5; --x1: 0.92; }
+}

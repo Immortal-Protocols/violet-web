@@ -55,7 +55,14 @@ function cards() {
   const open = LIST.map(([name, what, dots, text], i) => `<li class="rise" style="--d:${i * 40}ms"><a class="cbox build-go build-card${hot(i)}" href="${REPO}" rel="noopener">${pic(dots, ink(i))}<h3>${name}</h3><p>${text}</p><span class="build-foot"><span class="chip">${what}</span><b class="build-mark"></b></span></a></li>`).join('');
   return `${say()}<ul class="build-chips rise">${done}</ul><ul class="build-grid">${open}</ul>`;
 }
-const make = { a: () => list(false), b: cols, c: cards, d: () => list(true) };
+// on a phone, in every layout: one row of cards. The name, the sentence, and at the foot the dot picture and a round
+// arrow. First what is open; then three that are built already, quieter and with a tick: so it is seen that such things get built.
+function swipe() {
+  const open = LIST.map(([name, , dots, text]) => `<li><a class="cbox build-sw" href="${REPO}" rel="noopener"><h3>${name}</h3><p>${text}</p><span class="build-swf">${pic(dots, '--ink')}<b class="build-arrow" aria-hidden="true"></b></span></a></li>`).join('');
+  const done = DONE.slice(0, 3).map(([name, , dots, text]) => `<li><div class="cbox build-sw build-swd"><h3>${name}</h3><p>${text}</p><span class="build-swf">${pic(dots, '--ink-3', true)}<span class="chip build-built">built</span></span></div></li>`).join('');
+  return `${say()}<ul class="build-swipe">${open}${done}</ul>`;
+}
+const make = { a: () => list(false), b: cols, c: cards, d: () => list(true), m: swipe };
 
 export default {
   id: 'build',
@@ -64,7 +71,7 @@ export default {
     // each layout is built once and kept, so its pictures are wired once
     const kept = {};
     ctx.onLayout((v) => {
-      if (!make[v]) v = 'a';
+      if (!make[v]) v = 'a'; if (innerWidth < 821) v = 'm';
       if (!kept[v]) { const box = document.createElement('div'); box.className = 'build-wrap'; box.innerHTML = make[v](); kept[v] = box; el.replaceChildren(box); play(box); }
       else el.replaceChildren(kept[v]);
     });

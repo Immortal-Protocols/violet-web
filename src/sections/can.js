@@ -34,7 +34,7 @@
 //   7.00  back: Home returns (300 ms), the handset turns back (0.9 s)
 import './can.css';
 import { CAN, MAKE } from '../content.js';
-import { $, $$, clamp, smooth, lerp, still, frame, dotPicture } from '../kit.js';
+import { $, $$, clamp, smooth, lerp, still, frame, dotPicture, liquid } from '../kit.js';
 import { xrayView } from '../xray.js';
 
 // Lastbook's card is written here (content.js has the other four)
@@ -129,7 +129,8 @@ const card = (c) => `<article class="can-card media" data-id="${c.id}">${slot(c)
 const row = () => `<div class="can-row" tabindex="0" role="group" aria-label="What you can do with it: five cards. The arrow keys move them.">${CARDS.map(card).join('')}</div>`;
 const pad = (d) => `<button type="button" class="paddle${d < 0 ? ' back' : ''}" aria-label="${d < 0 ? 'the card before' : 'the next card'}" data-d="${d}"></button>`;
 // the pill's dark mark is put under the chosen name (the pill's own style moves it there)
-const slide = (keys, cur) => { const b = keys[cur], box = b && b.closest('.can-pill'); if (box && b.offsetWidth) { box.style.setProperty('--px', `${b.offsetLeft}px`); box.style.setProperty('--pw', `${b.offsetWidth}px`); } };
+const slides = new WeakMap();
+const slide = (keys, cur) => { const box = keys[0] && keys[0].closest('.can-pill'); if (box && slides.has(box) && cur >= 0) slides.get(box)(cur); };
 const chips = (cls) => `<div class="can-chips ${cls}">${CARDS.map((c) => `<button type="button" class="chip" aria-pressed="false">${SHORT[c.id]}</button>`).join('')}</div>`;
 // the pill of dots: one for each place the row stops at (made when the row is measured); the one in view is drawn out to a bar
 const dots = '<div class="can-dots" role="group" aria-label="where the row is"></div>';
@@ -137,7 +138,7 @@ const dots = '<div class="can-dots" role="group" aria-label="where the row is"><
 const BUILD = {
   a: () => `${row()}<div class="can-nav"><div class="can-pads">${pad(-1)}${pad(1)}</div></div>`,
   b: () => `${row()}<div class="can-nav">${chips('can-pill')}</div>`,
-  c: () => `${row()}<div class="can-nav">${dots}${pad(-1)}${pad(1)}</div>`,
+  c: () => `${row()}<div class="can-nav">${dots}<div class="can-pads">${pad(-1)}${pad(1)}</div></div>`,
   d: () => `${row()}<div class="can-nav">${dots}<div class="can-pads">${pad(-1)}${pad(1)}</div></div>`,
 };
 
@@ -174,7 +175,7 @@ function wireRow(body, off) {
   const onScroll = () => { if (!raf) raf = requestAnimationFrame(mark); };
   row.addEventListener('scroll', onScroll, { passive: true });
   pads.forEach((b) => b.addEventListener('click', () => step(+b.dataset.d)));
-  keys.forEach((b, i) => b.addEventListener('click', () => to(G.stops[i])));
+  keys.forEach((b, i) => b.addEventListener('click', () => to(G.stops[i]))); { const box = keys[0] && keys[0].closest('.can-pill'); if (box) slides.set(box, liquid(box, (i) => row.scrollTo({ left: G.stops[i], behavior: 'auto' }))); }
   row.addEventListener('keydown', (e) => { const k = { ArrowRight: () => step(1), ArrowLeft: () => step(-1), Home: () => to(0), End: () => to(G.M) }[e.key]; if (k) { e.preventDefault(); k(); } });
   // pulled with a mouse: the row follows the pointer; let go, it goes on to the nearest stop in the way it was moving.
   // The row's own snapping is off while it is held and until it has come to rest (a snap that came back while it was
@@ -234,7 +235,7 @@ function wireLoop(body, off, { small = 0, dim = 0 } = {}) {
       if (u >= 1) { anim = null; vel = 0; const k = N * Math.floor(pos / N); pos -= k; aim -= k; } }
     if (dirty) draw(); });
   const at = () => (anim ? aim : Math.round(pos)), step = (d) => go(at() + d), to = (i) => go(i + N * Math.round((pos - i) / N));
-  keys.forEach((b, i) => b.addEventListener('click', () => to(i)));
+  keys.forEach((b, i) => b.addEventListener('click', () => to(i))); { const box = keys[0] && keys[0].closest('.can-pill'); if (box) slides.set(box, liquid(box, (i) => to(i))); }
   row.addEventListener('keydown', (e) => { const k = { ArrowRight: () => step(1), ArrowLeft: () => step(-1), Home: () => to(0), End: () => to(N - 1) }[e.key]; if (k) { e.preventDefault(); k(); } });
   // pulled: the row is taken where it is (also on its way), follows the pointer, and is let go with the pointer's speed
   let drag = null, pulled = 0;

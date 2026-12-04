@@ -41,7 +41,7 @@ function setCopy(v) { if (!known(v)) return; copy = v; try { localStorage.setIte
 const head = () => COPY[copy][0], body = () => COPY[copy][1];
 const h2 = () => `<h2 data-h>${head()}</h2>`;
 // the two switches: the layout (the loader fills it) and, beside it, the words
-const keys = () => `<div class="tether-keys"><div class="layouts" data-layouts="tether"></div><div class="layouts tether-copy" role="group" aria-label="Words of this section"><span>copy</span>${Object.keys(COPY).map((k) => `<button type="button" data-copy="${k}" aria-pressed="${k === copy}">${k}</button>`).join('')}</div></div>`;
+const keys = () => `<div class="tether-keys"><div class="layouts" data-layouts="tether"></div><div class="layouts tether-words" role="group" aria-label="Where the sentence stands"><span>words</span>${['foot', 'top', 'large'].map((k) => `<button type="button" data-words="${k}">${k}</button>`).join('')}</div><div class="layouts tether-copy" role="group" aria-label="Words of this section"><span>copy</span>${Object.keys(COPY).map((k) => `<button type="button" data-copy="${k}" aria-pressed="${k === copy}">${k}</button>`).join('')}</div></div>`;
 const facts = `<ul class="tether-facts">${FACTS.map((f) => `<li class="chip">${f}</li>`).join('')}</ul>`;
 const cv = (cls = '') => `<canvas class="tether-cv ${cls}" aria-hidden="true"></canvas>`;
 // the head of the two new layouts: the headline, the sentence, and under them the keys in one row. Nothing else.
@@ -80,7 +80,7 @@ function mast(c, x, y, size, f, ink, hot) { const p = size / 16, r = p * 0.36;
 const HOME = Object.assign(new Image(), { src: '/screens/home-many.png' }), S_GROUND = '#e0dfd9', S_INK = '#1c1b19', S_CARD = '#f3f2ee', S_HOT = '#ff6200', had = () => HOME.complete && HOME.naturalWidth > 0;
 // a: the status bar as on Home, and under it nothing but the mast, large
 // the line drawings (a): the status bar, the mast small in the middle, and under it five dots that fill as the power comes
-function screenPower(sc, f, n) { sc.fillStyle = S_GROUND; sc.fillRect(0, 0, 720, 1600); if (had()) sc.drawImage(HOME, 0, 0, 720, 62, 0, 0, 720, 62); mast(sc, 360 - 120, 700 - 120, 240, f, n > 0 ? S_INK : '#a9a8a2', S_HOT);
+function screenPower(sc, f, n) { sc.fillStyle = S_GROUND; sc.fillRect(0, 0, 720, 1600); mast(sc, 360 - 150, 700 - 150, 300, f, n > 0 ? '#000' : '#6f6e69', S_HOT);
   for (let i = 0; i < 5; i++) { sc.fillStyle = i < n ? S_HOT : '#c9c8c2'; sc.beginPath(); sc.arc(360 + (i - 2) * 34, 880, 8, 0, 7); sc.fill(); } }
 function screenMast(sc, f) { sc.fillStyle = S_GROUND; sc.fillRect(0, 0, 720, 1600); if (had()) sc.drawImage(HOME, 0, 0, 720, 62, 0, 0, 720, 62); mast(sc, 360 - 232, 716 - 232, 464, f, S_INK, S_HOT); }
 // b: Home; when the connection stands (k: 0 to 1) Home moves down by a banner's height and the banner is there: the
@@ -234,7 +234,7 @@ const PICTURE = {
     const pic = $('.tether-pic', el), tags = $$('.tether-tag', el), SWAY = 0.09;
     return [picture(views, fill($('canvas', pic), off), (M, root, { THREE }) => {
       const V = M.violet.group, O = M.mine.group; root.add(V, O); root.rotation.set(0, 0, 0);
-      V.position.set(3.5, 0, 2.6); V.rotation.set(0, -0.34, 0); O.position.set(-3.1, (MH - VH) / 2, -4.2); O.rotation.set(0, PI + 0.5, 0); M.violet.P.screen.mat.opacity = 0.9;
+      V.position.set(3.5, 0, 2.6); V.rotation.set(0, -0.34, 0); O.position.set(-3.1, (MH - VH) / 2, -4.2); O.rotation.set(0, PI + 0.5, 0); M.violet.P.screen.mat.opacity = 0.62;   // the screen is a thin sheet: the inside shows through it, the mast stands on it
       return { az: 0.1, el: 0.07,
         reach() { const out = []; for (const a of [-SWAY, 0, SWAY]) { root.rotation.y = a; corners(THREE, V, VW, VH, VD, out); corners(THREE, O, MW, MH, MD, out); } root.rotation.y = 0; return out; },
         tick(t, camera, canvas) { { const tc = t === null ? 5 : t % 9, pw = smooth((tc - 2.5) / 1.1) * (1 - smooth((tc - 8.0) / 0.8)), n = Math.round(pw * 5), f = pw > 0.95 ? WAVES[Math.floor((tc - 3.6) / BEAT) % WAVES.length] : pw > 0.5 ? 1 : 0, key = n * 10 + f;
@@ -256,6 +256,11 @@ export default {
   id: 'tether',
   layouts: ['a', 'b', 'c'],
   mount(el, ctx) {
+    // where the sentence stands in the picture (kept; ?tether-words=): at its foot, at its top, or large
+    { let wv = 'foot'; try { const v = new URLSearchParams(location.search).get('tether-words') || localStorage.getItem('violet-tether-words'); if (['foot', 'top', 'large'].includes(v)) wv = v; } catch { /* no store */ }
+      const show = () => { el.dataset.words = wv; el.querySelectorAll('[data-words]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.words === wv))); };
+      el.addEventListener('click', (e) => { const b = e.target.closest('button[data-words]'); if (!b) return; wv = b.dataset.words; try { localStorage.setItem('violet-tether-words', wv); } catch { /* private window */ } show(); });
+      new MutationObserver(show).observe(el, { childList: true, subtree: true }); show(); }
     let drawn = [], off = [], cur = 'a'; const look = { hot: '' };
     ctx.onLook(() => requestAnimationFrame(() => { look.hot = css('--accent', el); }));   // the stream's colour, read again when the look changes
     ctx.onLayout((v) => {

@@ -305,7 +305,8 @@ PICTURE.f = PICTURE.a;   // f: the table as in a, small in its card
   const bars = (many) => `<div class="compute-bars${many ? ' many' : ''}" aria-hidden="true"><i></i><i></i><i></i></div>`;
   // round nineteen: one against many is a comparison, so it is shown as one, in three ways. Each line: what it is, with one Mac, with everyone's
   const CMP = [['compute for a local model', '1×', '5×'], ['while your Mac sleeps', 'stops', 'keeps running'], ['where it runs', 'your Mac', 'people’s own Macs, no cloud']];
-  const two = (cls) => M0.e().replace('class="compute-e ', `class="compute-e compute-tok ${cls} `);
+  const WHO = ['friends', 'family', 'your church', 'your company'];
+  const two = (cls) => { let n = 0; return M0.e().replace('class="compute-e ', `class="compute-e compute-tok ${cls} `).replace(/<div class="compute-when">[\s\S]*?<\/div>/g, () => (n++ ? `<div class="compute-when">${WHO.map((w) => `<span class="chip">${w}</span>`).join('')}</div>` : '<div class="compute-when"><span class="chip">your own Mac</span></div>')); };
   // a: the comparison stands in the plates themselves: three short lines at each plate's foot, the same three things in both
   const lines = (k) => `<ul class="compute-lines">${CMP.map((c) => `<li><span>${c[0]}</span><b>${c[k]}</b></li>`).join('')}</ul>`;
   MARKUP.a = () => { let n = 0; return two('compute-in').replace(/<div class="compute-foot">/g, (m) => `${m.replace('compute-foot', 'compute-foot compute-has')}`).replace(/<\/p><\/div>\s*<\/article>/g, () => `</p>${lines(++n)}</div></article>`); };
@@ -332,7 +333,7 @@ PICTURE.f = PICTURE.a;   // f: the table as in a, small in its card
 
 export default {
   id: 'compute',
-  layouts: ['b', 'd', 'a', 'c'],
+  layouts: ['a', 'b', 'd', 'c'],
   mount(el, ctx) {
     let drawn = [], off = [];
     // other words: put into the layout that stands (nothing is built again, so the pictures go on)
@@ -341,8 +342,10 @@ export default {
       $$('.compute-copy button', el).forEach((k) => k.setAttribute('aria-pressed', String(k.dataset.copy === copy))); });
     ctx.onLayout((v) => {
       for (const c of drawn) ctx.views.remove(c); for (const f of off) f(); off = [];
-      el.innerHTML = MARKUP[v]();
-      drawn = PICTURE[v](el, ctx.views, off);
+      // on a phone the first layout is set as c (the owner's choice there): the plates, then the one statement
+      const use = v === 'a' && innerWidth < 821 ? 'c' : v;
+      el.innerHTML = MARKUP[use]();
+      drawn = PICTURE[use](el, ctx.views, off);
     });
   },
 };

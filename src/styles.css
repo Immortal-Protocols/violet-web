@@ -342,7 +342,7 @@ html:not([data-hero='c'], [data-hero='d']) :is(.sky-keys, .grain-key) { display:
 .sec-panel, .sec-foot { display: none; }
 .sec-pill { display: inline-flex; gap: 4px; padding: 5px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--ground) 72%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
 .sec-pill .chip { height: 36px; padding: 0 16px; font-size: 14px; background: transparent; }
-.sec-pill .chip.on { background: var(--ink); color: var(--ground); }
+.sec-pill .chip.on { color: var(--ground); }
 #sec-a { height: 340vh; margin-top: 0; }
 .security:not([data-v='c']) .lay-one, .security[data-v='c'] .lay { display: none; }
 /* each layer in a container of its own; the one the scroll is at is on */
@@ -439,7 +439,7 @@ html:not([data-hero='c'], [data-hero='d']) :is(.sky-keys, .grain-key) { display:
   .security[data-v='f'] .sec-cap b { display: block; font-size: clamp(34px, 4vw, 64px); letter-spacing: -0.045em; line-height: 1; }
   .security[data-v='f'] .sec-cap p { justify-self: end; max-width: 17em; height: 7em; display: grid; align-content: center; text-wrap: pretty; font-size: clamp(17px, 1.4vw, 21px); line-height: 1.36; }
 }
-@media (hover: hover) and (pointer: fine) { .sec-list li:not(.on) button:hover { opacity: 0.85; } .sec-pill .chip:not(.on):hover { background: var(--soft-2); } }
+@media (hover: hover) and (pointer: fine) { .sec-list li:not(.on) button:hover { opacity: 0.85; } .sec-pill .chip:not(.on):hover { color: var(--ink); } }
 
 @media (max-width: 900px) {
   .split { grid-template-columns: 1fr; }
@@ -562,3 +562,18 @@ html:is([data-hero='c'], [data-hero='d']) :is(.hero-media, .hero-grain) { -webki
 .sec-calls b { font-weight: 400; font-size: clamp(15px, 1.15vw, 18px); letter-spacing: -0.01em; color: var(--ink); }
 .sec-calls span { font-size: 13px; color: var(--ink-2); }
 .sec-calls svg { opacity: 0; transition: opacity 260ms var(--out); } .sec-calls:not([data-on='-1']) svg { opacity: 1; }
+
+/* round 21 */
+/* a pill that can be slid through: the dark mark is one element under the keys */
+.liquid { position: relative; isolation: isolate; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.liquid .liq { position: absolute; z-index: -1; left: 0; top: 5px; bottom: 5px; width: 0; border-radius: var(--r-pill); background: var(--ink); will-change: transform; pointer-events: none; }
+.liquid button { background: transparent !important; transition: color 220ms var(--out); }
+.liquid button.liq-on { color: var(--ground); }
+/* phones: the opening's picture and its grain are as tall as the screen with the browser's bars away, so no edge of
+   them shows when the bars go; no light foot under the sky (the veil under the words does that); the grain lies over
+   the veil and the words too */
+@media (pointer: coarse) { .hero-media, .hero-grain { height: 100lvh; } }
+@media (max-width: 820px) {
+  html:is([data-hero='c'], [data-hero='d']) :is(.hero-media, .hero-grain) { -webkit-mask-image: none; mask-image: none; }
+  .hero-grain { z-index: 3; }
+}

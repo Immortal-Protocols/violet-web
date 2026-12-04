@@ -46,3 +46,28 @@ export function dotPicture(cv, name, inkVar = '--ink') {
 }
 // the frames of a dot picture, for anything that wants to draw the dots itself: { frames: [rows of '#' and '.'], fps, grid }
 export function dotFrames(name) { const ic = DOTS.icons[name]; return ic ? { frames: ic.frames, fps: ic.fps, grid: DOTS.grid, radius: DOTS.dot.round.radius } : null; }
+
+// A pill of keys with one dark mark under the chosen key. The mark follows the finger (or the pointer) while it is
+// dragged along the pill, a little longer the faster it goes, and the key it is over is chosen as it passes; let go, it
+// settles on that key. pick(i, dragging) is called when another key is reached. Returns set(i): put the mark on a key
+// (ignored while a finger holds it). Only the mark's transform and width change, on an element with nothing inside.
+export function liquid(box, pick) {
+  const keys = [...box.querySelectorAll('button')], mark = document.createElement('i'); mark.className = 'liq'; mark.setAttribute('aria-hidden', 'true'); box.prepend(mark); box.classList.add('liquid');
+  let cur = 0, held = false, moved = false, x = 0, w = 0, tx = 0, tw = 0, vx = 0, raf = 0, last = 0, px = 0, placed = false;
+  const at = (i) => [keys[i].offsetLeft, keys[i].offsetWidth];
+  const paint = () => { const more = Math.min(26, Math.abs(vx) * 0.045), ww = w + more, xx = x - (vx < 0 ? more : 0); mark.style.transform = `translate3d(${xx.toFixed(2)}px, 0, 0)`; mark.style.width = `${ww.toFixed(2)}px`; };
+  const step = (now) => { raf = 0; const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now; const k = 1 - Math.exp(-dt / (held ? 0.05 : 0.11)), ox = x; x += (tx - x) * k; w += (tw - w) * k; vx += ((x - ox) / dt - vx) * (1 - Math.exp(-dt / 0.06)); paint();
+    if (held || Math.abs(tx - x) > 0.2 || Math.abs(tw - w) > 0.2 || Math.abs(vx) > 4) raf = requestAnimationFrame(step); else { x = tx; w = tw; vx = 0; paint(); } };
+  const run = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(step); } };
+  const rest = (i, jump) => { cur = i; [tx, tw] = at(i); if (jump || still || !placed) { placed = tw > 0; x = tx; w = tw; vx = 0; paint(); } else run(); keys.forEach((b, j) => b.classList.toggle('liq-on', j === i)); };
+  const under = (cx) => { const r = box.getBoundingClientRect(), lx = cx - r.left; let best = 0, d = 1e9; keys.forEach((b, i) => { const m = Math.abs(b.offsetLeft + b.offsetWidth / 2 - lx); if (m < d) { d = m; best = i; } }); return [best, lx]; };
+  box.addEventListener('pointerdown', (e) => { if (e.button > 0) return; held = true; moved = false; px = e.clientX; try { box.setPointerCapture(e.pointerId); } catch { /* cannot be held */ } });
+  box.addEventListener('pointermove', (e) => { if (!held) return; if (!moved && Math.abs(e.clientX - px) < 6) return; moved = true; const [i, lx] = under(e.clientX), [, kw] = at(i), lo = keys[0].offsetLeft, hi = keys[keys.length - 1].offsetLeft + keys[keys.length - 1].offsetWidth; tw = kw; tx = Math.max(lo, Math.min(hi - kw, lx - kw / 2));
+    if (i !== cur) { cur = i; keys.forEach((b, j) => b.classList.toggle('liq-on', j === i)); pick(i, true); } run(); });
+  const up = () => { if (!held) return; held = false; if (moved) { rest(cur); box.dataset.slid = '1'; setTimeout(() => delete box.dataset.slid, 60); } };
+  box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up);
+  // a slide ends in a click on whatever key the finger left: that click is not a choice of its own
+  box.addEventListener('click', (e) => { if (box.dataset.slid) { e.stopPropagation(); e.preventDefault(); } }, true);
+  new ResizeObserver(() => rest(cur, true)).observe(box); document.fonts.ready.then(() => rest(cur, true));
+  return (i) => { if (held && moved) return; if (i >= 0 && i < keys.length && (i !== cur || !placed)) rest(i); };
+}

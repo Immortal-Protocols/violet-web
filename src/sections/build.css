@@ -180,3 +180,18 @@ a.build-row:active { transform: scale(0.995); }
   #build .build-opens .build-take { grid-column: 2; grid-row: 4; }
   #build .build-opens .build-take i { display: none; }
 }
+
+/* round 21, phones: one row of cards to push sideways (it cannot move up or down); a card: the name, the sentence, at the
+   foot the dot picture and a round arrow; the three built ones quieter, with a tick */
+.build-swipe { display: flex; gap: 8px; margin: 0 calc(-1 * var(--m)); padding: 0 var(--m); list-style: none; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding: 0 var(--m); scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.build-swipe::-webkit-scrollbar { display: none; }
+.build-swipe li { flex: 0 0 min(78vw, 320px); scroll-snap-align: start; }
+.build-sw { display: grid; grid-template-rows: auto 1fr auto; gap: 10px; height: 264px; padding: 20px; border-radius: var(--r); background: var(--soft); color: var(--ink); }
+.build-sw h3 { font-size: 22px; font-weight: 300; letter-spacing: -0.03em; line-height: 1.12; text-wrap: balance; }
+.build-sw p { font-size: 15px; line-height: 1.4; color: var(--ink-2); text-wrap: pretty; }
+.build-swf { display: flex; align-items: flex-end; justify-content: space-between; }
+.build-sw .build-pic { position: static; width: 40px; height: 40px; margin: 0; }
+.build-arrow { position: relative; width: 44px; height: 44px; border-radius: 50%; background: var(--ink); }
+.build-arrow::before { content: ''; position: absolute; left: 50%; top: 50%; width: 9px; height: 9px; margin: -5px 0 0 -7px; border-top: 1.5px solid var(--ground); border-right: 1.5px solid var(--ground); transform: rotate(45deg); }
+.build-swd { background: color-mix(in srgb, var(--soft) 55%, transparent); }
+.build-swd h3, .build-swd p { color: var(--ink-3); }

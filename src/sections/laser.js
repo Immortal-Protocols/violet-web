@@ -95,64 +95,52 @@ const SIGN = {
   mic: svg('<rect x="7.6" y="3" width="4.8" height="9" rx="2.4"/><path d="M5 9.6a5 5 0 0 0 10 0"/><path d="M10 14.6V17"/>'),
   tick: svg('<path d="M5 10.4l3.3 3.3L15 6.9"/>'),
 };
-// ── two other sets of signs for the keys (a setting): `real`, small things as they are in the hand, in a few colours;
-//    `dots`, the system's own manner: a picture of round dots on a grid of nine, each key a larger soft circle
-const real = (d) => `<svg class="laser-real" viewBox="0 0 28 28" aria-hidden="true">${d}</svg>`;
-const WOOD = '#e2c39b', LEAD = '#2b2622', METAL = '#b9b7b0', STEEL = '#8a8780', GLASS = '#c9d6dc', RUBBER = '#e9a3a0', PAPER = '#f2f1ec', SLATE = '#7f95a8';
-const REAL = {
-  draw: real(`<g transform="rotate(42 14 14)"><rect x="11" y="1.6" width="6" height="3.4" rx="1.4" fill="${RUBBER}"/><rect x="11" y="5" width="6" height="2.2" fill="${METAL}"/><rect x="11" y="7.2" width="6" height="11.8" fill="var(--accent)"/><rect x="13" y="7.2" width="2" height="11.8" fill="rgba(255,255,255,0.28)"/><path d="M11 19h6l-3 6z" fill="${WOOD}"/><path d="M12.9 22.800h2.200L14 25z" fill="${LEAD}"/></g>`),
-  erase: real(`<g transform="rotate(-24 14 14)"><rect x="4" y="9" width="20" height="10" rx="2.4" fill="${RUBBER}"/><path d="M4 11.400a2.400 2.400 0 0 1 2.400-2.400H13v10H6.400A2.400 2.400 0 0 1 4 16.600z" fill="${SLATE}"/><rect x="11" y="9" width="2.600" height="10" fill="${PAPER}"/></g>`),
-  mirror: real(`<rect x="12.5" y="17" width="3" height="9" rx="1.5" fill="${WOOD}"/><circle cx="14" cy="11" r="8.200" fill="${STEEL}"/><circle cx="14" cy="11" r="6.400" fill="${GLASS}"/><path d="M10.200 9.600a4.200 4.200 0 0 1 3-3.200" fill="none" stroke="#fff" stroke-width="1.500" stroke-linecap="round"/>`),
-  radial: real(`<circle cx="14" cy="14" r="11" fill="${PAPER}"/>${Array.from({ length: 8 }, (_, k) => { const a = (k * Math.PI) / 4; return `<path d="M${(14 + 3.6 * Math.cos(a)).toFixed(2)} ${(14 + 3.6 * Math.sin(a)).toFixed(2)}L${(14 + 9 * Math.cos(a)).toFixed(2)} ${(14 + 9 * Math.sin(a)).toFixed(2)}" stroke="${k % 2 ? STEEL : LEAD}" stroke-width="1.600" stroke-linecap="round"/>`; }).join('')}<circle cx="14" cy="14" r="2.200" fill="var(--accent)"/>`),
-  shape: real(`<path d="M4 24V5l19 19z" fill="${GLASS}"/><path d="M8.500 19.500v-6.200l6.200 6.200z" fill="${PAPER}"/><path d="M4 9h2.200M4 13h2.200M4 17h2.200M4 21h2.200" stroke="${STEEL}" stroke-width="1.200"/>`),
-  undo: real(`<path d="M10.500 6 5 11.500l5.500 5.500" fill="none" stroke="${LEAD}" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.500 11.500H16a6 6 0 0 1 0 12h-4" fill="none" stroke="${LEAD}" stroke-width="2.400" stroke-linecap="round"/>`),
-  clear: real(`<path d="M7 10h14l-1.200 13.400a2 2 0 0 1-2 1.800h-7.600a2 2 0 0 1-2-1.800z" fill="${METAL}"/><rect x="5" y="6.400" width="18" height="3.200" rx="1.600" fill="${STEEL}"/><rect x="11" y="3.600" width="6" height="3.400" rx="1.400" fill="${STEEL}"/><path d="M11.400 13v8.600M14 13v8.600M16.600 13v8.600" stroke="${PAPER}" stroke-width="1.300" stroke-linecap="round"/>`),
-  zoom: real(`<path d="M17.400 17.400l6.200 6.200" stroke="${WOOD}" stroke-width="3.600" stroke-linecap="round"/><circle cx="12" cy="12" r="8.600" fill="${LEAD}"/><circle cx="12" cy="12" r="6.600" fill="${GLASS}"/><path d="M8.400 10.600a4 4 0 0 1 2.800-3" fill="none" stroke="#fff" stroke-width="1.500" stroke-linecap="round"/>`),
-  pic: real(`<g transform="rotate(-6 14 14)"><rect x="4.500" y="3" width="19" height="22" rx="2" fill="${PAPER}"/><rect x="7" y="5.500" width="14" height="12.500" fill="${SLATE}"/><circle cx="17.600" cy="9" r="1.800" fill="#f6d9a0"/><path d="M7 18l4.400-5 3.200 3.200 2.200-1.800 4.200 3.600z" fill="#45585f"/></g>`),
-};
-const dots = (rows) => { const oy = (9 - rows.length) / 2; return `<svg class="laser-dots" viewBox="0 0 9 9" aria-hidden="true">${rows.map((r, y) => [...r.padEnd(9, '.')].map((c, x) => (c === '#' ? `<circle cx="${x + 0.5}" cy="${y + oy + 0.5}" r="0.36"/>` : '')).join('')).join('')}</svg>`; };
-const DOTI = {
-  draw: dots(['......##.', '.....####', '....####.', '...####..', '..####...', '.####....', '.###.....', '##.......', '#........']),
-  erase: dots(['....####.', '...#...##', '..#...#.#', '.#####..#', '.#...#.#.', '.#...##..', '.#####...']),
-  mirror: dots(['....#....', '.#.....#.', '.##.#.##.', '.###.###.', '.##.#.##.', '.#.....#.', '....#....']),
-  radial: dots(['....#....', '.#..#..#.', '..#.#.#..', '.........', '###.#.###', '.........', '..#.#.#..', '.#..#..#.', '....#....']),
-  shape: dots(['..#####..', '.#.....#.', '#..###..#', '#.#...#.#', '#.#.#.#.#', '#.#...#.#', '#..###..#', '.#.....#.', '..#####..']),
-  undo: dots(['..#......', '.#.......', '#######..', '.#.....#.', '..#.....#', '........#', '.......#.', '..#####..']),
-  clear: dots(['...###...', '#########', '.........', '.#######.', '.#.#.#.#.', '.#.#.#.#.', '.#.#.#.#.', '..#####..']),
-  zoom: dots(['..####...', '.#....#..', '#......#.', '#......#.', '#......#.', '.#....#..', '..####.#.', '.......##', '........#']),
-  pic: dots(['#########', '#.......#', '#.....#.#', '#.......#', '#..#....#', '#.###.#.#', '#########']),
+// ── the signs on the tools: drawn finely on a field of 32, as the site's machines are (one thin line, a soft fill
+//    where a part has a body, one small part in the accent). The mirror's and the zoom's change with their state.
+const drawn0 = (d) => `<svg class="laser-fine" viewBox="0 0 32 32" aria-hidden="true">${d}</svg>`;
+const LISS = Array.from({ length: 241 }, (_, i) => { const a = (i / 240) * Math.PI * 2; return `${i ? 'L' : 'M'}${(16 + 11 * Math.sin(3 * a + 0.6)).toFixed(2)} ${(16 + 11 * Math.sin(4 * a)).toFixed(2)}`; }).join('');
+const ICON = {
+  draw: drawn0('<g transform="rotate(42 16 16)"><path d="M12.2 7h7.600v14.500L16 28.500l-3.800-7z"/><path d="M14.730 7v14.500M17.270 7v14.500"/><path d="M12.200 21.500q1.270-1.500 2.530 0 1.270-1.500 2.540 0 1.270-1.500 2.530 0"/><path d="M12.200 7V5a1.700 1.700 0 0 1 1.700-1.700h4.200A1.700 1.700 0 0 1 19.800 5v2"/><path d="M12.200 5.200h7.600"/><path class="a" d="M14.700 26.100h2.600L16 28.500z"/></g>'),
+  erase: drawn0('<g transform="rotate(-32 16 15)"><path class="f" d="M5 12.200A2.200 2.200 0 0 1 7.200 10H14v10H7.200A2.200 2.200 0 0 1 5 17.800z"/><rect x="5" y="10" width="22" height="10" rx="2.200"/><path d="M14 10v10M16.400 10v10"/></g><path d="M8 27.500h16"/>'),
+  mirror: (n) => drawn0(`<path d="M16 4v24" stroke-dasharray="1.600 2.400"/>${n > 2 ? '<path d="M4 16h24" stroke-dasharray="1.600 2.400"/>' : ''}<path d="M12.500 9 5 23h7.500z"/><path class="f" d="M19.500 9 27 23h-7.500z"/><path d="M19.500 9 27 23h-7.500z"/>`),
+  radial: drawn0(`<circle cx="16" cy="16" r="11.500"/>${Array.from({ length: 12 }, (_, k) => { const a = (k * Math.PI) / 6, c = Math.cos(a), q = Math.sin(a); return `<path d="M${(16 + 9.6 * c).toFixed(2)} ${(16 + 9.6 * q).toFixed(2)}L${(16 + 11.5 * c).toFixed(2)} ${(16 + 11.5 * q).toFixed(2)}"/>`; }).join('')}${Array.from({ length: 6 }, (_, k) => { const a = (k * Math.PI) / 3 - Math.PI / 2, c = Math.cos(a), q = Math.sin(a); return `<path d="M${(16 + 3.4 * c).toFixed(2)} ${(16 + 3.4 * q).toFixed(2)}L${(16 + 7.6 * c).toFixed(2)} ${(16 + 7.6 * q).toFixed(2)}"/>`; }).join('')}<circle class="a" cx="16" cy="16" r="1.700"/>`),
+  shape: drawn0(`<path d="${LISS}"/>`),
+  undo: drawn0('<path d="M11.500 7.500 6 13l5.500 5.500"/><path d="M6 13h12.500a6.500 6.500 0 0 1 0 13H14"/>'),
+  clear: drawn0('<path d="M6 9h20"/><path d="M12.500 9V6.300h7V9"/><path class="f" d="M8.300 9h15.400l-1 15.300a1.800 1.800 0 0 1-1.800 1.700h-9.800a1.800 1.800 0 0 1-1.800-1.700z"/><path d="M8.300 9l1 15.300a1.800 1.800 0 0 0 1.800 1.700h9.800a1.800 1.800 0 0 0 1.800-1.700l1-15.300"/><path d="M13 13v9M16 13v9M19 13v9"/>'),
+  zoom: (more) => drawn0(`<circle class="f" cx="14" cy="14" r="8.500"/><circle cx="14" cy="14" r="8.500"/><path d="M10.500 14h7${more ? 'M14 10.500v7' : ''}"/><path d="M20.300 20.300 27 27"/>`),
+  pic: drawn0('<rect x="4.500" y="6.500" width="23" height="19" rx="3"/><circle class="a" cx="11" cy="12.500" r="1.900"/><path d="M5 22.500l6.500-6 5 4.700 3.500-3 7 6"/>'),
 };
 const key = (k, inner, label, tip = label, more = '') => `<button type="button" class="laser-t${more}" data-k="${k}" aria-label="${label}" data-tip="${tip}">${inner}</button>`;
 
 const MARKUP = `
-  <header class="sec-head keyed"><h2>${HEAD}</h2><div class="layouts laser-set" data-k="head" role="group" aria-label="Where the words stand"><span>words</span><button type="button" data-set="head" data-to="left">left</button><button type="button" data-set="head" data-to="centre">centre</button></div><div class="layouts laser-set" data-k="win" role="group" aria-label="How wide the window is"><span>window</span><button type="button" data-set="win" data-to="narrow">narrow</button><button type="button" data-set="win" data-to="full">full</button><button type="button" data-set="win" data-to="grow">grows</button></div><div class="layouts laser-set" data-k="tools" role="group" aria-label="Where the tools stand"><span>tools</span><button type="button" data-set="tools" data-to="left">left</button><button type="button" data-set="tools" data-to="top">top</button></div><div class="layouts laser-set" data-k="icons" role="group" aria-label="The signs on the keys"><span>icons</span><button type="button" data-set="icons" data-to="real">real</button><button type="button" data-set="icons" data-to="dots">dots</button><button type="button" data-set="icons" data-to="line">line</button></div><p class="body">${BODY}</p></header>
-  <div class="laser-w">
-    <div class="laser-top">
-      <button type="button" class="laser-key" data-lib aria-expanded="false" aria-controls="laser-lib">community designs</button>
-      <div class="laser-right"><button type="button" class="laser-key laser-keep" data-use>${SIGN.tick}<span>${KEEP}</span></button><p class="laser-status" role="status"></p><div class="laser-buy" hidden><p><b>Violet phone</b><span>with this back</span></p><p class="laser-buy-sum">$${ORDER_PRICE}</p><a class="key hot" href="#order" data-go>proceed</a></div></div>
-    </div>
+  <header class="sec-head keyed"><h2>${HEAD}</h2><div class="layouts laser-set" data-k="head" role="group" aria-label="Where the words stand"><span>words</span><button type="button" data-set="head" data-to="left">left</button><button type="button" data-set="head" data-to="centre">centre</button></div><div class="layouts laser-set" data-k="win" role="group" aria-label="How wide the window is"><span>window</span><button type="button" data-set="win" data-to="full">full</button><button type="button" data-set="win" data-to="narrow">narrow</button></div><p class="body">${BODY}</p></header>
+  <div class="laser-w" data-lay="s">
     <div class="laser-stage">
-      <div class="laser-lib" id="laser-lib" inert><div><div class="laser-tiles" role="group" aria-label="community designs">${BACKS.map((b, i) => `<button type="button" class="laser-tile" data-i="${i}" aria-pressed="false" aria-label="${b.name}"><canvas width="224" height="510" aria-hidden="true"></canvas></button>`).join('')}</div></div></div>
       <div class="laser-ph"><canvas class="laser-cv" role="img" aria-label="The Violet phone seen from its back, with your drawing on it."></canvas><canvas class="laser-fx" aria-hidden="true"></canvas></div>
       <div class="laser-pill" role="toolbar" aria-label="tools">
-        ${key('draw', SIGN.draw, 'draw', 'draw · b')}${key('erase', SIGN.erase, 'erase', 'erase · e')}
-        ${key('width', '<i></i>', 'line', 'line', ' laser-sep')}${key('mirror', '', 'mirror')}${key('radial', '', 'radial')}${key('shape', '', 'pattern')}
-        ${key('undo', SIGN.undo, 'undo', `undo · ${MOD}z`, ' laser-sep')}${key('clear', SIGN.clear, 'clear')}
-        ${key('zoom', '', 'zoom', 'zoom', ' laser-sep')}${key('pic', SIGN.pic, 'add a picture', 'add a picture', ' laser-sep')}${key('style', '', 'picture')}${key('invert', SIGN.invert, 'invert the picture')}
+        ${key('draw', '', 'draw', 'draw · b')}${key('erase', '', 'erase', 'erase · e')}
+        ${key('width', '<i></i>', 'line', 'line')}${key('mirror', '', 'mirror')}${key('radial', '', 'radial')}${key('shape', '', 'pattern')}
+        ${key('undo', '', 'undo', `undo · ${MOD}z`)}${key('clear', '', 'clear')}
+        ${key('zoom', '', 'zoom', 'zoom')}${key('pic', '', 'add a picture', 'add a picture')}${key('style', '', 'picture')}${key('invert', SIGN.invert, 'invert the picture')}
       </div>
     </div>
-    <div class="laser-talk">
-      <ol class="laser-log" aria-label="what you asked for and what was drawn"></ol>
-      <p class="laser-empty">${EMPTY}</p>
-      <div class="laser-dock">
-        <div class="laser-chips" role="group"></div>
-        <form class="laser-ask">
-          <button type="button" class="laser-t" data-mic aria-label="speak" data-tip="speak" aria-pressed="false" hidden>${SIGN.mic}</button>
-          <span class="laser-fw"><input class="laser-field" type="text" placeholder="${IDEAS[0]}" aria-label="say what you want on the back" spellcheck="false" autocomplete="off" enterkeyhint="send"><span class="laser-hints" aria-hidden="true"><i class="on">${IDEAS[0]}</i><i></i></span></span>
-          <button type="submit" class="laser-t laser-send" aria-label="send" data-tip="send">${SIGN.send}</button>
-        </form>
+    <aside class="laser-side">
+      <div class="laser-tabs"><button type="button" data-tab="agent" aria-pressed="true">agent</button><button type="button" data-lib aria-expanded="false" aria-controls="laser-lib">community designs</button></div>
+      <div class="laser-talk">
+        <ol class="laser-log" aria-label="what you asked for and what was drawn"></ol>
+        <p class="laser-empty">${EMPTY}</p>
+        <div class="laser-dock">
+          <div class="laser-chips" role="group"></div>
+          <form class="laser-ask">
+            <button type="button" class="laser-t" data-mic aria-label="speak" data-tip="speak" aria-pressed="false" hidden>${SIGN.mic}</button>
+            <span class="laser-fw"><input class="laser-field" type="text" placeholder="${IDEAS[0]}" aria-label="say what you want on the back" spellcheck="false" autocomplete="off" enterkeyhint="send"><span class="laser-hints" aria-hidden="true"><i class="on">${IDEAS[0]}</i><i></i></span></span>
+            <button type="submit" class="laser-t laser-send" aria-label="send" data-tip="send">${SIGN.send}</button>
+          </form>
+        </div>
       </div>
-    </div>
+      <div class="laser-lib" id="laser-lib" inert><div><div class="laser-tiles" role="group" aria-label="community designs">${BACKS.map((b, i) => `<button type="button" class="laser-tile" data-i="${i}" aria-pressed="false" aria-label="${b.name}"><canvas width="224" height="510" aria-hidden="true"></canvas></button>`).join('')}</div></div></div>
+      <div class="laser-foot"><p class="laser-status" role="status"></p><div class="laser-right"><button type="button" class="laser-keep" data-use>${SIGN.tick}<span>${KEEP}</span><b>$${ORDER_PRICE}</b></button><div class="laser-buy" hidden><p><b>Violet phone</b><span>with this back</span></p><p class="laser-buy-sum">$${ORDER_PRICE}</p><a class="key hot" href="#order" data-go>proceed</a></div></div></div>
+    </aside>
     <input class="laser-file" type="file" accept="image/*" tabindex="-1" aria-hidden="true">
   </div>`;
 
@@ -175,9 +163,9 @@ export default {
     let made = null, cur = 0;   // what the agent made last, while it is what the back shows; and which of the listed ones that is
     let si = 0, ri = 0, grown = 1, afterSet = () => {};
     // two settings of the section: where its words stand, and how wide the window is (kept; ?laser-head=, ?laser-win=)
-    { const st = { head: 'left', win: 'grow', tools: 'left', icons: 'real' }, ok = { head: ['left', 'centre'], win: ['narrow', 'full', 'grow'], tools: ['left', 'top'], icons: ['real', 'dots', 'line'] }; try { const q = new URLSearchParams(location.search); for (const k of Object.keys(st)) { const v = q.get(`laser-${k}`) || localStorage.getItem(`violet-laser2-${k}`); if (ok[k].includes(v)) st[k] = v; } } catch { /* no store */ }
+    { const st = { head: 'left', win: 'full' }, ok = { head: ['left', 'centre'], win: ['narrow', 'full'] }; try { const q = new URLSearchParams(location.search); for (const k of Object.keys(st)) { const v = q.get(`laser-${k}`) || localStorage.getItem(`violet-laser3-${k}`); if (ok[k].includes(v)) st[k] = v; } } catch { /* no store */ }
       const show = () => { for (const k of Object.keys(st)) el.dataset[k] = st[k]; el.querySelectorAll('[data-set]').forEach((b) => b.setAttribute('aria-pressed', String(st[b.dataset.set] === b.dataset.to))); };
-      el.addEventListener('click', (e) => { const b = e.target.closest('[data-set]'); if (!b) return; st[b.dataset.set] = b.dataset.to; try { localStorage.setItem(`violet-laser2-${b.dataset.set}`, b.dataset.to); } catch { /* private window */ } show(); dirty = true; afterSet(); }); show(); }
+      el.addEventListener('click', (e) => { const b = e.target.closest('[data-set]'); if (!b) return; st[b.dataset.set] = b.dataset.to; try { localStorage.setItem(`violet-laser3-${b.dataset.set}`, b.dataset.to); } catch { /* private window */ } show(); dirty = true; afterSet(); }); show(); }
     // nearer to the back: three steps by the key (or a pinch); when near, two fingers or the wheel move it about
     const ZOOMS = [1, 1.7, 2.6]; let zi = 0, zx = 0, zy = 0;
     const zoomed = () => { const z = ZOOMS[zi], mx = ((z - 1) * ph.clientWidth) / 2, my = ((z - 1) * ph.clientHeight) / 2; zx = Math.max(-mx, Math.min(mx, zx)); zy = Math.max(-my, Math.min(my, zy)); ph.style.transform = z === 1 ? '' : `translate(${zx.toFixed(1)}px, ${zy.toFixed(1)}px) scale(${z})`; w.toggleAttribute('data-zoom', z > 1); };
@@ -217,11 +205,10 @@ export default {
       K.draw.setAttribute('aria-pressed', tool === 'draw'); K.erase.setAttribute('aria-pressed', tool === 'erase');
       K.width.style.setProperty('--s', WIDTHS[wi][2]); tip(K.width, `line: ${WIDTHS[wi][1]}`);
       K.zoom.innerHTML = svg(`<circle cx="9" cy="9" r="5"/><path d="M13 13l4 4"/>${zi < ZOOMS.length - 1 ? '<path d="M9 7v4M7 9h4"/>' : '<path d="M7 9h4"/>'}`); K.zoom.classList.toggle('laser-off', zi === 0); tip(K.zoom, `zoom: ${ZOOMS[zi]}×`);
-      K.shape.innerHTML = svg(SHAPES[si][2]); K.shape.classList.toggle('laser-off', si === 0); tip(K.shape, `pattern: ${SHAPES[si][1]}`);
+      K.shape.classList.toggle('laser-off', si === 0); tip(K.shape, `pattern: ${SHAPES[si][1]}`);
       K.mirror.innerHTML = axes(MIRRORS[mi][2]); K.mirror.classList.toggle('laser-off', mi === 0); tip(K.mirror, `mirror: ${MIRRORS[mi][1]}`);
-      { const set = el.dataset.icons, I = set === 'real' ? REAL : set === 'dots' ? DOTI : null; pill.dataset.icons = set;
-        K.radial.innerHTML = I ? I.radial : svg('<circle class="laser-f" cx="10" cy="10" r="1.5"/><path d="M10 2.6v3.6M10 13.8v3.6M2.6 10h3.6M13.8 10h3.6M4.8 4.8l2.5 2.5M12.7 12.7l2.5 2.5M15.2 4.8l-2.5 2.5M7.3 12.7l-2.5 2.5"/>'); K.radial.classList.toggle('laser-off', ri === 0); tip(K.radial, ri ? `radial: ${RADIALS[ri]} times round` : 'radial: off');
-        if (I) for (const k of ['draw', 'erase', 'mirror', 'shape', 'undo', 'clear', 'zoom', 'pic']) K[k].innerHTML = I[k]; else for (const k of ['draw', 'erase', 'undo', 'clear', 'pic']) K[k].innerHTML = SIGN[k]; }
+      for (const k of ['draw', 'erase', 'radial', 'shape', 'undo', 'clear', 'pic']) if (!K[k].firstChild) K[k].innerHTML = ICON[k];
+      K.mirror.innerHTML = ICON.mirror(sym()); K.zoom.innerHTML = ICON.zoom(zi < ZOOMS.length - 1); K.shape.classList.toggle('laser-off', si === 0); K.radial.classList.toggle('laser-off', ri === 0); tip(K.radial, ri ? `radial: ${RADIALS[ri]} times round` : 'radial: off');
       K.style.hidden = K.invert.hidden = !pic; K.style.innerHTML = style === 'halftone' ? SIGN.dots : SIGN.lines; tip(K.style, `picture as ${style === 'halftone' ? 'dots' : 'lines'}`); K.invert.setAttribute('aria-pressed', invert);
       tip(K.pic, pic ? 'another picture' : 'add a picture'); pill.toggleAttribute('data-pic', !!pic);
       if (tool) ph.dataset.tool = tool; else { delete ph.dataset.tool; hover = null; ph.removeAttribute('data-over'); } dirty = true;
@@ -384,7 +371,8 @@ export default {
 
     // ── The ready drawings: a drawer that one key opens. Each small back is drawn once, one a frame, when it first opens.
     let drawn = false;
-    function setLib(on) { w.toggleAttribute('data-open', on); libKey.setAttribute('aria-expanded', on); lib.inert = !on;
+    const agentTab = $('[data-tab="agent"]', el); agentTab.addEventListener('click', () => setLib(false));
+    function setLib(on) { w.toggleAttribute('data-open', on); libKey.setAttribute('aria-expanded', on); agentTab.setAttribute('aria-pressed', String(!on)); lib.inert = !on;
       if (on && !drawn) { drawn = true; document.fonts.ready.then(() => { let i = 0; const stop = frame(() => { small($('canvas', tiles[i]), (c) => BACKS[i].draw(c)); if (++i >= BACKS.length) stop(); }); }); } }
     libKey.addEventListener('click', () => setLib(!w.hasAttribute('data-open')));
     lib.addEventListener('click', (e) => { const b = e.target.closest('.laser-tile'); if (b) choose(+b.dataset.i); });
@@ -423,7 +411,7 @@ export default {
     // b needs room for its two columns: on a screen under 1160 px it is set as a
     // (the layouts' letters and the arrangements' names in the CSS: a is lay c, b is lay a, c is lay b)
     const tight = matchMedia('(max-width: 1160px)'); let variant = 'c';
-    const lay = () => { variant = el.dataset.tools === 'left' ? 'b' : 'c'; w.dataset.lay = variant === 'b' && tight.matches ? 'c' : variant; dirty = true; requestAnimationFrame(() => { log.scrollTop = log.scrollHeight; }); };
+    const lay = () => { w.dataset.lay = 's'; dirty = true; requestAnimationFrame(() => { log.scrollTop = log.scrollHeight; }); };
     ctx.onLayout(() => { lay(); }); afterSet = () => { lay(); tools(); }; tight.addEventListener('change', lay);
     ctx.onLook((L) => { w.toggleAttribute('data-dark', !!L.dark);
       // the light of the laser is the accent; the line it leaves glows in the accent made warm and light
