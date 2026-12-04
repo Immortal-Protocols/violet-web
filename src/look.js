@@ -22,6 +22,10 @@ export const MODES = [
   { id: 'cobalt', name: 'Cobalt', dark: false, mono: true, v: { ground: '#c4c9cc', box: '#b7bdc1', box2: '#adb4b8', key: '#a5adb2', ink: '#1a27d6', ink2: '#3a45c8', ink3: '#636cc6', line: '#9aa3bd', tile: '#b7bdc1', onTile: '#1a27d6' } },
   // after the drawn plan on its grey sheet: the grey of mist with the blue taken out of it, black lines, and the dark red of its measures as the accent
   { id: 'plan', name: 'Plan', dark: false, v: { ground: '#a3a6a8', box: '#989b9d', box2: '#8e9193', key: '#85888a', ink: '#0e0e0e', ink2: '#2f3031', ink3: '#565859', line: '#8a8d8f', tile: '#989b9d', onTile: '#0e0e0e' } },
+  // three lighter sheets of the same (the owner: "slightly too grey, slightly lighter"): one step lighter; two steps, nearly without colour; and as light, a little warm, like drafting film
+  { id: 'plan2', name: 'Plan 2', dark: false, v: { ground: '#b4b7b9', box: '#a8abad', box2: '#9ea1a3', key: '#95989a', ink: '#0e0e0e', ink2: '#323334', ink3: '#5c5e5f', line: '#999c9e', tile: '#a8abad', onTile: '#0e0e0e' } },
+  { id: 'plan3', name: 'Plan 3', dark: false, v: { ground: '#c3c5c6', box: '#b7b9ba', box2: '#adafb0', key: '#a4a6a7', ink: '#0e0e0e', ink2: '#38393a', ink3: '#666869', line: '#a8aaab', tile: '#b7b9ba', onTile: '#0e0e0e' } },
+  { id: 'plan4', name: 'Plan 4', dark: false, v: { ground: '#cac9c5', box: '#bebdb9', box2: '#b4b3af', key: '#abaaa6', ink: '#0f0e0d', ink2: '#3a3936', ink3: '#696763', line: '#afaeaa', tile: '#bebdb9', onTile: '#0f0e0d' } },
   // after the drawing seen through in indigo on pale lilac
   { id: 'lilac', name: 'Lilac', dark: false, mono: true, v: { ground: '#e2dfe7', box: '#d6d2df', box2: '#cbc7d7', key: '#c1bcd0', ink: '#2419b8', ink2: '#463db8', ink3: '#7c76bd', line: '#bdb8d2', tile: '#d6d2df', onTile: '#2419b8' } },
 ];
@@ -48,6 +52,9 @@ export const THEMES = [
   { id: 'macro', name: 'macro', mode: 'ember', accent: 'red' },
   { id: 'mist', name: 'mist', mode: 'cobalt', accent: 'signal' },
   { id: 'plan', name: 'plan', mode: 'plan', accent: 'oxide' },
+  { id: 'plan2', name: 'plan 2', mode: 'plan2', accent: 'red' },
+  { id: 'plan3', name: 'plan 3', mode: 'plan3', accent: 'red' },
+  { id: 'plan4', name: 'plan 4', mode: 'plan4', accent: 'red' },
   { id: 'te', name: 'grey', mode: 'grey', accent: 'signal' },
 ];
 export const SCANS = ['auto', 'bone', 'thermal', 'spectrum', 'trace'];

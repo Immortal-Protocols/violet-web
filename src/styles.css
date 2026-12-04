@@ -738,3 +738,6 @@ html:is([data-hero='c'], [data-hero='d']) :is(.hero-media, .hero-grain) { -webki
 }
 /* (the steps and the timeline keep their width, so the handset, near, never lies over the clock) */
 @media (min-width: 821px) { #agent[data-v='a'] :is(.agent-steps, .agent-time) { max-width: min(380px, 29vw); } }
+
+/* round 30: with the steps at the right they stand beside the handset, not out at the page's edge */
+@media (min-width: 821px) { #agent[data-v='b'] .agent-in { padding-right: max(var(--m), calc(50vw - 21vh - min(340px, 26vw) - clamp(40px, 5vw, 100px))); } }

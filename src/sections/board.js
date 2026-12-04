@@ -50,11 +50,13 @@ const wrap = (p, cls, inner, style = '') => (p.url ? `<a class="${cls}" href="${
 const you = (cls) => `<a class="cbox board-you ${cls}" href="#build"><i class="board-face board-plus" aria-hidden="true"></i><b>you?</b><span class="board-ask">Take one of the open parts and your name stands here.</span><span class="key hot small">be on it</span></a>`;
 
 // what each of the example's first eight would have built (made up with them), and the points it brought
-const MADE = { 'emre.k': 'Phone internet, Bluetooth', 'maya-r': 'The camera app, agent voices', 'anika.s': 'Verified boot', 'tobi-w': 'A podcast app, a reader', 'lucia.m': 'Violet on a second phone', 'kenji-o': 'Wi-Fi calling', 'sam.ade': 'A chess app, share sheets', 'ines-p': 'All eight cores' };
+const MADE = { 'emre.k': ['Phone internet', 'Bluetooth'], 'maya-r': ['The camera app', 'Agent voices'], 'anika.s': ['Verified boot'], 'tobi-w': ['A podcast app', 'A reader'], 'lucia.m': ['Violet on a second phone'], 'kenji-o': ['Wi-Fi calling'], 'sam.ade': ['A chess app', 'Share sheets'], 'ines-p': ['All eight cores'] };
+// a card says who, what they built (each thing its own small plate) and their points: no place number (the owner: "points, their image, name, and what they have built, that's it")
+const made = (p) => MADE[p.name] || [`${fmt(p.n)} ${commits(p.n)}`], built = (p) => `<ul class="board-built">${made(p).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`;
 const points = (p) => p.n * 25;
 // a person as a card: the mark of dots large (in place of a photograph), the name, what they built, the points
-const person = (p, i) => wrap(p, 'media board-card', `<span class="board-place">${i + 1}</span>${face(p.name)}<h3>${esc(p.name)}</h3><span class="board-made">${esc(MADE[p.name] || `${fmt(p.n)} ${commits(p.n)}`)}</span><span class="board-pts"><b>${fmt(points(p))}</b> pt</span>`);
-const yours = (n) => `<a class="media board-card board-yours" href="#build"><span class="board-place">${n}</span><i class="board-face board-plus" aria-hidden="true"></i><h3>you?</h3><span class="board-made">Take a mission and your card stands here.</span><span class="board-pts"><b>0</b> pt</span></a>`;
+const person = (p) => wrap(p, 'media board-card', `${face(p.name)}<h3>${esc(p.name)}</h3>${built(p)}<span class="board-pts"><b>${fmt(points(p))}</b> pt</span>`);
+const yours = () => `<a class="media board-card board-yours" href="#build"><i class="board-face board-plus" aria-hidden="true"></i><h3>you?</h3><span class="board-made">Take a mission and your card stands here.</span><span class="board-pts"><b>0</b> pt</span></a>`;
 const pad = (d) => `<button type="button" class="paddle${d < 0 ? ' back' : ''}" aria-label="${d < 0 ? 'the one before' : 'the next one'}" data-d="${d}"></button>`;
 const body = {
   // f: the first in the middle, the second at the left, the third at the right, and so on outward: it begins on the first
@@ -67,7 +69,7 @@ const body = {
   e() { const all = people().slice(0, 10); return `<div class="board-row board-many">${all.map(person).join('')}${yours(all.length + 1)}</div><div class="board-nav"><div class="board-pads">${pad(-1)}${pad(1)}</div></div>`; },
   // c: the list of the round of 5 Dec: narrow, a screen high. Each row: the place, the mark and the name; what they built; the points
   c() { const all = people().slice(0, 8);
-    const row = (p, i) => `<li class="rise" style="--d:${i * 30}ms">${wrap(p, `cbox board-pr${i < 3 ? ` board-p${i + 1}` : ''}`, `<span class="board-place">${i + 1}</span>${face(p.name)}<h3>${esc(p.name)}</h3><span class="board-made">${esc(MADE[p.name] || `${fmt(p.n)} ${commits(p.n)}`)}</span><span class="board-pts"><b>${fmt(points(p))}</b> pt</span>`)}</li>`;
+    const row = (p, i) => `<li class="rise" style="--d:${i * 30}ms">${wrap(p, `cbox board-pr${i < 3 ? ` board-p${i + 1}` : ''}`, `<span class="board-place">${i + 1}</span>${face(p.name)}<h3>${esc(p.name)}</h3><span class="board-made">${esc(made(p).join(', '))}</span><span class="board-pts"><b>${fmt(points(p))}</b> pt</span>`)}</li>`;
     return `<ol class="board-ranks">${all.map(row).join('')}<li class="rise"><a class="cbox board-pr board-yours" href="#build"><span class="board-place">${all.length + 1}</span><i class="board-face board-plus" aria-hidden="true"></i><h3>you?</h3><span class="board-made">Take a mission and your name stands here.</span><span class="board-pts"><b>0</b> pt</span></a></li></ol>`; },
   // a: a table. The columns stand in a quiet line of words; each row is a container; the commits are bars on one axis
   a() { const all = people().slice(0, 10), max = all[0].n, bare = !all.some((p) => p.areas);

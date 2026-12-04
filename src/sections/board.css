@@ -208,3 +208,11 @@ a.cbox:focus-visible { border-radius: var(--r); outline-offset: 2px; }
 :is(.board-xd, .board-xe) .board-h { font-size: clamp(38px, 4.8vw, 76px); max-width: 13em; text-wrap: balance; }
 .board-loop .board-card:first-child .board-pts b { color: var(--ink); }
 .board-loop .board-card.on .board-pts b { color: var(--accent); }
+
+/* round 30: the cards: who, what they built, their points; no place numbers */
+#board .board-card { grid-template-rows: 1fr auto auto auto; }
+#board .board-card .board-face { margin: 0 0 18px; }
+.board-built { grid-column: 1; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 6px; min-height: 76px; margin: 8px 0 0; padding: 0; list-style: none; }
+.board-built li { padding: 8px 14px; border-radius: var(--r-pill); background: var(--soft-2); font-size: clamp(14px, 1.05vw, 16px); line-height: 1.2; color: var(--ink); white-space: nowrap; }
+.board-many .board-built { min-height: 68px; } .board-many .board-built li { padding: 6px 11px; font-size: 14px; }
+#board .board-yours .board-made { min-height: 76px; margin-top: 8px; }
