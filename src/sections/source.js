@@ -491,6 +491,8 @@ const who = () => { const t = tops(); return !t.length ? '' : t.map((e) => { con
 const WHO = '';   // the row of top people under the globe is taken out (round nineteen): they have their own section
 
 const build = {
+  // h: the headline with its figures alone (the list of contributors follows it); the globe is there but not shown
+  h: () => `<div class="source-b source-h">${line()}${KEYS()}${card()}${WHO}</div>`,
   a: () => `<div class="source-a">${HEAD}${KEYS()}${boxes('rise')}${card()}${WHO}</div>`,
   b: () => `<div class="source-b">${line()}${KEYS()}${card()}${WHO}</div>`,
   c: () => `<div class="source-c"><div class="source-cols"><div class="source-left"><div>${HEAD}<p class="body source-body rise">${SOURCE.body}</p>${KEYS()}</div>${boxes('rise')}</div>${card()}</div>${WHO}</div>`,
@@ -504,6 +506,7 @@ const phone = () => matchMedia('(max-width: 560px)').matches;
 // (on a phone the card is tall and the ball stands whole in it, above the key)
 const half = (k) => (w, h) => (w > 1.6 * h ? [w / 2, 0.93 * h, k * h] : [w / 2, 0.09 * h + 0.44 * w, 0.44 * w]), stand = () => (phone() ? [-0.3, 0.3] : [-0.16, 0.5]);
 const SET = {
+  h: () => ({ at: half(0.81), home: stand() }),
   a: () => ({ at: half(0.81), home: stand() }),
   b: () => ({ at: half(0.81), home: stand() }),
   // the ball whole in a tall card
@@ -517,7 +520,7 @@ const SET = {
 
 export default {
   id: 'source',
-  layouts: ['b', 'e'],
+  layouts: ['h', 'b', 'e'],
   mount(el, ctx) {
     let g = null, nums = null, close = false, cur = 'b', seenIO = null;
     const fill = () => { const w = $('.source-who', el), h = who(); if (w) { w.innerHTML = h; w.hidden = !h; } };

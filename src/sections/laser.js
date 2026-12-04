@@ -163,9 +163,9 @@ export default {
     let made = null, cur = 0;   // what the agent made last, while it is what the back shows; and which of the listed ones that is
     let si = 0, ri = 0, grown = 1, afterSet = () => {};
     // two settings of the section: where its words stand, and how wide the window is (kept; ?laser-head=, ?laser-win=)
-    { const st = { head: 'left', win: 'full' }, ok = { head: ['left', 'centre'], win: ['narrow', 'full'] }; try { const q = new URLSearchParams(location.search); for (const k of Object.keys(st)) { const v = q.get(`laser-${k}`) || localStorage.getItem(`violet-laser3-${k}`); if (ok[k].includes(v)) st[k] = v; } } catch { /* no store */ }
+    { const st = { head: 'left', win: 'narrow' }, ok = { head: ['left', 'centre'], win: ['narrow', 'full'] }; try { const q = new URLSearchParams(location.search); for (const k of Object.keys(st)) { const v = q.get(`laser-${k}`) || localStorage.getItem(`violet-laser4-${k}`); if (ok[k].includes(v)) st[k] = v; } } catch { /* no store */ }
       const show = () => { for (const k of Object.keys(st)) el.dataset[k] = st[k]; el.querySelectorAll('[data-set]').forEach((b) => b.setAttribute('aria-pressed', String(st[b.dataset.set] === b.dataset.to))); };
-      el.addEventListener('click', (e) => { const b = e.target.closest('[data-set]'); if (!b) return; st[b.dataset.set] = b.dataset.to; try { localStorage.setItem(`violet-laser3-${b.dataset.set}`, b.dataset.to); } catch { /* private window */ } show(); dirty = true; afterSet(); }); show(); }
+      el.addEventListener('click', (e) => { const b = e.target.closest('[data-set]'); if (!b) return; st[b.dataset.set] = b.dataset.to; try { localStorage.setItem(`violet-laser4-${b.dataset.set}`, b.dataset.to); } catch { /* private window */ } show(); dirty = true; afterSet(); }); show(); }
     // nearer to the back: three steps by the key (or a pinch); when near, two fingers or the wheel move it about
     const ZOOMS = [1, 1.7, 2.6]; let zi = 0, zx = 0, zy = 0;
     const zoomed = () => { const z = ZOOMS[zi], mx = ((z - 1) * ph.clientWidth) / 2, my = ((z - 1) * ph.clientHeight) / 2; zx = Math.max(-mx, Math.min(mx, zx)); zy = Math.max(-my, Math.min(my, zy)); ph.style.transform = z === 1 ? '' : `translate(${zx.toFixed(1)}px, ${zy.toFixed(1)}px) scale(${z})`; w.toggleAttribute('data-zoom', z > 1); };

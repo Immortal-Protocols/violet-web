@@ -207,3 +207,24 @@ a.build-row:active { transform: scale(0.995); }
 .build-mi .key { pointer-events: none; }
 @media (hover: hover) and (pointer: fine) { .build-mi:hover { background: var(--soft-2); } }
 @media (max-width: 700px) { .build-mi { grid-template-columns: minmax(0, 1fr) auto; gap: 10px 16px; padding: 16px; } .build-mi h3 { grid-column: 1 / -1; } }
+
+/* round 25: the missions with their dot picture; the points larger; the key answers the pointer; f: a grid of cards */
+.build-mi { grid-template-columns: 40px minmax(0, 1fr) auto auto; gap: 0 20px; padding-left: 20px; }
+.build-mi .build-pic, .build-mc .build-pic { position: static; width: 40px; height: 40px; margin: 0; }
+.build-mi-p { font-size: 15px; } .build-mi-p b { font-size: 34px; }
+.build-mi .key, .build-mc .key { transition: background-color 200ms var(--out), color 200ms var(--out), transform 200ms var(--out); }
+@media (hover: hover) and (pointer: fine) { :is(.build-mi, .build-mc):hover .key { background: var(--accent); color: var(--on-accent); transform: translate3d(2px, 0, 0); } }
+:is(.build-mi, .build-mc):active .key { transform: scale(0.96); }
+#build:has(.build-mgrid) .build-wrap { width: min(100%, 1240px); margin-inline: auto; }
+.build-mgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; list-style: none; }
+.build-mc { display: grid; grid-template-rows: auto 1fr auto; gap: 18px; height: 100%; min-height: 248px; padding: 22px; border-radius: var(--r); background: var(--soft); color: var(--ink); transition: background-color 220ms var(--out); }
+.build-mc h3 { font-size: clamp(19px, 1.6vw, 24px); font-weight: 300; letter-spacing: -0.03em; line-height: 1.14; text-wrap: balance; }
+.build-mc-f { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.build-mc .key { pointer-events: none; }
+.build-mgrid li:first-child { grid-column: span 2; } .build-mgrid li:first-child .build-mc { background: var(--soft-2); } .build-mgrid li:first-child h3 { font-size: clamp(26px, 2.6vw, 40px); }
+@media (hover: hover) and (pointer: fine) { .build-mc:hover { background: var(--soft-2); } }
+@media (max-width: 1100px) { .build-mgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 820px) { .build-mgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .build-mc { min-height: 200px; padding: 16px; gap: 12px; } .build-mc-f { flex-direction: column; align-items: flex-start; } .build-mi { grid-template-columns: 36px minmax(0, 1fr) auto; } .build-mi .key { grid-column: 2 / -1; justify-self: start; } .build-mi h3 { grid-column: 2 / -1; } }
+/* eight cards: two even rows of four (the first is marked by its fill and its points, not by its width) */
+.build-mgrid li:first-child { grid-column: auto; } .build-mgrid li:first-child h3 { font-size: clamp(19px, 1.6vw, 24px); }
+@media (max-width: 1100px) and (min-width: 821px) { .build-mgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); } .build-mc { padding: 16px; } .build-mc-f { flex-direction: column; align-items: flex-start; } }

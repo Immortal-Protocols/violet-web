@@ -220,7 +220,7 @@ export function createPhone(canvas, { shadows = true } = {}) {
     const only = wr >= 0.5, fade = only ? 1 : 1 - wr * 2, vis = (m, o, dw) => { m.colorWrite = !only; m.opacity = only ? 1 : o * fade; m.depthWrite = only ? true : dw; };
     for (const m of P.solid) vis(m, lit, lit > 0.6);
     for (const m of P.shell) { const g = gl * (coverGlass.has(m) ? 1 - ex : 1); vis(m, lit * (1 - g * 0.94), lit > 0.6 && g < 0.3); }
-    vis(P.parts.back.material, lit * (1 - gl * (1 - ex)), lit > 0.6); const faceOn = s.face * s.a * sm(s.scan), scr = Math.max(lit * fade * (only ? 0 : 1), faceOn); P.screen.mat.opacity = scr; for (const o of [P.parts.hole, P.parts.eye, P.parts.ear]) o.material.opacity = scr; P.parts.shine.material.opacity = 0.55 * scr;
+    vis(P.parts.back.material, lit * (1 - gl * (1 - ex)), lit > 0.6); const faceOn = s.face * s.a * sm(s.scan), scr = Math.max(lit * fade * (only ? 0 : 1), faceOn); P.screen.mat.opacity = scr; for (const o of [P.parts.hole, P.parts.eye, P.parts.ear]) o.material.opacity = scr; P.parts.shine.material.opacity = 0.55 * scr * api.glare;
     sheenM.opacity = gl * 0.3 * lit * (1 - ex); P.group.visible = lit > 0.004 || faceOn > 0.004; sheen.visible = gl > 0.01 && lit > 0.004 && ex < 0.98;
     for (const g of extras) { g.visible = ex > 0.01 && lit > 0.004; g.children.forEach((o) => vis(o.material, lit * sm(ex * 3), true)); }
     drawScreen();
@@ -258,7 +258,7 @@ export function createPhone(canvas, { shadows = true } = {}) {
   // where each layer's edge is on the page while the handset is apart, for the names beside them
   function apart() { return NAMES.map(([name, dz, wait]) => ({ name, ...project(0, -H / 2 - 0.9, dz * sm((s.ex - wait) / (1 - wait))) })); }
   function project(x, y, z) { v.set(x, y, z).applyMatrix4(turn.matrixWorld).project(camera); return { x: (v.x * 0.5 + 0.5) * w, y: (-v.y * 0.5 + 0.5) * h }; }
-  const api = { target, state: s, frame, resize, pointer, sky, turnBy, orientAmt: 0, front: 1, setDesign, addDesign, setScreens, replay, film, scrub, setMode, project, designCanvas: (i) => cvs[i], back: P.back, alert, apart, canvas,
+  const api = { target, state: s, frame, resize, pointer, sky, turnBy, orientAmt: 0, front: 1, glare: 1, rawScreen: (v) => P.screen.raw(!!v), setDesign, addDesign, setScreens, replay, film, scrub, setMode, project, designCanvas: (i) => cvs[i], back: P.back, alert, apart, canvas,
     get design() { return design; }, get designs() { return cvs.length; }, onDesign: null, onScreen: null, veil: 0, sel: null, toneEach: false, shadow: true, skipIntro() { intro = 1; }, pinPalette(i) { pin = i; }, turnTo(a) { spin = a; },
     snap() { for (const n in s) s[n] = target[n]; }, redrawScreen() { sDirty = true; },
     repaint() { DESIGNS.forEach((d, i) => { cvs[i] = drawDesign(d); }); lasered = -1; paint(design); } };

@@ -190,3 +190,7 @@ a.source-go:is(:focus-visible, .icons) .source-bl { animation: source-blink 1.8s
 #source .source-mode { display: none; }
 #source .source-key { background: var(--ground); color: var(--ink); }
 @media (hover: hover) and (pointer: fine) { #source .source-key:hover { background: var(--ink); color: var(--ground); } }
+
+/* round 25, h: the headline alone, before the contributors */
+.source-h :is(.source-card, .source-keys) { display: none; }
+#source:has(.source-h) { padding-bottom: 0; }

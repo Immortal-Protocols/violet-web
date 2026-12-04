@@ -140,3 +140,6 @@
   #order .order-price, #order .order-total b { font-size: 28px; line-height: 36px; }
   #order .order-name { font-size: 20px; }
 }
+
+/* round 25: the order in the middle of the page, not across all of it */
+#order > *, #faq > * { max-width: 1180px; margin-inline: auto; }

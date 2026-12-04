@@ -29,7 +29,7 @@ function tidy(root) {
 }
 
 export function sectionSettings() {
-  const roots = [...document.querySelectorAll('#hero .pin, #security, main .sec')];
+  const roots = [...document.querySelectorAll('#hero .pin, #agent .pin, #security, main .sec')];
   for (const root of roots) { tidy(root); new MutationObserver(() => tidy(root)).observe(root, { childList: true, subtree: true }); }
   addEventListener('keydown', (e) => { if (e.key === 'Escape') document.querySelectorAll('.set').forEach((h) => put(h, false)); });
 }

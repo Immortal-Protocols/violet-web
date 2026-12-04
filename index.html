@@ -34,26 +34,30 @@
       </div>
     </section>
 
-    <!-- the agent: the handset comes down from the opening and is held here; on its screen the agent's run is drawn (src/agent.js) -->
-    <section class="act agent" id="agent" aria-label="The agent">
+    <!-- the agent: in the layouts a and b the handset comes down from the opening and is held here, and the agent's run
+         is drawn on its screen; in c and d the section has cards with a handset of their own (src/agent.js) -->
+    <section class="act agent" id="agent" data-layout="agent" aria-label="The agent">
       <div class="pin">
         <article class="ch agent-in" data-ch="agent">
           <div class="agent-col">
-            <h2>Any app you want, built while you watch.</h2>
-            <p class="agent-live"><i aria-hidden="true"></i><span id="agent-state">ready</span><b id="agent-clock">0:00</b><em>a simulation</em></p>
-            <div class="agent-segs" id="agent-segs" aria-hidden="true"></div>
+            <h2>Any app you want.</h2>
+            <p class="body">Say what you want. The agent builds it and puts it on your Home.</p>
             <ol class="agent-steps" id="agent-steps"></ol>
           </div>
         </article>
+        <div class="agent-cards" id="agent-cards"></div>
+        <p class="agent-note">a simulation</p>
+        <div class="layouts" data-layouts="agent"></div>
+        <div class="layouts agent-set" role="group" aria-label="How the handset is shown"><span>phone</span><button type="button" data-to="built">built</button><button type="button" data-to="x-ray">x-ray</button></div>
       </div>
     </section>
 
+    <section class="sec" id="source"></section>
     <section class="sec" id="board"></section>
     <section class="sec" id="build"></section>
     <section class="sec" id="kernel"></section>
     <section class="sec" id="uses"></section>
-    <section class="sec" id="tether"></section>
-    <section class="sec" id="compute"></section>
+    <section class="sec" id="duo"></section>
     <section class="sec" id="laser" aria-label="Design your phone's back">
       <header class="sec-head keyed">
         <h2>Design your phone’s back.</h2>

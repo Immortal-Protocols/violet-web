@@ -21,7 +21,7 @@ const BASE = { x: 0, y: 0, z: 0, s: 1, rx: 0, ry: 0, rz: 0, glass: 0, lift: 0, f
 // a place on the handset's back (in its own measures) brought to a place in the view, at a size
 const onto = (lx, ly, s, cx, cy) => ({ x: cx + lx * s, y: cy - ly * s, s, ry: PI });
 const LS = SECURITY.layers;
-function poses(HW, narrow, secV, W, heroV) {
+function poses(HW, narrow, secV, W, heroV, agentV) {
   const third = HW / 3, gold = HW * 0.236;
   // the opening: the handset near, its back in little light, as large as the view (it stands in for the owner's picture)
   const H = narrow ? [{ x: 0.3, y: -4.2, s: 1.2, rx: 0.1, ry: PI - 0.42, rz: 0.03, light: 0.45, rim: 1, env: 0.9 }, { x: 0.2, y: -2.8, s: 1.2, rx: 0.08, ry: PI - 0.2, rz: 0.02, light: 0.5, rim: 1, env: 1.0 }]
@@ -33,15 +33,15 @@ function poses(HW, narrow, secV, W, heroV) {
     hero: heroV === 'b' ? (narrow ? { x: 0, y: 2.3, s: 0.92, rx: 0.02, ry: PI + 0.3, scan: 1 } : { x: 0, y: 3.2, s: 0.9, rx: 0.03, ry: PI + 0.34, rz: -0.02, scan: 1 }) : heroV === 'c' || heroV === 'd' ? { x: 0, y: narrow ? 0.9 : 1.5, s: narrow ? 0.9 : 0.9, rx: narrow ? 0.06 : 0.1, ry: narrow ? -0.2 : -0.24, rz: narrow ? 0.02 : 0.05, scan: heroV === 'd' ? 1 : 0, light: 1.05, rim: 1, env: 0.4 } : H[0],
     hero2: heroV === 'b' ? (narrow ? { x: 0, y: 2.5, s: 0.92, rx: 0.02, ry: PI - 0.2, scan: 1 } : { x: 0, y: 3.2, s: 0.9, rx: 0.03, ry: PI - 0.2, scan: 1 }) : heroV === 'c' || heroV === 'd' ? { x: 0, y: narrow ? 1.1 : 1.7, s: narrow ? 0.9 : 0.9, rx: narrow ? 0.1 : 0.2, ry: 0.0, rz: narrow ? 0.04 : 0.12, scan: heroV === 'd' ? 1 : 0, light: 1.05, rim: 1, env: 0.8 } : H[1],
     // with the agent: built, its face to the reader, at the right of the words (on a phone: above them)
-    agent: narrow ? { x: 0, y: 3.5, s: 0.76, rx: 0.02, ry: -0.1, rz: 0 } : { x: HW * 0.36, y: -0.2, s: 1.1, rx: 0.03, ry: -0.3, rz: 0 },
+    agent: narrow ? { x: 0, y: 3.9, s: 0.72, rx: 0.02, ry: -0.08, rz: 0 } : agentV === 'b' ? { x: HW * 0.36, y: -0.2, s: 1.1, rx: 0.03, ry: -0.3, rz: 0 } : { x: HW * 0.06, y: -0.3, s: 1.12, rx: 0.02, ry: -0.14, rz: 0 },
   };
 }
 const HOLD = { layers: [0, 3.2] };   // how long a chapter's words stay before and after its own place in the scroll
 
 function stage() {
   const canvas = $('#stage'), phone = createPhone(canvas); onLook((L) => { phone.setMode(L); phone.pinPalette(SCANS.indexOf(L.scan) - 1); });
-  registerLayouts('hero', ['a', 'b', 'c', 'd']); registerLayouts('sky', ['a', 'b', 'c', 'd']); registerLayouts('words', ['a', 'b', 'c', 'd', 'e']); registerLayouts('security', ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']); layoutKeys();
-  const hero = $('#hero'), secA = $('#agent'), demo = agentDemo(secA), media = $('#hero-media'), air = sky(media); let secV = 'a', heroV = 'a', spin = 0, born = performance.now(), hold = 1, turns = 0, vel = 0, held = false, lastX = 0, wasFront = true, clipR = '', wordsV = 'a', skyV = 'a', idle = 9, vx = 0, vy = 0, lastY = 0, wasOver = false, ptx = 0, pty = 0, mx = 0, my = 0, dir = 1, moused = false, flips = 0, mat = 1, ax = 0, ay = 0;
+  registerLayouts('hero', ['a', 'b', 'c', 'd']); registerLayouts('sky', ['a', 'b', 'c', 'd']); registerLayouts('words', ['a', 'b', 'c', 'd', 'e']); registerLayouts('agent', ['a', 'b', 'c', 'd']); registerLayouts('security', ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']); layoutKeys();
+  const hero = $('#hero'), secA = $('#agent'), demo = agentDemo(secA), media = $('#hero-media'), air = sky(media); let secV = 'a', heroV = 'a', spin = 0, born = performance.now(), hold = 1, turns = 0, vel = 0, held = false, lastX = 0, wasFront = true, clipR = '', wordsV = 'a', skyV = 'a', idle = 9, vx = 0, vy = 0, lastY = 0, wasOver = false, ptx = 0, pty = 0, mx = 0, my = 0, dir = 1, moused = false, flips = 0, mat = 1, ax = 0, ay = 0, agentV = 'a';
   // the film's grain lies over the sky and the handset alike: one small tile of noise, laid over both and moved 24 times a second
   document.body.insertAdjacentHTML('beforeend', '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="smear" x="-5%" y="-25%" width="110%" height="150%"><feGaussianBlur stdDeviation="0 0"/></filter></svg>'); const smear = $('#smear feGaussianBlur'); let smeared = false;
   // the lines of the drawings, less plain (a setting of the look): rough: their edges a little broken; wiggle: drawn by a slow hand; texture: as a soft pencil leaves them, with gaps
@@ -59,10 +59,10 @@ function stage() {
   const heroSet = () => { document.documentElement.dataset.hero = heroV; const photo = heroV === 'a' && media.dataset.src; media.style.setProperty('--photo', photo ? `url(${media.dataset.src})` : 'none'); media.classList.toggle('photo', !!photo); media.classList.toggle('on', !!photo || heroV === 'c' || heroV === 'd' || wordsV === 'e'); grain.classList.toggle('on', heroV === 'c' || heroV === 'd'); air.set(heroV === 'c' || heroV === 'd'); born = performance.now(); spin = 0; flips = 0; mat = 1; };
   document.fonts.ready.then(() => phone.repaint());
   let narrow = false, W = 1, H = 1, P = {};
-  const lay = () => { P = poses((VH / 2) * (W / H), narrow, secV, W, heroV); };
+  const lay = () => { P = poses((VH / 2) * (W / H), narrow, secV, W, heroV, agentV); };
   const coarse = matchMedia('(pointer: coarse)'), tall = () => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;top:0;left:0;width:0;height:100lvh;visibility:hidden'; document.body.append(d); const h = d.offsetHeight; d.remove(); return h; }; let sizedW = 0;
   const size = () => { const touch = coarse.matches; if (touch && innerWidth === sizedW) return; sizedW = innerWidth; W = innerWidth; H = touch ? Math.max(innerHeight, tall()) : innerHeight; narrow = W < 820; canvas.style.height = touch ? `${H}px` : ''; phone.resize(W, H); lay(); }; addEventListener('resize', size); size();
-  onLook((L) => { secV = L.layouts.security; heroV = L.layouts.hero; wordsV = L.layouts.words; document.documentElement.dataset.words = wordsV; document.documentElement.dataset.type = L.layouts.type; document.documentElement.dataset.lines = L.layouts.lines; if (L.layouts.sky !== skyV) { skyV = L.layouts.sky; born = performance.now(); } air.mode('abcd'.indexOf(skyV)); clipR = ''; lay(); heroSet(); });
+  onLook((L) => { agentV = L.layouts.agent || 'a'; secA.dataset.v = agentV; demo.layout(agentV); secV = L.layouts.security; heroV = L.layouts.hero; wordsV = L.layouts.words; document.documentElement.dataset.words = wordsV; document.documentElement.dataset.type = L.layouts.type; document.documentElement.dataset.lines = L.layouts.lines; if (L.layouts.sky !== skyV) { skyV = L.layouts.sky; born = performance.now(); } air.mode('abcd'.indexOf(skyV)); clipR = ''; lay(); heroSet(); });
   // the handset aloft can be turned by hand: a drag across the opening turns it, and it keeps a little of the push
   hero.addEventListener('pointerdown', (e) => { if (heroV === 'a' || e.target.closest('a, button')) return; held = true; lastX = e.clientX; lastY = e.clientY; vx = vy = 0; hero.classList.add('held'); });
   addEventListener('pointermove', (e) => { if (!held) return; const dx = (e.clientX - lastX) * 0.0085; idle = 0; lastX = e.clientX; lastY = e.clientY; spin += dx; vx = clamp(dx * 60, -2.4, 2.4) * 0.5; dir = dx > 0 ? Math.abs(dir) || 0.6 : dx < 0 ? -(Math.abs(dir) || 0.6) : dir; }, { passive: true });
@@ -93,9 +93,9 @@ function stage() {
     if (heroV === 'd') T.scan = still ? 1 : smooth((phone.front - 0.8) / 0.16);   // by the way it is turned: its face toward you, the phone as it is built; its back, the scanner's picture
     T.face = heroV === 'c' ? 0 : smooth((phone.front - 0.3) / 0.35); };
   // the agent: the handset is held, built, its face to the reader; on its screen the agent's run is drawn; the pointer leans it a little
-  acts[1].onTick = (q, T, dt, now) => { if (q < 0) return; const S = poseOf('agent'); for (const k of KEYS) T[k] = S[k]; T.scan = 0; T.face = 0;
+  acts[1].onTick = (q, T, dt, now) => { if (q < 0) return; const S = poseOf('agent'), w = demo.view(); for (const k of KEYS) T[k] = S[k]; T.scan = w.scan; T.face = w.face;
     if (T !== phone.target) return; const k = 1 - Math.exp(-dt / 0.2); ax += ((moused ? ptx : 0) - ax) * k; ay += ((moused ? pty : 0) - ay) * k; T.ry = S.ry + ax * 0.14; T.rx = S.rx + ay * 0.07;
-    demo.tick(dt, true); phone.onScreen = demo.draw; phone.redrawScreen(); };
+    demo.tick(dt, true); phone.onScreen = demo.draw; phone.redrawScreen(); phone.sel = w.sel; phone.glare = 0.1; phone.rawScreen(true); };
 
   // the words of an act's chapters: in place while their chapter is read, drifting up and out between
   const words = (A, q) => A.chs.forEach((el, j) => { const d0 = q - j, [hb, ha] = HOLD[A.names[j]] || [0, 0], d = d0 < 0 ? Math.min(0, d0 + hb) : Math.max(0, d0 - ha), o = 1 - smooth((Math.abs(d) - 0.2) / 0.22), mid = !narrow && el.dataset.side;
@@ -118,18 +118,18 @@ function stage() {
       // as the opening leaves, its lower edge melts into the page; the picture of the hand drifts a little slower than the page; the scanner's picture is the light one while the sky is behind it
       media.style.setProperty('--fade', smooth(gone / 0.22).toFixed(3)); hero.style.setProperty('--fade', smooth(gone / 0.16).toFixed(3)); media.style.setProperty('--wy', `${(-Math.min(scrollY, innerHeight) * 0.22).toFixed(1)}px`); grain.style.transform = media.style.transform; grain.style.visibility = media.style.visibility; media.style.setProperty('--par', `${(clamp(scrollY / innerHeight, 0, 2) * 46).toFixed(1)}px`); phone.sky(heroV === 'c' || heroV === 'd' ? 1 - smooth((gone - 0.3) / 0.4) : 0, night); }
     // which act is on the page, and how far through it the scroll is
-    let A = null, r = null; for (const a of acts) { const b = a.el.getBoundingClientRect(); if (b.height > 0 && b.top < innerHeight && b.bottom > 0) { A = a; r = b; break; } }
+    const staged = 'ab'.includes(agentV); let A = null, r = null; for (const a of acts) { if (a === acts[1] && !staged) continue; const b = a.el.getBoundingClientRect(); if (b.height > 0 && b.top < innerHeight && b.bottom > 0) { A = a; r = b; break; } }
     // from the opening to the agent the handset is handed on: it leaves its place in the opening and comes to rest in its place there
     { const sr = secA.getBoundingClientRect(), hb = hero.getBoundingClientRect().bottom;
-      if (sr.height > 0 && hb < innerHeight && sr.top > 0) { const g = smooth(1 - sr.top / (innerHeight + sr.top - hb)), Ha = { ...BASE }, Sa = { ...BASE }; hold = 1 - g;
+      if (staged && sr.height > 0 && hb < innerHeight && sr.top > 0) { const g = smooth(1 - sr.top / (innerHeight + sr.top - hb)), Ha = { ...BASE }, Sa = { ...BASE }; hold = 1 - g;
         if (!live) { live = true; canvas.style.visibility = 'visible'; }
         acts[0].onTick(1, Ha, dt, now); acts[1].onTick(0, Sa, dt, now);
         // on the way in, whole turns are taken out of the count (and out of where the handset is), so it never has a turn too many to undo
         if (!wasOver) { wasOver = true; const k = Math.round((Ha.ry - Sa.ry) / (2 * PI)); if (k) { spin -= k * 2 * PI; Ha.ry -= k * 2 * PI; phone.state.ry -= k * 2 * PI; } }
         phone.orientAmt = 0;
         // on the way it is the scanner's picture; as it comes to rest it is the built phone again, and its screen is on
-        mix(T, Ha, Sa, g); T.scan = lerp(Ha.scan, 1, smooth(g / 0.22)) * (1 - smooth((g - 0.6) / 0.4)); T.face = smooth((g - 0.45) / 0.3); T.a = heroV === 'a' && media.dataset.src ? g : 1;
-        if (g > 0.4) { demo.tick(0, false); phone.onScreen = demo.draw; phone.redrawScreen(); } else phone.onScreen = null;
+        { const w = demo.view(); mix(T, Ha, Sa, g); T.scan = lerp(lerp(Ha.scan, 1, smooth(g / 0.22)), w.scan, smooth((g - 0.6) / 0.4)); T.face = smooth((g - 0.45) / 0.3) * (w.scan ? w.face : 1); T.a = heroV === 'a' && media.dataset.src ? g : 1; phone.glare = lerp(1, 0.1, g); }
+        if (g > 0.4) { demo.tick(0, false); phone.onScreen = demo.draw; phone.redrawScreen(); phone.rawScreen(true); } else { phone.onScreen = null; phone.rawScreen(false); }
         if (first) { first = false; phone.snap(); phone.skipIntro(); } phone.frame(dt); words(acts[0], 1); words(acts[1], 0); return; }
       hold = 1; wasOver = false; }
     phone.orientAmt = 0;
@@ -138,7 +138,7 @@ function stage() {
     const N = A.N, q = N > 1 ? clamp(-r.top / (r.height - innerHeight)) * (N - 1) : 0;
     // the stage comes and goes with the act: up as its view arrives, out as it leaves
     T.a = smooth(1 - r.top / (innerHeight * 0.7)) * (1 - smooth((innerHeight - r.bottom) / (innerHeight * 0.5)));
-    if (A === acts[0]) phone.onScreen = null;
+    if (A === acts[0]) { phone.onScreen = null; phone.glare = 1; phone.rawScreen(false); }
     phone.sel = null; A.onTick(q, T, dt, now);
     if (first) { first = false; phone.snap(); phone.skipIntro(); }
     phone.frame(dt); words(A, q);

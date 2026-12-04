@@ -227,3 +227,6 @@
   #laser .laser-pill .laser-t:is([data-k='mirror'], [data-k='radial'], [data-k='shape'], [data-k='zoom']):not(.laser-off), #laser .laser-pill .laser-t[aria-pressed='true'] { background: var(--ground); color: var(--ink); }
   #laser .laser-keep:not(.laser-kept) { background: var(--ground); color: var(--ink); }
 }
+
+/* round 25: narrower and in the middle (the setting "window: full" brings the whole width back) */
+@media (min-width: 1000px) { #laser[data-win='narrow'] .laser-w { width: min(100%, 1180px); margin-inline: auto; height: clamp(600px, calc(100svh - var(--bar) - 96px), 780px); } #laser[data-win='narrow'] .sec-head { width: min(100%, 1180px); margin-inline: auto; } }

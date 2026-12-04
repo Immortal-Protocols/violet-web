@@ -148,3 +148,21 @@ a.cbox:focus-visible { border-radius: var(--r); outline-offset: 2px; }
   .board-pr h3 { grid-column: 3; grid-row: 1; } .board-made { grid-column: 3; grid-row: 2; font-size: 14px; }
   .board-pts { grid-column: 4; grid-row: 1 / 3; display: grid; justify-items: end; gap: 2px; } .board-pts b { margin: 0; }
 }
+
+/* round 25: the first three in three sizes, the points large, the open place in the accent; the section follows the
+   crowd's headline closely (no screen of its own) */
+#board:has(.board-c) { min-height: 0; display: block; padding-top: clamp(40px, 5vw, 80px); }
+.board-c .board-say { display: none; }
+.board-pr { grid-template-columns: 34px 44px minmax(120px, 0.7fr) minmax(0, 1.3fr) auto; }
+.board-pts { font-size: 15px; } .board-pts b { font-size: 30px; }
+.board-p1 { min-height: 112px; background: var(--soft-2); } .board-p1 h3 { font-size: 30px; letter-spacing: -0.03em; } .board-p1 .board-pts b { font-size: 52px; color: var(--accent); } .board-p1 .board-place { font-size: 24px; color: var(--ink); } .board-p1 .board-face { width: 56px; height: 56px; } .board-p1 .board-made { font-size: 17px; }
+.board-p2 { min-height: 92px; } .board-p2 h3 { font-size: 24px; } .board-p2 .board-pts b { font-size: 40px; } .board-p2 .board-place { font-size: 20px; color: var(--ink); } .board-p2 .board-face { width: 48px; height: 48px; }
+.board-p3 { min-height: 80px; } .board-p3 h3 { font-size: 21px; } .board-p3 .board-pts b { font-size: 34px; } .board-p3 .board-place { font-size: 18px; color: var(--ink); }
+.board-p1, .board-p2 { grid-template-columns: 34px 56px minmax(120px, 0.7fr) minmax(0, 1.3fr) auto; }
+#board .board-yours { background: var(--accent); color: var(--on-accent); }
+#board .board-yours :is(h3, .board-made, .board-place, .board-pts, .board-pts b) { color: var(--on-accent); }
+#board .board-yours .board-face { background: color-mix(in srgb, var(--on-accent) 16%, transparent); color: var(--on-accent); }
+@media (hover: hover) and (pointer: fine) { #board a.board-yours:hover { background: var(--accent); opacity: 0.9; } }
+@media (max-width: 700px) { .board-pr, .board-p1, .board-p2 { grid-template-columns: 22px 40px minmax(0, 1fr) auto; } .board-p1 h3 { font-size: 24px; } .board-p1 .board-pts b { font-size: 36px; } .board-p2 .board-pts b { font-size: 30px; } .board-p1 .board-face, .board-p2 .board-face { width: 40px; height: 40px; } }
+
+.board-c .board-say { display: grid; } .board-c .board-say .body { display: none; } .board-c .board-h { font-size: clamp(26px, 2.6vw, 40px); }

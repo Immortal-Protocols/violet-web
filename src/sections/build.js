@@ -66,19 +66,24 @@ function swipe() {
 // The points are a proposal made with this layout (nothing in the project sets them yet).
 const POINTS = [800, 650, 700, 450, 600, 550, 500, 300];
 function missions() {
-  const all = LIST.map(([name], i) => ({ name, pts: POINTS[i] ?? 300 })).sort((a, b) => b.pts - a.pts);
-  return `${say()}<ol class="build-miss">${all.map((m, i) => `<li class="rise" style="--d:${i * 30}ms"><a class="cbox build-mi${i ? '' : ' build-mi-top'}" href="${REPO}" rel="noopener"><h3>${m.name}</h3><span class="build-mi-p"><b>${m.pts}</b> points</span><span class="key small${i ? '' : ' hot'}">start building</span></a></li>`).join('')}</ol>`;
+  const all = LIST.map(([name, , dots], i) => ({ name, dots, pts: POINTS[i] ?? 300 })).sort((a, b) => b.pts - a.pts);
+  return `${say()}<ol class="build-miss">${all.map((m, i) => `<li class="rise" style="--d:${i * 30}ms"><a class="cbox build-mi${i ? '' : ' build-mi-top'}" href="${REPO}" rel="noopener">${pic(m.dots, '--ink')}<h3>${m.name}</h3><span class="build-mi-p"><b>${m.pts}</b> pt</span><span class="key small${i ? '' : ' hot'}">start building</span></a></li>`).join('')}</ol>`;
 }
-const make = { a: () => list(false), b: cols, c: cards, d: () => list(true), m: swipe, e: missions };
+// f: the missions as a grid of cards: the dot picture, the name, and on the foot its points and the key
+function grid() {
+  const all = LIST.map(([name, , dots], i) => ({ name, dots, pts: POINTS[i] ?? 300 })).sort((a, b) => b.pts - a.pts);
+  return `${say()}<ol class="build-mgrid">${all.map((m, i) => `<li class="rise" style="--d:${i * 30}ms"><a class="cbox build-mc${i ? '' : ' build-mi-top'}" href="${REPO}" rel="noopener">${pic(m.dots, '--ink')}<h3>${m.name}</h3><span class="build-mc-f"><span class="build-mi-p"><b>${m.pts}</b> pt</span><span class="key small${i ? '' : ' hot'}">start building</span></span></a></li>`).join('')}</ol>`;
+}
+const make = { a: () => list(false), b: cols, c: cards, d: () => list(true), m: swipe, e: missions, f: grid };
 
 export default {
   id: 'build',
-  layouts: ['e', 'a', 'b', 'c', 'd'],
+  layouts: ['f', 'e', 'a', 'b', 'c', 'd'],
   mount(el, ctx) {
     // each layout is built once and kept, so its pictures are wired once
     const kept = {};
     ctx.onLayout((v) => {
-      if (!make[v]) v = 'a'; if (innerWidth < 821 && v !== 'e') v = 'm';
+      if (!make[v]) v = 'a'; if (innerWidth < 821 && v !== 'e' && v !== 'f') v = 'm';
       if (!kept[v]) { const box = document.createElement('div'); box.className = 'build-wrap'; box.innerHTML = make[v](); kept[v] = box; el.replaceChildren(box); play(box); }
       else el.replaceChildren(kept[v]);
     });
