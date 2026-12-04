@@ -32,7 +32,9 @@ export const MODES = [
 export const ACCENTS = [
   { id: 'signal', name: 'Orange', v: '#ff6200' },
   { id: 'red', name: 'Red', v: '#ff3b1f' },
+  { id: 'coral', name: 'Red light', v: '#ff5a45' },
   { id: 'oxide', name: 'Oxide', v: '#9c1717' },
+  { id: 'brick', name: 'Oxide light', v: '#b8291f' },
   { id: 'pink', name: 'Pink', v: '#ff2e93' },
   { id: 'green', name: 'Green', v: '#35e067' },
   { id: 'acid', name: 'Acid', v: '#d8ff2a' },

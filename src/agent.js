@@ -15,27 +15,34 @@
 import { $, $$, clamp, lerp, still } from './kit.js';
 import { edge, ring, opened, bump, OUT, INOUT, spring } from './osagent.js';
 
-const W = 720, H = 1600, G = '#e0dfd8', CARD = '#f3f2ed', INK = '#292827', INK2 = '#77756f', NIGHT = '#141414', NTEXT = '#f3f2ed', NTEXT2 = '#9b9b98', FONT = '"Space Grotesk Variable", system-ui, sans-serif', MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+const W = 720, H = 1600, NIGHT = '#141414', NTEXT = '#f3f2ed', NTEXT2 = '#9b9b98', FONT = '"Space Grotesk Variable", system-ui, sans-serif', MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
 const pic = (n) => Object.assign(new Image(), { src: `/screens/${n}.png` }), IM = { side: pic('home-agent-liquid'), talk: pic('home-agent-talk'), talkL: pic('home-agent-talk-listening'), agent: pic('agent-app-talking') };
 const ok = (im) => !!im && (im instanceof HTMLCanvasElement || (im.complete && im.naturalWidth > 0));
-let HOT = '#ff5a14';
+let HOT = '#ff5a14', KEYW = '#ffb38f';
+// Home's own light colours. They are the system's (a warm ivory); on a page whose ground has another cast (the cool grey
+// of the plan looks, a neutral black) they take that cast, so the handset's screen and the page are one light: TONE is
+// what each channel is multiplied by (1, 1, 1 on the first look, stone, where the system's colours are kept as they are)
+const OWN = { G: [224, 223, 216], CARD: [243, 242, 237], INK: [41, 40, 39], INK2: [119, 117, 111] }, STONE = [0xd8, 0xd4, 0xcc]; let TONE = [1, 1, 1];
+const hex3 = (c) => '#' + c.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join(''), toned = (c) => hex3(c.map((v, i) => v * TONE[i]));
+let G = toned(OWN.G), CARD = toned(OWN.CARD), INK = toned(OWN.INK), INK2 = toned(OWN.INK2);
 // The pictures as they are drawn. The agent's screen in the reference is a warm dark grey; here it is black (the owner:
 // "more black and less brown"): grey for grey onto that black. And what is in the system's orange takes the page's
 // accent when that is another colour (a red tone, the blue of mist), so the handset belongs to the look around it.
 const SK = {}, ORANGE = [255, 90, 20];
-function skin(name) { const im = IM[name], black = name === 'agent', h = [1, 3, 5].map((i) => parseInt(HOT.slice(i, i + 2), 16)), same = h.every((v, i) => v === ORANGE[i]); delete SK[name]; if (!ok(im) || (same && !black)) return;
+function skin(name) { const im = IM[name], black = name === 'agent', h = [1, 3, 5].map((i) => parseInt(HOT.slice(i, i + 2), 16)), same = h.every((v, i) => v === ORANGE[i]), plain = TONE.every((v) => v > 0.996); delete SK[name]; if (!ok(im) || (same && plain && !black)) return;
   try { const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, W, H); const px = g.getImageData(0, 0, W, H), d = px.data;
     for (let i = 0; i < d.length; i += 4) { const o = clamp((d[i] - d[i + 2] - 14) / 220);
       if (black && o < 0.06) { const l = (d[i] + d[i + 1] + d[i + 2]) / 3, v = l <= 41 ? 20 : Math.min(255, 20 + (l - 41) * 1.1); d[i] = d[i + 1] = d[i + 2] = v; }
-      else if (o > 0 && !same) for (let k = 0; k < 3; k++) d[i + k] = Math.max(0, Math.min(255, d[i + k] + o * (h[k] - ORANGE[k]))); }
+      else { if (!black && !plain && o < 0.5) for (let k = 0; k < 3; k++) d[i + k] *= TONE[k]; if (o > 0 && !same) for (let k = 0; k < 3; k++) d[i + k] = Math.max(0, Math.min(255, d[i + k] + o * (h[k] - ORANGE[k]))); } }
     g.putImageData(px, 0, 0); SK[name] = cv; } catch { /* the picture stays as it is */ } }
 for (const n in IM) IM[n].addEventListener('load', () => skin(n));
 const P = { get side() { return SK.side || IM.side; }, get talk() { return SK.talk || IM.talk; }, get talkL() { return SK.talkL || IM.talkL; }, get agent() { return SK.agent || IM.agent; } };
 // the page's accent, for everything in the handset that is in the system's orange
 // (a dark accent, like the red of the drawn plan, would be lost on the handset's black: there it is the same hue, as bright as it goes)
-export function setAccent(hex) { let v = /^#[0-9a-f]{6}$/i.test(hex || '') ? (hex.toLowerCase() === '#ff6200' ? '#ff5a14' : hex.toLowerCase()) : '#ff5a14';
+export function setAccent(hex, ground) { let v = /^#[0-9a-f]{6}$/i.test(hex || '') ? (hex.toLowerCase() === '#ff6200' ? '#ff5a14' : hex.toLowerCase()) : '#ff5a14';
   { const c = [1, 3, 5].map((i) => parseInt(v.slice(i, i + 2), 16)), top = Math.max(...c); if (top < 200 && top > 0) v = '#' + c.map((x) => Math.round((x * 236) / top).toString(16).padStart(2, '0')).join(''); }
-  if (v === HOT) return; HOT = v; for (const n in IM) skin(n); }
+  let tone = [1, 1, 1]; if (/^#[0-9a-f]{6}$/i.test(ground || '')) { const g = [1, 3, 5].map((i) => parseInt(ground.slice(i, i + 2), 16)), top = Math.max(...g), f = top < 24 ? [1, 1, 1] : g.map((x) => x / top), c = f.map((x, i) => x / (STONE[i] / STONE[0])), m = Math.max(...c); tone = c.map((x) => x / m); }
+  if (v === HOT && tone.every((x, i) => Math.abs(x - TONE[i]) < 0.002)) return; HOT = v; TONE = tone; KEYW = mixc(HOT, '#ffffff', 0.52); G = toned(OWN.G); CARD = toned(OWN.CARD); INK = toned(OWN.INK); INK2 = toned(OWN.INK2); for (const n in IM) skin(n); }
 // the run's clock: seconds, and hundredths of them
 const stamp = (t) => t.toFixed(2).padStart(5, '0');
 const ASK = 'Build me a game', APP = 'Dot maze', WORDS = ASK.split(' ');
@@ -152,7 +159,7 @@ function agentScreen(c, t, R) {
   const word = t < T.plan ? 'thinking' : done ? 'built' : 'building', el = Math.min(t, T.built) - T.send, PH = [['plan', 'a maze, a player, three chasers', T.plan, T.write], ['write', 'src/maze.rs', T.write, T.wrote], ['build', 'for the phone', T.wrote, T.built1], ['install', 'on Home', T.built1, T.built]];
   const code = (top, high, size, lh) => { const cw = OUT((t - T.write + 0.25) / 0.5); if (cw <= 0) return; c.globalAlpha = k * cw; const y0 = top + (1 - cw) * 40; c.fillStyle = '#202020'; box(c, 40, y0, 640, high, 14); c.fill(); c.save(); box(c, 40, y0, 640, high, 14); c.clip();
     const wrote = clamp((t - T.write) / (T.wrote - T.write)) * CODE.length, n = Math.min(CODE.length - 1, Math.floor(wrote)), room = Math.floor((high - 60) / lh), slide = Math.max(0, wrote - room + 1) * lh; font(c, size, 400, MONO); c.textBaseline = 'alphabetic';
-    for (let i = 0; i <= n; i++) { const y = y0 + 52 + i * lh - slide; if (y < y0 + 10 || y > y0 + high - 10) continue; const line = CODE[i], show = i === n && wrote < CODE.length ? line.slice(0, Math.ceil(line.length * (wrote - n))) : line; c.fillStyle = line.trimStart().startsWith('//') ? NTEXT2 : /^(use|const|struct|impl|\s+fn|\s+for|\s+if)\b/.test(line) ? '#ffb38f' : NTEXT; c.fillText(show, 64, y);
+    for (let i = 0; i <= n; i++) { const y = y0 + 52 + i * lh - slide; if (y < y0 + 10 || y > y0 + high - 10) continue; const line = CODE[i], show = i === n && wrote < CODE.length ? line.slice(0, Math.ceil(line.length * (wrote - n))) : line; c.fillStyle = line.trimStart().startsWith('//') ? NTEXT2 : /^(use|const|struct|impl|\s+fn|\s+for|\s+if)\b/.test(line) ? KEYW : NTEXT; c.fillText(show, 64, y);
       if (i === n && t < T.wrote) { c.fillStyle = HOT; c.fillRect(64 + c.measureText(show).width + 3, y - size + 1, size * 0.52, size + 3); } }
     c.restore(); c.globalAlpha = k; };
   font(c, 30); c.fillStyle = NTEXT2; c.fillText(word, 126, 211); c.textAlign = 'right'; font(c, 26, 400, MONO); c.fillText(`${stamp(t)} s`, 672, 210); c.textAlign = 'left';
