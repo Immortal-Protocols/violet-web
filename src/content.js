@@ -56,7 +56,7 @@ export const CONNECT = {
 };
 
 // ── compare
-export const CMP = { head: '$99. Compare that.', cols: [['Violet', '$99', 'with Violet OS installed and your drawing on its back'], ['iPhone', 'from $799', ''], ['Android phone', '$100 to $1,300', '']], rows: [
+export const CMP = { head: '$199. Compare that.', cols: [['Violet', '$199', 'with Violet OS installed and your drawing on its back'], ['iPhone', 'from $799', ''], ['Android phone', '$100 to $1,300', '']], rows: [
   ['kernel', ['seL4', 'mathematically proven'], ['XNU', 'tested, not proven'], ['Linux', 'tested, not proven']],
   ['code you must trust', ['10,000 lines', 'every one checked'], ['millions of lines', 'nobody has read them all'], ['30,000,000 lines', 'nobody has read them all']],
   ['source', ['open', 'all of it'], ['closed', ''], ['open in part', '']],
@@ -100,7 +100,7 @@ export const BUILD = {
 
 // ── the phone to buy
 export const ORDER = {
-  head: 'Violet phone', price: 99,
+  head: 'Violet phone', price: 199,
   has: [['The phone', 'Moto G Play 2024 · 6.5 in · 5000 mAh'], ['Violet OS', 'installed, open source, on a kernel of proof'], ['Your back', 'lasered in the drawing you choose'], ['Your agent', 'the Mac companion app, free']],
   pictures: [['back', 'the back, with your drawing'], ['front', 'Violet OS'], ['agent', 'your agent, asked for an app'], ['inside', 'under the back'], ['apart', 'every layer of it'], ['scan', 'seen through'], ['camera', 'the camera'], ['edge', '8.3 mm']],
   note: 'This is a preview of the order. Nothing was sent and nothing was charged.',

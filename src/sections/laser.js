@@ -86,11 +86,11 @@ const MARKUP = `
   <header class="sec-head keyed"><h2>${HEAD}</h2><div class="layouts" data-layouts="laser"></div><p class="body">${BODY}</p></header>
   <div class="laser-w">
     <div class="laser-top">
-      <button type="button" class="laser-key" data-lib aria-expanded="false" aria-controls="laser-lib">drawings</button>
+      <button type="button" class="laser-key" data-lib aria-expanded="false" aria-controls="laser-lib">community designs</button>
       <div class="laser-right"><button type="button" class="laser-key laser-keep" data-use>${SIGN.tick}<span>${KEEP}</span></button><p class="laser-status" role="status"></p></div>
     </div>
     <div class="laser-stage">
-      <div class="laser-lib" id="laser-lib" inert><div><div class="laser-tiles" role="group" aria-label="drawings">${BACKS.map((b, i) => `<button type="button" class="laser-tile" data-i="${i}" aria-pressed="false" aria-label="${b.name}"><canvas width="224" height="510" aria-hidden="true"></canvas></button>`).join('')}</div></div></div>
+      <div class="laser-lib" id="laser-lib" inert><div><div class="laser-tiles" role="group" aria-label="community designs">${BACKS.map((b, i) => `<button type="button" class="laser-tile" data-i="${i}" aria-pressed="false" aria-label="${b.name}"><canvas width="224" height="510" aria-hidden="true"></canvas></button>`).join('')}</div></div></div>
       <div class="laser-ph"><canvas class="laser-cv" role="img" aria-label="The Violet phone seen from its back, with your drawing on it."></canvas><canvas class="laser-fx" aria-hidden="true"></canvas></div>
       <div class="laser-pill" role="toolbar" aria-label="tools">
         ${key('draw', SIGN.draw, 'draw', 'draw · b')}${key('erase', SIGN.erase, 'erase', 'erase · e')}

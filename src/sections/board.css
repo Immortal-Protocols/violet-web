@@ -78,16 +78,16 @@ a.cbox:focus-visible { border-radius: var(--r); outline-offset: 2px; }
 .board-col i { display: block; height: 100%; min-width: 8px; border-radius: var(--r-pill); background: var(--ink); transform-origin: 0 50%; transform: scaleX(0); transition: transform 900ms var(--out) 150ms; width: calc(100% * var(--s)); }
 .rise.in .board-col i { transform: none; }
 #board .board-tr1 { background: var(--soft-2); }
-#board .board-tr0 { --chip: color-mix(in srgb, var(--ground) 16%, transparent); min-height: 104px; background: var(--ink); color: var(--ground); }
+/* the leader: no reversal (the owner found it too hard): the same soft fill as rows two and three, only taller, its name larger and its bar in the accent */
+#board .board-tr0 { min-height: 104px; background: var(--soft-2); }
 #board .board-tr0 h3 { font-size: clamp(28px, 2.7vw, 40px); letter-spacing: -0.04em; line-height: 1.1; }
-.board-tr0 .board-face, .board-tr0 .chip { color: var(--ground); }
 .board-tr0 .board-face { width: 44px; height: 44px; }
 .board-tr0 .board-num { font-size: 20px; }
 .board-tr0 .board-col { height: 10px; }
 .board-tr0 .board-col i { background: var(--accent); }
-#board[data-mono] .board-tr0 .board-col i { background: var(--ground); }
+#board[data-mono] .board-tr0 .board-col i { background: var(--ink); }
 @media (hover: hover) and (pointer: fine) {
-  #board a.board-tr0:hover { background: color-mix(in srgb, var(--ink) 88%, var(--ground)); }
+  #board a.board-tr0:hover { background: color-mix(in srgb, var(--ink) 13%, transparent); }
   #board a.board-tr1:hover { background: color-mix(in srgb, var(--ink) 13%, transparent); }
 }
 /* as it is today nobody has chips: that column is left out */

@@ -98,8 +98,31 @@ a.source-in:focus-visible { border-radius: 12px; outline-offset: 4px; }
 /* the one to press: "things open to build" in the accent, its number in a box filled with the accent */
 a.source-in.source-go { color: var(--accent); }
 a.source-in.source-go .source-n { background: var(--accent); color: var(--on-accent); }
-a.source-in.source-go .source-w { background: linear-gradient(currentColor, currentColor) 0 94% / 0 1px no-repeat; transition: background-size 320ms var(--out); }
-@media (hover: hover) and (pointer: fine) { a.source-in.source-go:hover .source-w { background-size: 100% 1px; } }
+/* under the pointer or the focus some of its letters turn into small app icons in the system's dot style (source.js:
+   ICON), one after another, 40 ms apart, and turn back when the pointer leaves. A letter and its icon lie in one cell on
+   one baseline; the icon has no width of its own, so nothing in the sentence moves. The dots: the pitch is a seventh of
+   the x-height (--p), so seven rows are as tall as an "o". (.icons on the link shows them without a pointer.) */
+.source-lt { display: inline-grid; justify-items: center; align-items: baseline; }
+.source-lt > * { grid-area: 1 / 1; }
+.source-ch, .source-ic { transition: opacity 160ms cubic-bezier(0.16, 1, 0.3, 1), transform 160ms cubic-bezier(0.16, 1, 0.3, 1); transition-delay: calc(var(--i) * 20ms); }
+.source-ic { display: flex; justify-content: center; width: 0; opacity: 0; transform: scale(0.9); transform-origin: 50% 100%; pointer-events: none; }
+.source-ic svg { --p: calc(1ex / 6.72); flex: none; display: block; width: calc(var(--w) * var(--p)); height: calc(var(--h) * var(--p)); overflow: visible; fill: currentColor; transform: translateY(calc(var(--drop) * var(--p))); }
+.source-fr:not(:first-child) { opacity: 0; }
+a.source-go:is(:focus-visible, .icons) :is(.source-ch, .source-ic) { transition-delay: calc(var(--i) * 40ms); }
+a.source-go:is(:focus-visible, .icons) .source-ch { opacity: 0; transform: scale(0.9); }
+a.source-go:is(:focus-visible, .icons) .source-ic { opacity: 1; transform: none; }
+/* while they show: the globe turns (three pictures, one after the other), the bank's bar blinks softly */
+a.source-go:is(:focus-visible, .icons) .source-fr { animation: source-turn 1.5s linear calc(var(--k) * 0.5s - 1.5s) infinite; }
+a.source-go:is(:focus-visible, .icons) .source-bl { animation: source-blink 1.8s ease-in-out 400ms infinite; }
+@media (hover: hover) and (pointer: fine) {
+  a.source-go:hover :is(.source-ch, .source-ic) { transition-delay: calc(var(--i) * 40ms); }
+  a.source-go:hover .source-ch { opacity: 0; transform: scale(0.9); }
+  a.source-go:hover .source-ic { opacity: 1; transform: none; }
+  a.source-go:hover .source-fr { animation: source-turn 1.5s linear calc(var(--k) * 0.5s - 1.5s) infinite; }
+  a.source-go:hover .source-bl { animation: source-blink 1.8s ease-in-out 400ms infinite; }
+}
+@keyframes source-turn { 0%, 33.3% { opacity: 1; } 33.34%, 100% { opacity: 0; } }
+@keyframes source-blink { 0%, 60%, 100% { opacity: 1; } 80% { opacity: 0.2; } }
 
 /* ── c: two columns. At the left the headline (on one line: its size follows the column) and, at the foot, the figures
    two by two; at the right the whole globe in a tall card */
@@ -120,6 +143,17 @@ a.source-in.source-go .source-w { background: linear-gradient(currentColor, curr
 @media (hover: hover) and (pointer: fine) { .source-foot a.source-box:hover { background: var(--ground); } }
 @media (min-width: 561px) { .source-d .source-key { top: var(--in); bottom: auto; } }
 
+/* ── e: b's sentence on the globe's own card, at its head; under it the room the half globe rises into (the canvas
+   fills the whole card); the quiet key at the foot, left; the layout keys under the card. The numbers' boxes take the
+   ground's colour, as the chips on the card do */
+.source-e .source-card { display: flex; flex-direction: column; aspect-ratio: auto; }
+.source-e .source-say { position: relative; z-index: 2; padding: clamp(32px, 4.4vw, 68px) var(--in) 0; pointer-events: none; }
+.source-e .source-say a { pointer-events: auto; }
+.source-e .source-in:not(.source-go) .source-n { background: var(--ground); }
+.source-e .source-room { flex: none; height: clamp(250px, 30vw, 470px); }
+.source-e .source-mode { top: auto; bottom: var(--in); right: 280px; min-height: 44px; }
+.source-e .source-keys { margin-bottom: clamp(24px, 2.6vw, 36px); }
+
 @media (max-width: 900px) {
   #source h2 { white-space: normal; }
   .source-card { aspect-ratio: 16 / 9; }
@@ -137,5 +171,9 @@ a.source-in.source-go .source-w { background: linear-gradient(currentColor, curr
   /* d: the row of figures stands under the card, as plain boxes */
   .source-foot { position: static; margin-top: var(--seam); }
   .source-foot .source-box { background: var(--soft); }
+  /* e: the ball whole in its room, the quiet key over the key at the foot */
+  .source-e .source-room { height: calc(0.88 * (100vw - 2 * var(--m)) + 132px); }
+  .source-e .source-mode { right: var(--in); bottom: calc(var(--in) + 52px); min-height: 0; }
 }
-@media (prefers-reduced-motion: reduce) { .source-box, .source-arrow, .source-line .source-n, .source-one { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .source-box, .source-arrow, .source-line .source-n, .source-one { transition: none; }
+  #source :is(.source-ch, .source-ic) { transform: none; transition: opacity 120ms linear; transition-delay: 0s; } #source :is(.source-fr, .source-bl) { animation: none; } }

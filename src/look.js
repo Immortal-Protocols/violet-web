@@ -59,6 +59,11 @@ const th = THEMES.find((t) => t.id === q.get('theme'));
 const state = { mode: th ? th.mode : pick('mode', MODES.map((m) => m.id), 'stone'), accent: th ? th.accent : pick('accent', ACCENTS.map((a) => a.id), 'signal'), scan: pick('scan', SCANS, 'auto'), grain: pick('grain', GRAINS, 'fine'), corners: pick('corners', CORNERS, 'round') };
 // the layouts the owner chose (round twelve); any other section starts on its first
 const FIRST = { hero: 'd', security: 'e', can: 'b', source: 'b', build: 'd' };
+// grain in the containers: 0 none … 60 strong; a tile of specks made once for each strength
+state.cgrain = Math.max(0, Math.min(60, +(q.get('cgrain') ?? saved.cgrain ?? 0) || 0)); let tileOf = -1;
+function containerGrain(v) { const d = document.documentElement; d.dataset.cgrain = v > 0 ? '1' : '0'; if (v === tileOf || v <= 0) return; tileOf = v;
+  const n = 200, cv = document.createElement('canvas'); cv.width = cv.height = n; const c = cv.getContext('2d'), im = c.createImageData(n, n), a = im.data;
+  for (let i = 0; i < a.length; i += 4) { const l = Math.random() < 0.5 ? 0 : 255, r = (Math.random() + Math.random()) / 2; a[i] = a[i + 1] = a[i + 2] = l; a[i + 3] = Math.round(r * r * v * 2.4); } c.putImageData(im, 0, 0); d.style.setProperty('--cgrain', `url(${cv.toDataURL('image/png')})`); }
 export function registerLayouts(key, list) { LAYOUTS[key] = list; state[key] = pick(key, list, FIRST[key] || list[0]); }
 
 // the faces to try the page in (those installed on this Mac; none is shipped): chosen in the look menu
@@ -74,7 +79,7 @@ function apply() {
   for (const [k, val] of Object.entries({ ...L.v, ground: L.ground, accent: L.accent, onAccent: L.onAccent })) s.setProperty('--' + k.replace(/[A-Z0-9]/g, (c) => '-' + c.toLowerCase()), val);
   // the soft fills as plain rgba (not color-mix): a colour made by color-mix is carried from one state to the next through another colour space, and between a warm ink and the accent that way passes through an olive green
   { const m = /^#([0-9a-f]{6})$/i.exec(L.v.ink || ''); if (m) { const n = parseInt(m[1], 16), c = `${n >> 16}, ${(n >> 8) & 255}, ${n & 255}`; s.setProperty('--soft', `rgba(${c}, 0.05)`); s.setProperty('--soft-2', `rgba(${c}, 0.09)`); } }
-  d.mode = L.id; d.dark = L.dark ? '1' : '0'; d.corners = L.corners; for (const k in LAYOUTS) document.querySelectorAll(`[data-layout="${k}"]`).forEach((el) => { el.dataset.v = state[k]; });
+  containerGrain(state.cgrain); d.mode = L.id; d.dark = L.dark ? '1' : '0'; d.corners = L.corners; for (const k in LAYOUTS) document.querySelectorAll(`[data-layout="${k}"]`).forEach((el) => { el.dataset.v = state[k]; });
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', L.ground);
   for (const fn of listeners) fn(L);
 }
@@ -99,10 +104,12 @@ export function lookPanel() {
       <p>type</p>${words('type', TYPES)}
       <p>corners</p>${words('corners', CORNERS)}
       <p>grain</p>${words('grain', GRAINS)}
+      <p>grain in containers</p><input class="look-slide" id="cgrain" type="range" min="0" max="60" step="1" value="${state.cgrain}" aria-label="Grain in containers">
       <p>scan colours</p>${words('scan', SCANS)}
     </div>`;
   const bar = document.querySelector('.bar'); (bar ? bar.querySelector('.key') : null)?.before(el); if (!el.parentElement) document.body.append(el);
   const key = el.querySelector('.look-key'), sheet = el.querySelector('.look-sheet');
+  el.querySelector('#cgrain').addEventListener('input', (e) => setLook({ cgrain: +e.target.value }));
   key.addEventListener('click', () => { const open = sheet.hidden; sheet.hidden = !open; key.setAttribute('aria-expanded', open); });
   el.addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (!b) return; const k = b.parentElement.dataset.k; if (k === 'theme') { const t = THEMES.find((x) => x.id === b.dataset.v); setLook({ mode: t.mode, accent: t.accent }); } else setLook({ [k]: b.dataset.v }); });
   onLook((L) => document.querySelectorAll('.look [data-v], [data-layouts] [data-v]').forEach((b) => { const k = b.parentElement.dataset.k, v = k === 'mode' ? L.id : k === 'accent' ? L.accentId : k === 'theme' ? (THEMES.find((t) => t.mode === L.id && t.accent === L.accentId) || {}).id : k in L.layouts ? L.layouts[k] : L[k]; b.setAttribute('aria-pressed', b.dataset.v === v); }));

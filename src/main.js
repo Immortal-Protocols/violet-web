@@ -27,8 +27,8 @@ function poses(HW, narrow, secV, W, heroV) {
   const boxes = Math.min(38 * 16, 0.42 * W) + Math.max(16, Math.min(36, 0.024 * W)), sx = narrow ? 0 : ((boxes + W) / 2 / W - 0.5) * 2 * HW;
   return {
     // the opening's other settings: b the handset seen through, whole, turned as in the owner's picture of it; c and d the handset aloft in a sky
-    hero: heroV === 'b' ? (narrow ? { x: 0, y: 2.6, s: 0.74, rx: 0.02, ry: PI + 0.3, scan: 1 } : { x: 0, y: 3.5, s: 0.8, rx: 0.03, ry: PI + 0.34, rz: -0.02, scan: 1 }) : heroV === 'c' || heroV === 'd' ? { x: 0, y: narrow ? 3.0 : 2.7, s: narrow ? 0.62 : 0.8, rx: 0.34, ry: -0.38, rz: 0.36, scan: heroV === 'd' ? 1 : 0, light: 1.05, rim: 1, env: 0.4 } : H[0],
-    hero2: heroV === 'b' ? (narrow ? { x: 0, y: 2.8, s: 0.74, rx: 0.02, ry: PI - 0.2, scan: 1 } : { x: 0, y: 3.5, s: 0.8, rx: 0.03, ry: PI - 0.2, scan: 1 }) : heroV === 'c' || heroV === 'd' ? { x: 0, y: narrow ? 3.4 : 3.0, s: narrow ? 0.62 : 0.8, rx: 0.5, ry: 0.0, rz: 0.6, scan: heroV === 'd' ? 1 : 0, light: 1.05, rim: 1, env: 0.8 } : H[1],
+    hero: heroV === 'b' ? (narrow ? { x: 0, y: 2.6, s: 0.74, rx: 0.02, ry: PI + 0.3, scan: 1 } : { x: 0, y: 3.2, s: 0.9, rx: 0.03, ry: PI + 0.34, rz: -0.02, scan: 1 }) : heroV === 'c' || heroV === 'd' ? { x: 0, y: narrow ? 3.0 : 3.2, s: narrow ? 0.68 : 0.9, rx: 0.34, ry: -0.38, rz: 0.36, scan: heroV === 'd' ? 1 : 0, light: 1.05, rim: 1, env: 0.4 } : H[0],
+    hero2: heroV === 'b' ? (narrow ? { x: 0, y: 2.8, s: 0.74, rx: 0.02, ry: PI - 0.2, scan: 1 } : { x: 0, y: 3.2, s: 0.9, rx: 0.03, ry: PI - 0.2, scan: 1 }) : heroV === 'c' || heroV === 'd' ? { x: 0, y: narrow ? 3.4 : 3.3, s: narrow ? 0.68 : 0.9, rx: 0.5, ry: 0.0, rz: 0.6, scan: heroV === 'd' ? 1 : 0, light: 1.05, rim: 1, env: 0.8 } : H[1],
     // in the security section: near and held at the right (a, b, c); or whole in the middle of the large card (d)
     still: narrow ? { x: 0, y: 2.6, s: 0.86, rx: 0.02, ry: PI + 0.12, scan: 1 } : secV === 'e' || secV === 'g' ? { x: HW * 0.36, y: -5.4, s: 1.78, rx: 0.02, ry: PI + 0.16, rz: 0, scan: 1 } : secV === 'f' || secV === 'h' ? { x: 0, y: -0.7, s: 1.0, rx: 0.02, ry: PI + 0.1, rz: 0, scan: 1 } : secV === 'd' ? { x: 0, y: -8.1, s: 2.0, rx: 0.02, ry: PI + 0.08, rz: 0, scan: 1 } : { x: sx, y: -4.4, s: 1.72, rx: 0.03, ry: PI + 0.14, rz: 0, scan: 1 },
   };
@@ -112,7 +112,7 @@ function stage() {
     const dt = Math.min(0.05, (now - last) / 1000), T = phone.target; last = now;
     { const hb = hero.getBoundingClientRect().bottom, gone = clamp((innerHeight - hb) / innerHeight); media.style.visibility = hb > 0 ? 'visible' : 'hidden';
       // a camera on a long lens, held by hand: the whole picture trembles a little, most while it follows the throw; and what moves fast through the open shutter is smeared along its way
-      const aloft = (heroV === 'c' || heroV === 'd') && !still && hb > 0, t = (now - born) / 1000, amp = aloft ? (1.6 + 10 * Math.exp(-t * 0.85)) * (1 - smooth(gone / 0.45)) : 0;
+      const aloft = (heroV === 'c' || heroV === 'd') && !still && hb > 0, t = (now - born) / 1000, amp = 0;   // the camera's tremble is taken out (the owner did not like it); the rest stays in case it is wanted again, weaker
       const sx = amp * (0.5 * Math.sin(t * 5.3) + 0.3 * Math.sin(t * 8.9 + 1.3) + 0.2 * Math.sin(t * 14.1 + 2.2)), sy = amp * (0.5 * Math.sin(t * 4.7 + 0.6) + 0.3 * Math.sin(t * 9.7 + 2.1) + 0.2 * Math.sin(t * 13.3 + 0.4)), sr = amp * 0.016 * Math.sin(t * 3.1 + 1.7);
       media.style.transform = `translate3d(0, ${Math.min(0, hb - innerHeight).toFixed(1)}px, 0)`; air.el.style.transform = amp > 0.02 ? `translate3d(${sx.toFixed(2)}px, ${sy.toFixed(2)}px, 0) rotate(${sr.toFixed(3)}deg) scale(1.04)` : '';
       canvas.style.transform = amp > 0.02 ? `translate3d(${sx.toFixed(2)}px, ${sy.toFixed(2)}px, 0) rotate(${sr.toFixed(3)}deg)` : '';

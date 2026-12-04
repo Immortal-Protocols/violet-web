@@ -103,8 +103,10 @@
 .order-one .order-tile { background: var(--ground); }
 /* everything you get: a row each, the name on one left edge, its clause beside it, a small round mark at the right */
 .order-get { display: grid; gap: 12px; }
-.order-get li { display: grid; grid-template-columns: 136px minmax(0, 1fr) 6px; align-items: baseline; column-gap: 16px; font-size: 15px; line-height: 22px; }
-.order-get b { font-weight: 400; }
+.order-all { margin-top: 16px; font-size: 15px; line-height: 22px; color: var(--ink-2); }
+.order-get li { display: grid; grid-template-columns: minmax(0, 1fr) 6px; align-items: baseline; column-gap: 16px; font-size: 15px; line-height: 22px; }
+.order-get b { font-weight: 300; font-size: 20px; letter-spacing: -0.02em; line-height: 26px; }
+.order-get i { margin-top: 10px !important; }
 .order-get span { color: var(--ink-2); text-wrap: pretty; }
 .order-get i { align-self: start; width: 6px; height: 6px; margin-top: 8px; border-radius: 50%; background: var(--ink); }
 .order-one .order-total { margin-top: -8px; }

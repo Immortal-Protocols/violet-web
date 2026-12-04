@@ -16,6 +16,7 @@
 //   b  the figures inside the headline: one large sentence, each number in a soft box of its own; then the half globe
 //   c  two columns: the headline and a 2 × 2 grid of figure boxes at the left, the whole globe in a tall card at the right
 //   d  the whole globe in a large card, the figure boxes laid over its foot as a row of translucent boxes
+//   e  b's sentence set on the globe's own card, at its head, the half globe rising from the card's foot; the keys under the card
 // and the style of the globe (STYLES below; a small switch beside the layout keys; ?globe=…): survey, contours, relief,
 // every dot. Any globe in any layout.
 import './source.css';
@@ -97,7 +98,8 @@ const tops = () => (T.demo ? EXTOP.map(([name, la, lo, at, n]) => ({ name, la, l
 // where it stands. Each number's pill has the width of the number it will end on, so the sentence does not move.
 function counter(root) {
   const list = $$('[data-n]', root).map((n) => ({ n, k: n.dataset.n, v: 0, to: still ? null : 0, seen: still, stop: null }));
-  const words = () => { list.forEach((e) => { e.n.previousElementSibling.textContent = fmt(live[e.k]); }); $$('[data-w]', root).forEach((w) => { w.textContent = (live[w.dataset.w] === 1 ? ONE : MANY)[w.dataset.w]; }); };
+  const words = () => { list.forEach((e) => { e.n.previousElementSibling.textContent = fmt(live[e.k]); }); $$('[data-w]', root).forEach((w) => { const t = (live[w.dataset.w] === 1 ? ONE : MANY)[w.dataset.w]; if ('icons' in w.dataset) { if (w.dataset.t !== t) { w.dataset.t = t; w.innerHTML = letters(t); } } else w.textContent = t; });
+    $$('a.source-in.source-go', root).forEach((a) => a.setAttribute('aria-label', `${fmt(live.issues)} ${(live.issues === 1 ? ONE : MANY).issues}`)); };
   const show = (e) => { e.n.textContent = fmt(e.v); };
   const put = (e) => { const to = live[e.k]; if (!e.seen || e.to === to) return; e.to = to; if (e.stop) e.stop(); if (still) { e.v = to; return show(e); }
     const from = e.v, t0 = performance.now(); e.stop = frame(() => { const u = clamp((performance.now() - t0) / 600); e.v = u < 1 ? lerp(from, to, 1 - (1 - u) ** 3) : to; show(e); if (u >= 1) { e.stop(); e.stop = null; } }); };
@@ -443,13 +445,35 @@ const HEAD = `<header class="source-say rise"><h2>${SOURCE.head}</h2></header>`,
 // the two switches: the layout (the loader fills it) and, beside it, the style of the globe
 const KEYS = () => `<div class="source-keys"><div class="layouts" data-layouts="source"></div><div class="layouts source-styles" role="group" aria-label="Style of the globe"><span>globe</span>${STYLES.map(([id, name]) => `<button type="button" data-globe="${id}" aria-pressed="${id === T.globe}">${name}</button>`).join('')}</div><div class="layouts source-styles source-tones" role="group" aria-label="Tone of the globe"><span>tone</span>${TONES.map(([id, name]) => `<button type="button" data-tone="${id}" aria-pressed="${id === T.tone}">${name}</button>`).join('')}</div></div>`;
 // a number (under it, unseen, the number it ends on: that gives it its width) and its word
-const num2 = (k) => `<b class="source-n"><i>${fmt(live[k])}</i><span data-n="${k}">${still ? fmt(live[k]) : 0}</span></b>`, word = (k) => `<span class="source-w" data-w="${k}">${(live[k] === 1 ? ONE : MANY)[k]}</span>`;
+const num2 = (k) => `<b class="source-n"><i>${fmt(live[k])}</i><span data-n="${k}">${still ? fmt(live[k]) : 0}</span></b>`, word = (k, icons) => { const t = (live[k] === 1 ? ONE : MANY)[k]; return icons ? `<span class="source-w" data-w="${k}" data-icons data-t="${t}">${letters(t)}</span>` : `<span class="source-w" data-w="${k}">${t}</span>`; };
+// "things open to build", in the sentence (b, e): under the pointer or the focus some of its letters turn, one after
+// another, into small app icons in the phone system's dot style, each in its letter's own box and on the baseline, and
+// turn back when the pointer leaves. The icons are drawn here as dots on a small grid (the system's own pictures are
+// 16 × 16 dots: too fine for a letter); the dot is the system's (radius 0.36 of the pitch), the pitch a seventh of the
+// x-height, so an icon of seven rows is as tall as an "o" and one of ten as tall as a "d". '#' a dot, 'o' a dot that
+// blinks; several frames: the picture turns. drop: rows that hang under the baseline.
+const DOT = 0.36, ICON = {
+  pin: [['.#.', '#.#', '#.#', '.#.', '.#.', '.#.', '.#.', '.#.', '.#.', '.#.']],
+  bank: [['..o..', '.####', '#.#..', '#.#..', '.###.', '..#.#', '..#.#', '####.', '..o..']],
+  globe: [['..###..', '.#.#.#.', '#..#..#', '#######', '#..#..#', '.#.#.#.', '..###..'], ['..###..', '.#..##.', '#...#.#', '#######', '#...#.#', '.#..##.', '..###..'], ['..###..', '.##..#.', '#.#...#', '#######', '#.#...#', '.##..#.', '..###..']],
+  clock: [['..###..', '.#...#.', '#..#..#', '#..##.#', '#.....#', '.#...#.', '..###..']],
+  chat: [['.#####.', '#.....#', '#.....#', '#.....#', '#.....#', '.#####.', '.##....', '.#.....']],
+  get: [['...#...', '...#...', '.#.#.#.', '..###..', '...#...', '#.....#', '#######']],
+  note: [['...##.', '...#.#', '...#.#', '...#..', '...#..', '...#..', '.###..', '####..', '####..', '.##...']],
+}, DROP = { bank: 1 };
+// which letter turns into what, in the order they come: i, s, o, o, b, u, d (the second i stays a letter)
+const TURN = { i: ['pin'], s: ['bank'], o: ['globe', 'clock'], b: ['chat'], u: ['get'], d: ['note'] };
+const icon = (name) => { const fr = ICON[name], w = fr[0][0].length, h = fr[0].length;
+  const dots = (rows) => rows.map((r, y) => [...r].map((c, x) => (c === '.' ? '' : `<circle${c === 'o' ? ' class="source-bl"' : ''} cx="${x + 0.5}" cy="${y + 0.5}" r="${DOT}"/>`)).join('')).join('');
+  return `<svg viewBox="${0.5 - DOT} ${0.5 - DOT} ${w - 1 + 2 * DOT} ${h - 1 + 2 * DOT}" style="--w:${(w - 1 + 2 * DOT).toFixed(2)};--h:${(h - 1 + 2 * DOT).toFixed(2)};--drop:${DROP[name] || 0}">${fr.length > 1 ? fr.map((rows, k) => `<g class="source-fr" style="--k:${k}">${dots(rows)}</g>`).join('') : dots(fr[0])}</svg>`; };
+const letters = (text) => { const left = Object.fromEntries(Object.entries(TURN).map(([k, v]) => [k, [...v]])); let n = 0;
+  return [...text].map((c) => { const name = left[c] && left[c].shift(); return name ? `<span class="source-lt" style="--i:${n++}"><span class="source-ch">${c}</span><span class="source-ic" aria-hidden="true">${icon(name)}</span></span>` : c; }).join(''); };
 // the four figures, each in a container of its own. "things open to build" is a link to the list of them, with a round mark
 const box = (k) => (k === 'issues' ? `<a class="cbox source-box source-go" href="#build">${num2(k)}${word(k)}<i class="source-arrow" aria-hidden="true"></i></a>` : `<div class="cbox source-box">${num2(k)}${word(k)}</div>`);
 const boxes = (cls = '') => `<div class="source-boxes ${cls}">${SOURCE.live.map(([k]) => box(k)).join('')}</div>`;
 // b: the figures inside the headline: one sentence, the numbers in soft boxes of their own
-const line = () => `<header class="source-say rise"><h2 class="source-line">${SOURCE.head.replace(/\.$/, ':')} ${SOURCE.live.map(([k], i, all) => { const inner = `${num2(k)} ${word(k)}`, end = i < all.length - 1 ? ',' : '.';
-  return k === 'issues' ? `<a class="source-in source-go" href="#build">${inner}</a>${end}` : `<span class="source-in">${inner}${end}</span>`; }).join(' ')}</h2></header>`;
+const line = (cls = ' rise') => `<header class="source-say${cls}"><h2 class="source-line">${SOURCE.head.replace(/\.$/, ':')} ${SOURCE.live.map(([k], i, all) => { const inner = `${num2(k)} ${word(k, k === 'issues')}`, end = i < all.length - 1 ? ',' : '.';
+  return k === 'issues' ? `<a class="source-in source-go" href="#build" aria-label="${fmt(live[k])} ${(live[k] === 1 ? ONE : MANY)[k]}">${inner}</a>${end}` : `<span class="source-in">${inner}${end}</span>`; }).join(' ')}</h2></header>`;
 // the quiet key that switches between the example and today, and the note that says which it is
 const MODE = '<div class="source-mode"><button type="button" class="chip source-demo"></button><span class="source-note">an example of how it could look</span></div>';
 const card = (cls = 'rise') => `<div class="media source-card source-globe ${cls}">${PINS}${MODE}<a class="key source-key" href="${REPO}" rel="noopener">open the repo on github</a></div>`;
@@ -464,6 +488,8 @@ const build = {
   b: () => `<div class="source-b">${line()}${KEYS()}${card()}${WHO}</div>`,
   c: () => `<div class="source-c"><div class="source-cols"><div class="source-left"><div>${HEAD}<p class="body source-body rise">${SOURCE.body}</p>${KEYS()}</div>${boxes('rise')}</div>${card()}</div>${WHO}</div>`,
   d: () => `<div class="source-d">${HEAD}${KEYS()}<div class="source-stage rise">${card('')}${boxes('source-foot')}</div>${WHO}</div>`,
+  // e: b's sentence set on the globe's own card, at its head; the half globe rises from the card's foot under it; the keys under the card
+  e: () => `<div class="source-e"><div class="media source-card source-globe rise">${PINS}${line('')}<div class="source-room" aria-hidden="true"></div>${MODE}<a class="key source-key" href="${REPO}" rel="noopener">open the repo on github</a></div>${KEYS()}${WHO}</div>`,
 };
 // where the ball lies in its card (centre and radius from the card's width and height), and where on it you stand
 const phone = () => matchMedia('(max-width: 560px)').matches;
@@ -477,11 +503,14 @@ const SET = {
   c: () => ({ at: (w, h) => [w / 2, 0.5 * h, Math.min(0.42 * w, 0.4 * h)], home: [-0.1, 0.3] }),
   // the ball whole and large in a wide card; the row of figures lies over its foot (on a phone the row stands under the card)
   d: () => ({ at: (w, h) => (phone() ? [w / 2, 0.47 * h, Math.min(0.44 * w, 0.4 * h)] : [w / 2, 0.47 * h, Math.min(0.42 * w, 0.42 * h)]), home: [-0.1, 0.36] }),
+  // the sentence stands in the card; the ball has the room under it (.source-room): on a wide card it rises large from
+  // the foot, a little clear of the words; on a phone it stands whole in that room
+  e: (el) => ({ at: (w, h) => { const r = $('.source-room', el), top = r ? r.offsetTop : 0.4 * h, room = h - top; return w > 1.6 * room ? [w / 2, top + 1.2 * room, 1.1 * room] : [w / 2, top + 8 + 0.44 * w, 0.44 * w]; }, home: stand() }),
 };
 
 export default {
   id: 'source',
-  layouts: ['a', 'b', 'c', 'd'],
+  layouts: ['a', 'b', 'c', 'd', 'e'],
   mount(el, ctx) {
     let g = null, nums = null, close = false, cur = 'a';
     const fill = () => { const w = $('.source-who', el), h = who(); if (w) { w.innerHTML = h; w.hidden = !h; } };
@@ -489,7 +518,7 @@ export default {
     const ask = () => askGitHub().then(() => { if (nums) nums.set(); fill(); return askPlaces(); }).then(() => g && g.pins());
     // the globe in the chosen style, in the layout that stands (the turning is kept)
     const draw = () => { if (g) g.end(); const host = $('.source-globe', el), st = STYLES.find((s) => s[0] === T.globe) || STYLES[0]; host.dataset.globe = st[0];
-      $$('.source-styles button[data-globe]', el).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.globe === st[0]))); g = globe(host, el, { ...SET[cur](), ...st[2] }); };
+      $$('.source-styles button[data-globe]', el).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.globe === st[0]))); g = globe(host, el, { ...SET[cur](el), ...st[2] }); };
     ctx.onLayout((v) => {
       if (g) g.end(); g = null; if (nums) nums.stop(); if (!build[v]) v = 'a'; cur = v; el.innerHTML = build[v](); draw();
       $('.source-tones', el).addEventListener('click', (e) => { const b = e.target.closest('button[data-tone]'); if (!b || b.dataset.tone === T.tone) return; setTone(b.dataset.tone); $$('.source-tones button', el).forEach((x) => x.setAttribute('aria-pressed', String(x === b))); if (g) g.look(); });
