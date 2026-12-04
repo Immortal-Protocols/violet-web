@@ -211,3 +211,9 @@
   .laser-chips .chip, .laser-log li, .laser-keep.laser-kept svg { animation: none; }
   .laser-lib, .laser-t i, .laser-hints i, .laser-send, .laser-ask, #laser [data-lay] :is(.laser-ask, .laser-chips, .laser-pill, .laser-key, .laser-keep) { transition: none; }
 }
+
+@media (max-width: 820px) {
+  #laser .laser-top { gap: 8px; }
+  #laser .laser-key { height: 40px; padding: 0 14px; font-size: 14px; }
+  #laser .laser-keep { width: auto; }
+}

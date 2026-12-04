@@ -6,6 +6,7 @@ import { scenes } from './scenes.js';
 import { mountSections } from './sections/index.js';
 import { SECURITY } from './content.js';
 import { sky } from './sky.js';
+import { sectionSettings } from './settings.js';
 import { $, $$, clamp, smooth, lerp, still, rise } from './kit.js';
 
 // ── The stage and its acts ───────────────────────────────────────────────────────────────────────────────────
@@ -27,10 +28,10 @@ function poses(HW, narrow, secV, W, heroV) {
   const boxes = Math.min(38 * 16, 0.42 * W) + Math.max(16, Math.min(36, 0.024 * W)), sx = narrow ? 0 : ((boxes + W) / 2 / W - 0.5) * 2 * HW;
   return {
     // the opening's other settings: b the handset seen through, whole, turned as in the owner's picture of it; c and d the handset aloft in a sky
-    hero: heroV === 'b' ? (narrow ? { x: 0, y: 2.6, s: 0.74, rx: 0.02, ry: PI + 0.3, scan: 1 } : { x: 0, y: 3.2, s: 0.9, rx: 0.03, ry: PI + 0.34, rz: -0.02, scan: 1 }) : heroV === 'c' || heroV === 'd' ? { x: 0, y: narrow ? 3.0 : 3.2, s: narrow ? 0.68 : 0.9, rx: 0.34, ry: -0.38, rz: 0.36, scan: heroV === 'd' ? 1 : 0, light: 1.05, rim: 1, env: 0.4 } : H[0],
-    hero2: heroV === 'b' ? (narrow ? { x: 0, y: 2.8, s: 0.74, rx: 0.02, ry: PI - 0.2, scan: 1 } : { x: 0, y: 3.2, s: 0.9, rx: 0.03, ry: PI - 0.2, scan: 1 }) : heroV === 'c' || heroV === 'd' ? { x: 0, y: narrow ? 3.4 : 3.3, s: narrow ? 0.68 : 0.9, rx: 0.5, ry: 0.0, rz: 0.6, scan: heroV === 'd' ? 1 : 0, light: 1.05, rim: 1, env: 0.8 } : H[1],
+    hero: heroV === 'b' ? (narrow ? { x: 0, y: 2.3, s: 0.92, rx: 0.02, ry: PI + 0.3, scan: 1 } : { x: 0, y: 3.2, s: 0.9, rx: 0.03, ry: PI + 0.34, rz: -0.02, scan: 1 }) : heroV === 'c' || heroV === 'd' ? { x: 0, y: narrow ? 2.4 : 3.2, s: narrow ? 0.9 : 0.9, rx: 0.34, ry: -0.38, rz: 0.36, scan: heroV === 'd' ? 1 : 0, light: 1.05, rim: 1, env: 0.4 } : H[0],
+    hero2: heroV === 'b' ? (narrow ? { x: 0, y: 2.5, s: 0.92, rx: 0.02, ry: PI - 0.2, scan: 1 } : { x: 0, y: 3.2, s: 0.9, rx: 0.03, ry: PI - 0.2, scan: 1 }) : heroV === 'c' || heroV === 'd' ? { x: 0, y: narrow ? 2.7 : 3.3, s: narrow ? 0.9 : 0.9, rx: 0.5, ry: 0.0, rz: 0.6, scan: heroV === 'd' ? 1 : 0, light: 1.05, rim: 1, env: 0.8 } : H[1],
     // in the security section: near and held at the right (a, b, c); or whole in the middle of the large card (d)
-    still: narrow ? { x: 0, y: 2.6, s: 0.86, rx: 0.02, ry: PI + 0.12, scan: 1 } : secV === 'e' || secV === 'g' ? { x: HW * 0.36, y: -5.4, s: 1.78, rx: 0.02, ry: PI + 0.16, rz: 0, scan: 1 } : secV === 'f' || secV === 'h' ? { x: 0, y: -0.7, s: 1.0, rx: 0.02, ry: PI + 0.1, rz: 0, scan: 1 } : secV === 'd' ? { x: 0, y: -8.1, s: 2.0, rx: 0.02, ry: PI + 0.08, rz: 0, scan: 1 } : { x: sx, y: -4.4, s: 1.72, rx: 0.03, ry: PI + 0.14, rz: 0, scan: 1 },
+    still: narrow ? ('defgh'.includes(secV) ? { x: 0, y: -3.6, s: 1.5, rx: 0.02, ry: PI + 0.1, scan: 1 } : { x: 0, y: 2.6, s: 0.86, rx: 0.02, ry: PI + 0.12, scan: 1 }) : secV === 'e' || secV === 'g' ? { x: HW * 0.36, y: -5.4, s: 1.78, rx: 0.02, ry: PI + 0.16, rz: 0, scan: 1 } : secV === 'f' || secV === 'h' ? { x: 0, y: -0.7, s: 1.0, rx: 0.02, ry: PI + 0.1, rz: 0, scan: 1 } : secV === 'd' ? { x: 0, y: -8.1, s: 2.0, rx: 0.02, ry: PI + 0.08, rz: 0, scan: 1 } : { x: sx, y: -4.4, s: 1.72, rx: 0.03, ry: PI + 0.14, rz: 0, scan: 1 },
   };
 }
 const HOLD = { layers: [0, 3.2] };   // how long a chapter's words stay before and after its own place in the scroll
@@ -119,7 +120,7 @@ function stage() {
       { const blur = aloft ? (skyV === 'c' || skyV === 'd' ? 5 : 21) * Math.exp(-t * 1.25) * (innerHeight / VH) / 48 / 2.2 : 0, on = blur > 0.35; if (on) smear.setAttribute('stdDeviation', `0 ${blur.toFixed(2)}`); if (on !== smeared) { smeared = on; canvas.style.filter = on ? 'url(#smear)' : ''; } }
       // as the opening leaves, its lower edge melts into the page; the picture of the hand drifts a little slower than the page; the scanner's picture is the light one while the sky is behind it
       media.style.setProperty('--fade', smooth(gone / 0.22).toFixed(3)); media.style.setProperty('--wy', `${(-Math.min(scrollY, innerHeight) * 0.22).toFixed(1)}px`); grain.style.transform = media.style.transform; grain.style.visibility = media.style.visibility; media.style.setProperty('--par', `${(clamp(scrollY / innerHeight, 0, 2) * 46).toFixed(1)}px`); phone.sky(heroV === 'c' || heroV === 'd' ? 1 - smooth((gone - 0.3) / 0.4) : 0, night); }
-    { const want = !narrow && 'deg'.includes(secV) && panel && secA.getBoundingClientRect().top <= 0 ? (() => { const r = panel.getBoundingClientRect(); return `inset(${r.top.toFixed(1)}px ${(innerWidth - r.right).toFixed(1)}px ${(innerHeight - r.bottom + (r.bottom < innerHeight - 22 ? 40 : 0)).toFixed(1)}px ${r.left.toFixed(1)}px round ${getComputedStyle(panel).borderTopLeftRadius})`; })() : ''; if (want !== clipR) { clipR = want; canvas.style.clipPath = want; } }
+    { const want = (narrow ? 'defgh' : 'deg').includes(secV) && panel && secA.getBoundingClientRect().top <= 0 ? (() => { const r = panel.getBoundingClientRect(); return `inset(${r.top.toFixed(1)}px ${(innerWidth - r.right).toFixed(1)}px ${(innerHeight - r.bottom + (r.bottom < innerHeight - 22 ? 40 : 0)).toFixed(1)}px ${r.left.toFixed(1)}px round ${getComputedStyle(panel).borderTopLeftRadius})`; })() : ''; if (want !== clipR) { clipR = want; canvas.style.clipPath = want; } }
     // which act is on the page, and how far through it the scroll is
     let A = null, r = null; for (const a of acts) { const b = a.el.getBoundingClientRect(); if (b.height > 0 && b.top < innerHeight && b.bottom > 0) { A = a; r = b; break; } }
     // from the opening to the security section the handset is handed on: it leaves its place in the opening and comes to rest in its place there
@@ -150,7 +151,7 @@ function stage() {
 ground(); lookPanel();
 const phone = stage(); window.violet = { phone };
 const views = scenes(onLook);
-mountSections({ views, phone });
+mountSections({ views, phone }).then(sectionSettings);
 // the bar: clear over the opening, on a little of the ground's colour over everything after it, and in the tones of the part under it
 { const bar = $('.bar'), tone = $('.tone'), st = $('#hero'); let was = ''; const set = () => { const r = tone ? tone.getBoundingClientRect() : { top: 9e9, bottom: 9e9 }, k = `${st.getBoundingClientRect().bottom < 60 ? 1 : 0}${r.top < 30 && r.bottom > 30 ? 'grey' : st.getBoundingClientRect().bottom >= 60 ? `hero-${st.dataset.v || 'a'}` : ''}`; if (k === was) return; was = k; bar.classList.toggle('over', k[0] === '1'); bar.dataset.tone = k.slice(1); }; addEventListener('scroll', set, { passive: true }); set(); }
 // the laser editor is a page of its own, shown here in a frame: it is only loaded when it comes near

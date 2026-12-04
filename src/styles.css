@@ -488,3 +488,34 @@ html:not([data-hero='c'], [data-hero='d']) :is(.sky-keys, .grain-key) { display:
 /* grain in the containers, by the slider in the look menu: a tile of fine specks laid in every soft container */
 [data-cgrain='1'] :is(.cbox, .media, .sec-panel, .chip) { background-image: var(--cgrain); background-size: 200px 200px; }
 .look-slide { display: block; width: 100%; accent-color: var(--ink); margin: 2px 0 6px; }
+
+/* ── the settings of a section: one small key, and a sheet over the section when it is pressed (src/settings.js) ── */
+.set { position: absolute; z-index: 30; top: clamp(96px, 11vw, 168px); right: var(--m); }
+.security > .set { top: clamp(96px, 12vw, 200px); }
+#hero .set { top: auto; bottom: clamp(20px, 4vh, 36px); }
+.set-key { display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--r-pill); background: var(--soft-2); color: var(--ink-2); transition: background-color 240ms var(--out), color 240ms var(--out), transform 140ms var(--out); }
+.set-key svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
+.set-key:active { transform: scale(0.94); }
+.set-key[aria-expanded='true'] { background: var(--ink); color: var(--ground); }
+@media (hover: hover) and (pointer: fine) { .set-key:hover { color: var(--ink); } }
+.set-pop { position: absolute; right: 0; top: calc(100% + 8px); display: grid; gap: 6px; justify-items: end; width: max-content; max-width: min(calc(100vw - 2 * var(--m)), 560px); padding: 10px; border-radius: 20px; background: color-mix(in srgb, var(--ground) 84%, transparent); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); animation: set-in 320ms cubic-bezier(0.16, 1, 0.3, 1) both; transform-origin: 100% 0; }
+.set-pop[hidden] { display: none; }
+#hero .set-pop { top: auto; bottom: calc(100% + 8px); transform-origin: 100% 100%; }
+@keyframes set-in { from { opacity: 0; transform: translateY(-6px) scale(0.98); } }
+.set-pop .layouts { position: static; flex-wrap: wrap; justify-content: flex-end; max-width: 100%; margin: 0; }
+.set-pop .layouts button { flex: none; }
+@media (prefers-reduced-motion: reduce) { .set-pop { animation: none; } }
+
+/* ── phones (round seventeen) ── */
+@media (max-width: 820px) {
+  .set { top: clamp(40px, 9vw, 72px); }
+  .security > .set { top: clamp(40px, 9vw, 72px); }
+  /* the opening: the handset larger than the view; behind the words its foot goes soft into the sky */
+  #hero:not([data-v='a']) .ch.ch-hero::before { content: ''; position: absolute; z-index: -1; left: calc(-1 * var(--m)); right: calc(-1 * var(--m)); top: -22vh; bottom: -60px; background: linear-gradient(to top, var(--ground) 0, color-mix(in srgb, var(--ground) 82%, transparent) 46%, transparent 100%); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); -webkit-mask-image: linear-gradient(to top, #000 55%, transparent 100%); mask-image: linear-gradient(to top, #000 55%, transparent 100%); pointer-events: none; }
+  .ch-hero h1 { font-size: clamp(44px, 13vw, 64px); }
+  /* security in its container: the handset near and cut; its foot soft under the keys and the words */
+  .security:is([data-v='d'], [data-v='e'], [data-v='f'], [data-v='g'], [data-v='h']) .sec-foot { padding-top: 16vh; }
+  .security:is([data-v='d'], [data-v='e'], [data-v='f'], [data-v='g'], [data-v='h']) .sec-foot::before { content: ''; position: absolute; z-index: -1; inset: 0 0 -2px 0; border-radius: 0 0 var(--r-media) var(--r-media); background: linear-gradient(to top, var(--ground) 0, color-mix(in srgb, var(--ground) 74%, transparent) 48%, transparent 100%); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); -webkit-mask-image: linear-gradient(to top, #000 52%, transparent 100%); mask-image: linear-gradient(to top, #000 52%, transparent 100%); }
+  .security .sec-cap p { color: var(--ink); }
+  .security > .sec-head h2 { font-size: clamp(34px, 9.6vw, 48px); }
+}

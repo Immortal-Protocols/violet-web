@@ -98,3 +98,13 @@
   .uses-a .uses-plate[data-i='0']:hover .uses-seat::after { opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) { .uses-a .uses-plate[data-i='0'] .uses-seat canvas { transition: none; } }
+
+/* phones: a, the five plates in one row to swipe through (each nearly the width of the view), all with their words shown */
+@media (max-width: 820px) {
+  .uses-a { flex-direction: row; height: auto; gap: var(--seam); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 calc(-1 * var(--m)); padding: 0 var(--m); scroll-padding: 0 var(--m); }
+  .uses-a::-webkit-scrollbar { display: none; }
+  #uses .uses-a .uses-plate { flex: 0 0 78vw; width: 78vw; height: 440px; scroll-snap-align: start; }
+  #uses .uses-a .uses-seat, #uses .uses-a .on .uses-seat { inset: 16px 16px 150px 16px; width: auto; }
+  #uses .uses-a .uses-text { left: var(--p, 20px); right: var(--p, 20px); top: auto; bottom: var(--p, 20px); width: auto; }
+  #uses .uses-a .uses-open, #uses .uses-a .uses-open p { opacity: 1; visibility: visible; height: auto; max-height: none; transform: none; }
+}

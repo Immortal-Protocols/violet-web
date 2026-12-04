@@ -143,3 +143,9 @@
 
 .compute-x { display: block; margin-bottom: 8px; font-size: clamp(56px, 6.4vw, 104px); font-weight: 300; letter-spacing: -0.05em; line-height: 0.9; color: var(--accent); }
 .compute-bar .compute-bars.many { bottom: calc(var(--p) + 92px + clamp(64px, 6.4vw, 104px)); }
+
+@media (max-width: 820px) {
+  .compute-e { display: flex; gap: var(--seam); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 calc(-1 * var(--m)); padding: 0 var(--m); scroll-padding: 0 var(--m); }
+  .compute-e::-webkit-scrollbar { display: none; }
+  .compute-e .compute-half { flex: 0 0 84vw; scroll-snap-align: start; }
+}
