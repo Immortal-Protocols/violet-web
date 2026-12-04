@@ -50,7 +50,7 @@ function face(name) {
   return `<i class="board-face" aria-hidden="true"><svg viewBox="0 0 5 5">${dots}</svg></i>`;
 }
 const PH = (name) => { const i = EX.findIndex((x) => x[0] === name); return demo && i >= 0 && i < FACES.length ? FACES[i] : null; };
-const pic = (p) => { const n = PH(p.name), f = face(p.name); return n ? f.replace('class="board-face"', 'class="board-face board-photo"').replace('</i>', `<img src="${esc(n.src)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" style="object-position:${esc(n.pos || '50% 24%')}" onerror="this.remove()"></i>`) : f; };
+const pic = (p) => { const n = PH(p.name), f = face(p.name); return n ? f.replace('class="board-face"', 'class="board-face board-photo"').replace('</i>', `<img src="${esc(n.src)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" style="object-position:${esc(n.pos || '50% 24%')}${+n.zoom > 1 ? `;transform:scale(${+n.zoom});transform-origin:${esc(n.pos || '50% 24%')}` : ''}" onerror="this.remove()"></i>`) : f; };
 const chips = (p) => (p.areas ? `<span class="board-chips">${p.areas.map((a) => `<span class="chip">${a}</span>`).join('')}</span>` : '');
 const since = (p) => (p.first ? `<span class="board-since">first commit ${p.first}</span>` : '');
 // a fine bar: how far the commits reach, measured on the first
