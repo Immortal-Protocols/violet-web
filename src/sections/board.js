@@ -10,6 +10,9 @@
 //                           the strongest (ink reversed, its bar in the accent), the next two a step darker than the rest
 //   b  the row is the bar   each row is filled from the left as far as its commits reach (measured on the first); the first row large
 import './board.css';
+import { registerLayouts } from '../look.js';
+// how a person's card is set (b, c, d are new; a is the first one): the look menu's way of choosing, so a link can too: ?card=c
+registerLayouts('card', ['b', 'c', 'd', 'a']);
 import { $, css, rise } from '../kit.js';
 
 const GH = 'https://api.github.com', ASK = GH + '/repos/Immortal-Protocols/VioletOS/contributors?per_page=100', KEY = 'violet-gh3:' + ASK.slice(GH.length);
@@ -81,13 +84,13 @@ const body = {
     return `<ol class="board-lines">${all.map(row).join('')}</ol><div class="board-end rise">${you('board-line')}</div>`; },
 };
 const HEAD = `<header class="board-say rise"><h2 class="board-h">Top contributors.</h2><p class="body">Everyone who builds a part of Violet earns points for it.</p>
-  <div class="board-mode"><button type="button" class="chip board-demo"></button><span class="board-note">an example of how it could look</span></div><div class="layouts" data-layouts="board"></div></header>`;
+  <div class="board-mode"><button type="button" class="chip board-demo"></button><span class="board-note">an example of how it could look</span></div><div class="layouts" data-layouts="board"></div><div class="layouts" data-layouts="card" data-label="card"></div></header>`;
 
 export default {
   id: 'board',
   layouts: ['d', 'f', 'e', 'c', 'a', 'b'],
   mount(el, ctx) {
-    let cur = 'a';
+    let cur = 'a'; ctx.onLook((L) => { el.dataset.card = L.layouts.card || 'b'; });
     const wire = () => { const row = $('.board-row', el); if (!row) return; const cards = [...row.children], dots = [...el.querySelectorAll('.board-dots i')], pads = [...el.querySelectorAll('.paddle')], mid = row.classList.contains('board-mid'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches; let on = -1;
       const mark = () => { const m = row.scrollLeft + (mid ? row.clientWidth / 2 : cards[0].offsetWidth / 2 + parseFloat(getComputedStyle(row).paddingLeft)); let best = 0, d = 1e9; cards.forEach((c, i) => { const x = Math.abs(c.offsetLeft + c.offsetWidth / 2 - m); if (x < d) { d = x; best = i; } }); if (best !== on) { on = best; cards.forEach((c, j) => c.classList.toggle('on', j === best)); dots.forEach((x, j) => x.classList.toggle('on', j === best)); } const loop = row.classList.contains('board-loop'); pads[0].disabled = !loop && row.scrollLeft < 4; pads[1].disabled = !loop && row.scrollLeft > row.scrollWidth - row.clientWidth - 4; };
       const to = (i) => { const c = cards[Math.max(0, Math.min(cards.length - 1, i))]; row.scrollTo({ left: mid ? c.offsetLeft + c.offsetWidth / 2 - row.clientWidth / 2 : c.offsetLeft - parseFloat(getComputedStyle(row).paddingLeft), behavior: calm ? 'auto' : 'smooth' }); };

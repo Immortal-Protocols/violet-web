@@ -204,9 +204,10 @@ function run(c, t, S) {
 export function agentDemo(root) {
   const S = { start: 'side', E: edge(33), R: ring(90) }; S.R.view = 'list'; let t = still ? T.app + 3.4 : 0, xr = false, wide = false, on = -1, shown = '', steps = STEPS(S.start);
   try { const q = new URLSearchParams(location.search), v = q.get('agent-phone') || localStorage.getItem('violet-agent-phone'), s = q.get('agent-start') || localStorage.getItem('violet-agent-start'), b = q.get('agent-build') || localStorage.getItem('violet-agent-build'); xr = v === 'x-ray'; wide = (q.get('agent-zoom') || localStorage.getItem('violet-agent-zoom')) === 'wide'; if (s === 'talk' || s === 'side') S.start = s; if (b === 'code' || b === 'list') S.R.view = b; } catch { /* no store */ }
-  const list = $('#agent-steps', root), sets = $$('.agent-set', root); let keys = [], says = [], rail = null; const time = $('#agent-time', root), clockEl = time && $('span', time);
+  const list = $('#agent-steps', root), sets = $$('.agent-set', root); let keys = [], says = [], rail = null; const time = $('#agent-time', root), clockEl = time && $('.agent-clock span', time), dotsEl = time && $('.agent-dots', time), pauseEl = time && $('.agent-pause', time); let dots = [], paused = false;
+  if (pauseEl) pauseEl.addEventListener('click', () => { paused = !paused; pauseEl.setAttribute('aria-pressed', String(paused)); pauseEl.setAttribute('aria-label', paused ? 'Play the run' : 'Pause the run'); });
   const fill = () => { steps = STEPS(S.start); if (!list) return; list.innerHTML = steps.map((p, i) => `<li><button type="button" class="agent-step" data-i="${i}"><i aria-hidden="true">${i + 1}</i><b>${p.name}</b><p><span></span></p></button></li>`).join('');
-    keys = $$('.agent-step', list); says = $$('.agent-step p span', list); if (time) { $('.agent-bar', time).innerHTML = `<b></b>${steps.slice(1).map((p) => `<i style="left:${((p.at / T.len) * 100).toFixed(2)}%"></i>`).join('')}`; rail = $('.agent-bar b', time); } says.forEach((el, i) => { el.textContent = steps[i].text(steps[i].at); }); on = -1; shown = ''; };
+    keys = $$('.agent-step', list); says = $$('.agent-step p span', list); if (time) { $('.agent-bar', time).innerHTML = `<b></b>${steps.slice(1).map((p) => `<i style="left:${((p.at / T.len) * 100).toFixed(2)}%"></i>`).join('')}`; rail = $('.agent-bar b', time); if (dotsEl) { dotsEl.innerHTML = steps.map(() => '<i><u></u></i>').join(''); dots = $$('i', dotsEl); } } says.forEach((el, i) => { el.textContent = steps[i].text(steps[i].at); }); on = -1; shown = ''; };
   if (list) list.addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (b) t = steps[+b.dataset.i].at + 0.01; });
   const show = () => { root.dataset.phone = xr ? 'x-ray' : 'built'; root.dataset.start = S.start; for (const set of sets) $$('button', set).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.to === (set.dataset.k === 'start' ? S.start : set.dataset.k === 'build' ? S.R.view : set.dataset.k === 'zoom' ? (wide ? 'wide' : 'near') : xr ? 'x-ray' : 'built')))); };
   for (const set of sets) set.addEventListener('click', (e) => { const b = e.target.closest('button[data-to]'); if (!b) return; if (set.dataset.k === 'start') { S.start = b.dataset.to; t = 0; fill(); } else if (set.dataset.k === 'build') { S.R.view = b.dataset.to; t = T.send - 0.4; } else if (set.dataset.k === 'zoom') { wide = b.dataset.to === 'wide'; t = 0; } else xr = b.dataset.to === 'x-ray'; try { localStorage.setItem(`violet-agent-${set.dataset.k}`, b.dataset.to); } catch { /* private window */ } show(); });
@@ -214,15 +215,15 @@ export function agentDemo(root) {
   const step = () => { let i = 0; for (let k = 0; k < steps.length; k++) if (t >= steps[k].at) i = k; return i; };
   return {
     layout() {},
-    tick(dt, go) { if (go && !still) { t += dt; if (t >= T.len) t = 0; } if (!(t >= 0 && t < T.len)) t = 0;
+    tick(dt, go) { if (go && !still && !paused) { t += dt; if (t >= T.len) t = 0; } if (!(t >= 0 && t < T.len)) t = 0;
       // the system's own dots and ring follow the run: called, listening (your voice), thinking, still
       const called = S.start === 'talk' ? TALK.press : SIDE.p2, v = voice(t);
       if (t < called || t >= T.app) S.E.set('idle'); else if (t < T.send) S.E.set('listening'); else if (t < T.built) S.E.set('thinking'); else S.E.set('listening');
       S.E.push(0, v); S.R.set(t < T.say ? 'idle' : t < T.send ? 'listen' : t < T.built ? 'think' : 'idle'); S.R.push(v); S.E.step(dt || 0.016); S.R.step(dt || 0.016);
       const i = step(), end = i < steps.length - 1 ? steps[i + 1].at : T.len, p = clamp((t - steps[i].at) / (end - steps[i].at));
-      if (i !== on) { on = i; keys.forEach((k, j) => { k.classList.toggle('on', j === i); k.classList.toggle('was', j < i); }); }
+      if (i !== on) { on = i; keys.forEach((k, j) => { k.classList.toggle('on', j === i); k.classList.toggle('was', j < i); }); dots.forEach((d, j) => { d.classList.toggle('on', j === i); d.classList.toggle('was', j < i); }); }
       const say = steps[i].text(t); if (say !== shown && says[i]) { shown = say; says[i].textContent = say; }
-      if (rail) rail.style.transform = `scaleX(${(t / T.len).toFixed(4)})`; const sec = stamp(t); if (clockEl && clockEl.textContent !== sec) clockEl.textContent = sec; },
+      if (rail) rail.style.transform = `scaleX(${(t / T.len).toFixed(4)})`; if (dots[i]) dots[i].firstChild.style.transform = `scaleX(${p.toFixed(3)})`; const sec = stamp(t); if (clockEl && clockEl.textContent !== sec) clockEl.textContent = sec; },
     draw(c) { c.globalAlpha = 1; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; run(c, t, S); c.globalAlpha = 1; },
     // built, or seen through: seen through, the call sends light to the main chip and on, and the screen comes up with it
     view() { if (!xr) return { scan: 0, face: 0, sel: null }; const a = S.start === 'talk' ? TALK.press : SIDE.p1, lit = OUT((t - a) / 0.6) * (1 - OUT((t - a - 2.6) / 1.0)); return { scan: 1, face: 0.22 + 0.78 * OUT((t - a - 0.3) / 1.4), sel: lit > 0.01 ? [4, 1, INOUT((t - a - 0.5) / 1.0), lit] : null }; },

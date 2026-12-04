@@ -43,12 +43,15 @@
             <h2>Any app you want.</h2>
             <p class="body">Say what you want. The agent builds it and puts it on your Home.</p>
           </header>
-          <ol class="agent-steps" id="agent-steps"></ol>
-          <div class="agent-time" id="agent-time"><div class="agent-bar"></div><p class="agent-clock"><span>00.00</span><i>s</i></p></div>
+          <div class="agent-side">
+            <ol class="agent-steps" id="agent-steps"></ol>
+            <div class="agent-time" id="agent-time"><div class="agent-cap"><div class="agent-bar"></div><div class="agent-dots" aria-hidden="true"></div><p class="agent-clock"><span>00.00</span><i>s</i></p></div><button type="button" class="agent-pause" aria-pressed="false" aria-label="Pause the run"></button></div>
+          </div>
         </article>
         <div class="agent-tap" id="agent-tap" aria-hidden="true"><i></i><i></i><b></b></div>
         <p class="agent-note">a simulation</p>
         <div class="layouts" data-layouts="agent"></div>
+        <div class="layouts" data-layouts="steps" data-label="steps"></div>
         <div class="layouts agent-set" data-k="start" role="group" aria-label="How the agent is called"><span>start</span><button type="button" data-to="side">side key</button><button type="button" data-to="talk">talk key</button></div>
         <div class="layouts agent-set" data-k="build" role="group" aria-label="How the build is shown"><span>build</span><button type="button" data-to="list">list</button><button type="button" data-to="code">code</button></div>
         <div class="layouts agent-set" data-k="zoom" role="group" aria-label="How near the view comes to the side key"><span>zoom</span><button type="button" data-to="near">near</button><button type="button" data-to="wide">wide</button></div>
