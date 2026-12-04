@@ -101,11 +101,15 @@ function counter(root) {
   const words = () => { list.forEach((e) => { e.n.previousElementSibling.textContent = fmt(live[e.k]); }); $$('[data-w]', root).forEach((w) => { const t = (live[w.dataset.w] === 1 ? ONE : MANY)[w.dataset.w]; if ('icons' in w.dataset) { if (w.dataset.t !== t) { w.dataset.t = t; w.innerHTML = letters(t); } } else w.textContent = t; });
     $$('a.source-in.source-go', root).forEach((a) => a.setAttribute('aria-label', `${fmt(live.issues)} ${(live.issues === 1 ? ONE : MANY).issues}`)); };
   const show = (e) => { e.n.textContent = fmt(e.v); };
-  const put = (e) => { const to = live[e.k]; if (!e.seen || e.to === to) return; e.to = to; if (e.stop) e.stop(); if (still) { e.v = to; return show(e); }
-    const from = e.v, t0 = performance.now(); e.stop = frame(() => { const u = clamp((performance.now() - t0) / 600); e.v = u < 1 ? lerp(from, to, 1 - (1 - u) ** 3) : to; show(e); if (u >= 1) { e.stop(); e.stop = null; } }); };
+  // one more: the figures that change come up from under the line (the commits go on being counted while the page is open)
+  const roll = (e) => { const s = fmt(e.v), old = e.n.textContent; e.n.previousElementSibling.textContent = s; e.n.innerHTML = [...s].map((c, i) => `<em class="source-dg${old.length === s.length && old[i] === c ? '' : ' in'}">${c}</em>`).join(''); };
+  const creep = (e) => { clearTimeout(e.more); if (still || e.k !== 'commits') return; e.more = setTimeout(() => { if (!e.stop) { e.extra = (e.extra || 0) + 1; e.v = e.to = live[e.k] + e.extra; if (!document.hidden) roll(e); } creep(e); }, 2400 + Math.random() * 3800); };
+  const put = (e) => { const to = live[e.k] + (e.extra || 0); if (!e.seen || e.to === to) return; e.to = to; if (e.stop) e.stop(); if (still) { e.v = to; return show(e); }
+    // a long run that is slow at its end: the last figures are seen counting
+    const from = e.v, t0 = performance.now(), ms = to - from > 40 ? 2600 : 900; e.stop = frame(() => { const u = clamp((performance.now() - t0) / ms); e.v = u < 1 ? lerp(from, to, 1 - (1 - u) ** 5) : to; show(e); if (u >= 1) { e.stop(); e.stop = null; creep(e); } }); };
   const io = new IntersectionObserver((es) => es.forEach((x) => { if (!x.isIntersecting) return; io.unobserve(x.target); const e = list.find((l) => l.n === x.target); e.seen = true; put(e); }), { threshold: 0.5 });
   list.forEach((e) => (still ? put(e) : io.observe(e.n)));
-  return { set() { words(); list.forEach(put); }, stop() { io.disconnect(); list.forEach((e) => e.stop && e.stop()); } };
+  return { set() { words(); list.forEach(put); }, stop() { io.disconnect(); list.forEach((e) => { clearTimeout(e.more); if (e.stop) e.stop(); }); } };
 }
 
 // ── the relief. The project holds the land (src/land.json) but no measured heights, so the heights are drawn

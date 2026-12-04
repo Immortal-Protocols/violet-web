@@ -33,7 +33,7 @@ const PI = Math.PI, TX = [PI / 2, 0, 0], TZ = [0, 0, PI / 2];
 const COPY = {
   a: [HEAD, BODY],
   b: ['Your apps get built while your Mac sleeps.', `${PLANNED ? 'The plan: when' : 'When'} your own Mac is asleep or busy, the agent that builds your apps runs on a Mac someone else has lent. Yours does the same for them.`],
-  c: ['Borrow compute. Contribute yours.', `${PLANNED ? 'The plan: people' : 'People'} contribute their idle Macs, so local models run on many machines at once instead of one.`],
+  c: ['Borrow compute. Contribute yours.', `One Mac runs one local model at a time. Joined with other people’s idle Macs it runs several, and when yours is idle it works for them.${PLANNED ? ' Planned, not built yet.' : ''}`],
 };
 const CK = 'violet-compute-copy', known = (v) => Object.hasOwn(COPY, v || '');
 let copy = (() => { let v = null; try { v = new URLSearchParams(location.search).get('compute-copy'); if (!known(v)) v = localStorage.getItem(CK); } catch { /* no store */ } return known(v) ? v : 'c'; })();
@@ -313,12 +313,26 @@ PICTURE.f = PICTURE.a;   // f: the table as in a, small in its card
   MARKUP.b = () => two('') + `<div class="compute-table cbox rise"><div class="compute-tr compute-th"><span></span><span>your Mac alone</span><span>with everyone’s</span></div>${CMP.map((c) => `<div class="compute-tr"><span>${c[0]}</span><span>${c[1]}</span><b>${c[2]}</b></div>`).join('')}</div>`;
   // c: one statement under the plates: from one to five, large, and the two other gains beside it
   MARKUP.c = () => two('') + `<div class="compute-step rise"><p class="compute-big"><span>1×</span><i aria-hidden="true"></i><b>5×</b></p><p class="compute-what">the compute for a local model, with five Macs instead of one. An example.</p><ul class="compute-also"><li class="chip">keeps running while your Mac sleeps</li><li class="chip">on people’s own Macs, no cloud</li></ul></div>`;
-  PICTURE.a = P0.e; PICTURE.b = P0.e; PICTURE.c = P0.e; }
+  PICTURE.a = P0.e; PICTURE.b = P0.e; PICTURE.c = P0.e;
+  // d: as b, but at the right everyone's machines in a heap: small boxes in stacks, shut portables in a pile, towers behind
+  MARKUP.d = () => MARKUP.b().replace('Five computers on a table. Three of them are lit: each is building.', 'Many computers in a heap: small boxes in stacks, portables in a pile, towers behind. Some of them are lit: each is building.');
+  PICTURE.d = (el, views, off) => { const pills = $$('.compute-pill', el), beat = (t, n) => (t === null ? 1 : 0.6 + 0.4 * Math.sin(t * 0.7 + n * 1.9));
+    const one = picture(views, fill($('.compute-cv.one', el), off), (M, root, { THREE }) => { const m = M.get('e-one', 'lap'); root.add(m.group); m.group.position.set(0, 0, 0); m.group.scale.setScalar(1); root.rotation.set(0, 0, 0);
+      return { az: 0.42, el: 0.3, reach() { const out = []; for (const a of [-0.2, 0, 0.2]) { m.group.rotation.set(0, a, 0); corners(THREE, m, out); } return out; }, tick(t) { m.group.rotation.set(0, t === null ? 0 : Math.sin(t * 0.2) * 0.2, 0); m.work(t, beat(t, 0)); } }; });
+    const STACKS = [['tower', -118, -46, 1, 0.34], ['tower', 26, -62, 1, -0.3], ['tower', 104, -40, 1, 0.12], ['mini', -70, 4, 6, 0.2], ['mini', -34, 30, 4, -0.34], ['lap-shut', 12, 10, 9, 0.16], ['mini', 60, 22, 5, 0.42], ['lap-shut', -100, 44, 5, -0.2], ['mini', 96, 52, 3, -0.1], ['lap-shut', 44, 62, 4, 0.5], ['lap', -24, 74, 1, 0.2]];
+    const many = picture(views, fill($('.compute-cv.many', el), off), (M, root, { THREE }) => { const ms = [], tops = []; let n = 0;
+      for (const [kind, x, z, count, ry] of STACKS) { let y = 0; for (let i = 0; i < count; i++) { const m = M.get(`h${n}`, kind), h = m.box.max.y - m.box.min.y, j = Math.sin(n * 12.9898) * 0.5; root.add(m.group); m.group.position.set(x + j * 3, y - m.box.min.y, z + Math.cos(n * 7.3) * 2); m.group.rotation.set(0, ry + j * 0.5, 0); m.group.scale.setScalar(1); m.n = n++; y += h + 0.3; ms.push(m); if (i === count - 1) tops.push(m); } }
+      root.rotation.set(0, 0, 0); const LIT = ms.filter((m, i) => i % 3 === 1), NAMED = [tops[3], tops[5], tops[6]];
+      return { az: -0.34, el: 0.26, fov: 28,
+        reach() { const out = []; for (const m of ms) corners(THREE, m, out); return out; },
+        tick(t, camera, canvas) { root.updateMatrixWorld(true); for (const m of ms) m.work(t, LIT.includes(m) || NAMED.includes(m) ? beat(t, m.n) : 0);
+          NAMED.forEach((m, k) => { if (!pills[k]) return; const [x, y] = above(THREE, m, camera, canvas); pills[k].style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`; }); } }; });
+    return [one, many]; }; }
 
 
 export default {
   id: 'compute',
-  layouts: ['a', 'b', 'c'],
+  layouts: ['b', 'd', 'a', 'c'],
   mount(el, ctx) {
     let drawn = [], off = [];
     // other words: put into the layout that stands (nothing is built again, so the pictures go on)

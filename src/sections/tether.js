@@ -79,6 +79,9 @@ function mast(c, x, y, size, f, ink, hot) { const p = size / 16, r = p * 0.36;
 //    dark → ink, light → paper, anything coloured → the accent). The system's ground, card and ink are Home's own.
 const HOME = Object.assign(new Image(), { src: '/screens/home-many.png' }), S_GROUND = '#e0dfd9', S_INK = '#1c1b19', S_CARD = '#f3f2ee', S_HOT = '#ff6200', had = () => HOME.complete && HOME.naturalWidth > 0;
 // a: the status bar as on Home, and under it nothing but the mast, large
+// the line drawings (a): the status bar, the mast small in the middle, and under it five dots that fill as the power comes
+function screenPower(sc, f, n) { sc.fillStyle = S_GROUND; sc.fillRect(0, 0, 720, 1600); if (had()) sc.drawImage(HOME, 0, 0, 720, 62, 0, 0, 720, 62); mast(sc, 360 - 120, 700 - 120, 240, f, n > 0 ? S_INK : '#a9a8a2', S_HOT);
+  for (let i = 0; i < 5; i++) { sc.fillStyle = i < n ? S_HOT : '#c9c8c2'; sc.beginPath(); sc.arc(360 + (i - 2) * 34, 880, 8, 0, 7); sc.fill(); } }
 function screenMast(sc, f) { sc.fillStyle = S_GROUND; sc.fillRect(0, 0, 720, 1600); if (had()) sc.drawImage(HOME, 0, 0, 720, 62, 0, 0, 720, 62); mast(sc, 360 - 232, 716 - 232, 464, f, S_INK, S_HOT); }
 // b: Home; when the connection stands (k: 0 to 1) Home moves down by a banner's height and the banner is there: the
 //    mast, the words, and three dots of which one after another is lit (it runs)
@@ -234,13 +237,16 @@ const PICTURE = {
       V.position.set(3.5, 0, 2.6); V.rotation.set(0, -0.34, 0); O.position.set(-3.1, (MH - VH) / 2, -4.2); O.rotation.set(0, PI + 0.5, 0); M.violet.P.screen.mat.opacity = 0.9;
       return { az: 0.1, el: 0.07,
         reach() { const out = []; for (const a of [-SWAY, 0, SWAY]) { root.rotation.y = a; corners(THREE, V, VW, VH, VD, out); corners(THREE, O, MW, MH, MD, out); } root.rotation.y = 0; return out; },
-        tick(t, camera, canvas) { M.violet.paint(); root.rotation.y = t === null ? 0 : Math.sin(t * 0.21) * SWAY; root.updateMatrixWorld(true);
+        tick(t, camera, canvas) { { const tc = t === null ? 5 : t % 9, pw = smooth((tc - 2.5) / 1.1) * (1 - smooth((tc - 8.0) / 0.8)), n = Math.round(pw * 5), f = pw > 0.95 ? WAVES[Math.floor((tc - 3.6) / BEAT) % WAVES.length] : pw > 0.5 ? 1 : 0, key = n * 10 + f;
+            if (key !== M.pk) { M.pk = key; M.violet.over = (sc) => screenPower(sc, t === null ? 3 : f, n); M.home._drawn = false; } }
+          M.violet.paint(); root.rotation.y = t === null ? 0 : Math.sin(t * 0.21) * SWAY; root.updateMatrixWorld(true);
           const [u0, k0] = t === null ? [0, 0] : pass(t, 9, 0.6, 3.4), [u1, k1] = t === null ? [0, 0] : pass(t, 9, 4.6, 3.4), u = k1 > 0 ? 1 - u1 : u0, k = Math.max(k0, k1), at = -9.5 + u * 19; M.ml.set(at, k); M.vl.set(at, k);   // the light goes over to Violet, and back to the phone you have, again and again
           const at2 = [[O, MH], [V, VH]].map(([o, h]) => onCanvas(THREE, o, 0, -h / 2, 0, camera, canvas));   // each name stands under its handset, on the line of the three facts
           at2.forEach(([x], i) => { tags[i].style.transform = `translateX(${x.toFixed(1)}px) translateX(-50%)`; }); } };
     })];
   },
 };
+{ const c0 = PICTURE.c; PICTURE.c = (el, views, off) => { off.push(() => { if (bench) { bench.violet.over = null; bench.pk = -1; bench.home._drawn = false; } }); return c0(el, views, off); }; }
 
 // round sixteen: the owner's choice stands first: the two drawings with the light going between them (was c); the two
 // stream layouts follow

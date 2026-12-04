@@ -128,6 +128,8 @@ const slot = (c) => `<div class="can-vis" data-slot="${c.id}" role="img" aria-la
 const card = (c) => `<article class="can-card media" data-id="${c.id}">${slot(c)}${words(c)}</article>`;
 const row = () => `<div class="can-row" tabindex="0" role="group" aria-label="What you can do with it: five cards. The arrow keys move them.">${CARDS.map(card).join('')}</div>`;
 const pad = (d) => `<button type="button" class="paddle${d < 0 ? ' back' : ''}" aria-label="${d < 0 ? 'the card before' : 'the next card'}" data-d="${d}"></button>`;
+// the pill's dark mark is put under the chosen name (the pill's own style moves it there)
+const slide = (keys, cur) => { const b = keys[cur], box = b && b.closest('.can-pill'); if (box && b.offsetWidth) { box.style.setProperty('--px', `${b.offsetLeft}px`); box.style.setProperty('--pw', `${b.offsetWidth}px`); } };
 const chips = (cls) => `<div class="can-chips ${cls}">${CARDS.map((c) => `<button type="button" class="chip" aria-pressed="false">${SHORT[c.id]}</button>`).join('')}</div>`;
 // the pill of dots: one for each place the row stops at (made when the row is measured); the one in view is drawn out to a bar
 const dots = '<div class="can-dots" role="group" aria-label="where the row is"></div>';
@@ -161,7 +163,7 @@ function wireRow(body, off) {
   }
   function mark() { raf = 0; if (!G) return; const { W, M, w, gap, m, lefts, uniq } = G, x = row.scrollLeft; let cur = -1;
     lefts.forEach((l, i) => { const a = l - x, on = Math.min(a + w, W - m) - Math.max(a, m) > w * 0.7; if (on && cur < 0) cur = i; if (was[i] !== on) { was[i] = on; cards[i].classList.toggle('on', on); stages[i].canOn = on; } });
-    keys.forEach((b, i) => b.setAttribute('aria-pressed', i === cur));
+    keys.forEach((b, i) => b.setAttribute('aria-pressed', i === cur)); slide(keys, cur);
     // the dots: how far between two stops the row is; the nearer a dot, the longer it is drawn and the darker
     if (marks.length) { let k = 0; while (k < uniq.length - 2 && x > uniq[k + 1]) k++; const p = uniq.length > 1 ? k + clamp((x - uniq[k]) / (uniq[k + 1] - uniq[k])) : 0; let at = 0;
       marks.forEach(([b, , mid2, end], i) => { const a = clamp(1 - Math.abs(p - i)), len = DOT + (BAR - DOT) * a; b.style.transform = `translate3d(${at.toFixed(2)}px, 0, 0)`; b.style.opacity = (0.3 + 0.7 * a).toFixed(3);
@@ -223,7 +225,7 @@ function wireLoop(body, off, { small = 0, dim = 0 } = {}) {
       if (far !== was.far) { was.far = far; c.classList.toggle('can-far', far); } if (i === near !== was.on) { was.on = i === near; c.classList.toggle('on', was.on); } if (far) return;
       const t = `translate3d(${(d * pitch - Math.sign(d) * w * small * (n < 1 ? (n * n) / 2 : n - 0.5)).toFixed(1)}px, 0, 0) scale(${(1 - small * Math.min(1, n)).toFixed(4)})`, o = (1 - dim * Math.min(1, n)).toFixed(3), f = clamp((N / 2 - n) * 2).toFixed(3);
       if (t !== was.t) { was.t = t; c.style.transform = t; } if (o !== was.o) { was.o = o; for (const p of parts[i]) p.style.opacity = o; } if (f !== was.f) { was.f = f; c.style.opacity = f; } });
-    if (near !== cur) { cur = near; keys.forEach((b, i) => b.setAttribute('aria-pressed', i === cur)); } }
+    if (near !== cur) { cur = near; keys.forEach((b, i) => b.setAttribute('aria-pressed', i === cur)); slide(keys, cur); } }
   // to a place (a whole number: a card in the middle), from where the row is and at the speed it has
   function go(to, v0 = vel) { aim = to; if (still) { pos = to; vel = 0; anim = null; dirty = true; return; } const D = to - pos; if (Math.abs(D) < 0.0005 && Math.abs(v0) < 0.01) { pos = to; vel = 0; anim = null; dirty = true; return; }
     anim = { from: pos, D, v0, t: 0, T: REST + 0.06 * Math.max(0, Math.abs(D) - 1) }; }

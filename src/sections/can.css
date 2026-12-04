@@ -185,3 +185,14 @@
 #can[data-size='m'][data-v] { --can-name: clamp(24px, 2vw, 28px); --can-text: 16px; }
 #can[data-size='l'][data-v] { --can-name: clamp(28px, 2.5vw, 36px); --can-text: 17px; }
 #can[data-size='xl'][data-v] { --can-name: clamp(32px, 3.2vw, 48px); --can-text: 19px; }
+
+/* round 20: the headline in two lines (at the left in the layouts set to the left, in the middle in b) */
+#can .sec-head h2 { max-width: 15.5em; text-wrap: balance; }
+#can[data-v='b'] .sec-head h2 { text-align: center; margin-inline: auto; }
+/* the pill under the cards: one dark mark that slides to the chosen name, the names change colour with it */
+.can-pill { position: relative; isolation: isolate; }
+.can-pill::before { content: ''; position: absolute; z-index: -1; left: 0; top: 5px; bottom: 5px; width: var(--pw, 0px); border-radius: var(--r-pill); background: var(--ink); transform: translate3d(var(--px, 0px), 0, 0); transition: transform 420ms cubic-bezier(0.3, 0.7, 0.1, 1), width 420ms cubic-bezier(0.3, 0.7, 0.1, 1); }
+.can-pill .chip, .can-pill .chip[aria-pressed='true'] { background: transparent; transition: color 280ms var(--out); }
+.can-pill .chip[aria-pressed='true'] { color: var(--ground); }
+@media (max-width: 699px) { .can-pill::before { top: 4px; bottom: 4px; } }
+@media (prefers-reduced-motion: reduce) { .can-pill::before, .can-pill .chip { transition: none; } }

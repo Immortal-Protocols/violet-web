@@ -91,13 +91,16 @@
 
 /* a, the Violet phone under the pointer: the drawing comes near (its upper part, where the chip is), and its foot goes
    soft into the plate so nothing of it stands against the words */
-.uses-a .uses-plate[data-i='0'] .uses-seat canvas { transform-origin: 50% 24%; transition: transform 900ms cubic-bezier(0.16, 1, 0.3, 1); }
-.uses-a .uses-plate[data-i='0'] .uses-seat::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 46%; background: linear-gradient(to top, color-mix(in srgb, var(--ground) 95%, var(--ink)) 0, color-mix(in srgb, color-mix(in srgb, var(--ground) 95%, var(--ink)) 70%, transparent) 40%, transparent 100%); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); -webkit-mask-image: linear-gradient(to top, #000 45%, transparent 100%); mask-image: linear-gradient(to top, #000 45%, transparent 100%); opacity: 0; transition: opacity 600ms cubic-bezier(0.16, 1, 0.3, 1); pointer-events: none; }
-@media (hover: hover) and (pointer: fine) {
-  .uses-a .uses-plate[data-i='0']:hover .uses-seat canvas { transform: scale(1.9); }
-  .uses-a .uses-plate[data-i='0']:hover .uses-seat::after { opacity: 1; }
+@property --uz-t { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
+@property --uz-b { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
+.uses-a .uses-plate[data-i='0'] .uses-seat canvas { transform-origin: 50% 24%; transition: transform 1500ms cubic-bezier(0.5, 0, 0.12, 1); }
+/* its ends go soft into the plate: the seat itself is faded at its top and its foot (no sheet of another colour over it) */
+.uses-a .uses-plate[data-i='0'] .uses-seat { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 var(--uz-t), #000 calc(100% - var(--uz-b)), transparent 100%); mask-image: linear-gradient(to bottom, transparent 0, #000 var(--uz-t), #000 calc(100% - var(--uz-b)), transparent 100%); transition: bottom 640ms var(--out), --uz-t 1500ms cubic-bezier(0.5, 0, 0.12, 1), --uz-b 1500ms cubic-bezier(0.5, 0, 0.12, 1); }
+@media (hover: hover) and (pointer: fine) and (min-width: 821px) {
+  .uses-a .uses-plate[data-i='0'].on:hover .uses-seat canvas { transform: scale(1.9); transition-delay: 260ms; }
+  .uses-a .uses-plate[data-i='0'].on:hover .uses-seat { --uz-t: 20%; --uz-b: 38%; transition-delay: 0ms, 260ms, 260ms; }
 }
-@media (prefers-reduced-motion: reduce) { .uses-a .uses-plate[data-i='0'] .uses-seat canvas { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .uses-a .uses-plate[data-i='0'] .uses-seat canvas, .uses-a .uses-plate[data-i='0'] .uses-seat { transition: none; } }
 
 /* phones: a, the five plates in one row to swipe through (each nearly the width of the view), all with their words shown */
 @media (max-width: 820px) {

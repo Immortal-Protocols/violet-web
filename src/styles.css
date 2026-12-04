@@ -51,18 +51,20 @@ h2 { font-size: clamp(36px, 4.6vw, 80px); font-weight: 300; letter-spacing: -0.0
 /* The bar */
 .bar { position: fixed; z-index: 40; top: 0; left: 0; right: 0; height: var(--bar); padding: 0 var(--m); display: flex; align-items: center; gap: 28px; color: var(--ink); transition: background-color 260ms var(--out), color 260ms var(--out); }
 /* over the page the bar has no edge: a blur and a little of the ground's colour that run out downward */
-.bar::before { content: ''; position: absolute; z-index: -2; left: 0; right: 0; top: 0; bottom: -44px; background: linear-gradient(to bottom, color-mix(in srgb, var(--ground) 72%, transparent) 0, color-mix(in srgb, var(--ground) 40%, transparent) 55%, transparent 100%); opacity: 0; transition: opacity 260ms var(--out); pointer-events: none; }
+.bar::before { content: ''; position: absolute; z-index: -2; left: 0; right: 0; top: 0; bottom: -10px; background: linear-gradient(to bottom, color-mix(in srgb, var(--ground) 72%, transparent) 0, color-mix(in srgb, var(--ground) 40%, transparent) 55%, transparent 100%); opacity: 0; transition: opacity 260ms var(--out); pointer-events: none; }
 .bar.over::before { opacity: 1; }
 /* a blur in steps: six sheets, each a little stronger and each shown only in its own band, strongest at the top, none at the lower edge */
-.bar-blur { position: absolute; z-index: -1; left: 0; right: 0; top: 0; bottom: -44px; pointer-events: none; opacity: 0; transition: opacity 260ms var(--out); }
+.bar-blur { position: absolute; z-index: -1; left: 0; right: 0; top: 0; bottom: calc(var(--bar) * -0.5); pointer-events: none; opacity: 0; transition: opacity 260ms var(--out); }
 .bar.over .bar-blur { opacity: 1; }
 .bar-blur i { position: absolute; inset: 0; }
-.bar-blur i:nth-child(1) { backdrop-filter: blur(1px); -webkit-backdrop-filter: blur(1px); -webkit-mask-image: linear-gradient(to top, transparent 0, #000 12.5%, #000 25%, transparent 37.5%); mask-image: linear-gradient(to top, transparent 0, #000 12.5%, #000 25%, transparent 37.5%); }
-.bar-blur i:nth-child(2) { backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); -webkit-mask-image: linear-gradient(to top, transparent 12.5%, #000 25%, #000 37.5%, transparent 50%); mask-image: linear-gradient(to top, transparent 12.5%, #000 25%, #000 37.5%, transparent 50%); }
-.bar-blur i:nth-child(3) { backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); -webkit-mask-image: linear-gradient(to top, transparent 25%, #000 37.5%, #000 50%, transparent 62.5%); mask-image: linear-gradient(to top, transparent 25%, #000 37.5%, #000 50%, transparent 62.5%); }
-.bar-blur i:nth-child(4) { backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px); -webkit-mask-image: linear-gradient(to top, transparent 37.5%, #000 50%, #000 62.5%, transparent 75%); mask-image: linear-gradient(to top, transparent 37.5%, #000 50%, #000 62.5%, transparent 75%); }
-.bar-blur i:nth-child(5) { backdrop-filter: blur(11px); -webkit-backdrop-filter: blur(11px); -webkit-mask-image: linear-gradient(to top, transparent 50%, #000 62.5%, #000 75%, transparent 87.5%); mask-image: linear-gradient(to top, transparent 50%, #000 62.5%, #000 75%, transparent 87.5%); }
-.bar-blur i:nth-child(6) { backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); -webkit-mask-image: linear-gradient(to top, transparent 62.5%, #000 78%, #000 100%); mask-image: linear-gradient(to top, transparent 62.5%, #000 78%, #000 100%); }
+.bar-blur i:nth-child(1) { z-index: 1; backdrop-filter: blur(0.125px); -webkit-backdrop-filter: blur(0.125px); -webkit-mask-image: linear-gradient(to top, transparent 0, #000 12.5%, #000 25%, transparent 37.5%); mask-image: linear-gradient(to top, transparent 0, #000 12.5%, #000 25%, transparent 37.5%); }
+.bar-blur i:nth-child(2) { z-index: 2; backdrop-filter: blur(0.5px); -webkit-backdrop-filter: blur(0.5px); -webkit-mask-image: linear-gradient(to top, transparent 12.5%, #000 25%, #000 37.5%, transparent 50%); mask-image: linear-gradient(to top, transparent 12.5%, #000 25%, #000 37.5%, transparent 50%); }
+.bar-blur i:nth-child(3) { z-index: 3; backdrop-filter: blur(1px); -webkit-backdrop-filter: blur(1px); -webkit-mask-image: linear-gradient(to top, transparent 25%, #000 37.5%, #000 50%, transparent 62.5%); mask-image: linear-gradient(to top, transparent 25%, #000 37.5%, #000 50%, transparent 62.5%); }
+.bar-blur i:nth-child(4) { z-index: 4; backdrop-filter: blur(1.5px); -webkit-backdrop-filter: blur(1.5px); -webkit-mask-image: linear-gradient(to top, transparent 37.5%, #000 50%, #000 62.5%, transparent 75%); mask-image: linear-gradient(to top, transparent 37.5%, #000 50%, #000 62.5%, transparent 75%); }
+.bar-blur i:nth-child(5) { z-index: 5; backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); -webkit-mask-image: linear-gradient(to top, transparent 50%, #000 62.5%, #000 75%, transparent 87.5%); mask-image: linear-gradient(to top, transparent 50%, #000 62.5%, #000 75%, transparent 87.5%); }
+.bar-blur i:nth-child(6) { z-index: 6; backdrop-filter: blur(2.5px); -webkit-backdrop-filter: blur(2.5px); -webkit-mask-image: linear-gradient(to top, transparent 62.5%, #000 75%, #000 87.5%, transparent 100%); mask-image: linear-gradient(to top, transparent 62.5%, #000 75%, #000 87.5%, transparent 100%); }
+.bar-blur i:nth-child(7) { z-index: 7; backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); -webkit-mask-image: linear-gradient(to top, transparent 75%, #000 87.5%, #000 100%); mask-image: linear-gradient(to top, transparent 75%, #000 87.5%, #000 100%); }
+.bar-blur i:nth-child(8) { z-index: 8; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); -webkit-mask-image: linear-gradient(to top, transparent 87.5%, #000 100%); mask-image: linear-gradient(to top, transparent 87.5%, #000 100%); }
 [data-dark='1'] .bar[data-tone='grey'] { --ground: #e5e5e5; --key: #c8c8c8; --ink: #0c0c0c; --ink-2: #4d4d4d; --ink-3: #7a7a7a; }
 .mark { font-size: 21px; font-weight: 500; letter-spacing: -0.04em; }
 .bar-links { display: flex; gap: 22px; margin-left: auto; margin-right: -6px; font-size: 14px; color: var(--ink-2); }
@@ -382,13 +384,13 @@ html:not([data-hero='c'], [data-hero='d']) :is(.sky-keys, .grain-key) { display:
    pill held where it is; e the layers' names large at the left, the handset at the right; f the pill on top, the name
    and its words in the two lower corners) */
 .security > .sec-head h2 { font-size: clamp(40px, 5.2vw, 84px); line-height: 0.98; letter-spacing: -0.045em; max-width: 13em; }
-.security:is([data-v='d'], [data-v='e'], [data-v='f'], [data-v='g'], [data-v='h']) .sec-in { display: none; }
+.security:is([data-v='d'], [data-v='i'], [data-v='e'], [data-v='f'], [data-v='g'], [data-v='h']) .sec-in { display: none; }
 .security .sec-in h2 { font-size: clamp(34px, 3.9vw, 60px); line-height: 1; letter-spacing: -0.045em; }
 .ch.sec-rows { width: min(38rem, 42vw); }
 @media (max-height: 860px) and (min-width: 821px) { .security .sec-in h2 { font-size: clamp(30px, 3.2vw, 46px); } }
-.security:is([data-v='d'], [data-v='e'], [data-v='f'], [data-v='g'], [data-v='h']) .sec-panel { display: block; position: absolute; inset: calc(var(--bar) + 4px) var(--m) 20px; border-radius: var(--r-media); background: var(--soft); }
-.security:is([data-v='d'], [data-v='e'], [data-v='f'], [data-v='g'], [data-v='h']) .ch.sec-rows { display: none; }
-.security:is([data-v='d'], [data-v='e'], [data-v='f'], [data-v='g'], [data-v='h']) .sec-foot { display: grid; justify-items: center; gap: 14px; position: absolute; z-index: 2; left: var(--m); right: var(--m); top: auto; bottom: 20px; padding: 0 var(--pad) clamp(18px, 3vh, 30px); text-align: center; pointer-events: none; }
+.security:is([data-v='d'], [data-v='i'], [data-v='e'], [data-v='f'], [data-v='g'], [data-v='h']) .sec-panel { display: block; position: absolute; inset: calc(var(--bar) + 4px) var(--m) 20px; border-radius: var(--r-media); background: var(--soft); }
+.security:is([data-v='d'], [data-v='i'], [data-v='e'], [data-v='f'], [data-v='g'], [data-v='h']) .ch.sec-rows { display: none; }
+.security:is([data-v='d'], [data-v='i'], [data-v='e'], [data-v='f'], [data-v='g'], [data-v='h']) .sec-foot { display: grid; justify-items: center; gap: 14px; position: absolute; z-index: 2; left: var(--m); right: var(--m); top: auto; bottom: 20px; padding: 0 var(--pad) clamp(18px, 3vh, 30px); text-align: center; pointer-events: none; }
 .sec-foot > * { pointer-events: auto; }
 .sec-pill .chip { cursor: pointer; transition: background-color 240ms var(--out), color 240ms var(--out); }
 .sec-list, .sec-boxes { display: none; list-style: none; }
@@ -413,9 +415,9 @@ html:not([data-hero='c'], [data-hero='d']) :is(.sky-keys, .grain-key) { display:
 @media (hover: hover) and (pointer: fine) { .sec-boxes li:not(.on) button:hover { color: var(--ink-2); } }
 /* d: the handset near, cut by the container; its foot goes soft under the pill and the words */
 @media (min-width: 821px) {
-  .security[data-v='d'] .sec-foot { padding-top: 18vh; }
-  .security[data-v='d'] .sec-foot::before { content: ''; position: absolute; z-index: -1; inset: 0 0 -2px 0; border-radius: 0 0 var(--r-media) var(--r-media); background: linear-gradient(to top, var(--ground) 0, color-mix(in srgb, var(--ground) 70%, transparent) 45%, transparent 100%); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px); -webkit-mask-image: linear-gradient(to top, #000 50%, transparent 100%); mask-image: linear-gradient(to top, #000 50%, transparent 100%); }
-  .security[data-v='d'] .sec-cap p { color: var(--ink); }
+  .security:is([data-v='d'], [data-v='i']) .sec-foot { padding-top: 18vh; }
+  .security:is([data-v='d'], [data-v='i']) .sec-foot::before { content: ''; position: absolute; z-index: -1; inset: 0 0 -2px 0; border-radius: 0 0 var(--r-media) var(--r-media); background: linear-gradient(to top, var(--ground) 0, color-mix(in srgb, var(--ground) 70%, transparent) 45%, transparent 100%); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px); -webkit-mask-image: linear-gradient(to top, #000 50%, transparent 100%); mask-image: linear-gradient(to top, #000 50%, transparent 100%); }
+  .security:is([data-v='d'], [data-v='i']) .sec-cap p { color: var(--ink); }
 }
 .sec-cap { display: grid; gap: 8px; justify-items: center; }
 .sec-cap b { display: none; font-weight: 300; }
@@ -514,8 +516,8 @@ html:not([data-hero='c'], [data-hero='d']) :is(.sky-keys, .grain-key) { display:
   #hero:not([data-v='a']) .ch.ch-hero::before { opacity: calc(1 - var(--fade, 0)); content: ''; position: absolute; z-index: -1; left: calc(-1 * var(--m)); right: calc(-1 * var(--m)); top: -22vh; bottom: -60px; background: linear-gradient(to top, var(--ground) 0, color-mix(in srgb, var(--ground) 82%, transparent) 46%, transparent 100%); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); -webkit-mask-image: linear-gradient(to top, #000 55%, transparent 100%); mask-image: linear-gradient(to top, #000 55%, transparent 100%); pointer-events: none; }
   .ch-hero h1 { font-size: clamp(44px, 13vw, 64px); }
   /* security in its container: the handset near and cut; its foot soft under the keys and the words */
-  .security:is([data-v='d'], [data-v='e'], [data-v='f'], [data-v='g'], [data-v='h']) .sec-foot { padding-top: 16vh; }
-  .security:is([data-v='d'], [data-v='e'], [data-v='f'], [data-v='g'], [data-v='h']) .sec-foot::before { content: ''; position: absolute; z-index: -1; inset: 0 0 -2px 0; border-radius: 0 0 var(--r-media) var(--r-media); background: linear-gradient(to top, var(--ground) 0, color-mix(in srgb, var(--ground) 74%, transparent) 48%, transparent 100%); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); -webkit-mask-image: linear-gradient(to top, #000 52%, transparent 100%); mask-image: linear-gradient(to top, #000 52%, transparent 100%); }
+  .security:is([data-v='d'], [data-v='i'], [data-v='e'], [data-v='f'], [data-v='g'], [data-v='h']) .sec-foot { padding-top: 16vh; }
+  .security:is([data-v='d'], [data-v='i'], [data-v='e'], [data-v='f'], [data-v='g'], [data-v='h']) .sec-foot::before { content: ''; position: absolute; z-index: -1; inset: 0 0 -2px 0; border-radius: 0 0 var(--r-media) var(--r-media); background: linear-gradient(to top, var(--ground) 0, color-mix(in srgb, var(--ground) 74%, transparent) 48%, transparent 100%); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); -webkit-mask-image: linear-gradient(to top, #000 52%, transparent 100%); mask-image: linear-gradient(to top, #000 52%, transparent 100%); }
   .security .sec-cap p { color: var(--ink); }
   .security > .sec-head h2 { font-size: clamp(34px, 9.6vw, 48px); }
 }
@@ -546,3 +548,17 @@ html:not([data-hero='c'], [data-hero='d']) :is(.sky-keys, .grain-key) { display:
   #hero .pin::after { height: 54%; background: linear-gradient(transparent 0, color-mix(in srgb, var(--ground) 78%, transparent) 46%, var(--ground) 100%); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); -webkit-mask-image: linear-gradient(to top, #000 50%, transparent 100%); mask-image: linear-gradient(to top, #000 50%, transparent 100%); opacity: calc(1 - var(--fade, 0)); }
   #hero[data-v='a'] .pin::after { display: none; }
 }
+
+/* round 20 */
+/* the opening's picture ends softly at its foot, before the page is scrolled too */
+html:is([data-hero='c'], [data-hero='d']) :is(.hero-media, .hero-grain) { -webkit-mask-image: linear-gradient(to top, transparent 0, rgba(0, 0, 0, 0.5) 9%, #000 24%); mask-image: linear-gradient(to top, transparent 0, rgba(0, 0, 0, 0.5) 9%, #000 24%); }
+/* security i: lines out to the sides that name the lit parts */
+.sec-calls { position: absolute; z-index: 2; inset: 0; pointer-events: none; }
+.sec-calls svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.sec-calls path { fill: none; stroke: var(--ink); stroke-width: 1; opacity: 0.55; vector-effect: non-scaling-stroke; }
+.sec-calls circle { fill: var(--accent); }
+.sec-calls p { position: absolute; left: 0; top: 0; display: grid; gap: 2px; margin: 0; white-space: nowrap; opacity: 0; transition: opacity 260ms var(--out); }
+.sec-calls p.on { opacity: 1; }
+.sec-calls b { font-weight: 400; font-size: clamp(15px, 1.15vw, 18px); letter-spacing: -0.01em; color: var(--ink); }
+.sec-calls span { font-size: 13px; color: var(--ink-2); }
+.sec-calls svg { opacity: 0; transition: opacity 260ms var(--out); } .sec-calls:not([data-on='-1']) svg { opacity: 1; }

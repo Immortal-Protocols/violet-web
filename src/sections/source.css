@@ -179,3 +179,9 @@ a.source-go:is(:focus-visible, .icons) .source-bl { animation: source-blink 1.8s
   #source :is(.source-ch, .source-ic) { transform: none; transition: opacity 120ms linear; transition-delay: 0s; } #source :is(.source-fr, .source-bl) { animation: none; } }
 
 #source .source-key { background: var(--soft-2); color: var(--ink); }
+
+/* round 20: a figure that changes comes up from under the line */
+.source-n em.source-dg { display: inline-block; font-style: normal; }
+.source-n em.source-dg.in { animation: source-dg 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes source-dg { from { opacity: 0; transform: translate3d(0, 0.42em, 0); } }
+@media (prefers-reduced-motion: reduce) { .source-n em.source-dg.in { animation: none; } }

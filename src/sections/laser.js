@@ -22,7 +22,7 @@ import { ORDER } from '../content.js';
 const ORDER_PRICE = ORDER.price;
 import { TW, TH, H as PH, FW, FH, R as PR, B as PB, PLATE, mark, RINGS, wordmark, rand } from '../model.js';
 import { BACKS } from '../patterns.js';
-import { $, $$, clamp, still, frame } from '../kit.js';
+import { $, $$, clamp, still, frame, smooth } from '../kit.js';
 
 const INK = '#eceae2', BURN = 0.62, CX = TW / 2, CY = 700;
 const FADE = 0.5;                                   // seconds: a whole drawing coming as the one before goes
@@ -33,7 +33,8 @@ const HEAD = 'Design your phone’s back.', BODY = 'Say what you want or draw it
 const KEEP = 'order', KEPT = 'order', LARGE = 'too large to keep here';
 const NOTE = 'a stand‑in drew this. the agent is not connected on this page yet.', EMPTY = 'Ask for a drawing below. Each one is listed here, so you can go back to it.';
 const WIDTHS = [[3, 'fine', 0.3, 16], [7, 'medium', 0.57, 40], [16, 'bold', 1, 72]];          // the brush, its name, its dot in the key, the eraser
-const MIRRORS = [[1, 'off', 1], [2, 'two sides', 1], [4, 'four sides', 2], [8, 'all round', 4]];
+const MIRRORS = [[1, 'off', 1], [2, 'two sides', 1], [4, 'four sides', 2]];
+const RADIALS = [0, 6, 8, 12, 16];   // the radial tool: what is drawn is drawn so many times round the middle
 const MOD = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'ctrl ';
 const mk = (w = TW, h = TH) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
 const hash = (s) => { let h = 2166136261; for (const ch of s) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
@@ -94,10 +95,37 @@ const SIGN = {
   mic: svg('<rect x="7.6" y="3" width="4.8" height="9" rx="2.4"/><path d="M5 9.6a5 5 0 0 0 10 0"/><path d="M10 14.6V17"/>'),
   tick: svg('<path d="M5 10.4l3.3 3.3L15 6.9"/>'),
 };
+// ── two other sets of signs for the keys (a setting): `real`, small things as they are in the hand, in a few colours;
+//    `dots`, the system's own manner: a picture of round dots on a grid of nine, each key a larger soft circle
+const real = (d) => `<svg class="laser-real" viewBox="0 0 28 28" aria-hidden="true">${d}</svg>`;
+const WOOD = '#e2c39b', LEAD = '#2b2622', METAL = '#b9b7b0', STEEL = '#8a8780', GLASS = '#c9d6dc', RUBBER = '#e9a3a0', PAPER = '#f2f1ec', SLATE = '#7f95a8';
+const REAL = {
+  draw: real(`<g transform="rotate(42 14 14)"><rect x="11" y="1.6" width="6" height="3.4" rx="1.4" fill="${RUBBER}"/><rect x="11" y="5" width="6" height="2.2" fill="${METAL}"/><rect x="11" y="7.2" width="6" height="11.8" fill="var(--accent)"/><rect x="13" y="7.2" width="2" height="11.8" fill="rgba(255,255,255,0.28)"/><path d="M11 19h6l-3 6z" fill="${WOOD}"/><path d="M12.9 22.800h2.200L14 25z" fill="${LEAD}"/></g>`),
+  erase: real(`<g transform="rotate(-24 14 14)"><rect x="4" y="9" width="20" height="10" rx="2.4" fill="${RUBBER}"/><path d="M4 11.400a2.400 2.400 0 0 1 2.400-2.400H13v10H6.400A2.400 2.400 0 0 1 4 16.600z" fill="${SLATE}"/><rect x="11" y="9" width="2.600" height="10" fill="${PAPER}"/></g>`),
+  mirror: real(`<rect x="12.5" y="17" width="3" height="9" rx="1.5" fill="${WOOD}"/><circle cx="14" cy="11" r="8.200" fill="${STEEL}"/><circle cx="14" cy="11" r="6.400" fill="${GLASS}"/><path d="M10.200 9.600a4.200 4.200 0 0 1 3-3.200" fill="none" stroke="#fff" stroke-width="1.500" stroke-linecap="round"/>`),
+  radial: real(`<circle cx="14" cy="14" r="11" fill="${PAPER}"/>${Array.from({ length: 8 }, (_, k) => { const a = (k * Math.PI) / 4; return `<path d="M${(14 + 3.6 * Math.cos(a)).toFixed(2)} ${(14 + 3.6 * Math.sin(a)).toFixed(2)}L${(14 + 9 * Math.cos(a)).toFixed(2)} ${(14 + 9 * Math.sin(a)).toFixed(2)}" stroke="${k % 2 ? STEEL : LEAD}" stroke-width="1.600" stroke-linecap="round"/>`; }).join('')}<circle cx="14" cy="14" r="2.200" fill="var(--accent)"/>`),
+  shape: real(`<path d="M4 24V5l19 19z" fill="${GLASS}"/><path d="M8.500 19.500v-6.200l6.200 6.200z" fill="${PAPER}"/><path d="M4 9h2.200M4 13h2.200M4 17h2.200M4 21h2.200" stroke="${STEEL}" stroke-width="1.200"/>`),
+  undo: real(`<path d="M10.500 6 5 11.500l5.500 5.500" fill="none" stroke="${LEAD}" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.500 11.500H16a6 6 0 0 1 0 12h-4" fill="none" stroke="${LEAD}" stroke-width="2.400" stroke-linecap="round"/>`),
+  clear: real(`<path d="M7 10h14l-1.200 13.400a2 2 0 0 1-2 1.800h-7.600a2 2 0 0 1-2-1.800z" fill="${METAL}"/><rect x="5" y="6.400" width="18" height="3.200" rx="1.600" fill="${STEEL}"/><rect x="11" y="3.600" width="6" height="3.400" rx="1.400" fill="${STEEL}"/><path d="M11.400 13v8.600M14 13v8.600M16.600 13v8.600" stroke="${PAPER}" stroke-width="1.300" stroke-linecap="round"/>`),
+  zoom: real(`<path d="M17.400 17.400l6.200 6.200" stroke="${WOOD}" stroke-width="3.600" stroke-linecap="round"/><circle cx="12" cy="12" r="8.600" fill="${LEAD}"/><circle cx="12" cy="12" r="6.600" fill="${GLASS}"/><path d="M8.400 10.600a4 4 0 0 1 2.800-3" fill="none" stroke="#fff" stroke-width="1.500" stroke-linecap="round"/>`),
+  pic: real(`<g transform="rotate(-6 14 14)"><rect x="4.500" y="3" width="19" height="22" rx="2" fill="${PAPER}"/><rect x="7" y="5.500" width="14" height="12.500" fill="${SLATE}"/><circle cx="17.600" cy="9" r="1.800" fill="#f6d9a0"/><path d="M7 18l4.400-5 3.200 3.200 2.200-1.800 4.200 3.600z" fill="#45585f"/></g>`),
+};
+const dots = (rows) => { const oy = (9 - rows.length) / 2; return `<svg class="laser-dots" viewBox="0 0 9 9" aria-hidden="true">${rows.map((r, y) => [...r.padEnd(9, '.')].map((c, x) => (c === '#' ? `<circle cx="${x + 0.5}" cy="${y + oy + 0.5}" r="0.36"/>` : '')).join('')).join('')}</svg>`; };
+const DOTI = {
+  draw: dots(['......##.', '.....####', '....####.', '...####..', '..####...', '.####....', '.###.....', '##.......', '#........']),
+  erase: dots(['....####.', '...#...##', '..#...#.#', '.#####..#', '.#...#.#.', '.#...##..', '.#####...']),
+  mirror: dots(['....#....', '.#.....#.', '.##.#.##.', '.###.###.', '.##.#.##.', '.#.....#.', '....#....']),
+  radial: dots(['....#....', '.#..#..#.', '..#.#.#..', '.........', '###.#.###', '.........', '..#.#.#..', '.#..#..#.', '....#....']),
+  shape: dots(['..#####..', '.#.....#.', '#..###..#', '#.#...#.#', '#.#.#.#.#', '#.#...#.#', '#..###..#', '.#.....#.', '..#####..']),
+  undo: dots(['..#......', '.#.......', '#######..', '.#.....#.', '..#.....#', '........#', '.......#.', '..#####..']),
+  clear: dots(['...###...', '#########', '.........', '.#######.', '.#.#.#.#.', '.#.#.#.#.', '.#.#.#.#.', '..#####..']),
+  zoom: dots(['..####...', '.#....#..', '#......#.', '#......#.', '#......#.', '.#....#..', '..####.#.', '.......##', '........#']),
+  pic: dots(['#########', '#.......#', '#.....#.#', '#.......#', '#..#....#', '#.###.#.#', '#########']),
+};
 const key = (k, inner, label, tip = label, more = '') => `<button type="button" class="laser-t${more}" data-k="${k}" aria-label="${label}" data-tip="${tip}">${inner}</button>`;
 
 const MARKUP = `
-  <header class="sec-head keyed"><h2>${HEAD}</h2><div class="layouts laser-set" data-k="head" role="group" aria-label="Where the words stand"><span>words</span><button type="button" data-set="head" data-to="left">left</button><button type="button" data-set="head" data-to="centre">centre</button></div><div class="layouts laser-set" data-k="win" role="group" aria-label="How wide the window is"><span>window</span><button type="button" data-set="win" data-to="narrow">narrow</button><button type="button" data-set="win" data-to="full">full</button></div><p class="body">${BODY}</p></header>
+  <header class="sec-head keyed"><h2>${HEAD}</h2><div class="layouts laser-set" data-k="head" role="group" aria-label="Where the words stand"><span>words</span><button type="button" data-set="head" data-to="left">left</button><button type="button" data-set="head" data-to="centre">centre</button></div><div class="layouts laser-set" data-k="win" role="group" aria-label="How wide the window is"><span>window</span><button type="button" data-set="win" data-to="narrow">narrow</button><button type="button" data-set="win" data-to="full">full</button><button type="button" data-set="win" data-to="grow">grows</button></div><div class="layouts laser-set" data-k="tools" role="group" aria-label="Where the tools stand"><span>tools</span><button type="button" data-set="tools" data-to="left">left</button><button type="button" data-set="tools" data-to="top">top</button></div><div class="layouts laser-set" data-k="icons" role="group" aria-label="The signs on the keys"><span>icons</span><button type="button" data-set="icons" data-to="real">real</button><button type="button" data-set="icons" data-to="dots">dots</button><button type="button" data-set="icons" data-to="line">line</button></div><p class="body">${BODY}</p></header>
   <div class="laser-w">
     <div class="laser-top">
       <button type="button" class="laser-key" data-lib aria-expanded="false" aria-controls="laser-lib">community designs</button>
@@ -108,7 +136,7 @@ const MARKUP = `
       <div class="laser-ph"><canvas class="laser-cv" role="img" aria-label="The Violet phone seen from its back, with your drawing on it."></canvas><canvas class="laser-fx" aria-hidden="true"></canvas></div>
       <div class="laser-pill" role="toolbar" aria-label="tools">
         ${key('draw', SIGN.draw, 'draw', 'draw · b')}${key('erase', SIGN.erase, 'erase', 'erase · e')}
-        ${key('width', '<i></i>', 'line', 'line', ' laser-sep')}${key('mirror', '', 'mirror')}${key('shape', '', 'pattern')}
+        ${key('width', '<i></i>', 'line', 'line', ' laser-sep')}${key('mirror', '', 'mirror')}${key('radial', '', 'radial')}${key('shape', '', 'pattern')}
         ${key('undo', SIGN.undo, 'undo', `undo · ${MOD}z`, ' laser-sep')}${key('clear', SIGN.clear, 'clear')}
         ${key('zoom', '', 'zoom', 'zoom', ' laser-sep')}${key('pic', SIGN.pic, 'add a picture', 'add a picture', ' laser-sep')}${key('style', '', 'picture')}${key('invert', SIGN.invert, 'invert the picture')}
       </div>
@@ -145,24 +173,26 @@ export default {
     let dirty = true, backDirty = true, guided = false, fade = null, sway = null, tpx = 2.5, axis = 0;
     let chosen = -1, hasBase = false, tool = fine.matches ? 'draw' : null, wi = 1, mi = 1, stroke = null, hover = null;
     let made = null, cur = 0;   // what the agent made last, while it is what the back shows; and which of the listed ones that is
-    let si = 0;
+    let si = 0, ri = 0, grown = 1, afterSet = () => {};
     // two settings of the section: where its words stand, and how wide the window is (kept; ?laser-head=, ?laser-win=)
-    { const st = { head: 'left', win: 'narrow' }, ok = { head: ['left', 'centre'], win: ['narrow', 'full'] }; try { const q = new URLSearchParams(location.search); for (const k of Object.keys(st)) { const v = q.get(`laser-${k}`) || localStorage.getItem(`violet-laser-${k}`); if (ok[k].includes(v)) st[k] = v; } } catch { /* no store */ }
-      const show = () => { el.dataset.head = st.head; el.dataset.win = st.win; el.querySelectorAll('[data-set]').forEach((b) => b.setAttribute('aria-pressed', String(st[b.dataset.set] === b.dataset.to))); };
-      el.addEventListener('click', (e) => { const b = e.target.closest('[data-set]'); if (!b) return; st[b.dataset.set] = b.dataset.to; try { localStorage.setItem(`violet-laser-${b.dataset.set}`, b.dataset.to); } catch { /* private window */ } show(); dirty = true; }); show(); }
+    { const st = { head: 'left', win: 'grow', tools: 'left', icons: 'real' }, ok = { head: ['left', 'centre'], win: ['narrow', 'full', 'grow'], tools: ['left', 'top'], icons: ['real', 'dots', 'line'] }; try { const q = new URLSearchParams(location.search); for (const k of Object.keys(st)) { const v = q.get(`laser-${k}`) || localStorage.getItem(`violet-laser2-${k}`); if (ok[k].includes(v)) st[k] = v; } } catch { /* no store */ }
+      const show = () => { for (const k of Object.keys(st)) el.dataset[k] = st[k]; el.querySelectorAll('[data-set]').forEach((b) => b.setAttribute('aria-pressed', String(st[b.dataset.set] === b.dataset.to))); };
+      el.addEventListener('click', (e) => { const b = e.target.closest('[data-set]'); if (!b) return; st[b.dataset.set] = b.dataset.to; try { localStorage.setItem(`violet-laser2-${b.dataset.set}`, b.dataset.to); } catch { /* private window */ } show(); dirty = true; afterSet(); }); show(); }
     // nearer to the back: three steps by the key (or a pinch); when near, two fingers or the wheel move it about
     const ZOOMS = [1, 1.7, 2.6]; let zi = 0, zx = 0, zy = 0;
     const zoomed = () => { const z = ZOOMS[zi], mx = ((z - 1) * ph.clientWidth) / 2, my = ((z - 1) * ph.clientHeight) / 2; zx = Math.max(-mx, Math.min(mx, zx)); zy = Math.max(-my, Math.min(my, zy)); ph.style.transform = z === 1 ? '' : `translate(${zx.toFixed(1)}px, ${zy.toFixed(1)}px) scale(${z})`; w.toggleAttribute('data-zoom', z > 1); };
     ph.addEventListener('wheel', (e) => { if (e.ctrlKey) { e.preventDefault(); const to = Math.max(0, Math.min(ZOOMS.length - 1, zi + (e.deltaY < 0 ? 1 : -1))); if (to !== zi && Math.abs(e.deltaY) > 4) { zi = to; zoomed(); tools(); } return; } if (ZOOMS[zi] === 1) return; e.preventDefault(); zx -= e.deltaX; zy -= e.deltaY; zoomed(); }, { passive: false });
     const now = () => performance.now() / 1000, size = () => WIDTHS[wi][tool === 'erase' ? 3 : 0], sym = () => MIRRORS[mi][0];
     const marks = (c) => { c.globalAlpha = 1; c.drawImage(base, 0, 0); c.globalAlpha = BURN; c.drawImage(ink, 0, 0); c.globalAlpha = 1; };
-    const maps = () => { const s = sym(); return s === 1 ? [(p) => p] : s === 2 ? [(p) => p, ([x, y]) => [TW - x, y]] : s === 4 ? [(p) => p, ([x, y]) => [TW - x, y], ([x, y]) => [x, 2 * CY - y], ([x, y]) => [TW - x, 2 * CY - y]]
-      : Array.from({ length: 8 }, (_, k) => { const a = (k * Math.PI) / 4, co = Math.cos(a), si = Math.sin(a); return ([x, y]) => [CX + (x - CX) * co - (y - CY) * si, CY + (x - CX) * si + (y - CY) * co]; }); };
+    // where a point is drawn: itself and its mirrors; with the radial tool on, all of these so many times round the middle
+    const maps = () => { const m4 = sym(), n = RADIALS[ri], base = m4 === 1 ? [(p) => p] : m4 === 2 || n ? [(p) => p, ([x, y]) => [TW - x, y]] : [(p) => p, ([x, y]) => [TW - x, y], ([x, y]) => [x, 2 * CY - y], ([x, y]) => [TW - x, 2 * CY - y]];
+      if (!n) return base; const out = []; for (let k = 0; k < n; k++) { const a = (k * TAU) / n, co = Math.cos(a), sn = Math.sin(a); for (const m of base) out.push((p) => { const [x, y] = m(p); return [CX + (x - CX) * co - (y - CY) * sn, CY + (x - CX) * sn + (y - CY) * co]; }); } return out; };
     // the helps of drawing: the mirror's axes as faint lines (while the pointer is on the back, for a moment after
     // mirror is set, and always where there is no pointer to hover with), and a ring as large as the brush or the
     // eraser where the pointer is and where its mirrors are (px: one pixel of the screen, in the drawing's measures)
     function guide(c, px, t) {
       const s = sym(); c.save(); plain(c);
+      { const n = RADIALS[ri]; if (n && (hover || stroke || t < axis || (tool && !fine.matches))) { c.strokeStyle = mark(0.2); c.lineWidth = px; c.beginPath(); for (let k = 0; k < n; k++) { const a = (k * TAU) / n - Math.PI / 2; c.moveTo(CX, CY); c.lineTo(CX + 290 * Math.cos(a), CY + 290 * Math.sin(a)); } c.stroke(); } }
       if (s > 1 && (hover || stroke || t < axis || (tool && !fine.matches))) { c.strokeStyle = mark(0.26); c.lineWidth = px; c.beginPath(); c.moveTo(CX, TH * 0.03); c.lineTo(CX, TH * 0.97); if (s > 2) { c.moveTo(TW * 0.04, CY); c.lineTo(TW * 0.96, CY); }
         if (s > 4) for (const d of [-1, 1]) { c.moveTo(CX - 290, CY - d * 290); c.lineTo(CX + 290, CY + d * 290); } c.stroke(); }
       if (hover && tool) { const r = Math.max(3 * px, size() / 2), ms = maps(); c.lineWidth = px * 1.25; ms.forEach((m, k) => { const q = m(hover); c.strokeStyle = mark(k ? 0.4 : 0.9); c.beginPath(); c.arc(q[0], q[1], r, 0, 7); c.stroke(); }); }
@@ -189,6 +219,9 @@ export default {
       K.zoom.innerHTML = svg(`<circle cx="9" cy="9" r="5"/><path d="M13 13l4 4"/>${zi < ZOOMS.length - 1 ? '<path d="M9 7v4M7 9h4"/>' : '<path d="M7 9h4"/>'}`); K.zoom.classList.toggle('laser-off', zi === 0); tip(K.zoom, `zoom: ${ZOOMS[zi]}×`);
       K.shape.innerHTML = svg(SHAPES[si][2]); K.shape.classList.toggle('laser-off', si === 0); tip(K.shape, `pattern: ${SHAPES[si][1]}`);
       K.mirror.innerHTML = axes(MIRRORS[mi][2]); K.mirror.classList.toggle('laser-off', mi === 0); tip(K.mirror, `mirror: ${MIRRORS[mi][1]}`);
+      { const set = el.dataset.icons, I = set === 'real' ? REAL : set === 'dots' ? DOTI : null; pill.dataset.icons = set;
+        K.radial.innerHTML = I ? I.radial : svg('<circle class="laser-f" cx="10" cy="10" r="1.5"/><path d="M10 2.6v3.6M10 13.8v3.6M2.6 10h3.6M13.8 10h3.6M4.8 4.8l2.5 2.5M12.7 12.7l2.5 2.5M15.2 4.8l-2.5 2.5M7.3 12.7l-2.5 2.5"/>'); K.radial.classList.toggle('laser-off', ri === 0); tip(K.radial, ri ? `radial: ${RADIALS[ri]} times round` : 'radial: off');
+        if (I) for (const k of ['draw', 'erase', 'mirror', 'shape', 'undo', 'clear', 'zoom', 'pic']) K[k].innerHTML = I[k]; else for (const k of ['draw', 'erase', 'undo', 'clear', 'pic']) K[k].innerHTML = SIGN[k]; }
       K.style.hidden = K.invert.hidden = !pic; K.style.innerHTML = style === 'halftone' ? SIGN.dots : SIGN.lines; tip(K.style, `picture as ${style === 'halftone' ? 'dots' : 'lines'}`); K.invert.setAttribute('aria-pressed', invert);
       tip(K.pic, pic ? 'another picture' : 'add a picture'); pill.toggleAttribute('data-pic', !!pic);
       if (tool) ph.dataset.tool = tool; else { delete ph.dataset.tool; hover = null; ph.removeAttribute('data-over'); } dirty = true;
@@ -287,6 +320,7 @@ export default {
       else if (k === 'zoom') { zi = (zi + 1) % ZOOMS.length; if (!zi) { zx = zy = 0; } zoomed(); tools(); say(zi ? `zoom ${ZOOMS[zi]}×. two fingers move it` : ''); }
       else if (k === 'shape') { si = (si + 1) % SHAPES.length; hand(); tool = 'draw'; tools(); say(si ? `pattern: ${SHAPES[si][1]}. drag on the back to set it down` : 'by hand'); }
       else if (k === 'mirror') { mi = (mi + 1) % MIRRORS.length; axis = now() + AXIS; hand(); tools(); say(`mirror: ${MIRRORS[mi][1]}`); }
+      else if (k === 'radial') { ri = (ri + 1) % RADIALS.length; if (ri && mi > 1) mi = 1; axis = now() + AXIS; hand(); tools(); say(ri ? `radial: ${RADIALS[ri]} times round the middle` : 'radial: off'); }
       else if (k === 'undo') undo();
       else if (k === 'clear') { whole(wipe, false); say('cleared'); }
       else if (k === 'pic') file.click();
@@ -383,12 +417,14 @@ export default {
       } };
     } }));
 
-    frame(() => { const t = now(); if (axis && t > axis) { axis = 0; dirty = true; } if (dirty) compose(t); laser(t); });
+    frame(() => { const t = now(); if (axis && t > axis) { axis = 0; dirty = true; } if (dirty) compose(t); laser(t);
+      // the window is smaller as it comes into view and grows to its full size as the section is entered
+      if (el.dataset.win === 'grow' && !still && innerWidth >= 1000) { const top = w.getBoundingClientRect().top; if (top < innerHeight + 200 && top > -innerHeight) { const g = 0.84 + 0.16 * smooth((innerHeight - top) / (innerHeight * 0.8)); if (Math.abs(g - grown) > 0.0004) { grown = g; w.style.setProperty('--grow', g.toFixed(4)); } } } else if (grown !== 1) { grown = 1; w.style.removeProperty('--grow'); } });
     // b needs room for its two columns: on a screen under 1160 px it is set as a
     // (the layouts' letters and the arrangements' names in the CSS: a is lay c, b is lay a, c is lay b)
-    const LAY = { a: 'c', b: 'a', c: 'b' }, tight = matchMedia('(max-width: 1160px)'); let variant = 'c';
-    const lay = () => { w.dataset.lay = variant === 'b' && tight.matches ? 'a' : variant; dirty = true; requestAnimationFrame(() => { log.scrollTop = log.scrollHeight; }); };
-    ctx.onLayout(() => { variant = 'c'; lay(); }); tight.addEventListener('change', lay);
+    const tight = matchMedia('(max-width: 1160px)'); let variant = 'c';
+    const lay = () => { variant = el.dataset.tools === 'left' ? 'b' : 'c'; w.dataset.lay = variant === 'b' && tight.matches ? 'c' : variant; dirty = true; requestAnimationFrame(() => { log.scrollTop = log.scrollHeight; }); };
+    ctx.onLayout(() => { lay(); }); afterSet = () => { lay(); tools(); }; tight.addEventListener('change', lay);
     ctx.onLook((L) => { w.toggleAttribute('data-dark', !!L.dark);
       // the light of the laser is the accent; the line it leaves glows in the accent made warm and light
       fc.fillStyle = '#ff7a3c'; fc.fillStyle = String(L.accent || ''); const h = /^#([0-9a-f]{6})$/i.exec(fc.fillStyle); if (h) { const c = [0, 2, 4].map((i) => parseInt(h[1].slice(i, i + 2), 16)), hotc = [255, 214, 170]; acc = c.join(', '); warm = c.map((x, i) => Math.round(x + (hotc[i] - x) * 0.55)).join(', '); } });
