@@ -16,6 +16,7 @@ const INK = '#eceae2', BURN = 0.62, MM = 69.8 / TW, CX = TW / 2, CY = 700;
 function rand(seed) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const hash = (s) => { let h = 2166136261; for (const ch of s) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
 
+if (new URLSearchParams(location.search).has('embed')) document.documentElement.classList.add('embed');   // shown in a frame inside the landing page
 ground(); lookPanel();
 const stage = $('#stage'), phone = createBench(stage, { orbit: true }); onLook((L) => phone.setAccent(L.pure));
 

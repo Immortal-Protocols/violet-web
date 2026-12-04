@@ -234,6 +234,7 @@ export function createPhone(canvas, { shadows = true } = {}) {
       Object.assign(alert, { on: s.alert > 0.5 && at < 4.6 && at > 0.25, phase: at < 1.9 ? 'seen' : held && at < 3.3 ? 'held' : 'done', i: ai, x: p.x, y: p.y });
       DG.uInv.value.copy(inv.copy(turn.matrixWorld).invert()); DG.uBandAmt.value = s.band; DG.uBandY.value = still ? 2 : Math.sin(t * 0.62) * (H / 2 + 0.7);
       const hl = Math.max(0, s.hl), ha = Math.floor(hl); DG.uSelA.value = ha; DG.uSelB.value = ha + 1; DG.uSelMix.value = sm(hl - ha); DG.uXr.value = s.xr; PU.uSelOn.value = Math.min(1, hl);
+      if (api.sel) { DG.uSelA.value = api.sel[0]; DG.uSelB.value = api.sel[1]; DG.uSelMix.value = sm(api.sel[2]); PU.uSelOn.value = api.sel[3] ?? 1; }
       PU.uAmt.value = sm(s.scan) * s.a * rise; { const want = pin >= 0 ? pin : Math.round(target.pal); if (want !== PU.uPalB.value) { if (PU.uWipe.value < 0.5 || PU.uAmt.value < 0.05) { PU.uPalB.value = want; if (PU.uAmt.value < 0.05) { PU.uPalA.value = want; PU.uWipe.value = 1; } } else { PU.uPalA.value = PU.uPalB.value; PU.uPalB.value = want; PU.uWipe.value = 0; } } PU.uWipe.value = Math.min(1, PU.uWipe.value + dt / 1.1); }
       PU.uVeil.value = 1 - api.veil * s.sl * (1 - s.melt); slices.set({ level: s.lv, melt: s.melt, chip: s.chipl, amt: s.sl, t, still });
       const xr = s.xr > 0.004; I.group.visible = xr; shellScan.visible = xr; swap(true);
@@ -249,7 +250,7 @@ export function createPhone(canvas, { shadows = true } = {}) {
   function apart() { return NAMES.map(([name, dz, wait]) => ({ name, ...project(0, -H / 2 - 0.9, dz * sm((s.ex - wait) / (1 - wait))) })); }
   function project(x, y, z) { v.set(x, y, z).applyMatrix4(turn.matrixWorld).project(camera); return { x: (v.x * 0.5 + 0.5) * w, y: (-v.y * 0.5 + 0.5) * h }; }
   const api = { target, state: s, frame, resize, pointer, setDesign, addDesign, setScreens, replay, film, scrub, setMode, project, designCanvas: (i) => cvs[i], back: P.back, alert, apart, canvas,
-    get design() { return design; }, get designs() { return cvs.length; }, onDesign: null, onScreen: null, veil: 0, shadow: true, skipIntro() { intro = 1; }, pinPalette(i) { pin = i; }, turnTo(a) { spin = a; },
+    get design() { return design; }, get designs() { return cvs.length; }, onDesign: null, onScreen: null, veil: 0, sel: null, shadow: true, skipIntro() { intro = 1; }, pinPalette(i) { pin = i; }, turnTo(a) { spin = a; },
     snap() { for (const n in s) s[n] = target[n]; }, redrawScreen() { sDirty = true; },
     repaint() { DESIGNS.forEach((d, i) => { cvs[i] = drawDesign(d); }); lasered = -1; paint(design); } };
   return api;

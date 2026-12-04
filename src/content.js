@@ -68,8 +68,8 @@ export const CMP = { head: '$99. Compare that.', cols: [['Violet', '$99', 'with 
 // ── the project
 export const SOURCE = {
   head: 'Violet is built in the open.',
-  body: 'The kernel, the OS, every app and this page are public under the MIT licence. Two people have written it so far. It needs more.',
-  ways: [['Read it', 'All of it is on GitHub. Nothing is held back.'], ['Run it', 'It compiles in seconds, not hours. On the phone, or in the emulator on your Mac.'], ['Change it', 'Open a pull request. What is good goes to every Violet phone, with your name on it.']],
+  body: 'Not only the apps. The OS and the way it is put on the hardware are public too, under the MIT licence. Two people have written it so far. It needs more.',
+  ways: [['The apps', 'Every app is a public repository. What you build goes into the store for everyone.'], ['The OS', 'The kernel and everything above it are on GitHub. It compiles in seconds, not hours.'], ['The hardware', 'A phone anyone can buy, a Moto G Play 2024. How to put Violet on one yourself is in the repository.']],
   counts: { people: [2, 'people have written it'], open: [16, 'things are open to build'] },
 };
 
@@ -98,3 +98,27 @@ export const FAQ = { head: 'Questions.', list: [
   ['Can I read the code?', 'All of it. Violet OS is open source under the MIT licence, on GitHub.'],
   ['What goes on the back?', 'Whatever you draw, describe or upload. A laser lightens the surface in that shape, over the whole back. You can see it but you can’t feel it.'],
 ] };
+
+// ── what you can do with it (round seven): one card each
+export const CAN = {
+  head: 'Build your own apps, and have them on your phone in minutes.',
+  body: 'Violet is your own OS. You change it by asking.',
+  cards: [
+    { id: 'agent', name: 'An agent on your phone.', text: 'Press the power key twice and talk. It answers, it opens things, and it builds what is not there yet.' },
+    { id: 'build', name: 'Any app you want.', text: 'Say what you need. Your agent writes it, builds it and puts it on your phone in under 20 seconds.' },
+    { id: 'store', name: 'An open app store.', text: 'Every app is open source. What you build goes into the store, and anyone can have it. No developer account, no review, no fee.' },
+    { id: 'os', name: 'Your own OS.', text: 'Home, the lock screen, every app: all of it can be changed, by you or by your agent.' },
+  ],
+};
+
+// ── security, in four layers (round seven). `id` is the layer's number on the handset's parts; `pal` its colours in the scan
+export const SECURITY = {
+  head: 'The most mathematically verified consumer OS in the world.',
+  body: 'Four layers, each with one job. Under all of them is seL4, a military-grade, mathematically verifiable kernel.',
+  layers: [
+    { key: 'kernel', id: 4, pal: 0, name: 'seL4', what: 'the kernel', text: 'Military-grade, and mathematically verified: a machine has checked that its code does exactly what it says. It runs on this one chip, and everything else answers to it.' },
+    { key: 'sentinel', id: 2, pal: 1, name: 'Sentinel', what: 'what an app may touch', text: 'Decides what every app may touch: camera, microphone, files, the port. It says no without a clear yes.' },
+    { key: 'shield', id: 3, pal: 3, name: 'Violet Shield', what: 'what leaves and enters', text: 'Watches what leaves and enters the phone, and tells you the moment something is off.' },
+    { key: 'rt', id: 1, pal: 2, name: 'Open RT', what: 'where apps run', text: 'Runs ordinary apps, each shut in its own cell. This is where your apps live.' },
+  ],
+};

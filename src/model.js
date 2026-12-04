@@ -171,8 +171,9 @@ export function buildPhone({ anisotropy = 8 } = {}) {
   const slot = (w, h, x, y, top) => { const o = mesh(new THREE.ShapeGeometry(rr(w, h, h / 2), 8), dark, frame, false); o.rotation.x = top ? -Math.PI / 2 : Math.PI / 2; o.position.set(x, (top ? 1 : -1) * (H / 2 + 0.002), 0); return o; };
   slot(0.9, 0.3, 0, 0); for (let i = 0; i < 3; i++) slot(0.42, 0.12, 1.55 + i * 0.52, 0); slot(0.09, 0.09, -1.5, 0);       // USB-C, speaker, microphone
   slot(0.4, 0.4, -1.85, 0, true); slot(0.08, 0.08, 1.7, 0, true);                                                       // headphone socket, second microphone
+  const keys = {};   // the two keys on the right edge: a scene can press them (move them a little along x)
   { const k = (len, y, out) => { const g = new THREE.ExtrudeGeometry(rr(0.2, len, 0.1), { depth: out, bevelEnabled: true, bevelThickness: 0.015, bevelSize: 0.015, bevelSegments: 3 }); const o = mesh(g, keyM); o.rotation.y = Math.PI / 2; o.position.set(W / 2 - 0.012, y, 0); return o; };
-    k(2.15, 3.55, 0.045); k(1.2, 1.25, 0.02);
+    keys.volume = k(2.15, 3.55, 0.045); keys.power = k(1.2, 1.25, 0.02);
     const tray = mesh(new THREE.ShapeGeometry(rr(0.26, 1.7, 0.13), 8), std({ color: 0x141416, metalness: 0.5, roughness: 0.5 }), frame, false); tray.rotation.y = -Math.PI / 2; tray.position.set(-W / 2 - 0.002, 4.3, 0); }
 
   // display: the glass, the picture under it, the camera's hole, and the glass's own reflections over the picture
@@ -203,6 +204,6 @@ export function buildPhone({ anisotropy = 8 } = {}) {
   { const c = document.createElement('canvas'); c.width = 512; c.height = 48; const x = c.getContext('2d'); x.fillStyle = 'rgba(205,205,210,0.55)'; x.font = '500 30px "Space Grotesk Variable", sans-serif'; x.textBaseline = 'middle'; x.fillText('50MP  |  QUAD PIXEL', 6, 25); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = anisotropy;
     const g = new THREE.PlaneGeometry(2.15, 0.2); g.rotateY(Math.PI); const o = new THREE.Mesh(g, std({ map: t, color: 0xffffff, metalness: 0, roughness: 0.7, depthWrite: false }, THREE.MeshStandardMaterial, shell)); o.rotation.z = -Math.PI / 2; o.position.set(IX - RING - 0.36, IY, z0 - 0.003); rings.add(o); }
 
-  return { group, solid, shell, bodyG, backG, parts: { frame, cover, rings, display, body, glass, back, scr, hole, eye, ear, shine },
+  return { group, solid, shell, bodyG, backG, parts: { frame, cover, rings, display, body, glass, back, scr, hole, eye, ear, shine, power: keys.power, volume: keys.volume },
     screen: { canvas: scv, ctx: sc, tex: screenTex, mat: scrM }, back: { canvas: work, ctx: wc, tex: backTex, touch() { backTex.needsUpdate = true; } } };
 }

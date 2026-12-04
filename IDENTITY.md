@@ -41,9 +41,11 @@ Nothing of the reference pages' code, pictures or words is in the site.
 8. **Everything else that explains is drawn in fine line** in one pen (`src/drawings.js`) or set in type and dots; the phone system's own dot pictures are used as they are. The backs are drawn by code after the owner's sheet of maps (`src/patterns.js`).
 9. **Movement.** One strong ease-out, `cubic-bezier(0.2, 0, 0, 1)`; the handset follows the scroll on an exponential approach. Nothing bounces, nothing flashes, nothing rattles.
 
-## The order of the page
+## The order of the page (round seven: the owner's simpler page, after the iPhone pages, teenage engineering and oem.care)
 
-The head, the name behind it → the cut travels down → the head becomes the chip → A kernel of proof (the chip on the board) → Be part of what a phone becomes (the handset) → The most mathematically verified consumer OS (glass) → Open source (apart) → Any app you want (the film, by the scroll) → Active defense → Violet OS, layer by layer → the kernel's size (`sel4`) → where the kernel is used (`uses`) → Create and share apps (`store`) → Community compute (`community`) → Mac companion and reverse tether (`connect`) → Design your phone's back (the tool) → Compare (`compare`) → Violet is built in the open (`source`) → We need you (`build`) → Violet phone (`order`, on grey) → Questions (`faq`) → Help us build this (the close).
+Violet phone (the handset coming up in little light, one line, the price, the key; scrolled, it turns its face) → security, four layers (`#security`, in `index.html` and `src/main.js`; three settings: a by the scroll with the handset seen through and near, b as pill keys of which one is open with the whole handset beside them, c as four cards with stills from `tools/shots.mjs sec-kernel sec-sentinel sec-shield sec-rt`) → where the kernel is used (`uses`) → what you can do (`can`: four cards, each a live handset: the agent with the power key pressed twice, any app, the open store, your own OS; the agent loop's timings are in the head of `src/sections/can.js` for the film of a hand that will be laid over it) → Violet is built in the open: apps, OS, hardware (`source`) → We need you (`build`) → Design your phone's back (the editor of `/laser/` in a frame, `?embed=1`) → Violet phone (`order`, on grey) → Questions (`faq`).
+
+Not on the page any more, but kept in the project: the head that becomes the chip (`src/slices.js`), the kernel's size (`sel4`), the orb (`store`), community, Mac companion and tether (`connect`), compare, the back tool on the stage (`src/back.js`). Rounds four and five can be looked at beside the current one: launch entries `violet-site-r4` (4422) and `violet-site-r5` (4421), checked out in `research/`.
 
 ## Tools
 

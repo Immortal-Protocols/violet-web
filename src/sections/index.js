@@ -11,7 +11,7 @@ const mods = import.meta.glob('./*.js');
 export async function mountSections(shared) {
   const done = []; if (new URLSearchParams(location.search).has('stage')) return done;
   for (const [path, load] of Object.entries(mods)) {
-    if (path === './index.js') continue; let S = null; try { S = (await load()).default; } catch (e) { console.warn(`section ${path} did not load`, e); continue; }
+    if (path === './index.js' || !document.getElementById(path.slice(2, -3))) continue; let S = null; try { S = (await load()).default; } catch (e) { console.warn(`section ${path} did not load`, e); continue; }
     if (!S || !S.id) continue; const el = document.getElementById(S.id); if (!el) continue;
     if (S.layouts) { registerLayouts(S.id, S.layouts); el.dataset.layout = S.id; el.dataset.v = look().layouts[S.id]; }
     const ctx = { ...shared, onLook, layout: () => (S.layouts ? look().layouts[S.id] : null), setLayout: (v) => setLook({ [S.id]: v }),

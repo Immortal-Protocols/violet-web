@@ -56,3 +56,7 @@
 @media (prefers-reduced-motion: reduce) { .seg i, .pane, .toast { transition: none; animation: none; } }
 
 #again { white-space: nowrap; }
+
+/* shown in a frame inside the landing page: no name, no way back, no look key; only "use this back" stays */
+.embed .bar .mark, .embed .bar-links, .embed .look, .embed .lz-tools h1 { display: none; }
+.embed .bar { justify-content: flex-end; pointer-events: none; } .embed .bar > * { pointer-events: auto; }

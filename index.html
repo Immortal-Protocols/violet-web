@@ -14,123 +14,62 @@
     <a class="key hot small" href="#order">order · $99</a>
   </header>
 
-  <h1 class="word" id="word">Violet OS</h1>
-  <p class="word word-last" id="word2" aria-hidden="true">$99</p>
   <canvas id="stage" aria-hidden="true"></canvas>
   <main id="top">
-    <section class="story" id="story" data-layout="hero" aria-label="Violet OS, step by step">
+    <section class="act hero" id="hero" aria-label="Violet phone">
       <div class="pin">
-        <div class="tags" id="tags" aria-hidden="true"></div>
-
-        <article class="ch ch-open" data-ch="brain">
-          <p class="open-line">The open-source phone your agent builds, on a kernel of proof.</p>
-          <div class="layouts" data-layouts="hero"></div>
+        <article class="ch ch-hero" data-ch="hero">
+          <h1>Violet phone</h1>
+          <p class="lead">The open-source phone your agent builds, on a kernel of proof.</p>
+          <div class="hero-buy"><span class="hero-price">$99</span><a class="key hot" href="#order">order</a></div>
         </article>
-        <article class="ch" data-ch="scan" hidden></article>
-        <article class="ch" data-ch="melt" hidden></article>
-
-        <article class="ch one" id="kernel" data-ch="kernel" data-side="left">
-          <h2>A kernel of proof.</h2>
-          <p class="body">Violet runs on seL4, a military-grade, mathematically verifiable kernel. We are the first consumer hardware ever to have proofs our code does what it says it does.</p>
-        </article>
-
-        <article class="ch ch-top" data-ch="whole">
-          <h2>Be part of what a phone becomes.</h2>
-          <p class="body">It is not finished, and it is not ours alone.</p>
-        </article>
-
-        <article class="ch long" data-ch="glass" data-side="left">
-          <h2>The most mathematically verified consumer OS in the world.</h2>
-          <p class="body">Everything on the phone answers to one program on this chip. Ours is about 10,000 lines long, and every line is proven.</p>
-        </article>
-
-        <article class="ch" id="open" data-ch="open" data-side="left">
-          <h2>Open source. All of it.</h2>
-          <p class="body">The kernel, the OS, every app, this page. Read it, change it, build it yourself. It compiles in seconds, not hours.</p>
-          <div class="keys"><a class="link" href="https://github.com/Immortal-Protocols/VioletOS" rel="noopener">github.com/Immortal-Protocols/VioletOS</a></div>
-        </article>
-
-        <article class="ch one apps" id="apps" data-ch="apps" data-side="left" data-layout="apps">
-          <h2>Any app you want.</h2>
-          <p class="body">Ask for it. Your agent writes it, builds it and puts it on your phone in under 20 seconds.</p>
-          <ol class="steps" id="making" aria-label="How an app is made, as you scroll">
-            <li data-at="0.9"><b>You say it</b><span>“Make me a simple scorekeeper”</span></li>
-            <li data-at="2.6"><b>Your agent takes it</b><span>It looks in the store. Nothing fits, so it starts one.</span></li>
-            <li data-at="5.4"><b>It writes it</b><span>The code, on your Mac.</span></li>
-            <li data-at="9.6"><b>It builds it</b><span>In seconds, not hours.</span></li>
-            <li data-at="13.2"><b>It is on your phone</b><span>Checked, installed, with its own tile on Home.</span></li>
-          </ol>
-          <p class="steps-clock" aria-hidden="true"><b id="making-clock">00.0 s</b><i><u id="making-bar"></u></i><span>no developer account · no review · no fee</span></p>
-          <p class="apps-say" id="apps-say" aria-hidden="true"></p>
-          <pre class="apps-log" id="apps-log" aria-hidden="true"></pre>
-          <div class="layouts" data-layouts="apps"></div>
-        </article>
-        <article class="ch" data-ch="apps2" hidden></article>
-        <article class="ch" data-ch="apps3" hidden></article>
-        <article class="ch" data-ch="apps4" hidden></article>
-
-        <article class="ch one" id="defense" data-ch="defense" data-side="right">
-          <h2>Active defense.</h2>
-          <p class="body">An LLM on your Mac watches what your phone is doing and defends it while you use it. When an app steps out of line it is seen, held and stopped.</p>
-        </article>
-
-        <article class="ch" data-ch="layers" data-side="left">
-          <h2>Violet OS, layer by layer.</h2>
-          <ol class="steps layers" id="layers">
-            <li><b>Open RT</b><span>Runs ordinary apps, each shut in its own cell. This is where your apps live.</span></li>
-            <li><b>Sentinel</b><span>Decides what every app may touch: camera, microphone, files, the port. It says no without a clear yes.</span></li>
-            <li><b>Violet Shield</b><span>Watches what leaves and enters the phone, and tells you the moment something is off.</span></li>
-            <li><b>seL4</b><span>The proven kernel under all of it, on this one chip.</span></li>
-          </ol>
-        </article>
-        <article class="ch" data-ch="layers2" hidden></article>
-        <article class="ch" data-ch="layers3" hidden></article>
-        <article class="ch" data-ch="end" hidden></article>
-
-        <div class="alert" id="alert" aria-hidden="true"><i></i><p><b></b><span></span><em></em></p></div>
-        <div class="hint" aria-hidden="true"><i></i></div>
+        <article class="ch" data-ch="hero2" hidden></article>
       </div>
     </section>
 
-    <section class="sec" id="sel4"></section>
+    <section class="security" id="security" data-layout="security" aria-label="Security">
+      <header class="sec-head keyed">
+        <h2>The most mathematically verified consumer OS in the world.</h2>
+        <div class="layouts" data-layouts="security"></div>
+        <p class="body">Four layers, each with one job. Under all of them is seL4, a military-grade, mathematically verifiable kernel.</p>
+      </header>
+
+      <div class="act sec-a" id="sec-a">
+        <div class="pin">
+          <article class="ch sec-rows" data-ch="layers" data-side="left"><ol class="lay" id="lay-a"></ol></article>
+          <article class="ch" data-ch="layers2" hidden></article>
+          <article class="ch" data-ch="layers3" hidden></article>
+          <article class="ch" data-ch="end" hidden></article>
+        </div>
+      </div>
+
+      <div class="act sec-b" id="sec-b">
+        <div class="pin">
+          <article class="ch sec-tabs" data-ch="tabs" data-side="left"><div class="tabs" id="lay-b" role="tablist" aria-label="The four layers"></div></article>
+        </div>
+      </div>
+
+      <div class="sec-c" id="sec-c"><div class="cards" id="lay-c"></div></div>
+    </section>
+
     <section class="sec" id="uses"></section>
-    <section class="sec" id="store"></section>
-    <section class="sec" id="community"></section>
-    <section class="sec" id="connect"></section>
-
-    <section class="act" id="back" aria-label="Design your phone's back">
-      <div class="pin">
-        <article class="ch back-tool" data-ch="plate" data-side="left">
-          <h2>Design your phone’s back.</h2>
-          <p class="body">Choose a drawing, draw your own, say it, or give a picture. A laser lightens the surface in that shape: you can see it, but you can’t feel it.</p>
-          <div class="picks" id="back-modes" role="group" aria-label="How to make it"><button type="button" data-m="pick" aria-pressed="true">drawings</button><button type="button" data-m="draw" aria-pressed="false">draw</button><button type="button" data-m="say" aria-pressed="false">say it</button><button type="button" data-m="file" aria-pressed="false">a picture</button></div>
-          <div class="back-panel" id="back-panel"></div>
-          <dl class="readout"><div><dt>on the back</dt><dd id="back-note">ridges</dd></div><div><dt>laser</dt><dd>UV 355 nm · 5 W</dd></div><div><dt>line</dt><dd id="back-line">0000</dd></div></dl>
-          <div class="keys"><button type="button" class="key" id="back-again">write it again</button><a class="link" href="/laser/">open the full designer</a></div>
-        </article>
-        <div class="back-pad" id="back-pad" aria-hidden="true"></div>
-      </div>
-    </section>
-
-    <section class="sec" id="compare"></section>
+    <section class="sec" id="can"></section>
     <section class="sec" id="source"></section>
     <section class="sec" id="build"></section>
+
+    <section class="sec" id="laser" aria-label="Design your phone's back">
+      <header class="sec-head keyed">
+        <h2>Design your phone’s back.</h2>
+        <a class="key small quiet" href="/laser/">open it full screen</a>
+        <p class="body">Draw it, say it, or give a picture. A laser lightens the surface in that shape: you can see it, but you can’t feel it.</p>
+      </header>
+      <div class="laser-frame"><iframe src="about:blank" data-src="/laser/?embed=1" title="The laser editor: design your phone's back" loading="lazy"></iframe></div>
+    </section>
 
     <div class="tone" data-tone="grey">
       <section class="sec" id="order"></section>
       <section class="sec" id="faq"></section>
     </div>
-
-    <section class="act" id="end" data-layout="end" aria-label="Violet OS: order it, or help build it">
-      <div class="pin">
-        <article class="ch ch-last" data-ch="last">
-          <h2>Help us build this.</h2>
-          <p class="body">Violet is open source and it is not finished. Order the phone, or open the repository and take part.</p>
-          <div class="keys"><a class="key hot" href="#order">order · $99</a><a class="link" href="https://github.com/Immortal-Protocols/VioletOS" rel="noopener">open the repo</a></div>
-          <div class="layouts" data-layouts="end"></div>
-        </article>
-      </div>
-    </section>
   </main>
 
   <footer class="foot">
