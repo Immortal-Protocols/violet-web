@@ -1,8 +1,9 @@
 // What you can do with it: one large rounded card for each thing, each with the lit handset doing that thing.
 // Three layouts (after the feature cards on Apple's iPhone pages, as quiet as oem.care):
-//   a  row            the cards in one row that is moved sideways; two round keys and four dots under it
+//   a  row            the cards in one row that is moved sideways; under it a line of chips naming them and two round paddles
 //   b  grid           two by two, the picture in the upper part of each card, its words under it
-//   c  one at a time  four pill keys at the left, the one that is on open with its sentence; one large card at the right
+//   c  one at a time  four containers at the left, the one that is on open with its sentence; one large card at the right
+// The parts are the design system's (DESIGN-SYSTEM.md): a card is a .media, a container a .cbox, with .chip and .paddle.
 // The four pictures are made once and kept: a layout only gives each canvas a new place. Each is drawn only while seen.
 //
 // The agent's loop (8 s; ?can-at=1.3 in the link holds it at that second, to set a film of a hand over it):
@@ -130,51 +131,58 @@ const PICTURE = {
   }),
 };
 
+// the short name of each card, for the chips under the row
+const CHIP = { agent: 'an agent', build: 'any app', store: 'an open store', os: 'your own OS' };
 const words = (c) => `<div class="can-words"><h3>${c.name}</h3><p>${c.text}</p></div>`;
 const slot = (c) => `<div class="can-vis" data-slot="${c.id}" role="img" aria-label="${SAY[c.id]}"></div>`;
-const card = (c) => `<article class="can-card" data-id="${c.id}">${slot(c)}${words(c)}</article>`;
-const ARROW = (d) => `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const card = (c) => `<article class="can-card media" data-id="${c.id}">${slot(c)}${words(c)}</article>`;
 
 const BUILD = {
-  a: () => `<div class="can-row" tabindex="0" role="group" aria-label="What you can do with it: four cards. The arrow keys move them.">${CARDS.map(card).join('')}</div>
-    <div class="can-nav"><div class="can-dots">${CARDS.map((c, i) => `<button type="button" aria-label="${c.name}" data-i="${i}"></button>`).join('')}</div>
-      <div class="can-pads"><button type="button" aria-label="the card before" data-d="-1">${ARROW('M9.5 3.5 5 8l4.5 4.5')}</button><button type="button" aria-label="the next card" data-d="1">${ARROW('M6.5 3.5 11 8l-4.5 4.5')}</button></div></div>`,
+  a: () => `<div class="can-rail"><div class="can-row" tabindex="0" role="group" aria-label="What you can do with it: four cards. The arrow keys move them.">${CARDS.map(card).join('')}</div>
+    <div class="can-nav"><div class="can-chips">${CARDS.map((c, i) => `<button type="button" class="chip" aria-pressed="${!i}" aria-label="${c.name}" data-i="${i}">${CHIP[c.id]}</button>`).join('')}</div>
+      <div class="can-pads"><button type="button" class="paddle back" aria-label="the card before" data-d="-1"></button><button type="button" class="paddle" aria-label="the next card" data-d="1"></button></div></div></div>`,
   b: () => `<div class="can-grid">${CARDS.map(card).join('')}</div>`,
-  c: () => `<div class="can-one"><ul class="can-list">${CARDS.map((c, i) => `<li><button type="button" data-i="${i}" aria-expanded="false" aria-controls="can-fold-${c.id}"><span>${c.name}</span></button><div class="can-fold" id="can-fold-${c.id}"><div><p>${c.text}</p></div></div></li>`).join('')}</ul>
-    <div class="can-card can-stage">${CARDS.map(slot).join('')}</div></div>`,
+  c: () => `<div class="can-one"><ul class="can-list">${CARDS.map((c, i) => `<li class="cbox"><button type="button" data-i="${i}" aria-expanded="false" aria-controls="can-fold-${c.id}">${c.name}</button><div class="can-fold" id="can-fold-${c.id}"><div><p>${c.text}</p></div></div></li>`).join('')}</ul>
+    <div class="can-card can-stage media">${CARDS.map(slot).join('')}</div></div>`,
 };
 
 const WIRE = {
-  // the row: the paddles and the dots follow the scroll; a mouse can take the row and pull it; the arrow keys move it
+  // the row: the paddles and the chips follow the scroll; a chip or a card that is not in front brings its card to the
+  // margin; a mouse can take the row and pull it; the arrow keys move it. A finger moves it as it moves any page.
   a(body, off) {
-    const row = $('.can-row', body), cards = $$('.can-card', row), dots = $$('.can-dots button', body), pads = $$('.can-pads button', body); let cur = -1, raf = 0;
+    const row = $('.can-row', body), cards = $$('.can-card', row), strip = $('.can-chips', body), chips = $$('.chip', strip), pads = $$('.paddle', body); let cur = -1, raf = 0;
     const max = () => row.scrollWidth - row.clientWidth, stops = () => { const m = max(); return cards.map((c) => Math.min(c.offsetLeft - cards[0].offsetLeft, m)); };
-    const at = () => { const x = row.scrollLeft, S = stops(); if (x >= max() - 2) return N - 1; let k = 0; S.forEach((s, i) => { if (Math.abs(s - x) < Math.abs(S[k] - x)) k = i; }); return k; };
-    const mark = () => { raf = 0; const k = at(), x = row.scrollLeft; if (k !== cur) { cur = k; dots.forEach((d, i) => { if (i === k) d.setAttribute('aria-current', 'true'); else d.removeAttribute('aria-current'); }); } pads[0].disabled = x <= 2; pads[1].disabled = x >= max() - 2; };
+    const at = () => { const x = row.scrollLeft, S = stops(); let k = 0; S.forEach((s, i) => { if (Math.abs(s - x) < Math.abs(S[k] - x)) k = i; }); return k; };
+    // the line of chips, where it is longer than its place: the chip that is on is brought to the middle; an end that has more is faded
+    const more = () => { const x = strip.scrollLeft, m = strip.scrollWidth - strip.clientWidth; strip.dataset.more = m < 2 ? '' : `${x > 2 ? 'l' : ''}${x < m - 2 ? 'r' : ''}`; };
+    const mark = () => { raf = 0; const k = at(), x = row.scrollLeft; if (k !== cur) { const first = cur < 0; cur = k; chips.forEach((c, i) => c.setAttribute('aria-pressed', i === k));
+        const c = chips[k]; strip.scrollTo({ left: c.offsetLeft - (strip.clientWidth - c.offsetWidth) / 2, behavior: still || first ? 'auto' : 'smooth' }); }
+      pads[0].disabled = x <= 2; pads[1].disabled = x >= max() - 2; more(); };
     const to = (left) => row.scrollTo({ left, behavior: still ? 'auto' : 'smooth' });
     const step = (d) => { const x = row.scrollLeft, S = stops(), next = d > 0 ? S.find((s) => s > x + 2) : [...S].reverse().find((s) => s < x - 2); if (next !== undefined) to(next); };
     const onScroll = () => { if (!raf) raf = requestAnimationFrame(mark); };
-    row.addEventListener('scroll', onScroll, { passive: true }); pads.forEach((b) => b.addEventListener('click', () => step(+b.dataset.d))); dots.forEach((d) => d.addEventListener('click', () => to(stops()[+d.dataset.i])));
-    row.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') { e.preventDefault(); step(1); } else if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); } });
+    row.addEventListener('scroll', onScroll, { passive: true }); strip.addEventListener('scroll', more, { passive: true });
+    pads.forEach((b) => b.addEventListener('click', () => step(+b.dataset.d))); chips.forEach((c) => c.addEventListener('click', () => to(stops()[+c.dataset.i])));
+    row.addEventListener('keydown', (e) => { const k = { ArrowRight: () => step(1), ArrowLeft: () => step(-1), Home: () => to(0), End: () => to(max()) }[e.key]; if (k) { e.preventDefault(); k(); } });
     // pulled with a mouse: the row follows the pointer; let go, it goes on to the nearest card in the way it was moving
-    let drag = null, settle = 0;
+    let drag = null, settle = 0, pulled = 0;
     const free = () => { clearTimeout(settle); row.classList.remove('can-pulled'); };
     const down = (e) => { if (e.pointerType !== 'mouse' || e.button) return; drag = { x: e.clientX, left: row.scrollLeft, moved: false, v: 0, lx: e.clientX, lt: e.timeStamp }; };
     const move = (e) => { if (!drag) return; const dx = e.clientX - drag.x; if (!drag.moved && Math.abs(dx) < 5) return; if (!drag.moved) { drag.moved = true; clearTimeout(settle); row.classList.add('can-pulled'); getSelection()?.removeAllRanges(); }
       const dt = Math.max(1, e.timeStamp - drag.lt); drag.v = lerp(drag.v, (e.clientX - drag.lx) / dt, 0.5); drag.lx = e.clientX; drag.lt = e.timeStamp; row.scrollLeft = drag.left - dx; };
-    const up = () => { if (!drag) return; const d = drag; drag = null; if (!d.moved) return; const x = clamp(row.scrollLeft - d.v * 220, 0, max()), S = stops(); let k = 0; S.forEach((s, i) => { if (Math.abs(s - x) < Math.abs(S[k] - x)) k = i; });
+    const up = (e) => { if (!drag) return; const d = drag; drag = null; if (!d.moved) return; pulled = e.timeStamp; const x = clamp(row.scrollLeft - d.v * 220, 0, max()), S = stops(); let k = 0; S.forEach((s, i) => { if (Math.abs(s - x) < Math.abs(S[k] - x)) k = i; });
       to(S[k]); settle = setTimeout(free, 700); };
     row.addEventListener('pointerdown', down); addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up); row.addEventListener('scrollend', () => { if (!drag) free(); });
     row.addEventListener('dragstart', (e) => e.preventDefault());
-    const ro = new ResizeObserver(mark); ro.observe(row); mark();
+    // a card that shows at the edge: pressed, it comes to the front
+    cards.forEach((c, i) => c.addEventListener('click', (e) => { if (i !== cur && e.timeStamp - pulled > 60) to(stops()[i]); }));
+    const ro = new ResizeObserver(mark); ro.observe(row); ro.observe(strip); mark();
     off.push(() => { ro.disconnect(); cancelAnimationFrame(raf); clearTimeout(settle); removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); });
   },
   b() {},
-  // one at a time: the key that is on is open with its sentence, its picture is in the card; it goes on by itself until a key is pressed
+  // one at a time: the container that is on is open with its sentence, its picture is in the card; it goes on by itself until one is pressed
   c(body, off) {
     const items = $$('.can-list li', body), keys = $$('.can-list button', body), slots = $$('.can-stage .can-vis', body), timers = slots.map(() => 0); let cur = -1, auto = !still, clock = 0, on = false;
-    const hug = () => items.forEach((li, i) => { const b = keys[i], cs = getComputedStyle(b); li.style.setProperty('--w0', `${Math.ceil($('span', b).getBoundingClientRect().width + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight))}px`); });
-    hug(); document.fonts.ready.then(hug);
     const show = (k) => { if (k === cur) return; const was = cur; cur = k; clock = 0;
       items.forEach((li, i) => { li.classList.toggle('on', i === k); keys[i].setAttribute('aria-expanded', i === k); });
       slots.forEach((s, i) => { clearTimeout(timers[i]); if (i === k) { s.classList.add('shown'); if (was < 0) s.classList.add('on'); else { void s.offsetWidth; s.classList.add('on'); } } else { s.classList.remove('on'); if (i === was && !still) timers[i] = setTimeout(() => s.classList.remove('shown'), 340); else s.classList.remove('shown'); } }); };

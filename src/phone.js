@@ -165,7 +165,7 @@ export function createPhone(canvas, { shadows = true } = {}) {
     sc.globalAlpha = 1; sc.fillStyle = '#0b0b0b'; sc.fillRect(0, 0, 720, 1600);
     if (sA && sA.ready) sc.drawImage(sA.el, 0, 0, 720, 1600);
     if (sB && sB.ready && sMix > 0.003) { sc.globalAlpha = sMix; sc.drawImage(sB.el, 0, 0, 720, 1600); sc.globalAlpha = 1; }
-    api.onScreen?.(sc); P.screen.tex.needsUpdate = true;
+    api.onScreen?.(sc); P.screen.tex.needsUpdate = true; P.screen.tone();
   }
 
   // ── state
@@ -184,7 +184,7 @@ export function createPhone(canvas, { shadows = true } = {}) {
   function addDesign(art) { const cv = document.createElement('canvas'); cv.width = TW; cv.height = TH; const c = cv.getContext('2d'); c.fillStyle = PLATE; c.fillRect(0, 0, TW, TH); c.drawImage(art, 0, 0, TW, TH); if (own < 0) own = cvs.push(cv) - 1; else cvs[own] = cv; return own; }
   function resize(nw, nh, ratio = DPR) { w = nw; h = nh; renderer.setPixelRatio(ratio); renderer.setSize(nw, nh, false); camera.aspect = nw / nh; camera.updateProjectionMatrix(); const rw = Math.max(4, Math.round(nw * ratio)), rh = Math.max(4, Math.round(nh * ratio)); rt.setSize(rw, rh); PU.uTexel.value.set(1 / rw, 1 / rh); }
   function pointer(nx, ny) { tx = nx; ty = ny; }
-  function setMode(Lk) { darkMode = Lk.dark; PU.uInk.value.set(Lk.dark ? '#f2f1ec' : Lk.v.ink).convertLinearToSRGB(); PU.uHot.value.set(Lk.accent).convertLinearToSRGB(); PU.uDark.value = Lk.dark ? 1 : 0; I.die.material.color.set(Lk.pure || Lk.accent); I.pulse.uHot.value.set(Lk.pure || Lk.accent); wireM.color.set(Lk.dark ? '#f2f1ec' : Lk.v.ink); wireHot.color.set(Lk.accent); curtainU.uC.value.set(Lk.accent).convertLinearToSRGB(); }
+  function setMode(Lk) { darkMode = Lk.dark; if (Lk.ground) P.screen.look(Lk); PU.uInk.value.set(Lk.dark ? '#f2f1ec' : Lk.v.ink).convertLinearToSRGB(); PU.uHot.value.set(Lk.accent).convertLinearToSRGB(); PU.uDark.value = Lk.dark ? 1 : 0; I.die.material.color.set(Lk.pure || Lk.accent); I.pulse.uHot.value.set(Lk.pure || Lk.accent); wireM.color.set(Lk.dark ? '#f2f1ec' : Lk.v.ink); wireHot.color.set(Lk.accent); curtainU.uC.value.set(Lk.accent).convertLinearToSRGB(); }
 
   const v = new THREE.Vector3(), inv = new THREE.Matrix4();
   function frame(dt, { snap = false } = {}) {

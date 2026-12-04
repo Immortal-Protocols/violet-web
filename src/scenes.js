@@ -20,7 +20,7 @@ export function scenes(onLook) {
   const env = studio(renderer), still = matchMedia('(prefers-reduced-motion: reduce)').matches, aniso = renderer.capabilities.getMaxAnisotropy();
   const pen = pens(), hot = new THREE.Color('#ff6200'), ink = new THREE.Color('#f2f1ec');
   const hotM = new THREE.MeshBasicMaterial({ color: hot, toneMapped: false }), lineM = new THREE.LineBasicMaterial({ color: ink, transparent: true, opacity: 0.22 }), ringM = new THREE.MeshBasicMaterial({ color: ink, transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false });
-  let backs = DESIGNS.map(drawDesign); const onBacks = [];
+  let backs = DESIGNS.map(drawDesign), lookNow = null; const onBacks = [], handsets = [];
   document.fonts.ready.then(() => { backs = DESIGNS.map(drawDesign); onBacks.forEach((f) => f()); });
 
   // ── things the scenes are made of
@@ -32,8 +32,8 @@ export function scenes(onLook) {
   function handset(design = 0) {
     const P = buildPhone({ anisotropy: aniso }); for (const m of [...P.solid, ...P.shell]) { if (m.depthWrite === false) continue; m.transparent = false; m.depthWrite = true; } let src = null, own = null;
     const back = () => { P.back.ctx.drawImage(own || backs[design % backs.length], 0, 0); P.back.touch(); }; back(); onBacks.push(back);
-    const hs = { P, group: P.group, over: null, show(el) { src = el; }, setBack(cv) { own = cv; back(); }, design(i) { design = i; own = null; back(); },
-      paint() { if (!src) return; const ok = src.videoWidth !== undefined ? src.readyState > 1 : src.complete && src.naturalWidth > 0; if (ok && (src.videoWidth !== undefined || !src._drawn)) { P.screen.ctx.drawImage(src, 0, 0, 720, 1600); hs.over?.(P.screen.ctx, src); P.screen.tex.needsUpdate = true; src._drawn = true; } } }; return hs;
+    if (lookNow) P.screen.look(lookNow); const hs = { P, group: P.group, over: null, show(el) { src = el; }, setBack(cv) { own = cv; back(); }, design(i) { design = i; own = null; back(); },
+      paint() { if (!src) return; const ok = src.videoWidth !== undefined ? src.readyState > 1 : src.complete && src.naturalWidth > 0; if (ok && (src.videoWidth !== undefined || !src._drawn)) { P.screen.ctx.drawImage(src, 0, 0, 720, 1600); hs.over?.(P.screen.ctx, src); P.screen.tex.needsUpdate = true; src._drawn = true; P.screen.tone(); } } }; handsets.push(hs); return hs;
   }
   const still_ = (name) => Object.assign(new Image(), { src: `/screens/${name}.png` });
   // light that travels: small bright grains along a curve, there and back
@@ -125,7 +125,7 @@ export function scenes(onLook) {
   function add(el, spec = el.dataset.spec) { const had = views.find((x) => x.el === el); if (had) return had; const view = { el, ctx: el.getContext('2d'), seen: false, w: 0, h: 0 }; Object.assign(view, typeof spec === 'function' ? spec(view, tools) : make[spec](view)); views.push(view); io.observe(el); return view; }
   function remove(el) { const i = views.findIndex((x) => x.el === el); if (i >= 0) { io.unobserve(el); views.splice(i, 1); } }
   document.querySelectorAll('canvas[data-spec]').forEach((el) => add(el));
-  onLook((L) => { ink.set(L.dark ? '#f2f1ec' : L.v.ink); hot.set(L.accent); hotM.color.copy(hot); inkM.color.copy(ink); lineM.color.copy(ink); pen.look(L); for (const v of views) { v.words = ''; v.scene.traverse((o) => { if (o.material && o.material.isMeshBasicMaterial && o.geometry?.type === 'RingGeometry') o.material.color.copy(ink); }); } });
+  onLook((L) => { lookNow = L; for (const h of handsets) h.P.screen.look(L); ink.set(L.dark ? '#f2f1ec' : L.v.ink); hot.set(L.accent); hotM.color.copy(hot); inkM.color.copy(ink); lineM.color.copy(ink); pen.look(L); for (const v of views) { v.words = ''; v.scene.traverse((o) => { if (o.material && o.material.isMeshBasicMaterial && o.geometry?.type === 'RingGeometry') o.material.color.copy(ink); }); } });
   let last = performance.now(), t = 0;
   function tick(now) { requestAnimationFrame(tick); const dt = Math.min(0.05, (now - last) / 1000); last = now; if (!still) t += dt;
     for (const v of views) { if (!v.seen) continue; const d = Math.min(devicePixelRatio || 1, 2), w = Math.min(MAXW, Math.round(v.el.clientWidth * d)), h = Math.min(MAXH, Math.round(v.el.clientHeight * d)); if (!w || !h) continue;

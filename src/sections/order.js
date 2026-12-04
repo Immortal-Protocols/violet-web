@@ -1,5 +1,10 @@
-// The phone to buy: pictures of it in a frame of plates, and the cart beside them (after teenage engineering's cart:
-// a plate with the thing, how many and the price; what you get as plain rows; small grey sums; the total; one key).
+// The phone to buy. The page is one layout: pictures of the phone in a column of cards at the left, longer than the
+// cart; the cart at the right, staying in view. The three layouts are three carts:
+//   a  the cart after teenage engineering's: the thing on a plate with how many and the price; what you get as rows;
+//      small sums and the total; one key
+//   b  soft summary: one tall container; the name and the price on one line, what you get as four small containers,
+//      how many, the total, the key in the accent
+//   c  one line: no container; the name, the price very large, one sentence, how many beside the key, three chips
 // The pictures are stand-ins the owner replaces: ORDER.pictures = [file in /shots without .webp, caption].
 // Nothing is sent anywhere: the form is here so the way to order can be seen and judged.
 import './order.css';
@@ -8,60 +13,85 @@ import { $, $$, clamp, still, css } from '../kit.js';
 
 const PICS = ORDER.pictures, narrow = matchMedia('(max-width: 720px)');
 const img = (i) => `<img src="/shots/${PICS[i][0]}.webp" alt="" width="1400" height="1750" decoding="async" draggable="false">`;
-const plate = (i, cls = '') => `<figure class="order-plate${cls ? ' ' + cls : ''}" data-pic="${PICS[i][0]}">${img(i)}<figcaption class="print">${PICS[i][1]}</figcaption></figure>`;
+// a picture: a card of the system, its caption a chip lying on it at the lower left
+const card = (i, cls = '') => `<figure class="media order-card${cls ? ' ' + cls : ''}" data-pic="${PICS[i][0]}">${img(i)}<figcaption class="chip">${PICS[i][1]}</figcaption></figure>`;
 const KEYS = '<div class="layouts" data-layouts="order"></div>', SLOT = '<div class="order-slot"></div>';
 const HEAD = `<div class="sec-head keyed"><h2>${ORDER.head}</h2>${KEYS}</div>`;
 
-const BUILD = {
-  // one column of large plates; the last five wait as small squares and change places with the third plate
-  a: () => `${HEAD}<div class="order-cols"><div class="order-pics">${plate(0)}${plate(1)}${plate(2, 'order-swap')}
+const PAGE = {
+  // one column of large cards; the last five wait as small squares and change places with the third card
+  w: () => `${HEAD}<div class="order-cols"><div class="order-pics">${card(0)}${card(1)}${card(2, 'order-swap')}
     <div class="order-more" role="group" aria-label="more pictures of the phone">${[3, 4, 5, 6, 7].map((i) => `<button type="button" class="order-thumb" data-pic="${PICS[i][0]}" aria-label="show ${PICS[i][1]}">${img(i)}</button>`).join('')}</div></div>${SLOT}</div>`,
-  // two columns of plates of unequal heights, the right one starting half a plate lower; the last plate at the left ends level with the right column
-  b: () => `${HEAD}<div class="order-cols"><div class="order-pair"><div>${plate(0)}${plate(3, 'sq')}${plate(4)}${plate(7, 'fill')}</div><div><i class="order-half"></i>${plate(1)}${plate(2, 'sq')}${plate(5)}${plate(6, 'sq')}</div></div>${SLOT}</div>`,
-  // the first picture as one wide plate with the name and the price in it; under it the other seven as squares, and the cart
-  c: () => `<div class="order-plate order-wide" data-pic="${PICS[0][0]}">${img(0)}<div class="order-title"><h2>${ORDER.head}</h2><p>$${ORDER.price}</p></div><p class="print order-cap">${PICS[0][1]}</p>${KEYS}</div>
-    <div class="order-cols"><div class="order-grid">${[1, 2, 3, 4, 5, 6, 7].map((i) => plate(i, 'sq')).join('')}</div>${SLOT}</div>`,
   // a phone: every picture in one row to swipe, the cart under it
-  m: () => `${HEAD}<div class="order-row" tabindex="0" role="group" aria-label="pictures of the phone">${PICS.map((_, i) => plate(i)).join('')}</div>${SLOT}`,
+  m: () => `${HEAD}<div class="order-row" tabindex="0" role="group" aria-label="pictures of the phone">${PICS.map((_, i) => card(i)).join('')}</div>${SLOT}`,
 };
 
-function makeCart() {
-  const el = document.createElement('div'); el.className = 'order-cart';
-  const field = (label, name, type, auto, cls = '') => `<label class="order-field${cls ? ' ' + cls : ''}"><span>${label}</span><input type="${type}" name="${name}" autocomplete="${auto}" required></label>`;
-  el.innerHTML = `
-    <div class="order-item">
+// ── the parts every cart is made of
+const QTY = `<div class="order-qty" role="group" aria-label="how many">
+  <button type="button" data-q="-1" aria-label="one fewer"><i></i></button><output>1</output><button type="button" data-q="1" aria-label="one more"><i class="plus"></i></button></div>`;
+const FOLD = '<div class="order-foldslot"></div>', NOTE = '<p class="print order-note" role="status"></p>';
+// the key that opens the form, and the one that takes its place and places the order
+const go = (words, cls = '') => `<button type="button" class="key big${cls ? ' ' + cls : ''} order-go"><span>${words}</span></button><button type="submit" class="key big hot order-place" hidden><span>place order · <span data-sum></span></span></button>`;
+const SAY = 'The phone, Violet OS installed, your drawing lasered on its back, and the agent for your Mac.';
+const CHIPS = ['lasered to order', 'open source', 'ships with your design'];
+
+const CART = {
+  a: () => `
+    <div class="cbox order-item">
       <div class="order-tile">${img(0)}</div>
       <div class="order-what">
         <p class="order-name">${ORDER.head}</p>
         <p class="order-state">lasered to order</p>
-        <div class="order-buy">
-          <div class="order-qty" role="group" aria-label="how many">
-            <button type="button" data-q="-1" aria-label="one fewer"><i></i></button>
-            <output>1</output>
-            <button type="button" data-q="1" aria-label="one more"><i class="plus"></i></button>
-          </div>
-          <p class="order-price" data-sum></p>
-        </div>
+        <div class="order-buy">${QTY}<p class="order-price" data-sum></p></div>
       </div>
     </div>
-    <ul class="order-has">${ORDER.has.map(([n, t]) => `<li><b>${n}</b><span>${t}</span><i></i></li>`).join('')}</ul>
-    <dl class="order-sum"><div><dt>subtotal</dt><dd data-sub></dd></div><div><dt>shipping</dt><dd>at checkout</dd></div></dl>
-    <p class="order-total"><span>cart total:</span><b data-sum></b></p>
-    <form class="order-pay">
-      <div class="order-fold" inert><div><div class="order-fields">
-        ${field('email', 'email', 'email', 'email', 'half')}${field('name', 'name', 'text', 'name', 'half')}${field('address', 'address', 'text', 'street-address')}
-        ${field('city', 'city', 'text', 'address-level2', 'half')}${field('postcode', 'zip', 'text', 'postal-code', 'half')}
-      </div></div></div>
-      <button type="button" class="key wide order-go">checkout</button>
-      <button type="submit" class="key wide hot order-place" hidden><span>place order · <span data-sum></span></span></button>
-      <p class="print order-note" role="status"></p>
-    </form>`;
-  let n = 1;
-  const out = $('output', el), keys = $$('.order-qty button', el);
-  const show = () => { $$('[data-sum]', el).forEach((s) => { s.textContent = `$${ORDER.price * n}`; }); $('[data-sub]', el).textContent = `$${ORDER.price * n}.00`; out.textContent = n; keys[0].disabled = n <= 1; keys[1].disabled = n >= 9; };
-  keys.forEach((b) => b.addEventListener('click', () => { n = clamp(n + +b.dataset.q, 1, 9); show(); }));
-  const pay = $('.order-pay', el), fold = $('.order-fold', el);
-  $('.order-go', el).addEventListener('click', () => { pay.classList.add('open'); fold.inert = false; $('.order-go', el).hidden = true; $('.order-place', el).hidden = false; $('input', pay).focus({ preventScroll: true }); });
+    <ul class="cbox order-has">${ORDER.has.map(([n, t]) => `<li><b>${n}</b><span>${t}</span><i></i></li>`).join('')}</ul>
+    <div class="cbox order-sums">
+      <dl class="order-sum"><div><dt>subtotal</dt><dd data-sub></dd></div><div><dt>shipping</dt><dd>at checkout</dd></div></dl>
+      <p class="order-total"><span>cart total:</span><b data-sum></b></p>
+    </div>
+    <form class="order-pay">${FOLD}${go('checkout')}${NOTE}</form>`,
+  b: () => `
+    <form class="cbox order-pay order-sheet">
+      <p class="order-lead"><span>${ORDER.head}</span><b>$${ORDER.price}</b></p>
+      <ul class="order-four">${ORDER.has.map(([n, t]) => `<li class="cbox"><b>${n}</b><span>${t}</span><i></i></li>`).join('')}</ul>
+      <div class="order-end">
+        <div class="order-line"><span>quantity</span>${QTY}</div>
+        <p class="order-line order-sumline"><span>total</span><b data-sum></b></p>
+        <div>${FOLD}${go('order · <span data-sum></span>', 'hot')}${NOTE}</div>
+      </div>
+    </form>`,
+  c: () => `
+    <p class="order-name">${ORDER.head}</p>
+    <p class="order-fig">$${ORDER.price}</p>
+    <p class="order-say">${SAY}</p>
+    <form class="order-pay">${FOLD}
+      <div class="order-act">${QTY}${go('order · <span data-sum></span>', 'hot')}</div>
+      <ul class="order-chips">${CHIPS.map((c) => `<li class="chip">${c}</li>`).join('')}</ul>${NOTE}
+    </form>`,
+};
+
+// the form that opens on checkout: made once and carried from cart to cart, so what was typed stays
+function makeFold() {
+  const el = document.createElement('div'); el.className = 'order-fold'; el.inert = true;
+  const field = (label, name, type, auto, cls = '') => `<label class="order-field${cls ? ' ' + cls : ''}"><span>${label}</span><input type="${type}" name="${name}" autocomplete="${auto}" required></label>`;
+  el.innerHTML = `<div><div class="order-fields">
+    ${field('email', 'email', 'email', 'email', 'half')}${field('name', 'name', 'text', 'name', 'half')}${field('address', 'address', 'text', 'street-address')}
+    ${field('city', 'city', 'text', 'address-level2', 'half')}${field('postcode', 'zip', 'text', 'postal-code', 'half')}
+  </div></div>`;
+  return el;
+}
+
+// a cart in layout v. `state` (how many, whether the form is open) is shared by the three, so a change of layout keeps it
+function makeCart(v, state, fold) {
+  const el = document.createElement('div'); el.className = 'order-cart'; el.dataset.cart = v; el.innerHTML = CART[v]();
+  $('.order-foldslot', el).replaceWith(fold);
+  const out = $('output', el), keys = $$('.order-qty button', el), pay = $('.order-pay', el);
+  const show = () => { $$('[data-sum]', el).forEach((s) => { s.textContent = `$${ORDER.price * state.n}`; }); $$('[data-sub]', el).forEach((s) => { s.textContent = `$${ORDER.price * state.n}.00`; });
+    out.textContent = state.n; keys[0].disabled = state.n <= 1; keys[1].disabled = state.n >= 9; };
+  keys.forEach((b) => b.addEventListener('click', () => { state.n = clamp(state.n + +b.dataset.q, 1, 9); show(); }));
+  const open = (focus) => { state.open = true; pay.classList.add('open'); fold.inert = false; $('.order-go', el).hidden = true; $('.order-place', el).hidden = false; if (focus) $('input', fold).focus({ preventScroll: true }); };
+  $('.order-go', el).addEventListener('click', () => open(true)); if (state.open) open(false);
   pay.addEventListener('submit', (e) => { e.preventDefault(); $('.order-note', el).textContent = ORDER.note; });
   show();
   return el;
@@ -71,18 +101,23 @@ export default {
   id: 'order',
   layouts: ['a', 'b', 'c'],
   mount(el, ctx) {
-    const cart = makeCart(); let keys = null, v = ctx.layout();
+    const state = { n: 1, open: false }, fold = makeFold(); let cart = null, keys = null, v = ctx.layout(), mode = '';
     // a cart taller than the screen (the form open on a low screen) holds with its foot in view instead of its head
-    const hold = () => { const room = innerHeight - (parseFloat(css('--bar')) || 56) - 16, h = cart.offsetHeight; if (h > room) cart.style.setProperty('--order-top', `${Math.round(innerHeight - h - 8)}px`); else cart.style.removeProperty('--order-top'); };
-    new ResizeObserver(hold).observe(cart); addEventListener('resize', hold);
+    const hold = () => { if (!cart) return; const room = innerHeight - (parseFloat(css('--bar')) || 56) - 16, h = cart.offsetHeight; if (h > room) cart.style.setProperty('--order-top', `${Math.round(innerHeight - h - 8)}px`); else cart.style.removeProperty('--order-top'); };
+    const watch = new ResizeObserver(hold); addEventListener('resize', hold);
 
     function build() {
-      const mode = narrow.matches ? 'm' : v; cart.remove(); el.dataset.mode = mode; el.innerHTML = BUILD[mode]();
-      $('.order-slot', el).replaceWith(cart);
-      const slot = $('.layouts', el); if (keys) slot.replaceWith(keys); else keys = slot;      // the loader fills these keys once; they are kept
-      swap(el); hold();
+      const m = narrow.matches ? 'm' : 'w';
+      // the pictures are built once for a wide screen and once for a phone; a change of layout changes the cart alone
+      if (m !== mode) {
+        mode = m; el.dataset.mode = m; el.innerHTML = PAGE[m](); cart = null;
+        const slot = $('.layouts', el); if (keys) slot.replaceWith(keys); else keys = slot;      // the loader fills these keys once; they are kept
+        swap(el);
+      }
+      const next = makeCart(v, state, fold); (cart || $('.order-slot', el)).replaceWith(next); cart = next;
+      watch.disconnect(); watch.observe(cart); hold();
     }
-    // layout a: a small square and the third plate change places
+    // a small square and the third card change places
     function swap(root) {
       const big = $('.order-swap', root); if (!big) return; let cur = 2; const small = [3, 4, 5, 6, 7], busy = new WeakSet();
       const set = (node, i, label) => { const put = () => { node.dataset.pic = PICS[i][0]; $('img', node).src = `/shots/${PICS[i][0]}.webp`; label(PICS[i][1]); node.classList.remove('out'); busy.delete(node); };

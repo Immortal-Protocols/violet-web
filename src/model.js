@@ -181,6 +181,16 @@ export function buildPhone({ anisotropy = 8 } = {}) {
   const scv = document.createElement('canvas'); scv.width = 720; scv.height = 1600; const sc = scv.getContext('2d'); sc.fillStyle = '#0b0b0b'; sc.fillRect(0, 0, 720, 1600);
   const screenTex = new THREE.CanvasTexture(scv); screenTex.colorSpace = THREE.SRGBColorSpace; screenTex.anisotropy = anisotropy;
   const scrM = new THREE.MeshBasicMaterial({ map: screenTex, color: 0xe4e4e4, toneMapped: false, transparent: true });
+  // The system's screens are shown in the colours of the page's look: what is dark in the picture takes one colour, what is
+  // light another, what is coloured the accent. Which is ground and which is ink depends on whether the picture shown is a
+  // light screen or a dark one (tone() looks, now and then).
+  const scrU = { uScrA: { value: new THREE.Color(0x0b0b0b) }, uScrB: { value: new THREE.Color(0xe4e4e4) }, uScrAcc: { value: new THREE.Color(0xff6200) }, uScrOn: { value: 0 } };
+  scrM.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, scrU); sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform vec3 uScrA, uScrB, uScrAcc; uniform float uScrOn;\nvoid main() {').replace('#include <map_fragment>', `#include <map_fragment>
+    { vec3 c0 = diffuseColor.rgb; float l = dot(c0, vec3(.3, .59, .11)), sat = max(c0.r, max(c0.g, c0.b)) - min(c0.r, min(c0.g, c0.b));
+      vec3 t = mix(uScrA, uScrB, smoothstep(.015, .74, l)); t = mix(t, uScrAcc, smoothstep(.16, .4, sat)); diffuseColor.rgb = mix(c0, t, uScrOn); }`); };
+  const tiny = document.createElement('canvas'); tiny.width = 6; tiny.height = 12; const tc = tiny.getContext('2d', { willReadFrequently: true }); let lightUI = true, seenN = 0, lookNow = null;
+  const lookUp = () => { if (!lookNow) return; const L = lookNow, g = new THREE.Color(L.ground), ink = new THREE.Color(L.dark ? '#f2f1ec' : L.v.ink), paper = g.clone().convertLinearToSRGB().lerp((L.dark ? ink.clone() : new THREE.Color('#ffffff')).convertLinearToSRGB(), L.dark ? 0.1 : 0.45).convertSRGBToLinear();
+    scrU.uScrAcc.value.set(L.accent); scrU.uScrOn.value = 1; if (lightUI) { scrU.uScrB.value.copy(paper); scrU.uScrA.value.copy(ink); } else { scrU.uScrA.value.copy(paper); scrU.uScrB.value.copy(ink); } };
   const scr = new THREE.Mesh(flat(SW, SH, 0.62), scrM); scr.position.set(0, SY, D / 2 + 0.005);
   const hole = new THREE.Mesh(new THREE.CircleGeometry(0.17, 28), new THREE.MeshBasicMaterial({ color: 0x020202, transparent: true })); hole.position.set(0, SY + SH / 2 - 0.42, D / 2 + 0.008);
   const eye = new THREE.Mesh(new THREE.CircleGeometry(0.075, 20), new THREE.MeshBasicMaterial({ color: 0x0c1022, transparent: true })); eye.position.set(0, SY + SH / 2 - 0.42, D / 2 + 0.009);
@@ -205,5 +215,6 @@ export function buildPhone({ anisotropy = 8 } = {}) {
     const g = new THREE.PlaneGeometry(2.15, 0.2); g.rotateY(Math.PI); const o = new THREE.Mesh(g, std({ map: t, color: 0xffffff, metalness: 0, roughness: 0.7, depthWrite: false }, THREE.MeshStandardMaterial, shell)); o.rotation.z = -Math.PI / 2; o.position.set(IX - RING - 0.36, IY, z0 - 0.003); rings.add(o); }
 
   return { group, solid, shell, bodyG, backG, parts: { frame, cover, rings, display, body, glass, back, scr, hole, eye, ear, shine, power: keys.power, volume: keys.volume },
-    screen: { canvas: scv, ctx: sc, tex: screenTex, mat: scrM }, back: { canvas: work, ctx: wc, tex: backTex, touch() { backTex.needsUpdate = true; } } };
+    screen: { canvas: scv, ctx: sc, tex: screenTex, mat: scrM, look(L) { lookNow = L; lookUp(); },
+      tone() { if (seenN++ % 24) return; tc.drawImage(scv, 0, 0, 6, 12); const d = tc.getImageData(0, 0, 6, 12).data; let a = 0; for (let i = 0; i < d.length; i += 4) a += d[i] + d[i + 1] + d[i + 2]; a /= d.length * 0.75 * 255; const was = lightUI; lightUI = lightUI ? a > 0.34 : a > 0.46; if (was !== lightUI) lookUp(); } }, back: { canvas: work, ctx: wc, tex: backTex, touch() { backTex.needsUpdate = true; } } };
 }

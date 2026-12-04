@@ -1,95 +1,50 @@
-/* "We need you." Four layouts (data-v on the section): a home, b sentence, c rows, d strip. */
-#build { --build-pad: clamp(18px, 1.9vw, 30px); }
+/* "We need you." Two layouts (data-v on the section): a home (tiles), b strip (a row of cards). Containers and cards
+   are the design system's (.cbox, .media, .chip, .paddle); type is 12 px print and 20 to 24 px light names. */
 .build-h { white-space: nowrap; }
 .build-pic { display: block; aspect-ratio: 1; }
-#build h3 { font-weight: 300; letter-spacing: -0.035em; line-height: 1.04; text-wrap: balance; }
+#build h3 { font-size: clamp(20px, 1.7vw, 24px); font-weight: 300; letter-spacing: -0.03em; line-height: 1.08; text-wrap: balance; }
 
 /* ── a: home. Four by two; the name top-left, what it belongs to bottom-left, the dot picture bottom-right. */
 .build-a { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--seam); }
-.build-tile { position: relative; display: flex; flex-direction: column; justify-content: space-between; aspect-ratio: 1 / 0.94; padding: var(--build-pad); border-radius: var(--r); background: var(--box); transition: transform 140ms var(--out), background-color 180ms var(--out); }
-.build-tile h3 { font-size: clamp(20px, 2.1vw, 30px); max-width: 9.2em; margin-top: -0.1em; }
-.build-tile .build-pic { position: absolute; right: var(--build-pad); bottom: var(--build-pad); width: 28%; width: round(nearest, 28%, 16px); transform: translate(calc(var(--er) * 100%), calc(var(--eb) * 100%)); }
-.build-tile:active { transform: scale(0.985); }
-.build-tile.build-hot { background: var(--accent); color: var(--on-accent); }
-.build-tile.build-hot .print { color: var(--on-accent); }
+.build-tile { position: relative; display: flex; flex-direction: column; justify-content: space-between; aspect-ratio: 1 / 0.94; transition: transform 140ms var(--out), background-color 220ms var(--out); }
+.build-tile h3 { max-width: 9.6em; margin-top: -0.1em; }
+.build-tile .build-pic { position: absolute; right: var(--pad); bottom: var(--pad); width: 28%; width: round(nearest, 28%, 16px); transform: translate(calc(var(--er) * 100%), calc(var(--eb) * 100%)); }
 .build-tile .print { margin-bottom: -3px; }
-@media (hover: hover) and (pointer: fine) { .build-tile:not(.build-hot):hover { background: var(--box-2); } }
+.build-tile:active { transform: scale(0.985); }
+.build-tile.build-hot, .build-card.build-hot { background: var(--accent); color: var(--on-accent); }
+.build-hot .print { color: var(--on-accent); }
+@media (hover: hover) and (pointer: fine) { .build-tile:not(.build-hot):hover { background: var(--soft-2); } }
 
-/* ── b: sentence. The line under the head; under the line, the picture at the golden section and the keys at its foot. */
-.build-b { display: grid; grid-template-columns: 61.8% minmax(0, 30%); }
-.build-b-line { grid-column: 1 / -1; position: relative; display: block; height: 1.06em; font-size: clamp(34px, 5vw, 88px); font-weight: 300; letter-spacing: -0.045em; line-height: 1.06; white-space: nowrap; }
-.build-b-line span { position: absolute; left: 0; top: 0; will-change: transform, opacity; transition: transform 520ms var(--out), opacity 420ms var(--out); }
-.build-b-line span.build-below { transform: translateY(0.24em); opacity: 0; transition: none; }
-.build-b-line span.build-gone { transform: translateY(-0.2em); opacity: 0; transition: transform 260ms var(--out), opacity 200ms var(--out); pointer-events: none; }
-.build-b-line span.build-now { transition: none; }
-.build-b-side { display: flex; flex-direction: column; justify-content: space-between; padding: 14px clamp(24px, 4vw, 64px) 0 0; }
-.build-b-what { min-height: 1.35em; }
-.build-b-keys { display: grid; justify-items: start; gap: 16px; }
-.build-b-picks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; }
-.build-b-picks button { padding: 0 8px; white-space: nowrap; }
-.build-b-pic { width: min(100%, 46vh); width: round(down, min(100%, 46vh), 16px); aspect-ratio: 1; margin-top: clamp(22px, 2.6vw, 44px); transform: translateX(calc(var(--el, 0) * -100%)); transition: opacity 240ms var(--out); }
-.build-b-pic.build-out { opacity: 0; transition-duration: 160ms; }
-
-/* ── c: rows. The picture on the page margin, the name, what it belongs to at the golden section, a ring at the right. */
-.build-row { display: grid; grid-template-columns: 32px calc(61.8% - 80px) minmax(0, 1fr) auto; column-gap: 24px; align-items: center; min-height: 78px; padding: 12px 0; box-shadow: 0 -1px 0 var(--line); }
-.build-row .build-pic { width: 32px; transform: translateX(calc(var(--el) * -100%)); }
-.build-row h3 { font-size: clamp(20px, 1.8vw, 28px); }
-.build-take { display: flex; align-items: center; gap: 14px; }
-.build-take em { font-family: var(--mono); font-size: 12px; font-style: normal; color: var(--ink-2); opacity: 0; transform: translateX(8px); transition: opacity 200ms var(--out), transform 260ms var(--out); }
-.build-take i { position: relative; width: 26px; height: 26px; border-radius: 50%; color: var(--ink-3); box-shadow: inset 0 0 0 1.5px currentColor; }
-.build-take i::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: var(--accent); opacity: 0; transform: scale(0.3); transition: opacity 180ms var(--out), transform 320ms var(--out); }
-.build-row.build-hot { --bleed: calc(var(--m) * 0.5); margin: 6px calc(var(--bleed) * -1) 0; padding: 12px var(--bleed); border-radius: 12px; background: var(--accent); color: var(--on-accent); box-shadow: none; }
-.build-row.build-hot .print, .build-row.build-hot .build-take em, .build-row.build-hot .build-take i { color: var(--on-accent); }
-.build-row.build-hot .build-take i::after { background: var(--on-accent); }
-.build-row:focus-visible .build-take em { opacity: 1; transform: none; }
-.build-row:focus-visible .build-take i::after { opacity: 1; transform: none; }
+/* ── b: strip. Tall cards in one row that runs off the right edge; the first card's left edge on the page margin.
+   Under it, at the left, the chips of the eight (those whole in the row are on); at the right the two paddles. */
+.build-strip { --cw: min(26.5vw, 58vh); --in: 32px; position: relative; display: flex; gap: var(--seam); margin: 0 calc(var(--m) * -1); padding: 0 var(--m); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding: 0 var(--m); scrollbar-width: none; cursor: grab; }
+.build-strip::-webkit-scrollbar { display: none; }
+.build-strip.build-pull { scroll-snap-type: none; cursor: grabbing; }
+.build-strip:focus-visible { outline-offset: -2px; }
+.build-strip li { flex: 0 0 var(--cw); scroll-snap-align: start; }
+.build-card { display: flex; flex-direction: column; aspect-ratio: 4 / 5; padding: var(--in); user-select: none; -webkit-user-select: none; -webkit-user-drag: none; transition: background-color 220ms var(--out); }
+.build-card:focus-visible { outline-offset: -4px; }
+.build-card .build-pic { width: 56%; width: round(nearest, 56%, 16px); margin-bottom: auto; transform: translate(calc(var(--el) * -100%), calc(var(--et) * -100%)); }
+.build-card h3 { max-width: 9.6em; }
+.build-card .print { margin-top: 8px; }
+.build-foot { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-top: 24px; }
+.build-chips { display: flex; flex-wrap: wrap; gap: var(--seam); min-width: 0; }
+.build-pads { display: flex; flex: none; gap: var(--seam); }
 @media (hover: hover) and (pointer: fine) {
-  .build-row:hover .build-take em { opacity: 1; transform: none; }
-  .build-row:hover .build-take i::after { opacity: 1; transform: none; }
+  .build-strip:not(.build-pull) .build-card:not(.build-hot):hover { background: var(--soft-2); }
+  .build-chips .chip:not(.on):hover { color: var(--ink); }
+  .build-pads .paddle:not(:disabled):hover { opacity: 0.8; }
 }
 
-/* ── d: strip. Tall cards in one row that runs off the right edge; the first card's left edge on the page margin. */
-.build-d-strip { --cw: min(26.5vw, 58vh); display: flex; gap: var(--seam); margin: 0 calc(var(--m) * -1); padding: 0 var(--m); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding: 0 var(--m); scrollbar-width: none; cursor: grab; }
-.build-d-strip::-webkit-scrollbar { display: none; }
-.build-d-strip.build-pull { scroll-snap-type: none; cursor: grabbing; }
-.build-d-strip li { flex: 0 0 var(--cw); scroll-snap-align: start; }
-.build-card { display: flex; flex-direction: column; aspect-ratio: 4 / 5; padding: var(--build-pad); border-radius: var(--r); background: var(--box); user-select: none; -webkit-user-select: none; -webkit-user-drag: none; transition: background-color 180ms var(--out); }
-.build-card .build-pic { width: 60%; width: round(nearest, 60%, 16px); margin-bottom: auto; transform: translate(calc(var(--el) * -100%), calc(var(--et) * -100%)); }
-.build-card h3 { font-size: clamp(20px, 2.1vw, 34px); max-width: 9.6em; }
-.build-card .print { margin-top: 10px; }
-.build-card.build-hot { background: var(--accent); color: var(--on-accent); }
-.build-card.build-hot .print { color: var(--on-accent); }
-.build-d-track { height: 1px; margin-top: clamp(18px, 1.8vw, 28px); background: var(--line); }
-.build-d-track i { display: block; height: 1px; background: var(--ink-2); will-change: transform; }
-@media (hover: hover) and (pointer: fine) { .build-d-strip:not(.build-pull) .build-card:not(.build-hot):hover { background: var(--box-2); } }
-
-@media (max-width: 1180px) { .build-b-picks button { padding: 0 4px; font-size: 13px; } }
-@media (max-width: 1000px) { .build-b-picks button { font-size: 12px; } }
 @media (max-width: 900px) {
   .build-a { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .build-tile { aspect-ratio: 1 / 1.04; }
-  .build-tile h3 { font-size: 20px; }
   .build-tile .build-pic { width: 30%; width: round(nearest, 30%, 16px); }
-  .build-b { grid-template-columns: 1fr; }
-  .build-b-line { height: 2.12em; white-space: normal; }
-  .build-b-line span { right: 0; text-wrap: balance; }
-  .build-b-side { display: contents; }
-  .build-b-what { margin-top: 12px; }
-  .build-b-pic { order: 2; width: 61.8%; width: round(down, 61.8%, 16px); margin-top: 28px; }
-  .build-b-keys { order: 3; margin-top: 32px; gap: 10px; }
-  .build-b-picks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .build-b-picks button { padding: 0 8px; font-size: 14px; }
-  .build-b-keys .key { width: 100%; }
-  .build-row { grid-template-columns: 32px minmax(0, 1fr) auto; column-gap: 16px; row-gap: 5px; min-height: 0; padding: 15px 0 16px; }
-  .build-row .build-pic { width: 32px; grid-row: 1 / span 2; align-self: start; margin-top: 2px; }
-  .build-row h3 { font-size: 20px; grid-column: 2; }
-  .build-row .print { grid-column: 2; grid-row: 2; }
-  .build-take { grid-column: 3; grid-row: 1 / span 2; }
-  .build-take em { display: none; }
-  .build-row.build-hot { padding: 15px var(--bleed) 16px; }
-  .build-d-strip { --cw: 74vw; }
-  .build-card h3 { font-size: 22px; }
+  .build-strip { --cw: 74vw; --in: 24px; }
+  .build-foot { align-items: flex-start; }
 }
+/* a phone is moved with the thumb: the chips stay, the paddles go */
+@media (max-width: 720px) { .build-pads { display: none; } }
 @media (prefers-reduced-motion: reduce) {
-  .build-b-line span, .build-b-pic, .build-take em, .build-take i::after { transition: none; }
+  .build-tile, .build-card { transition: none; }
 }

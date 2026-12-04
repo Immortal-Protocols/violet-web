@@ -1,9 +1,9 @@
 // Where our kernel is used, besides us: five machines drawn seen-through (ours, a quadcopter, a cross-domain guard,
 // a satellite, a robot arm), each with its name and a sentence. Four ways of laying them out:
-//   a  rows at the left (the one that is on opens), the chosen drawing large at the right, the five small under it
+//   a  five containers at the left (the one that is on is open), the chosen drawing large at the right, the five small under it
 //   b  a strip of five tall plates; the one under the pointer is wider and shows its sentence
-//   c  the four machines that are not ours, as four equal plates
-//   d  a ledger: five wide low plates one under another, the drawing in a square at the right end
+//   c  the four machines that are not ours, as four equal cards
+//   d  a ledger: five low containers one under another: the name, the sentence, the drawing in a small tile at the right end
 // Every drawing is framed for the plate it is in: the camera is put where the whole machine, through all of its
 // movement, is in view with the same air on every side, and the canvas is kept at whole pixels so no line is scaled.
 import './uses.css';
@@ -94,20 +94,22 @@ const MAXW = 1400, MAXH = 940, snap = (v) => { const d = Math.min(devicePixelRat
 function seatAll(el) { for (const s of $$('.uses-seat', el)) { const r = s.getBoundingClientRect(); if (r.width < 2 || r.height < 2) continue; const w = Math.min(MAXW, Math.floor(r.width)), h = Math.min(MAXH, Math.floor(r.height)), x = snap(r.left + scrollX) + Math.floor((r.width - w) / 2), y = snap(r.top + scrollY) + Math.floor((r.height - h) / 2), k = `${w}|${h}|${x.toFixed(2)}|${y.toFixed(2)}`;
   if (s.dataset.k === k) continue; s.dataset.k = k; for (const c of s.children) { c.style.width = `${w}px`; c.style.height = `${h}px`; c.style.left = `${x.toFixed(2)}px`; c.style.top = `${y.toFixed(2)}px`; } } }
 
-const BARS = matchMedia('(max-width: 999px)');   // below this the strip of layout b is turned: five bars one under another (see uses.css)
+const BARS = matchMedia('(max-width: 1279px)');   // below this the strip of layout b is turned: five bars one under another (see uses.css)
 const head = `<header class="sec-head keyed rise"><h2>${USES.head}</h2><div class="layouts" data-layouts="uses"></div></header>`;
 const seat = (spec, kind, hidden = false) => `<canvas data-use="${spec}" data-kind="${kind}" aria-hidden="true"${hidden ? ' hidden' : ''}></canvas>`;
+// The parts are the design system's (DESIGN-SYSTEM.md): a plate that holds a drawing is a .media, a row of words a .cbox
+// (the one that is on: .cbox.on), the small note on the large plate a .chip.
 const MARKUP = {
   a: () => `${head}<div class="uses-a rise">
-      <ol class="uses-rows">${LIST.map((u, i) => `<li${i ? '' : ' class="on"'}><button type="button" data-i="${i}" aria-expanded="${!i}"><b>${u.name}</b><i></i></button><div><p><span>${u.text}</span></p></div></li>`).join('')}</ol>
+      <ol class="uses-rows">${LIST.map((u, i) => `<li class="cbox${i ? '' : ' on'}"><button type="button" data-i="${i}" aria-expanded="${!i}">${u.name}</button><div class="uses-fold"><div><p>${u.text}</p></div></div></li>`).join('')}</ol>
       <div class="uses-stage">
-        <div class="uses-plate"><div class="uses-seat">${LIST.map((u, i) => seat(u.spec, 'big', i > 0)).join('')}</div><p class="uses-key print"><i></i>the kernel runs here</p></div>
-        <div class="uses-strip">${LIST.map((u, i) => `<button type="button" data-i="${i}" aria-pressed="${!i}" aria-label="${u.name}"><span class="uses-seat">${seat(u.spec, 'thumb')}</span></button>`).join('')}</div>
+        <div class="uses-plate media"><div class="uses-seat">${LIST.map((u, i) => seat(u.spec, 'big', i > 0)).join('')}</div><p class="uses-key chip"><i></i>the kernel runs here</p></div>
+        <div class="uses-strip">${LIST.map((u, i) => `<button type="button" class="media" data-i="${i}" aria-pressed="${!i}" aria-label="${u.name}"><span class="uses-seat">${seat(u.spec, 'thumb')}</span></button>`).join('')}</div>
       </div>
     </div>`,
-  b: () => `${head}<div class="uses-b rise">${LIST.map((u, i) => `<article class="uses-plate${i ? '' : ' on'}" data-i="${i}" tabindex="0"><div class="uses-seat">${seat(u.spec, BARS.matches ? 'bar' : 'tall')}</div><div class="uses-text"><h3>${u.name}</h3><p>${u.text}</p></div></article>`).join('')}</div>`,
-  c: () => `${head}<div class="uses-c rise">${LIST.filter((u) => u.spec !== 'phone').map((u) => `<article class="uses-plate"><div class="uses-seat">${seat(u.spec, 'card')}</div><h3>${u.name}</h3><p>${u.text}</p></article>`).join('')}</div>`,
-  d: () => `${head}<div class="uses-d rise">${LIST.map((u) => `<article class="uses-plate"><div class="uses-text"><h3>${u.name}</h3><p>${u.text}</p></div><div class="uses-seat">${seat(u.spec, 'square')}</div></article>`).join('')}</div>`,
+  b: () => `${head}<div class="uses-b rise">${LIST.map((u, i) => `<article class="uses-plate media${i ? '' : ' on'}" data-i="${i}" tabindex="0"><div class="uses-seat">${seat(u.spec, BARS.matches ? 'bar' : 'tall')}</div><div class="uses-text"><h3>${u.name}</h3><p>${u.text}</p></div></article>`).join('')}</div>`,
+  c: () => `${head}<div class="uses-c rise">${LIST.filter((u) => u.spec !== 'phone').map((u) => `<article class="uses-plate media"><div class="uses-seat">${seat(u.spec, 'card')}</div><h3>${u.name}</h3><p>${u.text}</p></article>`).join('')}</div>`,
+  d: () => `${head}<div class="uses-d rise">${LIST.map((u) => `<article class="uses-plate cbox"><h3>${u.name}</h3><p>${u.text}</p><div class="uses-seat media">${seat(u.spec, 'square')}</div></article>`).join('')}</div>`,
 };
 
 export default {

@@ -1,148 +1,101 @@
-/* The project: built in the open, how to take part, and the world with the people who build it.
-   One globe in fine line (see source.js), four ways of laying the section out: a sheet, b horizon, c log, d centred. */
-#source { --vh: 1vh; --top: clamp(88px, calc(var(--vh) * 12), 132px); }
-@supports (height: 1svh) { #source { --vh: 1svh; } }
-#source h2 { font-size: clamp(38px, 5.2vw, 92px); line-height: 0.98; white-space: nowrap; margin-left: -0.04em; }
+/* The project: built in the open. Everything sits in the design system's soft containers (DESIGN-SYSTEM.md): the globe
+   in a picture card (.media), the three parts in boxes (.cbox) or tall cards, the numbers on chips, one key.
+   Type: the headline, 20 to 24 px light (the text and the names), 15 px (sentences in containers), 12 px (chips).
+   Layouts (data-v on the section): a card, b tall, c parts. */
+#source { --name: clamp(20px, 1.55vw, 24px); --in: clamp(16px, 1.7vw, 24px); --on-pic: color-mix(in srgb, var(--ink) 12%, var(--ground)); }
+#source h2 { font-size: clamp(34px, 4.2vw, 64px); line-height: 1.02; letter-spacing: -0.04em; white-space: nowrap; margin-left: -0.03em; }
+#source .body { max-width: 27em; margin-top: 0; font-size: var(--name); font-weight: 300; line-height: 1.3; letter-spacing: -0.02em; }
 
-/* the globe, and the name of your city beside your square */
-.source-ball, .source-cap { position: relative; }
-.source-ball { aspect-ratio: 1; }
-.source-ball canvas, .source-cap canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; -webkit-user-select: none; user-select: none; }
-.source-ball canvas:active, .source-cap canvas:active { cursor: grabbing; }
-.source-here { position: absolute; left: 0; top: 0; color: var(--ink); white-space: nowrap; pointer-events: none; opacity: 0; will-change: transform, opacity; }
+/* the globe's card: the canvas fills it; the chips lie on it */
+.source-card { width: 100%; }
+.source-card canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+.source-card canvas:active { cursor: grabbing; }
+/* your city, beside your ring (moved by the drawing) */
+.source-here { position: absolute; z-index: 1; left: 0; top: 0; background: var(--on-pic); color: var(--ink); pointer-events: none; opacity: 0; transition: none; will-change: transform, opacity; }
 
-/* small exact print: the live numbers, where you are, and the quiet word that shows the example places */
-.source-print { white-space: nowrap; text-transform: lowercase; font-variant-numeric: tabular-nums; }
-.source-print b { font-weight: 400; color: var(--ink); }
-.source-demo { display: inline-flex; align-items: center; gap: 8px; padding: 12px 0; margin: -12px 0; white-space: nowrap; color: var(--ink-3); transition: color 180ms var(--out); }
-.source-demo::before { content: ''; flex: none; width: 7px; height: 7px; box-shadow: inset 0 0 0 1px currentColor; transition: background-color 180ms var(--out), box-shadow 180ms var(--out); }
-.source-demo[aria-pressed='true'] { color: var(--ink); }
-.source-demo[aria-pressed='true']::before { background: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
-@media (hover: hover) and (pointer: fine) { .source-demo:hover { color: var(--ink); } }
+/* the numbers, where you are, and the quiet key that shows the example places */
+.source-nums { display: flex; flex-wrap: wrap; gap: 8px; }
+.source-nums .chip { font-variant-numeric: tabular-nums; }
+.source-nums b { font-weight: 400; color: var(--ink); }
+.source-demo { position: relative; gap: 8px; }
+.source-demo::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; box-shadow: inset 0 0 0 1.25px currentColor; }
+.source-demo::after { content: ''; position: absolute; inset: -8px; }
+.source-demo[aria-pressed='true']::before { background: var(--accent); box-shadow: none; }
+.source-demo:focus-visible { border-radius: var(--r-pill); }
+.source-card .chip:not([aria-pressed='true']) { background: var(--on-pic); }
+.source-card .source-nums { position: absolute; z-index: 1; left: var(--in); flex-direction: column; align-items: flex-start; pointer-events: none; }
+.source-card .source-demo { position: absolute; z-index: 1; right: var(--in); top: var(--in); }
+@media (hover: hover) and (pointer: fine) { .source-demo:not([aria-pressed='true']):hover { color: var(--ink); } }
 
-/* the three ways to take part: plain rows (a name, large and light, and its sentence), or three columns on one baseline */
-.source-ways b { font-size: clamp(22px, 1.9vw, 32px); font-weight: 300; letter-spacing: -0.035em; line-height: 1.08; white-space: nowrap; }
-.source-ways span { font-size: clamp(15px, 1.1vw, 17px); line-height: 1.42; color: var(--ink-2); text-wrap: pretty; }
-.source-ways li { box-shadow: 0 -1px 0 var(--line); }
-.source-ways.rows li { display: grid; grid-template-columns: minmax(0, 0.382fr) minmax(0, 0.618fr); align-items: baseline; padding: 14px 0 18px; }
-.source-ways.cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 clamp(20px, 2.4vw, 36px); }
-.source-ways.cols li { display: grid; align-content: start; gap: 10px; padding-top: 16px; }
-.source-ways.cols span { max-width: 21em; }
+/* the three parts: a name, large and light, and its sentence */
+.source-parts h3 { font-size: var(--name); font-weight: 300; letter-spacing: -0.03em; line-height: 1.1; }
+.source-parts p { font-size: 15px; line-height: 1.42; color: var(--ink-2); text-wrap: pretty; }
+.source-go { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-top: 24px; }
+.source-go .key { flex: none; white-space: nowrap; }
 
-/* ── a, sheet: a tall, mostly empty view. Words at the top left (38.2 %), the globe on the right golden line, print at the foot */
-#source[data-v='a'], #source[data-v='b'] { padding-top: var(--top); }
-.source-a { position: relative; --ball: min(calc(var(--vh) * 62), 42vw); --foot: clamp(20px, calc(var(--vh) * 3), 32px); min-height: calc(var(--vh) * 100 - var(--top)); display: grid; grid-template-rows: auto 1fr auto; padding-bottom: var(--foot); }
-.source-a > .layouts { position: absolute; right: 0; top: 0; }
-.source-a .source-col { width: calc(38.2% - var(--m)); padding-bottom: clamp(56px, 7vw, 104px); }
-.source-a .body { max-width: none; margin-top: clamp(20px, 2vw, 32px); text-wrap: balance; }
-.source-a .source-ways { margin-top: clamp(32px, 3.4vw, 52px); }
-.source-a .source-ball { position: absolute; width: var(--ball); left: calc(61.8% - var(--ball) / 2); bottom: calc(var(--foot) + 16px + clamp(28px, calc(var(--vh) * 5), 56px)); }
-.source-a .source-foot { position: relative; height: 16px; }
-.source-a .source-foot > * { position: absolute; bottom: 0; }
-.source-a .source-foot > :nth-child(1) { left: 0; }
-.source-a .source-foot > :nth-child(2) { left: calc(61.8% - var(--ball) / 2); }
-.source-a .source-foot > :nth-child(3) { left: 61.8%; }
-.source-a .source-foot > :nth-child(4) { right: 0; bottom: -12px; margin: 0; }
+/* ── a, card: one very large card (16 : 9) with the globe whole in its middle; under it three boxes in a row */
+.source-a .sec-head { margin-bottom: 32px; }
+.source-a .source-card { aspect-ratio: 16 / 9; max-height: 86vh; }
+.source-a .source-nums { bottom: var(--in); }
+.source-parts.row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--seam); margin-top: var(--seam); }
+.source-parts.row li { display: grid; align-content: space-between; gap: 24px; min-height: clamp(148px, 11.6vw, 184px); }
+.source-parts.row p { max-width: 25em; }
 
-/* ── b, horizon: the top of a very large globe (140 % of the content's width across) rises from the foot */
-.source-b { display: flex; flex-direction: column; min-height: calc(var(--vh) * 100 - var(--top)); }
-.source-b .sec-head { margin-bottom: clamp(32px, 3.6vw, 56px); }
-.source-b .source-ways { margin-bottom: clamp(20px, 2.4vw, 40px); }
-.source-intro { grid-column: 1 / -1; display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
-.source-land { position: relative; margin: auto calc(-1 * var(--m)) 0; overflow: hidden; box-shadow: inset 0 -1px 0 var(--line); }
-.source-cap { height: calc((100vw - 2 * var(--m)) * 0.294); }
-.source-end { position: absolute; top: var(--y, 0px); display: grid; gap: 5px; }
-.source-end.left { left: var(--m); }
-.source-end.right { right: var(--m); justify-items: end; }
+/* ── b, tall: the words at the left (38.2 %), air (23.6 %), a tall card at the right (38.2 %, 4 : 5 or as tall as the words) */
+.source-b { display: grid; grid-template-columns: 38.2fr 23.6fr 38.2fr; }
+.source-b .source-words { grid-column: 1; display: flex; flex-direction: column; min-width: 0; }
+.source-b h2, .source-c h2 { margin-top: -0.1em; }
+#source .source-b .body { margin-top: 24px; }
+.source-parts.stack { flex: 1; display: flex; flex-direction: column; gap: var(--seam); margin-top: 32px; }
+.source-parts.stack li { flex: 1 0 auto; display: grid; align-content: space-between; gap: 16px; }
+.source-parts.stack p { max-width: 34em; text-wrap: balance; }
+.source-pic { grid-column: 3; container-type: inline-size; display: flex; min-width: 0; }
+.source-pic .source-card { flex: 1; min-height: min(125cqw, 84vh); }
+.source-b .source-nums { top: var(--in); }
 
-/* ── c, log: the last commits at the left (61.8 %), a smaller globe with the numbers under it at the right */
-.source-grid { display: grid; grid-template-columns: minmax(0, 61.8fr) minmax(0, 38.2fr); grid-template-areas: 'log side' 'ways go'; gap: clamp(48px, 5.4vw, 88px) clamp(28px, 4.4vw, 72px); align-items: start; }
-.source-log { grid-area: log; min-height: 520px; }
-.source-side { grid-area: side; }
-.source-grid .source-ways { grid-area: ways; }
-.source-go { grid-area: go; }
-.source-log ol { margin-top: 18px; opacity: 0; transition: opacity 480ms var(--out); }
-.haslog .source-log { min-height: 0; }
-.haslog .source-log ol { opacity: 1; }
-.source-log li { box-shadow: 0 -1px 0 var(--line); }
-.source-log a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px 24px; align-items: baseline; padding: clamp(15px, 1.3vw, 26px) 0 clamp(17px, 1.4vw, 28px); }
-.source-msg { font-size: 22px; font-weight: 300; letter-spacing: -0.025em; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color 180ms var(--out); }
-.source-sha { transition: color 180ms var(--out); }
-@media (hover: hover) and (pointer: fine) { .source-log a:hover .source-sha { color: var(--ink); } }
-.source-c .source-ball { width: min(100%, calc(var(--vh) * 64)); }
-.source-under { width: min(100%, calc(var(--vh) * 64)); display: grid; grid-template-columns: repeat(auto-fit, minmax(max(240px, 34%), 1fr)); justify-items: start; align-items: baseline; gap: 8px 0; margin-top: 22px; }
-/* without the log the ways take its place as rows, and the section closes up */
-.nolog .source-grid { grid-template-areas: 'ways side' 'go side'; grid-template-rows: auto 1fr; row-gap: clamp(24px, 2.4vw, 36px); }
-.nolog .source-log { display: none; }
-.nolog .source-ways.cols { display: block; }
-.nolog .source-ways.cols li { grid-template-columns: minmax(0, 0.382fr) minmax(0, 0.618fr); align-items: baseline; gap: 0; padding: 14px 0 18px; }
-.nolog .source-go .key { width: auto; height: 52px; padding: 0 24px; font-size: 17px; font-weight: 400; border-radius: var(--r-key); }
-
-/* ── d, centred: the headline over the upper part of a very large globe, the numbers at its equator */
-#source[data-v='d'] { padding-top: 0; }
-.source-stage { position: relative; --ball: min(calc(var(--vh) * 64), 56vw); --mid: calc(50% + var(--vh) * 3); height: calc(var(--vh) * 100); min-height: 600px; }
-.source-stage > .layouts { position: absolute; right: 0; top: var(--top); z-index: 2; }
-.source-stage .source-ball { position: absolute; width: var(--ball); left: calc(50% - var(--ball) / 2); top: calc(var(--mid) - var(--ball) / 2); }
-.source-stage h2 { position: absolute; z-index: 1; left: 0; right: 0; top: calc(var(--mid) - var(--ball) * 0.36); margin: 0; transform: translateY(-50%); text-align: center; pointer-events: none; }
-.source-eq { position: absolute; top: var(--mid); transform: translateY(-50%); }
-.source-eq.left { right: calc(50% + var(--ball) / 2 + 28px); }
-.source-eq.right { left: calc(50% + var(--ball) / 2 + 28px); }
-.source-stage .source-foot { position: absolute; left: 0; right: 0; bottom: clamp(20px, calc(var(--vh) * 3), 32px); display: flex; justify-content: space-between; align-items: baseline; }
-.source-after { display: grid; justify-items: center; padding-top: clamp(28px, 3vw, 48px); }
-.source-after .body { margin-top: 0; max-width: 30em; text-align: center; text-wrap: balance; }
-.source-after .source-ways { width: min(100%, 61.8% + 2 * var(--m)); margin-top: clamp(40px, 4.4vw, 68px); }
-.source-after .keys { justify-content: center; }
+/* ── c, parts: the globe small in a round card beside the headline; the three parts as tall cards with a dot drawing each */
+.source-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 32px; }
+.source-c .source-words { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+.source-c .source-nums { margin-top: 24px; }
+#source .source-c .body { margin-top: auto; padding-top: 32px; }
+.source-round { position: relative; width: clamp(240px, 27vw, 440px); aspect-ratio: 1; }
+.source-round .source-card { height: 100%; border-radius: 50%; }
+/* the cards share their rows (the drawing, air, the name, the sentence), so the names stand on one line across them */
+.source-c { container-type: inline-size; }
+.source-parts.cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: auto 1fr auto auto; column-gap: var(--seam); min-height: min((100cqw - 2 * var(--seam)) / 3 * 1.25, 78vh); margin-top: 32px; }
+.source-parts.cards li { grid-row: 1 / -1; display: grid; grid-template-rows: subgrid; row-gap: 8px; padding: clamp(22px, 2.5vw, 36px); }
+.source-parts.cards canvas { grid-row: 1; display: block; width: min(55%, 300px); aspect-ratio: 1; }
+.source-parts.cards h3 { grid-row: 3; }
+.source-parts.cards p { grid-row: 4; }
+.source-tabs { display: none; }
+@supports (height: 1svh) { .source-a .source-card { max-height: 86svh; } .source-pic .source-card { min-height: min(125cqw, 84svh); } .source-parts.cards { min-height: min((100cqw - 2 * var(--seam)) / 3 * 1.25, 78svh); } }
 
 @media (max-width: 900px) {
   #source h2 { white-space: normal; }
-  #source[data-v] { padding-top: clamp(96px, 12vw, 200px); }
-  .source-ways.cols { display: block; }
-  .source-ways.cols li, .source-ways.rows li { display: grid; grid-template-columns: minmax(0, 0.382fr) minmax(0, 0.618fr); align-items: baseline; gap: 0; padding: 14px 0 18px; }
-  .source-ways.cols span { max-width: none; }
-  #source .keys { margin-top: 28px; }
-  #source .key { width: 100%; }
-  /* a: words, the globe with its print under it, the ways */
-  .source-a { display: flex; flex-direction: column; min-height: 0; padding-bottom: 0; --ball: min(100%, calc(var(--vh) * 58)); }
-  .source-a > .layouts { position: static; align-self: flex-start; margin-top: 18px; }
-  .source-a .source-col { display: contents; }
-  .source-a .body { order: 1; }
-  .source-a .source-ball { order: 2; position: relative; left: auto; bottom: auto; align-self: center; margin-top: 44px; }
-  .source-a .source-foot { order: 3; height: auto; display: grid; gap: 8px; justify-items: start; margin-top: 24px; }
-  .source-a .source-foot > * { position: static; }
-  .source-a .source-foot > :nth-child(4) { margin: -4px 0; }
-  .source-a .source-ways { order: 4; margin-top: 44px; }
-  .source-a .keys { order: 5; }
-  /* b: on a narrow screen the globe is larger against it, or only a sliver would show */
-  .source-intro { display: block; }
-  .source-intro .key { margin-top: 28px; }
-  .source-b { display: block; min-height: 0; }
-  .source-b .source-ways { margin: 0; }
-  .source-land { display: flex; flex-direction: column; gap: 8px; margin-top: 36px; }
-  .source-end { position: static; order: -1; padding: 0 var(--m); justify-items: start; gap: 8px; }
-  .source-end.right { justify-items: start; }
-  .source-cap { height: calc((100vw - 2 * var(--m)) * 0.6); margin-top: 20px; }
-  /* c: the globe, then what was written last */
-  .source-grid, .nolog .source-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'side' 'log' 'ways' 'go'; gap: 44px; }
-  .source-log { min-height: 0; }
-  .source-c .source-ball { margin: 0 auto; }
-  .source-under { margin-left: auto; margin-right: auto; grid-template-columns: 1fr; }
-  .source-msg { font-size: 19px; }
-  .source-go .key, .nolog .source-go .key { width: 100%; height: 52px; font-size: 17px; font-weight: 400; border-radius: var(--r-key); }
-  .source-go { margin-top: -16px; }
-  /* d: the headline over the top of the globe, the numbers under it */
-  #source[data-v='d'] { padding-top: clamp(96px, 12vw, 200px); }
-  .source-stage { height: auto; min-height: 0; display: grid; grid-template-columns: 1fr auto; --ball: min(100%, calc(var(--vh) * 58)); }
-  .source-stage > .layouts { position: static; grid-column: 1 / -1; grid-row: 7; justify-self: start; margin: 24px 0 0; }
-  .source-stage h2 { position: relative; grid-column: 1 / -1; grid-row: 1; top: auto; transform: none; }
-  .source-stage .source-ball { position: relative; grid-column: 1 / -1; grid-row: 3; left: auto; top: auto; justify-self: center; margin-top: -50px; }
-  .source-eq { position: static; transform: none; grid-row: 4; margin-top: 24px; }
-  .source-stage .source-foot { position: static; grid-column: 1 / -1; grid-row: 5; margin-top: 8px; }
-  .source-after { justify-items: stretch; padding-top: 40px; }
-  .source-after .body { text-align: left; max-width: none; }
-  .source-after .source-ways { width: 100%; margin-top: 40px; }
+  .source-a .source-card { aspect-ratio: 4 / 3; }
+  /* b: the headline, the text, the card, the boxes, the key */
+  .source-b { display: flex; flex-direction: column; }
+  .source-b .source-words { display: contents; }
+  .source-b .body { order: 1; }
+  .source-pic { order: 2; margin-top: 32px; }
+  .source-parts.stack { order: 3; margin-top: var(--seam); }
+  .source-parts.stack li { gap: 8px; }
+  .source-b .source-go { order: 4; }
+  /* c: the headline, the chips, the text, the round card, the cards */
+  .source-top { grid-template-columns: minmax(0, 1fr); }
+  #source .source-c .body { margin-top: 24px; padding-top: 0; }
+  .source-round { width: min(100%, 520px); }
 }
-@media (max-width: 420px) {
-  .source-eq, .source-stage .source-foot { grid-column: 1 / -1; }
-  .source-eq.left { grid-row: 4; } .source-eq.right { grid-row: 5; margin-top: 8px; } .source-stage .source-foot { grid-row: 6; display: grid; gap: 8px; justify-items: start; }
+@media (max-width: 640px) {
+  .source-a .source-card { aspect-ratio: 5 / 7; max-height: none; }
+  .source-parts.row { grid-template-columns: minmax(0, 1fr); }
+  .source-parts.row li { min-height: 0; gap: 8px; }
+  .source-go { flex-direction: column; align-items: flex-start; gap: 24px; }
+  .source-go .key { width: 100%; }
+  /* the three cards become a row moved sideways, the next one showing at the edge; chips under it name them */
+  .source-parts.cards { display: flex; min-height: 0; margin-left: calc(-1 * var(--m)); margin-right: calc(-1 * var(--m)); padding: 0 var(--m); overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding: 0 var(--m); scrollbar-width: none; }
+  .source-parts.cards::-webkit-scrollbar { display: none; }
+  .source-parts.cards li { flex: none; width: 78%; aspect-ratio: 4 / 5; grid-template-rows: auto 1fr auto auto; scroll-snap-align: start; }
+  .source-parts.cards p { min-height: 4lh; }
+  .source-tabs { display: flex; gap: 8px; margin-top: 16px; }
 }
-@media (prefers-reduced-motion: reduce) { .source-log ol { transition: none; } }
