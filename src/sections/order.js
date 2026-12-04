@@ -1,8 +1,9 @@
-// The phone to buy. The page is one layout: pictures of the phone in a column of cards at the left, longer than the
-// cart; the cart at the right, staying in view. The three layouts are three carts:
-//   a  the cart after teenage engineering's: the thing on a plate (a square picture, its name, how it is made, a key of
-//      three parts for how many, the price large); a box to tick for a voucher code; small grey sums; one rule; the
-//      total; one key as wide as the cart
+// The phone to buy. The page is one layout: pictures of the phone at the left, in equal cards two abreast, longer than
+// the cart; the cart at the right, staying in view. The three layouts are three carts:
+//   a  the cart in teenage engineering's order of things, as one calm column in one container: the picture on a
+//      square tile, the name, how it is made (two grey lines), how many (one pill) and the price large on one line;
+//      a box to tick for a voucher code; three grey sums; the total; one key as wide as the column. Every left edge
+//      is on one line and every right edge on another; 24 px between the parts; no rules, no boxes in the box.
 //   b  soft summary: one tall container; the name and the price on one line, what you get as four small containers,
 //      how many, the total, the key in the accent
 //   c  one line: no container; the name, the price very large, one sentence, how many beside the key, three chips
@@ -10,7 +11,7 @@
 // Nothing is sent anywhere: the form is here so the way to order can be seen and judged.
 import './order.css';
 import { ORDER } from '../content.js';
-import { $, $$, clamp, still, css } from '../kit.js';
+import { $, $$, clamp, css } from '../kit.js';
 
 const PICS = ORDER.pictures, narrow = matchMedia('(max-width: 720px)');
 const img = (i) => `<img src="/shots/${PICS[i][0]}.webp" alt="" width="1400" height="1750" decoding="async" draggable="false">`;
@@ -20,9 +21,8 @@ const KEYS = '<div class="layouts" data-layouts="order"></div>', SLOT = '<div cl
 const HEAD = `<div class="sec-head keyed"><h2>${ORDER.head}</h2>${KEYS}</div>`;
 
 const PAGE = {
-  // one column of large cards; the last five wait as small squares and change places with the third card
-  w: () => `${HEAD}<div class="order-cols"><div class="order-pics">${card(0)}${card(1)}${card(2, 'order-swap')}
-    <div class="order-more" role="group" aria-label="more pictures of the phone">${[3, 4, 5, 6, 7].map((i) => `<button type="button" class="order-thumb" data-pic="${PICS[i][0]}" aria-label="show ${PICS[i][1]}">${img(i)}</button>`).join('')}</div></div>${SLOT}</div>`,
+  // every picture an equal card, two abreast
+  w: () => `${HEAD}<div class="order-cols"><div class="order-pics">${PICS.map((_, i) => card(i)).join('')}</div>${SLOT}</div>`,
   // a phone: every picture in one row to swipe, the cart under it
   m: () => `${HEAD}<div class="order-row" tabindex="0" role="group" aria-label="pictures of the phone">${PICS.map((_, i) => card(i)).join('')}</div>${SLOT}`,
 };
@@ -39,23 +39,20 @@ const CHIPS = ['lasered to order', 'open source', 'ships with your design'];
 
 const CART = {
   a: () => `
-    <div class="cbox order-item">
+    <div class="cbox order-one">
       <div class="order-tile">${img(0)}</div>
-      <div class="order-what">
-        <p class="order-name">${ORDER.head}</p>
-        <p class="order-state">lasered to order</p>
-        <p class="order-ship">ships with your drawing on its back</p>
+      <p class="order-title">${ORDER.head}</p>
+      <p class="order-grey">lasered to order</p>
+      <p class="order-grey">ships with your drawing on its back</p>
+      <div class="order-buy">${qty('order-qty2')}<p class="order-price" data-sum></p></div>
+      <div class="order-voucher">
+        <label class="order-tick"><input type="checkbox"><i></i><span>i have a voucher code</span></label>
+        <div class="order-code" inert><div><label class="order-field"><span>voucher code</span><input type="text" autocomplete="off" autocapitalize="characters" spellcheck="false"></label></div></div>
       </div>
-      <div class="order-buy">${qty('order-qty3')}<p class="order-price" data-sum></p></div>
-    </div>
-    <div class="order-voucher">
-      <label class="order-tick"><input type="checkbox"><i></i><span>i have a voucher code</span></label>
-      <div class="order-code" inert><div><label class="order-field"><span>voucher code</span><input type="text" autocomplete="off" autocapitalize="characters" spellcheck="false"></label></div></div>
-    </div>
-    <dl class="order-sum"><div><dt>subtotal</dt><dd data-sub></dd></div><div><dt>taxes</dt><dd>at checkout</dd></div><div><dt>shipping</dt><dd>at checkout</dd></div></dl>
-    <div class="order-rule" role="presentation"></div>
-    <p class="order-total"><span>cart total:</span><b data-sum></b></p>
-    <form class="order-pay">${FOLD}${go('checkout')}${NOTE}</form>`,
+      <dl class="order-sum"><div><dt>subtotal</dt><dd data-sub></dd></div><div><dt>taxes</dt><dd>at checkout</dd></div><div><dt>shipping</dt><dd>at checkout</dd></div></dl>
+      <p class="order-total"><span>cart total:</span><b data-sum></b></p>
+      <form class="order-pay">${FOLD}${go('checkout')}${NOTE}</form>
+    </div>`,
   b: () => `
     <form class="cbox order-pay order-sheet">
       <p class="order-lead"><span>${ORDER.head}</span><b>$${ORDER.price}</b></p>
@@ -122,18 +119,9 @@ export default {
       if (m !== mode) {
         mode = m; el.dataset.mode = m; el.innerHTML = PAGE[m](); cart = null;
         const slot = $('.layouts', el); if (keys) slot.replaceWith(keys); else keys = slot;      // the loader fills these keys once; they are kept
-        swap(el);
       }
       const next = makeCart(v, state, fold); (cart || $('.order-slot', el)).replaceWith(next); cart = next;
       watch.disconnect(); watch.observe(cart); hold();
-    }
-    // a small square and the third card change places
-    function swap(root) {
-      const big = $('.order-swap', root); if (!big) return; let cur = 2; const small = [3, 4, 5, 6, 7], busy = new WeakSet();
-      const set = (node, i, label) => { const put = () => { node.dataset.pic = PICS[i][0]; $('img', node).src = `/shots/${PICS[i][0]}.webp`; label(PICS[i][1]); node.classList.remove('out'); busy.delete(node); };
-        if (still) return put(); busy.add(node); node.classList.add('out'); setTimeout(put, 170); };
-      $$('.order-thumb', root).forEach((b, k) => b.addEventListener('click', () => { if (busy.has(big)) return; const next = small[k]; small[k] = cur; cur = next;
-        set(big, cur, (t) => { $('figcaption', big).textContent = t; }); set(b, small[k], (t) => b.setAttribute('aria-label', `show ${t}`)); }));
     }
     ctx.onLayout((nv) => { v = nv; build(); });
     narrow.addEventListener('change', build);

@@ -112,6 +112,12 @@ export function scenes(onLook) {
     d.done(); d.group.add(veil()); root.traverse((o) => { if (o.material) for (const m of [].concat(o.material)) { for (const k of ['map', 'bumpMap', 'normalMap']) m[k]?.dispose?.(); m.dispose(); } });
     return { group: d.group, size: 9.4, lift: 0, tick() {} };
   }
+  // the handset seen through, with its screen live: its body and what is inside it as a line drawing, and on its face the
+  // system's own screen (a still or a film, in the look's colours), a little clear so the inside shows behind it
+  function wireHandset() {
+    const hs = handset(); for (const m of [...hs.P.solid, ...hs.P.shell]) m.visible = false; for (const k of ['hole', 'eye', 'ear', 'shine', 'back']) { const o = hs.P.parts[k]; if (o) o.visible = false; }
+    hs.P.screen.mat.opacity = 0.9; hs.P.screen.mat.depthWrite = false; hs.P.parts.scr.renderOrder = 8; const sheet = handsetSheet(); hs.group.add(sheet.group); hs.sheet = sheet; return hs;
+  }
   // the machines: a drawing each, made when it is first seen. Some go round; the arm only works; the satellite drifts; ours shows its back
   const TURN = { phone: (t) => Math.PI + 0.62 * Math.sin(t * 0.24), heli: (t) => 0.5 + t * 0.2, guard: (t) => 0.5 + t * 0.15, sat: (t) => 0.6 + 0.5 * Math.sin(t * 0.17), arm: () => 0.75 };
   for (const name of ['phone', 'heli', 'guard', 'sat', 'arm']) make[name] = () => ({ scene: new THREE.Scene(), camera: cam(24, 0, 0, 10), drawing: true, fit: 1.25, tick() {}, lazy() { const m = name === 'phone' ? handsetSheet() : DRAW[name](pen), root = new THREE.Group(); root.add(m.group); const s = m.size * (name === 'phone' ? 4.5 : 3.5), scene = new THREE.Scene(); scene.add(root);
@@ -120,7 +126,7 @@ export function scenes(onLook) {
   // A view is a canvas of the page and what is drawn into it. add(canvas, 'heli') draws one of the named scenes;
   // add(canvas, (view, tools) => ({ scene, camera, tick(t, dt), drawing: true, fit })) draws a scene of the caller's own
   // (drawing: true means it is a line drawing in the shared pens; fit is the narrowest aspect at which nothing is cut).
-  const views = [], tools = { THREE, pen, Sheet, veil, cam, squares, line, arc, miniPhone, handsetSheet, DESK, DRAW, ink, hot, inkM, hotM, lineM, handset, lit };
+  const views = [], tools = { THREE, pen, Sheet, veil, cam, squares, line, arc, miniPhone, handsetSheet, DESK, DRAW, ink, hot, inkM, hotM, lineM, handset, wireHandset, lit };
   const io = new IntersectionObserver((es) => es.forEach((e) => { const v = views.find((x) => x.el === e.target); if (v) v.seen = e.isIntersecting; }), { rootMargin: '120px' });
   function add(el, spec = el.dataset.spec) { const had = views.find((x) => x.el === el); if (had) return had; const view = { el, ctx: el.getContext('2d'), seen: false, w: 0, h: 0 }; Object.assign(view, typeof spec === 'function' ? spec(view, tools) : make[spec](view)); views.push(view); io.observe(el); return view; }
   function remove(el) { const i = views.findIndex((x) => x.el === el); if (i >= 0) { io.unobserve(el); views.splice(i, 1); } }

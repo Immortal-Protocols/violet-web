@@ -216,5 +216,5 @@ export function buildPhone({ anisotropy = 8 } = {}) {
 
   return { group, solid, shell, bodyG, backG, parts: { frame, cover, rings, display, body, glass, back, scr, hole, eye, ear, shine, power: keys.power, volume: keys.volume },
     screen: { canvas: scv, ctx: sc, tex: screenTex, mat: scrM, look(L) { lookNow = L; lookUp(); },
-      tone() { if (seenN++ % 24) return; tc.drawImage(scv, 0, 0, 6, 12); const d = tc.getImageData(0, 0, 6, 12).data; let a = 0; for (let i = 0; i < d.length; i += 4) a += d[i] + d[i + 1] + d[i + 2]; a /= d.length * 0.75 * 255; const was = lightUI; lightUI = lightUI ? a > 0.34 : a > 0.46; if (was !== lightUI) lookUp(); } }, back: { canvas: work, ctx: wc, tex: backTex, touch() { backTex.needsUpdate = true; } } };
+      tone(each) { if (seenN++ % 24 && !each) return; tc.drawImage(scv, 0, 0, 6, 12); const d = tc.getImageData(0, 0, 6, 12).data; let a = 0; for (let i = 0; i < d.length; i += 4) a += d[i] + d[i + 1] + d[i + 2]; a /= d.length * 0.75 * 255; const was = lightUI; lightUI = lightUI ? a > 0.34 : a > 0.46; if (was !== lightUI) lookUp(); } }, back: { canvas: work, ctx: wc, tex: backTex, touch() { backTex.needsUpdate = true; } } };
 }

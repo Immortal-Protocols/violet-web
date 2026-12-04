@@ -1,96 +1,174 @@
-/* Design your phone's back. Two parts in one row of equal height, 8 px apart: the tool at the left in soft
-   containers (the golden section's small part), the handset at the right in one large card. Everything is one of the
-   design system's parts (.cbox, .media, .chip, .key); nothing has a line round it or between it and the next. */
-#laser { --lz-gap: 24px; }
-.laser-row { display: grid; grid-template-columns: minmax(0, 38.2fr) minmax(0, 61.8fr); gap: var(--seam); height: min(78vh, 860px); min-height: 600px; }
-.laser-tool { display: flex; flex-direction: column; gap: var(--seam); min-width: 0; min-height: 0; }
+/* Design your phone's back. One large calm picture, and a few pills laid over it (or, on a narrow screen, under it).
+   Everything is one of the design system's parts (.media, .chip, .key, .paddle); nothing has a line round it.
+   The parts are built once; where they lie is said by .laser-lay[data-k]:
+     a      one very large card, the handset in its middle, drawn on directly
+     b      two cards side by side: the back flat to draw on, the handset; one row under them
+     shelf  c: the ready drawings as a row of tall cards, the handset at the right end
+     tool   c: the tool of a, in place of the row */
+#laser { --lz-pad: clamp(14px, 1.7vw, 24px); --lz-h: clamp(420px, 62vh, 620px); --lz-clear: 190px; }
+#laser [hidden] { display: none !important; }
+.laser-lay { display: grid; gap: var(--seam); grid-template-columns: minmax(0, 1fr); }
+.laser-shelf, .laser-sfoot, .laser-stage, .laser-phone, .laser-under { display: none; min-width: 0; }
+.laser-lay[data-k='a'], .laser-lay[data-k='tool'] { grid-template-areas: 'stage'; }
+.laser-lay[data-k='b'] { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: 'stage side' 'under under'; }
+.laser-lay[data-k='shelf'] { grid-template-columns: minmax(0, 61.8fr) minmax(0, 38.2fr); grid-template-areas: 'shelf side' 'sfoot act'; }
+.laser-lay[data-k='a'] .laser-stage, .laser-lay[data-k='tool'] .laser-stage, .laser-lay[data-k='b'] .laser-stage, .laser-lay[data-k='b'] .laser-phone, .laser-lay[data-k='shelf'] .laser-phone, .laser-lay[data-k='shelf'] .laser-shelf { display: block; }
+.laser-lay[data-k='shelf'] .laser-sfoot { display: flex; }
+.laser-lay[data-k='b'] .laser-under { display: grid; }
 
-/* the way of making it: one pill-shaped bar, the part that is on slides under its word */
-.cbox.laser-ways { position: relative; flex: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 6px; border-radius: var(--r-pill); }
-.laser-ways i { position: absolute; left: 6px; top: 6px; bottom: 6px; width: calc((100% - 12px) / 4); border-radius: var(--r-pill); background: var(--ink); transform: translateX(calc(var(--i, 0) * 100%)); transition: transform 320ms var(--out); }
-.laser-ways button { position: relative; height: 40px; border-radius: var(--r-pill); font-size: 15px; line-height: 1; color: var(--ink-2); text-transform: lowercase; white-space: nowrap; transition: color 220ms var(--out); }
-.laser-ways button[aria-selected='true'] { color: var(--ground); }
-
-/* what belongs to the chosen way */
-.cbox.laser-pane { flex: 1; min-height: 0; container-type: size; }
-.laser-pane > [data-pane] { height: 100%; animation: laser-in 360ms var(--out); }
-@keyframes laser-in { from { opacity: 0; transform: translateY(8px); } }
-.laser-cap { font-size: 12px; line-height: 1; color: var(--ink-3); margin-bottom: 12px; }
-.laser-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+/* a pill that lies over a picture: the ground at 70 % with what is behind it blurred */
+#laser .laser-glass { background: color-mix(in srgb, var(--ground) 70%, transparent); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); color: var(--ink); }
+#laser .laser-under .laser-glass { background: var(--soft); -webkit-backdrop-filter: none; backdrop-filter: none; }
 #laser .chip { position: relative; text-transform: lowercase; }
 #laser button.chip::before { content: ''; position: absolute; inset: -8px -3px; }   /* a larger place for the finger */
-#laser button.chip:active { transform: scale(0.96); }
 #laser button.chip { transition: background-color 220ms var(--out), color 220ms var(--out), transform 140ms var(--out); }
-.laser-chips :has(+ .laser-apart) { margin-right: 10px; }
+#laser button.chip:active { transform: scale(0.96); }
+@keyframes laser-up { from { opacity: 0; transform: translateY(12px); } }
+@keyframes laser-in { from { opacity: 0; } }
 
-/* draw: line and mirror at the left, the plate (the back's outline, 75 : 164) at the right, as tall as the container */
-.laser-draw { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--lz-gap); align-items: start; }
-.laser-set { display: flex; flex-direction: column; gap: var(--lz-gap); align-self: stretch; min-width: 0; }
-.laser-hint { margin-top: auto; font-size: 12px; line-height: 1.35; color: var(--ink-3); text-wrap: balance; }
-.laser-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.laser-dot { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--soft-2); color: var(--ink); transition: background-color 220ms var(--out), color 220ms var(--out), transform 140ms var(--out); }
-.laser-dot i { width: var(--d); height: var(--d); border-radius: 50%; background: currentColor; }
-.laser-dot[aria-pressed='true'] { background: var(--ink); color: var(--ground); }
-.laser-dot:active { transform: scale(0.95); }
-.laser-line :has(+ .chip) { margin-right: 10px; }
-.laser-plate { display: block; height: min(100cqh, 54cqw * 164 / 75); width: auto; aspect-ratio: 75 / 164; border-radius: 13.6% / 6.22%; background: #18181a; touch-action: none; cursor: crosshair; }
+/* ── the card that is drawn on ───────────────────────────────────────────────────────────────────────────────── */
+.laser-stage { grid-area: stage; width: 100%; aspect-ratio: 16 / 9; min-height: 520px; max-height: 82vh; animation: laser-in 420ms var(--out); }
+.laser-lay[data-k='b'] .laser-stage, .laser-lay[data-k='b'] .laser-phone { aspect-ratio: 4 / 5; min-height: 0; --lz-clear: var(--lz-pad); }
+.laser-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; }
+.laser-stage[data-drag] .laser-cv, .laser-phone .laser-cv { cursor: grab; }
+.laser-held .laser-cv, .laser-stage.laser-held[data-drag] .laser-cv { cursor: grabbing; }
+/* the place of the handset's back in the card: there the pointer draws, and beside it a finger still moves the page */
+.laser-hit { position: absolute; left: 0; top: 0; border-radius: 13.6% / 6.22%; touch-action: none; cursor: crosshair; }
+/* b: the back flat (its outline, 75 : 164), as tall as the card lets it be; it makes room when something comes up at the foot */
+.laser-plate { position: absolute; left: 50%; top: var(--pt, 36px); height: calc(100% - var(--pt, 36px) - var(--pb, 36px)); width: auto; aspect-ratio: 75 / 164; border-radius: 13.6% / 6.22%; background: #18181a; transform: translateX(-50%) scale(var(--pk, 1)); transform-origin: 50% 0; transition: transform 500ms var(--out); touch-action: none; cursor: crosshair; }
+.laser-stage:not([data-mode='draw']) .laser-plate { cursor: default; }
 
-/* say it: the wish in large light type, the keys under it, a few ideas at the foot */
-.laser-say { display: flex; flex-direction: column; }
-.laser-field { display: block; width: 100%; min-height: 1.25em; max-height: 6.25em; resize: none; border: 0; padding: 0; margin: -0.12em 0 0; background: none; outline: none; color: var(--ink); caret-color: var(--accent); font: inherit; font-size: clamp(20px, 1.7vw, 24px); font-weight: 300; letter-spacing: -0.03em; line-height: 1.25; }
-.laser-field::placeholder { color: var(--ink-3); opacity: 1; }
-.laser-go { display: flex; gap: 8px; margin-top: var(--lz-gap); }
-.laser-ideas { margin-top: auto; }
+/* the small keys in the upper corners */
+.laser-tl, .laser-tr { position: absolute; z-index: 2; top: var(--lz-pad); display: flex; gap: 6px; }
+.laser-tl { left: var(--lz-pad); }
+.laser-tr { right: var(--lz-pad); }
+#laser .laser-stage .key.small { transition: transform 140ms var(--out), opacity 220ms var(--out), background-color 220ms var(--out), color 220ms var(--out); }
+#laser .laser-stage .key.small[aria-pressed='true'] { background: var(--ink); color: var(--ground); }
+.laser-backkey::before { content: ''; width: 7px; height: 7px; margin-right: 8px; border-left: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: translateX(2px) rotate(45deg); }
+
+/* the tools of drawing: the line (three widths, erase) and the mirror (off, two sides, four, radial) */
+.laser-tools { display: flex; gap: 4px; padding: 6px; border-radius: 30px; animation: laser-in 420ms var(--out); }
+.laser-stage > .laser-tools { position: absolute; z-index: 2; left: var(--lz-pad); top: 50%; transform: translateY(-50%); }
+.laser-col { display: grid; gap: 4px; justify-items: center; }
+.laser-cap { height: 22px; font-size: 12px; line-height: 22px; color: var(--ink-3); }
+.laser-b { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; font-size: 12px; line-height: 1; color: var(--ink); transition: background-color 220ms var(--out), color 220ms var(--out), transform 140ms var(--out); }
+.laser-b i { width: var(--d); height: var(--d); border-radius: 50%; background: currentColor; }
+.laser-b svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
+.laser-b[aria-pressed='true'] { background: var(--ink); color: var(--ground); }
+.laser-b:active { transform: scale(0.94); }
+
+/* the foot of the card: what belongs to the chosen way comes up over the pill of the four ways */
+.laser-foot { position: absolute; z-index: 2; left: 50%; bottom: var(--lz-pad); width: min(720px, calc(100% - 2 * var(--lz-clear))); transform: translateX(-50%); display: grid; justify-items: center; gap: 8px; pointer-events: none; }
+.laser-foot > * { pointer-events: auto; }
+.laser-ways { position: relative; display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); width: min(calc(var(--n, 4) * 108px), 100%); padding: 6px; border-radius: var(--r-pill); }
+.laser-ways i { position: absolute; left: 6px; top: 6px; bottom: 6px; width: calc((100% - 12px) / var(--n, 4)); border-radius: var(--r-pill); background: var(--ink); transform: translateX(calc(var(--i, 0) * 100%)); transition: transform 320ms var(--out); }
+.laser-ways button { position: relative; height: 40px; border-radius: var(--r-pill); font-size: 15px; line-height: 1; color: var(--ink-2); text-transform: lowercase; white-space: nowrap; transition: color 220ms var(--out); }
+.laser-ways button[aria-selected='true'] { color: var(--ground); }
+.laser-trays { width: 100%; }
+.laser-pane { display: grid; justify-items: center; gap: 8px; animation: laser-up 420ms var(--out); }
+.laser-strip { display: flex; gap: 6px; max-width: 100%; overflow-x: auto; scrollbar-width: none; padding: 8px 3px; margin: -8px 0; }
+.laser-strip::-webkit-scrollbar, .laser-tiles::-webkit-scrollbar, .laser-row::-webkit-scrollbar { display: none; }
+.laser-strip .chip { flex: none; }
 #laser .laser-ideas .chip { text-transform: none; }
-
-/* a picture: the place to drop it, and how it is lasered */
-.laser-pic { display: flex; flex-direction: column; gap: var(--lz-gap); }
-.laser-drop { flex: 1; min-height: 0; display: grid; place-items: center; text-align: center; padding: 20px; border-radius: 12px; background: var(--soft); color: var(--ink-2); font-size: 15px; line-height: 1.42; cursor: pointer; transition: background-color 220ms var(--out), color 220ms var(--out); }
+.laser-strip :has(+ .laser-apart) { margin-right: 10px; }
+/* say it: one line in large light type, the key at its end */
+.laser-ask { display: flex; align-items: center; gap: 6px; width: min(560px, 100%); height: 64px; padding: 0 14px 0 28px; border-radius: var(--r-pill); }
+.laser-field { flex: 1; min-width: 0; height: 100%; outline: none; caret-color: var(--accent); font-size: clamp(20px, 1.7vw, 24px); font-weight: 300; letter-spacing: -0.03em; }
+.laser-field::placeholder { color: var(--ink-3); opacity: 1; }
+/* a picture: a pill to let it fall on */
+.laser-drop { display: grid; place-items: center; width: min(560px, 100%); height: 64px; padding: 0 28px; border-radius: var(--r-pill); font-size: 15px; line-height: 1.2; text-align: center; cursor: pointer; transition: background-color 220ms var(--out); }
+#laser .laser-drop { color: var(--ink-2); }
 .laser-drop input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
-.laser-drop span { max-width: 18em; overflow-wrap: anywhere; text-wrap: balance; }
-.laser-drop.laser-over { background: var(--soft-2); color: var(--ink); }
+.laser-drop span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#laser .laser-drop.laser-over { background: var(--ground); color: var(--ink); }
 .laser-drop:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 3px; }
-
-/* the ready drawings: fourteen small tiles, the name of the chosen one under them */
-.laser-ready { display: flex; flex-direction: column; }
-.laser-tiles { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--seam); }
-.laser-tile { display: block; aspect-ratio: 75 / 164; border-radius: 12px; overflow: hidden; background: #18181a; transition: transform 140ms var(--out); }
+/* the ready drawings: fourteen small tiles in one row, moved sideways */
+.laser-tiles { display: flex; gap: 6px; max-width: 100%; padding: 8px; border-radius: 18px; overflow-x: auto; scrollbar-width: none; }
+.laser-tile { flex: none; display: block; width: 44px; aspect-ratio: 75 / 164; border-radius: 10px; overflow: hidden; background: #18181a; transition: transform 140ms var(--out); }
 .laser-tile canvas { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 360ms var(--out); }
 .laser-tile.laser-drawn canvas { opacity: 1; }
 .laser-tiles:has([aria-pressed='true']) .laser-tile.laser-drawn:not([aria-pressed='true']) canvas { opacity: 0.5; }
-.laser-tile:active { transform: scale(0.96); }
-@media (hover: hover) and (pointer: fine) { .laser-tiles .laser-tile.laser-drawn:not([aria-pressed='true']):hover canvas { opacity: 1; } .laser-drop:hover { background: var(--soft-2); } }
-.laser-name { margin-top: auto; min-height: 1.15em; font-size: clamp(20px, 1.7vw, 24px); font-weight: 300; letter-spacing: -0.03em; line-height: 1.15; text-transform: lowercase; }
+.laser-tile:active { transform: scale(0.95); }
+.laser-pulled { cursor: grabbing; scroll-snap-type: none !important; }
 
-/* the foot row: two quiet keys and the action; what the action did is said under them in small print, and the keys
-   make room for it by moving up (the container keeps its height) */
-.cbox.laser-foot { position: relative; flex: none; height: 100px; padding-top: 0; padding-bottom: 0; container-type: inline-size; }
-.laser-keys { display: flex; align-items: center; gap: 8px; height: 100%; transition: transform 420ms var(--out); }
-.laser-keys [data-use] { margin-left: auto; }
-.laser-keys .key { white-space: nowrap; }
-.laser-note { position: absolute; left: var(--pad); right: var(--pad); bottom: 16px; font-size: 12px; line-height: 16px; color: var(--ink-2); text-align: right; opacity: 0; transform: translateY(6px); transition: opacity 320ms var(--out), transform 420ms var(--out); pointer-events: none; }
-.laser-said .laser-keys { transform: translateY(-12px); }
-.laser-said .laser-note { opacity: 1; transform: none; }
-@container (max-width: 400px) { .laser-keys .key { height: 36px; padding: 0 14px; font-size: 14px; } }
+/* the action, and what it did in a chip beside it */
+.laser-act { display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; }
+.laser-act .key { white-space: nowrap; }
+.laser-stage > .laser-act { position: absolute; z-index: 2; right: var(--lz-pad); bottom: var(--lz-pad); flex-direction: column; align-items: flex-end; }
+#laser .laser-note { text-transform: none; opacity: 0; transform: translateY(4px); transition: opacity 320ms var(--out), transform 420ms var(--out); pointer-events: none; }
+#laser .laser-note.laser-on { opacity: 1; transform: none; }
+#laser .laser-stage .laser-note { background: color-mix(in srgb, var(--ground) 70%, transparent); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
 
-/* the handset */
-.laser-phone { min-height: 0; }
-.laser-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; cursor: grab; }
-.laser-held .laser-cv { cursor: grabbing; }
-#laser .laser-tip { position: absolute; left: var(--pad); bottom: var(--pad); pointer-events: none; transition: opacity 320ms var(--out); }
+/* ── b: the row under the two cards (the four ways in the middle, the action at the right) ───────────────────── */
+.laser-under { grid-area: under; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; }
+.laser-under .laser-ways { width: calc(var(--n, 4) * 108px); }
+
+/* ── the handset in a card of its own (b, c) ─────────────────────────────────────────────────────────────────── */
+.laser-phone { grid-area: side; width: 100%; max-height: 82vh; }
+.laser-lay[data-k='shelf'] .laser-phone { height: var(--lz-h); }
+#laser .laser-tip { position: absolute; left: var(--lz-pad); bottom: var(--lz-pad); pointer-events: none; transition: opacity 320ms var(--out); }
 .laser-held .laser-tip { opacity: 0; }
 
-/* a narrow screen: the handset first, the tool under it */
+/* ── c: the ready drawings as tall cards in a row; the next one shows at the edge ────────────────────────────── */
+.laser-shelf { grid-area: shelf; border-radius: var(--r-media); overflow: hidden; animation: laser-in 420ms var(--out); }
+.laser-row { display: flex; gap: var(--seam); height: var(--lz-h); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.laser-card { flex: none; display: block; height: 100%; aspect-ratio: 3 / 5; scroll-snap-align: start; text-align: left; }
+.laser-back { position: absolute; left: 50%; top: 7.5%; height: 74%; aspect-ratio: 75 / 164; border-radius: 13.6% / 6.22%; background: #18181a; overflow: hidden; transform: translateX(-50%); transition: transform 420ms var(--out); }
+.laser-back canvas { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 360ms var(--out); }
+.laser-card.laser-drawn canvas { opacity: 1; }
+#laser .laser-card .chip { position: absolute; left: var(--pad); bottom: var(--pad); }
+#laser .laser-card[aria-pressed='true'] .chip { background: var(--ink); color: var(--ground); }
+.laser-card:active .laser-back { transform: translateX(-50%) scale(0.98); }
+.laser-plus { position: absolute; left: 50%; top: 50%; width: 28px; height: 28px; transform: translate(-50%, -50%); color: rgba(236, 234, 226, 0.6); }
+.laser-plus::before, .laser-plus::after { content: ''; position: absolute; left: 0; top: 50%; width: 100%; height: 1.5px; margin-top: -0.75px; background: currentColor; }
+.laser-plus::after { transform: rotate(90deg); }
+.laser-sfoot { grid-area: sfoot; align-items: center; justify-content: space-between; gap: 8px; }
+.laser-cways { display: flex; padding: 6px; border-radius: var(--r-pill); background: var(--soft); }
+.laser-cways button { height: 40px; padding: 0 20px; border-radius: var(--r-pill); font-size: 15px; line-height: 1; color: var(--ink-2); text-transform: lowercase; white-space: nowrap; transition: background-color 220ms var(--out), color 220ms var(--out), transform 140ms var(--out); }
+.laser-cways button:active { transform: scale(0.97); }
+.laser-paddles { display: flex; gap: 8px; }
+.laser-lay > .laser-act { grid-area: act; }
+@media (hover: hover) and (pointer: fine) {
+  .laser-tiles .laser-tile.laser-drawn:not([aria-pressed='true']):hover canvas { opacity: 1; }
+  .laser-drop:hover { background: var(--ground); }
+  .laser-cways button:hover { background: var(--soft-2); color: var(--ink); }
+  .laser-card:hover .laser-back { transform: translateX(-50%) translateY(-6px); }
+  .laser-b:not([aria-pressed='true']):hover { background: var(--soft-2); }
+}
+
+/* ── a narrow screen: one column; the pills lie under the picture, where the thumb is ─────────────────────────── */
 @media (max-width: 900px) {
-  #laser { --lz-gap: 16px; }
-  .laser-row { display: flex; flex-direction: column; height: auto; min-height: 0; }
-  .laser-phone { order: -1; flex: none; height: 56vh; height: 56svh; min-height: 320px; }
-  .cbox.laser-pane { flex: none; height: calc(min((100vw - 2 * var(--m) - 2 * var(--pad)) * 0.52 * 164 / 75, 62vh) + 2 * var(--pad)); }
-  .laser-ways button { font-size: 14px; }
-  .laser-dot { width: 40px; height: 40px; }
-  .laser-line :has(+ .chip) { margin-right: 0; }
+  #laser { --lz-h: min(46vh, 118vw); --lz-h: min(46svh, 118vw); }
+  .laser-lay[data-k] { grid-template-columns: minmax(0, 1fr); }
+  .laser-lay[data-k='a'], .laser-lay[data-k='tool'] { grid-template-areas: 'stage' 'under'; }
+  .laser-lay[data-k='b'] { grid-template-areas: 'stage' 'under' 'side'; }
+  .laser-lay[data-k='shelf'] { grid-template-areas: 'shelf' 'sfoot' 'side' 'act'; }
+  .laser-lay[data-k] .laser-stage { aspect-ratio: auto; height: min(64vh, 150vw); height: min(64svh, 150vw); min-height: 380px; max-height: none; }
+  .laser-lay[data-k='b'] .laser-phone { aspect-ratio: auto; height: 52vh; height: 52svh; }
+  .laser-lay[data-k='shelf'] .laser-phone { height: 36vh; height: 36svh; min-height: 240px; }
+  .laser-lay[data-k='a'] .laser-under, .laser-lay[data-k='tool'] .laser-under, .laser-lay[data-k='b'] .laser-under { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; }
+  .laser-slot { width: 100%; display: grid; justify-items: center; }
+  .laser-under .laser-ways { width: 100%; }
+  .laser-ways button { font-size: 15px; }
+  .laser-tools { gap: 10px; padding: 5px; border-radius: var(--r-pill); max-width: 100%; }
+  #laser .laser-under .laser-tools { background: var(--soft); }
+  .laser-col { display: flex; gap: 2px; }
+  .laser-cap { display: none; }
+  .laser-b { width: 38px; height: 38px; }
+  .laser-ask, .laser-drop { width: 100%; height: 56px; padding-left: 22px; }
+  .laser-field { font-size: 20px; }
+  .laser-under .laser-act { width: 100%; flex-direction: column-reverse; align-items: stretch; }
+  .laser-under .laser-act .key { height: 56px; }
+  .laser-under .laser-note { align-self: center; }
+  .laser-sfoot { justify-content: center; }
+  .laser-paddles { display: none; }
+  .laser-cways { width: 100%; }
+  .laser-cways button { flex: 1; padding: 0 8px; }
+  .laser-lay > .laser-act { flex-direction: column-reverse; align-items: stretch; }
+  .laser-lay > .laser-act .key { height: 56px; }
+  .laser-lay > .laser-act .laser-note { align-self: center; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .laser-ways i, .laser-keys, .laser-note { transition: none; }
-  .laser-pane > [data-pane] { animation: none; }
+  .laser-ways i, .laser-plate, .laser-back, #laser .laser-note { transition: none; }
+  .laser-pane, .laser-tools, .laser-stage, .laser-shelf { animation: none; }
 }

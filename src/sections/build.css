@@ -1,5 +1,5 @@
 /* "We need you." The call the section above leads to, so it stands close under it: half the usual space above.
-   Three layouts (data-v on the section): a list, b tiles, c the call. Containers, chips and keys are the design
+   Four layouts (data-v on the section): a list, b tiles, c the call, d the list with the mark large. Containers, chips and keys are the design
    system's (.cbox, .chip, .key); type is 12 px, 15 px (the sentences) and 20 to 24 px light (the names). */
 #build { --name: clamp(20px, 1.55vw, 24px); padding-top: calc(clamp(96px, 11vw, 168px) / 2); }
 .build-say { display: grid; justify-items: center; text-align: center; gap: clamp(16px, 1.8vw, 28px); margin-bottom: clamp(36px, 4.4vw, 68px); }
@@ -14,7 +14,7 @@
 .build-hot .chip { background: color-mix(in srgb, var(--on-accent) 12%, transparent); color: var(--on-accent); }
 
 /* ── a: list. One container each, 8 px apart. The picture, the name, the sentence beginning at the golden section of
-   the row, what it belongs to, and at the right the round mark; "take it" stands in its own place, so nothing moves. */
+   the row, what it belongs to, and at the right the round mark; "build it" stands in its own place, so nothing moves. */
 .build-list { display: grid; gap: var(--seam); }
 .build-row { --gap: clamp(14px, 1.6vw, 24px); display: grid; grid-template-columns: 32px minmax(0, calc(38.2% - 32px - 2 * var(--gap))) minmax(0, 1fr) 84px auto; align-items: center; column-gap: var(--gap); min-height: 84px; padding-top: 20px; padding-bottom: 20px; transition: background-color 220ms var(--out), transform 140ms var(--out); }
 .build-row .build-pic { width: 32px; }
@@ -35,6 +35,20 @@
   .build-row:hover .build-mark { background: var(--accent); color: var(--on-accent); }
   .build-row.build-hot:hover .build-mark { background: var(--on-accent); color: var(--accent); }
 }
+
+/* ── d: the list, the mark large. The round mark is 56 px with the paddle's arrow (two strokes); beside it, always there
+   on a desktop, "be the one to build it" in 15 px; under the pointer the mark and the words are lit in the accent.
+   The row grows to hold the mark. */
+.build-big .build-row { min-height: 96px; }
+.build-big .build-take { gap: 16px; }
+.build-big .build-take i { opacity: 1; transform: none; color: var(--ink-2); transition: color 220ms var(--out); }
+.build-big .build-hot .build-take i { color: var(--on-accent); }
+.build-big .build-mark { width: 56px; height: 56px; color: var(--ink); }
+.build-big .build-mark::before { width: 11px; height: 11px; margin: -5.5px 0 0 -8.25px; }
+.build-big .build-hot .build-mark { color: var(--on-accent); }
+.build-big .build-row:not(.build-hot):focus-visible .build-take i { color: var(--accent); }
+@media (hover: hover) and (pointer: fine) { .build-big .build-row:not(.build-hot):hover .build-take i { color: var(--accent); } }
+@media (max-width: 1100px) { .build-big .build-take i { display: none; } }
 
 /* ── b: tiles. Four by two; the name and its sentence at the top, what it belongs to at the foot left, the dot picture
    at the foot right (its dots, not its field, on the padding). */
@@ -79,6 +93,10 @@
   .build-take i { display: none; }
   .build-row p { grid-area: 2 / 2 / auto / -1; }
   .build-row .chip { grid-area: 3 / 2; margin-top: 6px; }
+  /* d: the mark stays larger than a's */
+  .build-big .build-row { grid-template-columns: 32px minmax(0, 1fr) 44px; min-height: 0; }
+  .build-big .build-mark { width: 44px; height: 44px; }
+  .build-big .build-pic { align-self: center; }
   /* c: the pills in 15 px; the sentence may take four lines, and has their room from the start */
   .build-pill { padding: 0 16px; font-size: 15px; font-weight: 400; letter-spacing: 0; }
   .build-read { grid-template-columns: 56px minmax(0, 1fr); align-items: start; column-gap: 16px; row-gap: 12px; }

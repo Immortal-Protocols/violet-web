@@ -1,10 +1,12 @@
 // "We need you.": the call that the section above leads to. Eight things that are open to build; with every name
-// stands the one sentence that says what it is. Three layouts:
+// stands the one sentence that says what it is. Four layouts:
 //   a  list   a container each, full width: its dot picture, the name, the sentence at the golden section, what it
-//             belongs to on a chip, and a round mark that fills while "take it" appears; the whole row is the link
+//             belongs to on a chip, and a round mark that fills while "build it" appears; the whole row is the link
 //   b  tiles  four by two, like the phone's Home: the name and its sentence at the top, its dot picture at the foot
 //   c  call   the headline very large; the eight names as a cloud of large pills; the one under the pointer (or
 //             tapped) is read out under the cloud, with its dot picture; one key
+//   d  list, the mark large   a, with the round mark at the right 56 px, an arrow in it, and beside it, always there on
+//             a desktop, "be the one to build it" (lit in the accent with the mark, under the pointer)
 import './build.css';
 import { BUILD } from '../content.js';
 import { $, $$, still, dotPicture, dotFrames, REPO, OUT } from '../kit.js';
@@ -24,10 +26,10 @@ function inset(name) {
 const pic = (name, on = '--ink') => { const e = inset(name); return `<canvas class="build-pic" data-dots="${name}" data-ink="${on}" style="--el:${e.l.toFixed(4)};--er:${e.r.toFixed(4)};--et:${e.t.toFixed(4)};--eb:${e.b.toFixed(4)}" aria-hidden="true"></canvas>`; };
 const play = (root) => $$('canvas[data-dots]', root).forEach((cv) => dotPicture(cv, cv.dataset.dots, cv.dataset.ink));
 
-// ── a: list
-function list() {
+// ── a: list (d: the same, with the large mark and its words)
+function list(big) {
   return `${say()}
-  <ul class="build-list">${LIST.map(([name, what, dots, text], i) => `<li class="rise" style="--d:${i * 40}ms">${link(`cbox build-row${hot(i)}`)}>${pic(dots, ink(i))}<h3>${name}</h3><p>${text}</p><span class="chip">${what}</span><span class="build-take"><i>take it</i><b class="build-mark"></b></span></a></li>`).join('')}</ul>`;
+  <ul class="build-list${big ? ' build-big' : ''}">${LIST.map(([name, what, dots, text], i) => `<li class="rise" style="--d:${i * 40}ms">${link(`cbox build-row${hot(i)}`)}>${pic(dots, ink(i))}<h3>${name}</h3><p>${text}</p><span class="chip">${what}</span><span class="build-take"><i>${big ? 'be the one to build it' : 'build it'}</i><b class="build-mark"></b></span></a></li>`).join('')}</ul>`;
 }
 
 // ── b: tiles
@@ -53,11 +55,11 @@ function runCall(root) {
   pick(0);
 }
 
-const MAKE = { a: list, b: tiles, c: call };
+const MAKE = { a: () => list(false), b: tiles, c: call, d: () => list(true) };
 
 export default {
   id: 'build',
-  layouts: ['a', 'b', 'c'],
+  layouts: ['a', 'b', 'c', 'd'],
   mount(el, ctx) {
     // each layout is built once and kept, so its pictures are wired once
     const kept = {};

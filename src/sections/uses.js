@@ -1,19 +1,19 @@
 // Where our kernel is used, besides us: five machines drawn seen-through (ours, a quadcopter, a cross-domain guard,
-// a satellite, a robot arm), each with its name and a sentence. Four ways of laying them out:
-//   a  five containers at the left (the one that is on is open), the chosen drawing large at the right, the five small under it
-//   b  a strip of five tall plates; the one under the pointer is wider and shows its sentence
-//   c  the four machines that are not ours, as four equal cards
-//   d  a ledger: five low containers one under another: the name, the sentence, the drawing in a small tile at the right end
-// Every drawing is framed for the plate it is in: the camera is put where the whole machine, through all of its
-// movement, is in view with the same air on every side, and the canvas is kept at whole pixels so no line is scaled.
+// a satellite, a robot arm), each with its name and a sentence. Two ways of laying them out:
+//   a  a strip of five tall plates; the one under the pointer is wider and shows its sentence beside its name
+//   b  the four machines that are not ours, as four equal cards: the drawing, the name, the sentence
+// One scale of type (a name 20 to 24 px light, a sentence 15 px grey), one padding (the container's plus 8) round the
+// words and round every drawing, 8 px between plates.
+// Every drawing is framed for the seat it is in: the camera is put where the whole machine, through all of its
+// movement, just fills the seat, and the canvas is kept at whole pixels so no line is scaled.
 import './uses.css';
 import { USES } from '../content.js';
-import { $, $$, still, frame, rise } from '../kit.js';
+import { $, $$, frame, rise } from '../kit.js';
 import { buildPhone, W, H, D, R, SW, SH, SY, IX, IY, RY, RING, flat, rr } from '../model.js';
 import { buildInside } from '../inside.js';
 import { layoutKeys } from '../look.js';
 
-const PI = Math.PI, LIST = USES.list, AIR = 0.12, span = (a, b, n) => Array.from({ length: n }, (_, i) => a + ((b - a) * i) / (n - 1));
+const PI = Math.PI, LIST = USES.list, AIR = 0.03, span = (a, b, n) => Array.from({ length: n }, (_, i) => a + ((b - a) * i) / (n - 1));
 // How each machine is looked at: from where (az round it, el above it, in radians), how it turns as time passes, the
 // angles that turning goes through (or 'round'), and the moments of its own movement that the framing must hold.
 // Not all of them go round: ours shows its back, the satellite drifts, the arm only works.
@@ -94,33 +94,24 @@ const MAXW = 1400, MAXH = 940, snap = (v) => { const d = Math.min(devicePixelRat
 function seatAll(el) { for (const s of $$('.uses-seat', el)) { const r = s.getBoundingClientRect(); if (r.width < 2 || r.height < 2) continue; const w = Math.min(MAXW, Math.floor(r.width)), h = Math.min(MAXH, Math.floor(r.height)), x = snap(r.left + scrollX) + Math.floor((r.width - w) / 2), y = snap(r.top + scrollY) + Math.floor((r.height - h) / 2), k = `${w}|${h}|${x.toFixed(2)}|${y.toFixed(2)}`;
   if (s.dataset.k === k) continue; s.dataset.k = k; for (const c of s.children) { c.style.width = `${w}px`; c.style.height = `${h}px`; c.style.left = `${x.toFixed(2)}px`; c.style.top = `${y.toFixed(2)}px`; } } }
 
-const BARS = matchMedia('(max-width: 1279px)');   // below this the strip of layout b is turned: five bars one under another (see uses.css)
+const BARS = matchMedia('(max-width: 1279px)');   // below this the strip of layout a is turned: five bars one under another (see uses.css)
 const head = `<header class="sec-head keyed rise"><h2>${USES.head}</h2><div class="layouts" data-layouts="uses"></div></header>`;
 const seat = (spec, kind, hidden = false) => `<canvas data-use="${spec}" data-kind="${kind}" aria-hidden="true"${hidden ? ' hidden' : ''}></canvas>`;
-// The parts are the design system's (DESIGN-SYSTEM.md): a plate that holds a drawing is a .media, a row of words a .cbox
-// (the one that is on: .cbox.on), the small note on the large plate a .chip.
+// The parts are the design system's (DESIGN-SYSTEM.md): a plate that holds a drawing is a .media.
 const MARKUP = {
-  a: () => `${head}<div class="uses-a rise">
-      <ol class="uses-rows">${LIST.map((u, i) => `<li class="cbox${i ? '' : ' on'}"><button type="button" data-i="${i}" aria-expanded="${!i}">${u.name}</button><div class="uses-fold"><div><p>${u.text}</p></div></div></li>`).join('')}</ol>
-      <div class="uses-stage">
-        <div class="uses-plate media"><div class="uses-seat">${LIST.map((u, i) => seat(u.spec, 'big', i > 0)).join('')}</div><p class="uses-key chip"><i></i>the kernel runs here</p></div>
-        <div class="uses-strip">${LIST.map((u, i) => `<button type="button" class="media" data-i="${i}" aria-pressed="${!i}" aria-label="${u.name}"><span class="uses-seat">${seat(u.spec, 'thumb')}</span></button>`).join('')}</div>
-      </div>
-    </div>`,
-  b: () => `${head}<div class="uses-b rise">${LIST.map((u, i) => `<article class="uses-plate media${i ? '' : ' on'}" data-i="${i}" tabindex="0"><div class="uses-seat">${seat(u.spec, BARS.matches ? 'bar' : 'tall')}</div><div class="uses-text"><h3>${u.name}</h3><p>${u.text}</p></div></article>`).join('')}</div>`,
-  c: () => `${head}<div class="uses-c rise">${LIST.filter((u) => u.spec !== 'phone').map((u) => `<article class="uses-plate media"><div class="uses-seat">${seat(u.spec, 'card')}</div><h3>${u.name}</h3><p>${u.text}</p></article>`).join('')}</div>`,
-  d: () => `${head}<div class="uses-d rise">${LIST.map((u) => `<article class="uses-plate cbox"><h3>${u.name}</h3><p>${u.text}</p><div class="uses-seat media">${seat(u.spec, 'square')}</div></article>`).join('')}</div>`,
+  a: () => `${head}<div class="uses-a rise">${LIST.map((u, i) => `<article class="uses-plate media${i ? '' : ' on'}" data-i="${i}" tabindex="0"><div class="uses-seat">${seat(u.spec, BARS.matches ? 'bar' : 'tall')}</div><div class="uses-text"><h3>${u.name}</h3><p>${u.text}</p></div></article>`).join('')}</div>`,
+  b: () => `${head}<div class="uses-b rise">${LIST.filter((u) => u.spec !== 'phone').map((u) => `<article class="uses-plate media"><div class="uses-seat">${seat(u.spec, 'card')}</div><h3>${u.name}</h3><p>${u.text}</p></article>`).join('')}</div>`,
 };
 
 export default {
   id: 'uses',
-  layouts: ['a', 'b', 'c', 'd'],
+  layouts: ['a', 'b'],
   mount(el, ctx) {
     const B = (theBench ||= bench(ctx.views)); let off = [], shown = false;
     new IntersectionObserver(([e], io) => { if (e.isIntersecting) { shown = true; io.disconnect(); B.warm([...new Set($$('canvas[data-use]', el).map((c) => c.dataset.use))]); } }, { rootMargin: '1400px' }).observe(el);
     const ro = new ResizeObserver(() => seatAll(el)); addEventListener('resize', () => seatAll(el)); el.addEventListener('transitionend', (e) => { if (e.propertyName === 'transform') seatAll(el); });
 
-    let cur = null; BARS.addEventListener('change', () => { if (cur === 'b') { lay('b'); layoutKeys(el); rise(el); } });
+    let cur = null; BARS.addEventListener('change', () => { if (cur === 'a') { lay('a'); layoutKeys(el); rise(el); } });
     ctx.onLayout((v) => { lay(v); });
     function lay(v) {
       cur = v; for (const f of off) f(); off = []; for (const c of $$('canvas[data-use]', el)) ctx.views.remove(c); ro.disconnect();
@@ -130,19 +121,6 @@ export default {
       if (shown) B.warm([...new Set($$('canvas[data-use]', el).map((c) => c.dataset.use))]);
 
       if (v === 'a') {
-        // one is on: its row is open, its drawing is in the plate, its small drawing is lit. It goes on by itself until someone chooses.
-        const rows = $$('.uses-rows li', el), bigs = $$('.uses-plate canvas', el), keys = $$('.uses-strip button', el), timers = []; let on = 0, touched = still, over = false, inView = false;
-        const pick = (i) => { if (i === on) return; on = i;
-          rows.forEach((r, j) => { r.classList.toggle('on', j === i); $('button', r).setAttribute('aria-expanded', j === i); }); keys.forEach((k, j) => k.setAttribute('aria-pressed', j === i));
-          bigs.forEach((c, j) => { clearTimeout(timers[j]); if (j === i) { c.hidden = false; void c.offsetWidth; c.classList.add('on'); } else { c.classList.remove('on'); timers[j] = setTimeout(() => { c.hidden = true; }, 240); } }); seatAll(el); };
-        bigs[0].classList.add('on');
-        const choose = (e) => { const b = e.target.closest('[data-i]'); if (b) { touched = true; pick(+b.dataset.i); } }; $('.uses-a', el).addEventListener('click', choose);
-        const list = $('.uses-rows', el); list.addEventListener('pointerenter', () => { over = true; }); list.addEventListener('pointerleave', () => { over = false; });
-        const io = new IntersectionObserver(([e]) => { inView = e.isIntersecting; }, { threshold: 0.35 }); io.observe($('.uses-stage', el));
-        const iv = setInterval(() => { if (!touched && !over && inView && !document.hidden) pick((on + 1) % LIST.length); }, 5000);
-        off.push(() => { clearInterval(iv); io.disconnect(); timers.forEach(clearTimeout); });
-      }
-      if (v === 'b') {
         // the plate under the pointer (or tapped, or reached with the keyboard) is the wide one. While the widths change, the seats are measured before each picture is drawn.
         const plates = $$('.uses-plate', el); let until = 0;
         const pick = (i) => { plates.forEach((p, j) => p.classList.toggle('on', j === i)); until = performance.now() + 900; };
