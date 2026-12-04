@@ -1,11 +1,12 @@
-// The project: Violet is built in the open. Its three parts (the apps, the OS, the hardware), the numbers as the
-// repository has them now, and the world with the people who build it.
+// The project: an operating system built by a crowd. The numbers are the picture: how many people have written it, how
+// many pull requests, commits, open things, stars and forks, asked live from GitHub (kept for the visit; the numbers in
+// content.js stand until the answer comes, and stay if it does not). They count up once, when they come into view.
 // The globe is made of dots, like the phone system's own pictures: the land as round dots on an even grid over the
-// sphere (src/land.json), the sea empty, nothing drawn round it. It sways slowly, can be dragged, and comes back to the
-// side where you are. Where you are is an empty ring with your city on a chip: nobody builds there yet.
-// Layouts, all from the design system's parts: a "card" (one very large picture card with the globe, three boxes under
-// it), b "tall" (the words at the left, a tall card at the right that cuts the globe to an arc), c "parts" (three tall
-// cards with a dot drawing each, the globe small in a round card beside the headline).
+// sphere (src/land.json), the sea empty. It sways slowly, can be dragged, and comes back to the side where you are.
+// Where you are is an empty ring with a chip beside it: you are not on it yet. The next section says "We need you."
+// Layouts: a "statement" (the words centred, six boxes with a number each, a low wide card with the globe as a horizon),
+// b "globe" (one very large card: the headline in it, the ball whole, the numbers as pills at its right edge),
+// c "type" (no globe: the six numbers as very large type, three chips that open the three parts).
 import './source.css';
 import LAND from '../land.json';
 import { SOURCE } from '../content.js';
@@ -29,20 +30,46 @@ const EX = [[37.8, -122.4], [40.7, -74], [51.5, -0.1], [52.5, 13.4], [48.9, 2.4]
 // what stays as the layout is changed: how far the ball has been turned by hand, and whether the example places show
 const T = { a: 0, b: 0, va: 0, idle: 9, demo: false };
 // how the ball has to be turned so that your place stands at (hx, hy) on it (the ball's radius is 1, up is +)
-const home = (hx, hy) => { const cl = Math.cos(HERE[0] * RAD), at = Math.asin(clamp(hx / Math.max(cl, 0.2), -0.95, 0.95)), y = Math.sin(HERE[0] * RAD), z = cl * Math.cos(at), rho = Math.hypot(y, z) || 1;
-  return { lon: at - HERE[1] * RAD, tilt: clamp(Math.atan2(y, z) - Math.asin(clamp(hy / rho, -1, 1)), -0.3, 0.6) }; };
+const home = (hx, hy, lo = -0.3, hi = 0.6) => { const cl = Math.cos(HERE[0] * RAD), at = Math.asin(clamp(hx / Math.max(cl, 0.2), -0.95, 0.95)), y = Math.sin(HERE[0] * RAD), z = cl * Math.cos(at), rho = Math.hypot(y, z) || 1;
+  return { lon: at - HERE[1] * RAD, tilt: clamp(Math.atan2(y, z) - Math.asin(clamp(hy / rho, -1, 1)), lo, hi) }; };
 
-// the numbers, as the repository has them now (kept for the visit, so a reload does not ask again)
-const live = { people: SOURCE.counts.people[0], open: SOURCE.counts.open[0] };
-const get = (path) => { const k = 'violet-gh:' + path; try { const s = JSON.parse(sessionStorage.getItem(k) || 'null'); if (s && Date.now() - s.t < 6e5) return Promise.resolve(s.d); } catch { /* no store */ }
-  return fetch(API + path, { headers: { Accept: 'application/vnd.github+json' } }).then((r) => (r.ok ? r.json() : null)).then((d) => { try { if (d) sessionStorage.setItem(k, JSON.stringify({ t: Date.now(), d: Array.isArray(d) ? d.map((x) => ({ login: x && x.login })) : { open_issues_count: d.open_issues_count } })); } catch { /* full */ } return d; }).catch(() => null); };
+// ── the numbers. What is counted is listed in content.js (SOURCE.live), with the numbers that stand until GitHub answers.
+const LIVE = SOURCE.live, live = Object.fromEntries(LIVE.map(([k, n]) => [k, n])), fmt = (n) => Math.round(n).toLocaleString('en-US');
+// one question to GitHub, kept for the visit (ten minutes; an older answer is used again if the new one does not come).
+// read(response, json) → the small thing that is kept
+const get = (path, read) => { const k = 'violet-gh2:' + path; let old = null;
+  try { old = JSON.parse(sessionStorage.getItem(k) || 'null'); if (old && Date.now() - old.t < 6e5) return Promise.resolve(old.d); } catch { /* no store */ }
+  return fetch(API + path, { headers: { Accept: 'application/vnd.github+json' } }).then((r) => (r.ok ? r.json().then((j) => read(r, j)) : null))
+    .then((d) => { if (d == null) return old ? old.d : null; try { sessionStorage.setItem(k, JSON.stringify({ t: Date.now(), d })); } catch { /* full */ } return d; }).catch(() => (old ? old.d : null)); };
+// how many there are of something asked for one at a time: the number of the last page in the Link header; without it, 0 or 1
+const pages = (r, j) => { const m = /[?&]page=(\d+)>;\s*rel="last"/.exec(r.headers.get('Link') || ''); return m ? +m[1] : Array.isArray(j) ? j.length : null; };
+const num = (v) => (typeof v === 'number' && v >= 0 ? v : null);
 let counts = null;
+const askGitHub = () => (counts = counts || Promise.all([
+  get('', (r, j) => ({ issues: num(j.open_issues_count), stars: num(j.stargazers_count), forks: num(j.forks_count) })),
+  get('/contributors?per_page=100', (r, j) => (Array.isArray(j) && j.length ? j.length : null)),
+  get('/pulls?state=all&per_page=1', pages), get('/commits?per_page=1', pages),
+]).then(([repo, contributors, pulls, commits]) => { const got = { ...(repo || {}), contributors, pulls, commits }; for (const k in live) if (num(got[k]) != null) live[k] = got[k]; }).catch(() => {}));
+// a number counts up once, when it first comes into view (600 ms, eased); an answer that comes later moves it on from where it stands
+function counter(root) {
+  const list = $$('[data-n]', root).map((n) => ({ n, k: n.dataset.n, v: 0, to: still ? null : 0, seen: still, stop: null }));
+  // the longest number, in digits, for type that is sized to fit its column
+  const len = () => root.style.setProperty('--len', Math.max(3, ...list.map((e) => { const s = fmt(live[e.k]); return s.replace(/,/g, '').length + 0.4 * (s.length - s.replace(/,/g, '').length); })));
+  // (a number that begins with a 1 is marked, so that its thin flag, not its air, stands on the left edge)
+  const show = (e) => { const s = fmt(e.v); e.n.textContent = s; e.n.classList.toggle('one', s[0] === '1'); };
+  const put = (e) => { const to = live[e.k]; if (!e.seen || e.to === to) return; e.to = to; if (e.stop) e.stop(); if (still) { e.v = to; return show(e); }
+    const from = e.v, t0 = performance.now(); e.stop = frame(() => { const u = clamp((performance.now() - t0) / 600); e.v = u < 1 ? lerp(from, to, 1 - (1 - u) ** 3) : to; show(e); if (u >= 1) { e.stop(); e.stop = null; } }); };
+  const io = new IntersectionObserver((es) => es.forEach((x) => { if (!x.isIntersecting) return; io.unobserve(x.target); const e = list.find((l) => l.n === x.target); e.seen = true; put(e); }), { threshold: 0.5 });
+  list.forEach((e) => (still ? put(e) : io.observe(e.n))); len();
+  return { set() { len(); list.forEach(put); }, stop() { io.disconnect(); list.forEach((e) => e.stop && e.stop()); } };
+}
 
 // ── the globe on a 2D canvas that fills its card. o.at(w, h) → [centre x, centre y, radius] in CSS pixels;
-//    o.home: where on the ball your place stands when it is left alone; o.label: the chip that names your city;
-//    o.ball: the ball is drawn as a soft round shape under the dots.
+//    o.home: where on the ball your place stands when it is left alone; o.label: the chip that lies beside your place;
+//    o.ball: the ball is drawn as a soft round shape under the dots; o.max: the largest a dot of land gets (4.2 px);
+//    o.low: how far the ball may be tipped back to bring your place up (for a card that shows only the ball's top).
 function globe(cv, el, o) {
-  const c = cv.getContext('2d'), on = seen(cv, '120px'), H = home(o.home[0], o.home[1]); let col = null, down = false, lx = 0, ly = 0, lt = 0, Rc = 200;
+  const c = cv.getContext('2d'), on = seen(cv, '120px'), low = o.low || -0.3, H = home(o.home[0], o.home[1], low, 0.6); let col = null, down = false, lx = 0, ly = 0, lt = 0, Rc = 200, lw = 0;
   // while the finger is down the ball is the finger; let go, it runs on and dies out
   cv.addEventListener('pointerdown', (e) => { if (e.button) return; down = true; lx = e.clientX; ly = e.clientY; lt = e.timeStamp; T.va = 0; try { cv.setPointerCapture(e.pointerId); } catch { /* gone */ } });
   cv.addEventListener('pointermove', (e) => { if (!down) return; const dx = e.clientX - lx, dy = e.clientY - ly, dt = Math.max(4, e.timeStamp - lt) / 1000, a = dx / Rc; lx = e.clientX; ly = e.clientY; lt = e.timeStamp;
@@ -55,13 +82,13 @@ function globe(cv, el, o) {
     // left alone for a while, it eases back to the side where you are (one soft spring, no bounce)
     if (!down) { T.idle += dt; const g = still ? 0 : smooth((T.idle - 1.4) / 2.6); T.va += (-1.3 * g * T.a - 2.3 * T.va) * dt; T.a += T.va * dt; T.b *= Math.exp(-1.1 * g * dt);
       if (T.a > Math.PI) T.a -= TAU; else if (T.a < -Math.PI) T.a += TAU; }
-    const lon = H.lon + T.a + (still ? 0 : 0.3 * Math.sin((t * TAU) / 52)), tilt = clamp(H.tilt + T.b, -0.7, 1.1);
+    const lon = H.lon + T.a + (still ? 0 : 0.3 * Math.sin((t * TAU) / 52)), tilt = clamp(H.tilt + T.b, low - 0.4, 1.1);
     const sl = Math.sin(lon), cl = Math.cos(lon), st = Math.sin(tilt), ct = Math.cos(tilt);
     c.clearRect(0, 0, w, h);
     // the ball: a soft round shape, no line round it (in the round card the card itself is the ball)
     if (o.ball) { c.globalAlpha = 0.05; c.fillStyle = col.ink; c.beginPath(); c.arc(cx, cy, R, 0, TAU); c.fill(); }
     // the land: a round dot for each point, smaller and fainter toward the edge of the ball. Four strengths, one path each.
-    const pitch = R * 2 * RAD, r0 = clamp(pitch * 0.23, 1.15 * d, 4.2 * d), far = r0 + 1, P = [new Path2D(), new Path2D(), new Path2D(), new Path2D()];
+    const pitch = R * 2 * RAD, r0 = clamp(pitch * 0.23, 1.15 * d, (o.max || 4.2) * d), far = r0 + 1, P = [new Path2D(), new Path2D(), new Path2D(), new Path2D()];
     for (let i = 0; i < DOTS.length; i += 3) { const x = DOTS[i], y = DOTS[i + 1], z = DOTS[i + 2], z1 = -x * sl + z * cl, Z = y * st + z1 * ct; if (Z < 0.04) continue;
       const X = cx + (x * cl + z * sl) * R, Y = cy - (y * ct - z1 * st) * R; if (X < -far || Y < -far || X > w + far || Y > h + far) continue;
       const r = r0 * (0.32 + 0.68 * Z), p = P[Math.min(3, (Z * 4) | 0)]; p.moveTo(X + r, Y); p.arc(X, Y, r, 0, TAU); }
@@ -71,7 +98,9 @@ function globe(cv, el, o) {
     const rp = Math.max(r0 * 1.7, 3 * d), ry = Math.max(r0 * 2.7, 6 * d), marks = [];
     if (T.demo) for (const e of EX) { const [X, Y, Z] = see(e.p), a = clamp((Z - 0.06) * 5); if (a > 0) marks.push([X, Y, a, rp * (0.5 + 0.5 * Z), e.ph]); }
     const [yx, yy, yz] = see(YOU), ya = clamp((yz - 0.1) * 5);
-    if (o.label) { const la = clamp((yz - 0.3) * 5); o.label.style.opacity = la; if (la > 0) o.label.style.transform = `translate(${((yx + ry) / d + 8).toFixed(1)}px, ${(yy / d).toFixed(1)}px) translateY(-50%)`; }
+    // the chip beside your ring: at its right, or at its left where the card ends
+    if (o.label) { const la = clamp((yz - 0.3) * 5), x = (yx + ry) / d + 8; lw = lw || o.label.offsetWidth; o.label.style.opacity = la;
+      if (la > 0) o.label.style.transform = `translate(${clamp(x + lw > w / d - 12 && (yx - ry) / d - 8 - lw >= 8 ? (yx - ry) / d - 8 - lw : x, 8, Math.max(8, w / d - lw - 8)).toFixed(1)}px, ${(yy / d).toFixed(1)}px) translateY(-50%)`; }
     // each stands in a small clearing of its own, so that no dot of land touches it
     c.globalAlpha = 1; c.globalCompositeOperation = 'destination-out'; c.beginPath();
     for (const [X, Y, , r] of marks) { c.moveTo(X + r + 2 * d, Y); c.arc(X, Y, r + 2 * d, 0, TAU); } if (ya > 0) { c.moveTo(yx + ry + 2.5 * d, yy); c.arc(yx, yy, ry + 2.5 * d, 0, TAU); } c.fill();
@@ -86,78 +115,59 @@ function globe(cv, el, o) {
   return { stop, look() { col = null; } };
 }
 
-// ── the small drawings of the three parts, made of the same dots: a field of 26 × 26 places, a dot where the picture is
-const N = 26, round = (u, v) => (u - 2) ** 2 + (v - 2) ** 2 <= 5, body = (x, y) => { if (x < 0 || y < 0 || x > 11 || y > 25) return false; const u = Math.min(x, 11 - x), v = Math.min(y, 25 - y); return u >= 3 || v >= 3 || (3 - u) ** 2 + (3 - v) ** 2 <= 10; };
-const FIG = {
-  // the apps: four by four round tiles
-  apps: (x, y) => x % 7 < 5 && y % 7 < 5 && round(x % 7, y % 7),
-  // the OS: bars lying on one another, the ends round
-  os: (x, y) => y % 7 < 5 && round(Math.min(x, N - 1 - x, 2), y % 7),
-  // the hardware: the outline of the phone, 75 : 164
-  hardware: (x, y) => body(x, y) && !(body(x - 1, y) && body(x + 1, y) && body(x, y - 1) && body(x, y + 1)),
-};
-function figure(cv, el) {
-  const c = cv.getContext('2d'), is = FIG[cv.dataset.fig];
-  const draw = () => { const { w } = fit(cv); if (!w) return; const p = w / N, r = p * 0.31; c.clearRect(0, 0, w, w); c.fillStyle = css('--ink', el); c.globalAlpha = 0.46; c.beginPath();
-    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (is(x, y)) { const X = (x + 0.5) * p, Y = (y + 0.5) * p; c.moveTo(X + r, Y); c.arc(X, Y, r, 0, TAU); } c.fill(); };
-  new ResizeObserver(draw).observe(cv); return draw;
-}
-
 // ── the parts every layout is made of
 const H2 = `<h2>${SOURCE.head}</h2>`, KEYS = '<div class="layouts" data-layouts="source"></div>', BODY = `<p class="body">${SOURCE.body}</p>`;
-const FIGS = ['apps', 'os', 'hardware'];
-const parts = (as) => `<ul class="source-parts ${as}">${SOURCE.ways.map(([n, s], i) => (as === 'cards'
-  ? `<li class="media rise" style="--d:${i * 70}ms"><canvas data-fig="${FIGS[i]}" aria-hidden="true"></canvas><h3>${n}</h3><p>${s}</p></li>`
-  : `<li class="cbox"><h3>${n}</h3><p>${s}</p></li>`)).join('')}</ul>`;
-const count = (k) => `<span class="chip"><span><b data-n="${k}">${live[k]}</b> ${SOURCE.counts[k][1]}</span></span>`;
-const you = () => `<span class="chip"><span>${CITY ? `you: <b>${CITY}</b>, nobody yet` : 'near you: nobody yet'}</span></span>`;
+const facts = (cls, box = '') => `<ul class="${cls}">${LIVE.map(([k, , words]) => `<li${box}><b data-n="${k}">${still ? fmt(live[k]) : 0}</b><span>${words}</span></li>`).join('')}</ul>`;
 const demo = () => `<button type="button" class="chip source-demo" aria-pressed="${T.demo}">as it could look</button>`;
-const nums = (more = '') => `<div class="source-nums">${count('people')}${count('open')}${you()}${more}</div>`;
-const repo = () => `<a class="key" href="${REPO}" rel="noopener">open the repo on github</a>`;
-const CANVAS = '<canvas role="img" aria-label="The Earth, made of dots and turning slowly. Drag to turn it."></canvas>', NAME = `<span class="chip source-here" aria-hidden="true">${CITY || 'you'}</span>`;
+const repo = (cls = 'key') => `<a class="${cls}" href="${REPO}" rel="noopener">open the repo on github</a>`;
+const CANVAS = '<canvas role="img" aria-label="The Earth, made of dots and turning slowly. Drag to turn it."></canvas>';
+const YOURS = `<span class="chip source-here" aria-hidden="true">${CITY ? `you: ${CITY}, not on it yet` : 'you: not on it yet'}</span>`;
 
 const build = {
-  // card: the headline and the text, then one very large card with the globe (the numbers lie on it), three boxes, the key
-  a: () => `<div class="source-a"><div class="sec-head keyed rise">${H2}${KEYS}${BODY}</div>
-    <div class="media source-card rise">${CANVAS}${NAME}${nums()}${demo()}</div>${parts('row')}<div class="source-go">${repo()}</div></div>`,
-  // tall: the words and the three boxes at the left; at the right a tall card that cuts the globe to a large arc
-  b: () => `<div class="source-b"><div class="source-words"><h2 class="rise">${SOURCE.head}</h2>${BODY}${parts('stack')}<div class="source-go">${repo()}${KEYS}</div></div>
-    <div class="source-pic rise"><div class="media source-card">${CANVAS}${NAME}${nums()}${demo()}</div></div></div>`,
-  // parts: the three parts as tall cards with a dot drawing each; the globe small, in a round card beside the headline
-  c: () => `<div class="source-c"><div class="source-top"><div class="source-words rise">${H2}${nums(demo())}${BODY}</div>
-      <div class="source-round rise"><div class="media source-card">${CANVAS}</div>${NAME}</div></div>
-    ${parts('cards')}<div class="source-tabs">${SOURCE.ways.map(([n], i) => `<button type="button" class="chip" aria-pressed="${!i}">${n.toLowerCase()}</button>`).join('')}</div>
-    <div class="source-go">${repo()}${KEYS}</div></div>`,
+  // statement: the words centred; six boxes in a row, a number each; one low, wide card with the globe as a horizon,
+  // your place on it, and the key laid over its lower right
+  a: () => `<div class="source-a"><header class="source-say rise">${H2}${BODY}${KEYS}</header>
+    ${facts('source-facts rise', ' class="cbox"')}
+    <div class="media source-card rise">${CANVAS}${YOURS}${demo()}${repo('key source-key')}</div></div>`,
+  // globe: one very large card with the headline in it at the upper left, the ball whole, and the six numbers as
+  // pills down its right edge; the text and the key under it
+  b: () => `<div class="source-b"><div class="media source-card rise">${CANVAS}${H2}${YOURS}${demo()}${facts('source-pills')}</div>
+    <div class="source-under">${BODY}<div class="source-go">${KEYS}${repo()}</div></div></div>`,
+  // type: the headline small; the six numbers as very large type, three to a row; three chips that open the three parts
+  c: () => `<div class="source-c"><header class="source-small rise">${H2}${KEYS}</header>
+    ${facts('source-big')}
+    <div class="source-ways"><div class="source-tabs">${SOURCE.ways.map(([n]) => `<button type="button" class="chip" aria-pressed="false">${n.toLowerCase()}</button>`).join('')}${repo('key quiet small')}</div>
+      <div class="source-open" aria-live="polite"><div><div class="cbox"><p></p></div></div></div></div></div>`,
 };
 // where the ball lies in its card (centre and radius from the card's width and height), and where on it you stand
 const SET = {
-  a: { at: (w, h) => [w / 2, w < h ? h * 0.415 : h / 2, Math.min(w, h) * (w < h ? 0.41 : 0.42)], home: [-0.16, 0.36], ball: true },
-  // the card shows the ball's upper left quarter: its centre is in the card's lower right corner
-  b: { at: (w, h) => [w, h - w * 0.1, w * 1.02], home: [-0.5, 0.45], ball: true },
-  c: { at: (w, h) => [w / 2, h / 2, Math.min(w, h) / 2], home: [-0.14, 0.34] },
+  // the card is low and wide: the ball rises into it, large, and the card's foot cuts it below its middle
+  // (on a phone the card is tall and the ball stands whole in it, above the key)
+  a: () => ({ at: (w, h) => (w > 1.6 * h ? [w / 2, 0.14 * h + 0.3 * w, 0.3 * w] : [w / 2, 0.09 * h + 0.44 * w, 0.44 * w]), home: matchMedia('(max-width: 560px)').matches ? [-0.42, 0.3] : [-0.2, 0.42], ball: true }),
+  // the ball whole: on a wide card left of the middle, clear of the pills; on a tall one between the headline and the pills
+  b: (el) => { const h2 = $('.source-card h2', el), pills = $('.source-pills', el);
+    return { at: (w, h) => { if (w > 1.2 * h) return [w * 0.44, h * 0.57, h * 0.37]; const a = h2.offsetTop + h2.offsetHeight, b = pills.offsetTop; return [w / 2, (a + b) / 2, Math.min(w * 0.44, (b - a) / 2 - 20)]; }, home: matchMedia('(max-width: 560px)').matches ? [-0.42, 0.3] : [-0.16, 0.36], ball: true }; },
 };
 
 export default {
   id: 'source',
   layouts: ['a', 'b', 'c'],
   mount(el, ctx) {
-    let g = null, figs = [], near = false;
-    const numbers = () => { for (const k of ['people', 'open']) $$(`[data-n="${k}"]`, el).forEach((n) => { n.textContent = live[k]; }); };
+    let g = null, nums = null, near = false;
+    const ask = () => askGitHub().then(() => nums && nums.set());
     ctx.onLayout((v) => {
-      if (g) g.stop(); if (!build[v]) v = 'a'; el.innerHTML = build[v]();
-      g = globe($('.source-card canvas', el), el, { ...SET[v], label: $('.source-here', el) });
-      figs = $$('canvas[data-fig]', el).map((cv) => figure(cv, el));
-      $('.source-demo', el).addEventListener('click', (e) => { T.demo = !T.demo; e.currentTarget.setAttribute('aria-pressed', T.demo); });
-      // on a phone the three cards are a row moved sideways: the chips under it name them, the one in view is on
-      const row = $('.source-parts.cards', el), tabs = $$('.source-tabs .chip', el);
-      if (row) { const cards = [...row.children], io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting && row.scrollWidth > row.clientWidth + 2) tabs.forEach((b, i) => b.setAttribute('aria-pressed', cards[i] === e.target)); }), { root: row, threshold: 0.7 });
-        cards.forEach((li) => io.observe(li)); tabs.forEach((b, i) => b.addEventListener('click', () => row.scrollTo({ left: cards[i].offsetLeft - cards[0].offsetLeft, behavior: still ? 'auto' : 'smooth' }))); }
-      numbers(); if (near) ask();
+      if (g) g.stop(); g = null; if (nums) nums.stop(); if (!build[v]) v = 'a'; el.innerHTML = build[v]();
+      const cv = $('.source-card canvas', el);
+      if (cv) { g = globe(cv, el, { ...SET[v](el), label: $('.source-here', el) });
+        $('.source-demo', el).addEventListener('click', (e) => { T.demo = !T.demo; e.currentTarget.setAttribute('aria-pressed', T.demo); }); }
+      // c: a chip opens its part's sentence in the box under the row; pressed again, it closes
+      const tabs = $$('.source-tabs .chip', el), fold = $('.source-open', el);
+      tabs.forEach((b, i) => b.addEventListener('click', () => { const on = b.getAttribute('aria-pressed') === 'true'; tabs.forEach((t) => t.setAttribute('aria-pressed', t === b && !on));
+        if (!on) $('p', fold).textContent = SOURCE.ways[i][1]; fold.classList.toggle('on', !on); }));
+      nums = counter(el); if (near) ask();
     });
     // GitHub is asked only when the section is about to be seen (its public API allows few calls an hour)
-    const ask = () => { counts = counts || Promise.all([get(''), get('/contributors?per_page=100')]).then(([d, p]) => { if (d && d.open_issues_count != null) live.open = d.open_issues_count; if (Array.isArray(p) && p.length) live.people = p.length; });
-      counts.then(numbers); };
     const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { near = true; io.disconnect(); ask(); } }, { rootMargin: '100% 0px' }); io.observe(el);
-    ctx.onLook(() => { if (g) g.look(); requestAnimationFrame(() => figs.forEach((f) => f())); });
+    ctx.onLook(() => { if (g) g.look(); });
   },
 };

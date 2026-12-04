@@ -189,7 +189,7 @@ export function buildPhone({ anisotropy = 8 } = {}) {
     { vec3 c0 = diffuseColor.rgb; float l = dot(c0, vec3(.3, .59, .11)), sat = max(c0.r, max(c0.g, c0.b)) - min(c0.r, min(c0.g, c0.b));
       vec3 t = mix(uScrA, uScrB, smoothstep(.015, .74, l)); t = mix(t, uScrAcc, smoothstep(.16, .4, sat)); diffuseColor.rgb = mix(c0, t, uScrOn); }`); };
   const tiny = document.createElement('canvas'); tiny.width = 6; tiny.height = 12; const tc = tiny.getContext('2d', { willReadFrequently: true }); let lightUI = true, seenN = 0, lookNow = null;
-  const lookUp = () => { if (!lookNow) return; const L = lookNow, g = new THREE.Color(L.ground), ink = new THREE.Color(L.dark ? '#f2f1ec' : L.v.ink), paper = g.clone().convertLinearToSRGB().lerp((L.dark ? ink.clone() : new THREE.Color('#ffffff')).convertLinearToSRGB(), L.dark ? 0.1 : 0.45).convertSRGBToLinear();
+  const lookUp = () => { if (!lookNow) return; const L = lookNow, g = new THREE.Color(L.ground), ink = new THREE.Color(L.v.ink), paper = g.clone().convertLinearToSRGB().lerp((L.dark ? ink.clone() : new THREE.Color('#ffffff')).convertLinearToSRGB(), L.dark ? 0.1 : 0.45).convertSRGBToLinear();
     scrU.uScrAcc.value.set(L.accent); scrU.uScrOn.value = 1; if (lightUI) { scrU.uScrB.value.copy(paper); scrU.uScrA.value.copy(ink); } else { scrU.uScrA.value.copy(paper); scrU.uScrB.value.copy(ink); } };
   const scr = new THREE.Mesh(flat(SW, SH, 0.62), scrM); scr.position.set(0, SY, D / 2 + 0.005);
   const hole = new THREE.Mesh(new THREE.CircleGeometry(0.17, 28), new THREE.MeshBasicMaterial({ color: 0x020202, transparent: true })); hole.position.set(0, SY + SH / 2 - 0.42, D / 2 + 0.008);

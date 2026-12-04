@@ -1,15 +1,18 @@
-// "We need you.": eight things that are open to build, every one a link to the repository. Two layouts:
-//   a  home   tiles like the phone's Home: the name at the top, its dot picture at the foot
-//   b  strip  tall cards in one row that runs off the page; under it chips that name the cards, and two paddles
+// "We need you.": the call that the section above leads to. Eight things that are open to build; with every name
+// stands the one sentence that says what it is. Three layouts:
+//   a  list   a container each, full width: its dot picture, the name, the sentence at the golden section, what it
+//             belongs to on a chip, and a round mark that fills while "take it" appears; the whole row is the link
+//   b  tiles  four by two, like the phone's Home: the name and its sentence at the top, its dot picture at the foot
+//   c  call   the headline very large; the eight names as a cloud of large pills; the one under the pointer (or
+//             tapped) is read out under the cloud, with its dot picture; one key
 import './build.css';
 import { BUILD } from '../content.js';
-import { $, $$, clamp, still, dotPicture, dotFrames, REPO } from '../kit.js';
+import { $, $$, still, dotPicture, dotFrames, REPO, OUT } from '../kit.js';
 
 const LIST = BUILD.list, LAST = LIST.length - 1;
-// the names as short chips (the strip)
-const KEYS = ['phone internet', 'bluetooth', 'all eight cores', 'a camera app', 'verified boot', 'community compute', 'more phones', 'whatever you want'];
-const head = () => `<header class="sec-head keyed"><h2 class="build-h">${BUILD.head}</h2><div class="layouts" data-layouts="build"></div><p class="body">${BUILD.body}</p></header>`;
+const say = (cls = '') => `<header class="build-say ${cls} rise"><h2 class="build-h">${BUILD.head}</h2><p class="body">${BUILD.body}</p><div class="layouts" data-layouts="build"></div></header>`;
 const link = (cls) => `<a class="${cls}" href="${REPO}" rel="noopener"`;
+const hot = (i) => (i === LAST ? ' build-hot' : ''), ink = (i) => (i === LAST ? '--on-accent' : '--ink');
 
 // how far a picture's dots stand in from the edges of its 16 × 16 field (as a part of its width), so that a picture
 // can be set with its dots, not its field, on an edge
@@ -21,68 +24,48 @@ function inset(name) {
 const pic = (name, on = '--ink') => { const e = inset(name); return `<canvas class="build-pic" data-dots="${name}" data-ink="${on}" style="--el:${e.l.toFixed(4)};--er:${e.r.toFixed(4)};--et:${e.t.toFixed(4)};--eb:${e.b.toFixed(4)}" aria-hidden="true"></canvas>`; };
 const play = (root) => $$('canvas[data-dots]', root).forEach((cv) => dotPicture(cv, cv.dataset.dots, cv.dataset.ink));
 
-// ── a: home
-function home() {
-  return `${head()}
-  <ul class="build-a">${LIST.map(([name, what, dots], i) => `<li class="rise" style="--d:${(i % 4) * 50}ms">${link(`cbox build-tile${i === LAST ? ' build-hot' : ''}`)}><h3>${name}</h3><span class="print">${what}</span>${pic(dots, i === LAST ? '--on-accent' : '--ink')}</a></li>`).join('')}</ul>`;
+// ── a: list
+function list() {
+  return `${say()}
+  <ul class="build-list">${LIST.map(([name, what, dots, text], i) => `<li class="rise" style="--d:${i * 40}ms">${link(`cbox build-row${hot(i)}`)}>${pic(dots, ink(i))}<h3>${name}</h3><p>${text}</p><span class="chip">${what}</span><span class="build-take"><i>take it</i><b class="build-mark"></b></span></a></li>`).join('')}</ul>`;
 }
 
-// ── b: strip
-function strip() {
-  return `${head()}
-  <div class="build-b rise">
-    <ul class="build-strip" tabindex="0" aria-label="What is open to build">${LIST.map(([name, what, dots], i) => `<li>${link(`media build-card${i === LAST ? ' build-hot' : ''}`)} draggable="false">${pic(dots, i === LAST ? '--on-accent' : '--ink')}<h3>${name}</h3><span class="print">${what}</span></a></li>`).join('')}</ul>
-    <div class="build-foot">
-      <div class="build-chips" role="group" aria-label="Go to a card">${LIST.map(([name], i) => `<button type="button" class="chip" aria-label="${name}" data-i="${i}">${KEYS[i]}</button>`).join('')}</div>
-      <div class="build-pads"><button type="button" class="paddle back" aria-label="back"></button><button type="button" class="paddle" aria-label="on"></button></div>
-    </div>
-  </div>`;
-}
-function runStrip(root) {
-  const el = $('.build-strip', root), cards = $$('li', el), chips = $$('.build-chips .chip', root), [back, on] = $$('.paddle', root);
-  const step = () => cards[1].offsetLeft - cards[0].offsetLeft, max = () => el.scrollWidth - el.clientWidth;
-  const go = (left) => el.scrollTo({ left: clamp(left, 0, max()), behavior: still ? 'auto' : 'smooth' });
-  // the chips of the cards that stand whole in the row are on; a paddle with nowhere to go is off
-  const mark = () => {
-    const l = el.scrollLeft, w = el.clientWidth; if (!w) return;
-    cards.forEach((c, i) => { const a = c.offsetLeft - l, lit = a >= -2 && a + c.offsetWidth <= w + 2; chips[i].classList.toggle('on', lit); if (lit) chips[i].setAttribute('aria-current', 'true'); else chips[i].removeAttribute('aria-current'); });
-    back.disabled = l <= 1; on.disabled = l >= max() - 1;
-  };
-  el.addEventListener('scroll', mark, { passive: true }); new ResizeObserver(mark).observe(el); mark();
-  // a chip goes to its card; a paddle goes one card on or back; so do the arrow keys
-  const move = (d) => { const at = el.scrollLeft / step(); go((d > 0 ? Math.floor(at + 0.02) + 1 : Math.ceil(at - 0.02) - 1) * step()); };
-  chips.forEach((c, i) => c.addEventListener('click', () => go(i * step())));
-  back.addEventListener('click', () => move(-1)); on.addEventListener('click', () => move(1));
-  el.addEventListener('keydown', (e) => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d) return; e.preventDefault(); move(d); });
-  // pulled with the pointer: it follows the hand, and on release goes on to the card's edge nearest to where it was heading
-  let down = false, moved = false, x0 = 0, s0 = 0, lx = 0, lt = 0, v = 0, done = 0;
-  el.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse' || e.button) return; down = true; moved = false; x0 = lx = e.clientX; lt = e.timeStamp; s0 = el.scrollLeft; v = 0; });
-  addEventListener('pointermove', (e) => {
-    if (!down) return; const dx = e.clientX - x0; if (!moved && Math.abs(dx) < 5) return;
-    if (!moved) { moved = true; clearTimeout(done); el.classList.add('build-pull'); }
-    el.scrollLeft = s0 - dx; const dt = e.timeStamp - lt; if (dt > 0) v = 0.7 * v + 0.3 * ((e.clientX - lx) / dt); lx = e.clientX; lt = e.timeStamp;
-  });
-  const up = () => {
-    if (!down) return; down = false; if (!moved) return;
-    go(Math.round((el.scrollLeft - v * 220) / step()) * step()); done = setTimeout(() => el.classList.remove('build-pull'), 700);
-  };
-  addEventListener('pointerup', up); addEventListener('pointercancel', up);
-  el.addEventListener('click', (e) => { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
-  el.addEventListener('dragstart', (e) => e.preventDefault());
+// ── b: tiles
+function tiles() {
+  return `${say()}
+  <ul class="build-tiles">${LIST.map(([name, what, dots, text], i) => `<li class="rise" style="--d:${(i % 4) * 50}ms">${link(`cbox build-tile${hot(i)}`)}><h3>${name}</h3><p>${text}</p><span class="build-foot"><span class="chip">${what}</span>${pic(dots, ink(i))}</span></a></li>`).join('')}</ul>`;
 }
 
-const MAKE = { a: home, b: strip };
+// ── c: the call
+function call() {
+  return `${say('build-call')}
+  <div class="build-cloud rise" role="group" aria-label="What is open to build">${LIST.map(([name], i) => `<button type="button" class="build-pill" aria-pressed="${!i}">${name}</button>`).join('')}</div>
+  <div class="cbox build-read rise" aria-live="polite"><div class="build-pics">${LIST.map(([, , dots]) => pic(dots)).join('')}</div><p></p><span class="chip"></span></div>
+  <div class="build-go rise">${link('key hot')}>open the repo on github</a></div>`;
+}
+function runCall(root) {
+  const pills = $$('.build-pill', root), pics = $$('.build-pics canvas', root), p = $('.build-read p', root), chip = $('.build-read .chip', root); let cur = -1;
+  const pick = (i) => { if (i === cur) return; const first = cur < 0; cur = i;
+    pills.forEach((b, j) => b.setAttribute('aria-pressed', j === i)); pics.forEach((c, j) => c.classList.toggle('on', j === i)); p.textContent = LIST[i][3]; chip.textContent = LIST[i][1];
+    if (!first && !still && p.animate) p.animate([{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: OUT }); };
+  // under the pointer, tapped, or reached with the keyboard
+  pills.forEach((b, i) => { b.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') pick(i); }); b.addEventListener('click', () => pick(i)); b.addEventListener('focus', () => pick(i)); });
+  pick(0);
+}
+
+const MAKE = { a: list, b: tiles, c: call };
 
 export default {
   id: 'build',
-  layouts: ['a', 'b'],
+  layouts: ['a', 'b', 'c'],
   mount(el, ctx) {
     // each layout is built once and kept, so its pictures are wired once
     const kept = {};
     ctx.onLayout((v) => {
+      if (!MAKE[v]) v = 'a';
       if (!kept[v]) {
         const box = document.createElement('div'); box.className = 'build-wrap'; box.innerHTML = MAKE[v](); kept[v] = box; el.replaceChildren(box);
-        play(box); if (v === 'b') runStrip(box);
+        play(box); if (v === 'c') runCall(box);
       } else el.replaceChildren(kept[v]);
     });
   },

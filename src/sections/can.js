@@ -1,8 +1,12 @@
 // What you can do with it: one large rounded card for each thing, each with the lit handset doing that thing.
-// Three layouts (after the feature cards on Apple's iPhone pages, as quiet as oem.care):
-//   a  row            the cards in one row that is moved sideways; under it a line of chips naming them and two round paddles
-//   b  grid           two by two, the picture in the upper part of each card, its words under it
-//   c  one at a time  four containers at the left, the one that is on open with its sentence; one large card at the right
+// Three layouts (after 1x.tech/neo and the feature cards on Apple's iPhone pages):
+//   a  stage        the headline centred; one very large card that shows one of the four at a time; over its foot a pill
+//                   (an arrow, the name, an arrow); under it the sentence of the one shown. It goes on by itself until touched.
+//                   On a phone the four are a row to swipe, the pill lying over the card in front.
+//   b  row          the cards in one row that is moved sideways, the name and the sentence inside each at the upper left,
+//                   the handset in the right two thirds; under the row two round paddles and nothing else; the cards
+//                   that are not in front are dimmed
+//   c  two and two  four cards, two over two, 8 px apart, each with its words at its foot
 // The parts are the design system's (DESIGN-SYSTEM.md): a card is a .media, a container a .cbox, with .chip and .paddle.
 // The four pictures are made once and kept: a layout only gives each canvas a new place. Each is drawn only while seen.
 //
@@ -39,6 +43,7 @@ function zoneOf(cv) {
   if (card.getBoundingClientRect().bottom - r.bottom > 2) { Z.b = h - p * 0.2; Z.foot = false; }
   const words = $('.can-words', card); if (words && Z.foot) { const q = words.getBoundingClientRect(); if (q.width && q.top < r.bottom && q.bottom > r.top) Z.l = q.right - r.left + p * 1.3; }
   const rows = $('.can-apps', vis); if (rows && rows.offsetWidth) { const q = rows.getBoundingClientRect(); if (q.left + q.width / 2 > r.left + w / 2) { Z.r = q.left - r.left - gap; Z.rows = rows; } else { Z.l = Math.max(Z.l, q.right - r.left + gap); rows.style.right = ''; } }
+  const show = vis.closest('.can-show'), pill = show && $('.can-pill', show); if (pill && pill.offsetWidth) { const q = pill.getBoundingClientRect(); if (q.top < r.bottom && q.bottom > r.top) Z.b = Math.min(Z.b, q.top - r.top - p * 0.5); }   // the handset stands clear of the pill
   if (Z.r - Z.l < 40) { Z.l = p; Z.r = w - p; } if (Z.b - Z.t < 40) { Z.t = p; Z.b = h - p; }
   return Z;
 }
@@ -131,38 +136,71 @@ const PICTURE = {
   }),
 };
 
-// the short name of each card, for the chips under the row
-const CHIP = { agent: 'an agent', build: 'any app', store: 'an open store', os: 'your own OS' };
+const bare = (s) => s.replace(/\.$/, '');   // a name as a label on a key: without its full stop
 const words = (c) => `<div class="can-words"><h3>${c.name}</h3><p>${c.text}</p></div>`;
 const slot = (c) => `<div class="can-vis" data-slot="${c.id}" role="img" aria-label="${SAY[c.id]}"></div>`;
 const card = (c) => `<article class="can-card media" data-id="${c.id}">${slot(c)}${words(c)}</article>`;
+const PADS = '<div class="can-pads"><button type="button" class="paddle back" aria-label="the card before" data-d="-1"></button><button type="button" class="paddle" aria-label="the next card" data-d="1"></button></div>';
+const PHONE = matchMedia('(max-width: 699px)'), EACH = 8;
 
 const BUILD = {
-  a: () => `<div class="can-rail"><div class="can-row" tabindex="0" role="group" aria-label="What you can do with it: four cards. The arrow keys move them.">${CARDS.map(card).join('')}</div>
-    <div class="can-nav"><div class="can-chips">${CARDS.map((c, i) => `<button type="button" class="chip" aria-pressed="${!i}" aria-label="${c.name}" data-i="${i}">${CHIP[c.id]}</button>`).join('')}</div>
-      <div class="can-pads"><button type="button" class="paddle back" aria-label="the card before" data-d="-1"></button><button type="button" class="paddle" aria-label="the next card" data-d="1"></button></div></div></div>`,
-  b: () => `<div class="can-grid">${CARDS.map(card).join('')}</div>`,
-  c: () => `<div class="can-one"><ul class="can-list">${CARDS.map((c, i) => `<li class="cbox"><button type="button" data-i="${i}" aria-expanded="false" aria-controls="can-fold-${c.id}">${c.name}</button><div class="can-fold" id="can-fold-${c.id}"><div><p>${c.text}</p></div></div></li>`).join('')}</ul>
-    <div class="can-card can-stage media">${CARDS.map(slot).join('')}</div></div>`,
+  a: () => `<div class="can-show" tabindex="0" role="group" aria-label="What you can do with it: four pictures, one at a time. The arrow keys change them.">
+      <div class="can-deck media">${CARDS.map((c) => `<div class="can-face can-card" data-id="${c.id}">${slot(c)}</div>`).join('')}</div>
+      <div class="can-pill"><button type="button" class="can-arrow back" aria-label="the one before" data-d="-1"></button>
+        <p class="can-names">${CARDS.map((c) => `<span>${bare(c.name)}</span>`).join('')}</p>
+        <button type="button" class="can-arrow" aria-label="the next one" data-d="1"></button></div>
+    </div>
+    <div class="can-under" aria-live="polite">${CARDS.map((c) => `<p>${c.text}</p>`).join('')}</div>`,
+  b: () => `<div class="can-rail"><div class="can-row" tabindex="0" role="group" aria-label="What you can do with it: four cards. The arrow keys move them.">${CARDS.map(card).join('')}</div>
+    <div class="can-nav">${PADS}</div></div>`,
+  c: () => `<div class="can-two">${CARDS.map(card).join('')}</div>`,
 };
 
 const WIRE = {
-  // the row: the paddles and the chips follow the scroll; a chip or a card that is not in front brings its card to the
-  // margin; a mouse can take the row and pull it; the arrow keys move it. A finger moves it as it moves any page.
+  // the stage: one of the four is shown, the others wait (they are not drawn). An arrow of the pill, a swipe over the
+  // card or an arrow key goes to the next, which comes as the last one goes. It goes on by itself every 8 s until it is
+  // touched. On a phone the four stand in a row that a finger moves, and the pill follows the row.
   a(body, off) {
-    const row = $('.can-row', body), cards = $$('.can-card', row), strip = $('.can-chips', body), chips = $$('.chip', strip), pads = $$('.paddle', body); let cur = -1, raf = 0;
+    const show = $('.can-show', body), deck = $('.can-deck', body), faces = $$('.can-face', deck), names = $$('.can-names span', body), lines = $$('.can-under p', body), timers = faces.map(() => 0);
+    let cur = -1, auto = !still, clock = 0, on = false, raf = 0;
+    const set = (k, quick) => { if (k === cur) return; const was = cur; cur = k; clock = 0;
+      [names, lines].forEach((list) => list.forEach((n, i) => { n.classList.toggle('on', i === k); n.setAttribute('aria-hidden', i !== k); }));
+      faces.forEach((f, i) => { clearTimeout(timers[i]); if (i === k) { f.classList.add('shown'); if (was >= 0 && !quick) void f.offsetWidth; f.classList.add('on'); }
+        else { f.classList.remove('on'); if (i === was && !still && !quick) timers[i] = setTimeout(() => f.classList.remove('shown'), 460); else f.classList.remove('shown'); } }); };
+    const stops = () => faces.map((f) => f.offsetLeft - faces[0].offsetLeft);
+    const go = (k, quick) => { k = (k + N) % N; clock = 0; if (PHONE.matches) deck.scrollTo({ left: stops()[k], behavior: still || quick ? 'auto' : 'smooth' }); else set(k, quick); };
+    const stop = () => { auto = false; };
+    // a phone: the row's own scroll says which card is in front
+    const onScroll = () => { if (!PHONE.matches || raf) return; raf = requestAnimationFrame(() => { raf = 0; const x = deck.scrollLeft, S = stops(); let k = 0; S.forEach((s, i) => { if (Math.abs(s - x) < Math.abs(S[k] - x)) k = i; }); set(k, true); }); };
+    deck.addEventListener('scroll', onScroll, { passive: true });
+    $$('.can-arrow', body).forEach((b) => b.addEventListener('click', () => { stop(); go(cur + +b.dataset.d); }));
+    show.addEventListener('keydown', (e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); stop(); go(cur + d); } });
+    // a swipe over the card (or a pull with the mouse): more sideways than up or down, and at least 48 px
+    let from = null;
+    const down = (e) => { stop(); if (PHONE.matches || e.button || e.target.closest('.can-pill')) return; from = { x: e.clientX, y: e.clientY, id: e.pointerId }; };
+    const up = (e) => { if (!from || e.pointerId !== from.id) return; const dx = e.clientX - from.x, dy = e.clientY - from.y; from = null; if (e.type === 'pointerup' && Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.2) go(cur + (dx < 0 ? 1 : -1)); };
+    show.addEventListener('pointerdown', down); addEventListener('pointerup', up); addEventListener('pointercancel', up); deck.addEventListener('dragstart', (e) => e.preventDefault());
+    const io = new IntersectionObserver(([e]) => { on = e.isIntersecting; }, { threshold: 0.35 }); io.observe(deck);
+    // between a wide page and a phone: the one that was shown stays the one in front
+    const turn = () => { deck.scrollLeft = PHONE.matches ? stops()[Math.max(cur, 0)] : 0; epoch++; }; PHONE.addEventListener('change', turn);
+    off.push(frame((t, dt) => { if (!auto || !on || document.hidden) return; clock += dt; if (clock >= EACH) go(cur + 1); }),
+      () => { io.disconnect(); timers.forEach(clearTimeout); cancelAnimationFrame(raf); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); PHONE.removeEventListener('change', turn); });
+    set(0, true);
+  },
+  // the row: the paddles follow the scroll, and the card in front is the one at full strength; a card that shows at the
+  // edge, pressed, comes to the margin; a mouse can take the row and pull it; the arrow keys move it. A finger moves it
+  // as it moves any page.
+  b(body, off) {
+    const row = $('.can-row', body), cards = $$('.can-card', row), pads = $$('.paddle', body); let cur = -1, raf = 0;
     const max = () => row.scrollWidth - row.clientWidth, stops = () => { const m = max(); return cards.map((c) => Math.min(c.offsetLeft - cards[0].offsetLeft, m)); };
     const at = () => { const x = row.scrollLeft, S = stops(); let k = 0; S.forEach((s, i) => { if (Math.abs(s - x) < Math.abs(S[k] - x)) k = i; }); return k; };
-    // the line of chips, where it is longer than its place: the chip that is on is brought to the middle; an end that has more is faded
-    const more = () => { const x = strip.scrollLeft, m = strip.scrollWidth - strip.clientWidth; strip.dataset.more = m < 2 ? '' : `${x > 2 ? 'l' : ''}${x < m - 2 ? 'r' : ''}`; };
-    const mark = () => { raf = 0; const k = at(), x = row.scrollLeft; if (k !== cur) { const first = cur < 0; cur = k; chips.forEach((c, i) => c.setAttribute('aria-pressed', i === k));
-        const c = chips[k]; strip.scrollTo({ left: c.offsetLeft - (strip.clientWidth - c.offsetWidth) / 2, behavior: still || first ? 'auto' : 'smooth' }); }
-      pads[0].disabled = x <= 2; pads[1].disabled = x >= max() - 2; more(); };
+    const mark = () => { raf = 0; const k = at(), x = row.scrollLeft; if (k !== cur) { cur = k; cards.forEach((c, i) => c.classList.toggle('on', i === k)); }
+      pads[0].disabled = x <= 2; pads[1].disabled = x >= max() - 2; };
     const to = (left) => row.scrollTo({ left, behavior: still ? 'auto' : 'smooth' });
     const step = (d) => { const x = row.scrollLeft, S = stops(), next = d > 0 ? S.find((s) => s > x + 2) : [...S].reverse().find((s) => s < x - 2); if (next !== undefined) to(next); };
     const onScroll = () => { if (!raf) raf = requestAnimationFrame(mark); };
-    row.addEventListener('scroll', onScroll, { passive: true }); strip.addEventListener('scroll', more, { passive: true });
-    pads.forEach((b) => b.addEventListener('click', () => step(+b.dataset.d))); chips.forEach((c) => c.addEventListener('click', () => to(stops()[+c.dataset.i])));
+    row.addEventListener('scroll', onScroll, { passive: true });
+    pads.forEach((b) => b.addEventListener('click', () => step(+b.dataset.d)));
     row.addEventListener('keydown', (e) => { const k = { ArrowRight: () => step(1), ArrowLeft: () => step(-1), Home: () => to(0), End: () => to(max()) }[e.key]; if (k) { e.preventDefault(); k(); } });
     // pulled with a mouse: the row follows the pointer; let go, it goes on to the nearest card in the way it was moving
     let drag = null, settle = 0, pulled = 0;
@@ -176,21 +214,10 @@ const WIRE = {
     row.addEventListener('dragstart', (e) => e.preventDefault());
     // a card that shows at the edge: pressed, it comes to the front
     cards.forEach((c, i) => c.addEventListener('click', (e) => { if (i !== cur && e.timeStamp - pulled > 60) to(stops()[i]); }));
-    const ro = new ResizeObserver(mark); ro.observe(row); ro.observe(strip); mark();
+    const ro = new ResizeObserver(mark); ro.observe(row); mark();
     off.push(() => { ro.disconnect(); cancelAnimationFrame(raf); clearTimeout(settle); removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); });
   },
-  b() {},
-  // one at a time: the container that is on is open with its sentence, its picture is in the card; it goes on by itself until one is pressed
-  c(body, off) {
-    const items = $$('.can-list li', body), keys = $$('.can-list button', body), slots = $$('.can-stage .can-vis', body), timers = slots.map(() => 0); let cur = -1, auto = !still, clock = 0, on = false;
-    const show = (k) => { if (k === cur) return; const was = cur; cur = k; clock = 0;
-      items.forEach((li, i) => { li.classList.toggle('on', i === k); keys[i].setAttribute('aria-expanded', i === k); });
-      slots.forEach((s, i) => { clearTimeout(timers[i]); if (i === k) { s.classList.add('shown'); if (was < 0) s.classList.add('on'); else { void s.offsetWidth; s.classList.add('on'); } } else { s.classList.remove('on'); if (i === was && !still) timers[i] = setTimeout(() => s.classList.remove('shown'), 340); else s.classList.remove('shown'); } }); };
-    keys.forEach((b) => b.addEventListener('click', () => { auto = false; show(+b.dataset.i); }));
-    const io = new IntersectionObserver(([e]) => { on = e.isIntersecting; }, { threshold: 0.35 }); io.observe($('.can-stage', body));
-    off.push(frame((t, dt) => { if (!auto || !on || document.hidden) return; clock += dt; if (clock >= AGENT.loop) show((cur + 1) % N); }), () => { io.disconnect(); timers.forEach(clearTimeout); });
-    show(0);
-  },
+  c() {},
 };
 
 export default {

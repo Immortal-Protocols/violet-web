@@ -15,6 +15,10 @@
   --out: cubic-bezier(0.2, 0, 0, 1);
   --bar: 56px;
 }
+/* how round things are (the look panel's "corners"; round is the page's own) */
+[data-corners='square'] { --r: 4px; --r-media: 6px; --r-key: 6px; --r-pill: 6px; }
+[data-corners='soft'] { --r: 14px; --r-media: 20px; --r-key: 12px; --r-pill: 12px; }
+[data-corners='full'] { --r: 36px; --r-media: clamp(40px, 5vw, 80px); }
 * { box-sizing: border-box; }
 html { background: var(--ground); color: var(--ink); -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
 body { margin: 0; font-family: var(--sans); font-weight: 400; font-size: 17px; line-height: 1.4; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; overflow-x: clip; }
@@ -199,7 +203,7 @@ body > #stage { z-index: 1; }
 .chip { display: inline-flex; align-items: center; height: 28px; padding: 0 12px; border-radius: var(--r-pill); background: var(--soft-2); font-size: 12px; line-height: 1; color: var(--ink-2); white-space: nowrap; transition: background-color 220ms var(--out), color 220ms var(--out); }
 button.chip { cursor: pointer; }
 .chip.on, .chip[aria-pressed='true'], .chip[aria-selected='true'] { background: var(--ink); color: var(--ground); }
-.paddle { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--soft-2); color: var(--ink); transition: opacity 220ms var(--out), transform 140ms var(--out); }
+.paddle { display: grid; place-items: center; width: 56px; height: 56px; border-radius: var(--r-pill); background: var(--soft-2); color: var(--ink); transition: opacity 220ms var(--out), transform 140ms var(--out); }
 .paddle::before { content: ''; width: 11px; height: 11px; border-right: 1.5px solid currentColor; border-top: 1.5px solid currentColor; transform: translateX(-2px) rotate(45deg); }
 .paddle.back::before { transform: translateX(2px) rotate(-135deg); }
 .paddle:active { transform: scale(0.95); }
@@ -269,10 +273,12 @@ body > .look { position: fixed; right: var(--m); top: 12px; }
 /* security: four layers. a by the scroll (rows at the left, the handset near at the right); b as keys of which one is
    open (the handset whole at the right); c as four cards, each with its place on the handset seen through */
 .security { position: relative; padding-top: clamp(96px, 12vw, 200px); }
-.security > .sec-head { padding: 0 var(--m); }
-.security > .sec-head h2 { max-width: 15em; }
-#sec-a { height: 380vh; margin-top: 0; }
-.security[data-v='a'] .sec-c, .security[data-v='b'] .sec-a { display: none; }
+.security > .sec-head { padding: 0 var(--m); grid-template-columns: 1fr; justify-items: center; text-align: center; }
+.security > .sec-head h2 { max-width: 16em; }
+.security > .sec-head .body { max-width: 34em; }
+#sec-a { height: 340vh; margin-top: 0; }
+.security:not([data-v='d']) .sec-c, .security[data-v='d'] .sec-a { display: none; }
+.security:not([data-v='c']) .lay-one, .security[data-v='c'] .lay { display: none; }
 .ch.sec-rows { width: min(31rem, 36vw); }
 /* each layer in a container of its own; the one the scroll is at is on */
 .lay { display: grid; gap: var(--seam); }
@@ -283,8 +289,21 @@ body > .look { position: fixed; right: var(--m); top: 12px; }
 .lay li.on { background: var(--soft-2); color: var(--ink); }
 .lay li.on .chip { opacity: 1; }
 .lay li.on p { opacity: 1; color: var(--ink-2); }
+/* b: only the layer the scroll is at is open; the others are their names */
+.security[data-v='b'] .lay li { grid-template-rows: auto 0fr; row-gap: 0; transition: grid-template-rows 620ms var(--out), background-color 420ms var(--out), color 420ms var(--out); }
+.security[data-v='b'] .lay p { overflow: hidden; min-height: 0; padding-top: 0; opacity: 0; transition: opacity 320ms var(--out), padding-top 620ms var(--out); }
+.security[data-v='b'] .lay li.on { grid-template-rows: auto 1fr; }
+.security[data-v='b'] .lay li.on p { padding-top: 12px; opacity: 1; }
+/* c: one container; the names stand over it as chips, what it says changes */
+.lay-one { display: grid; gap: var(--seam); }
+.lay-names { display: flex; flex-wrap: wrap; gap: 6px; }
+.lay-panel { display: grid; gap: 12px; min-height: 13.5em; align-content: start; background: var(--soft-2); }
+.lay-panel b { font-size: clamp(26px, 2.6vw, 40px); font-weight: 300; letter-spacing: -0.04em; line-height: 1.02; }
+.lay-panel p { font-size: clamp(16px, 1.3vw, 19px); line-height: 1.42; color: var(--ink-2); max-width: 26em; }
+.lay-panel > * { transition: opacity 260ms var(--out), transform 420ms var(--out); }
+.lay-panel.swap > * { opacity: 0; transform: translateY(8px); }
 .sec-c { padding: 0 var(--m); }
-.cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--seam); }
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--seam); }
 .card { display: grid; grid-template-rows: auto 1fr; }
 .card figure { margin: 0; aspect-ratio: 1; background: #070707; }
 .card img { display: block; width: 100%; height: 100%; object-fit: cover; }
@@ -294,7 +313,6 @@ body > .look { position: fixed; right: var(--m); top: 12px; }
 /* the laser editor, in the page */
 .laser-frame { height: min(880px, 86vh); border-radius: clamp(20px, 2vw, 30px); overflow: hidden; background: var(--box); }
 .laser-frame iframe { display: block; width: 100%; height: 100%; border: 0; }
-@media (max-width: 1100px) { .cards { grid-template-columns: 1fr 1fr; } }
 
 @media (max-width: 900px) {
   .split { grid-template-columns: 1fr; }

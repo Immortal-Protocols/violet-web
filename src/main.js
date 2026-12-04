@@ -16,7 +16,7 @@ const PI = Math.PI, VH = 2 * 46 * Math.tan((14 * PI) / 180);   // what the camer
 const BASE = { x: 0, y: 0, z: 0, s: 1, rx: 0, ry: 0, rz: 0, glass: 0, lift: 0, focus: 0, ex: 0, wire: 0, edge: 0, pulse: 0, scan: 0, xr: 1, band: 0, hl: 0, pal: 0, sl: 0, lv: 0.42, melt: 0, chipl: 0, alert: 0, light: 1, rim: 1, env: 0, laser: 0, spin: 0 };
 // a place on the handset's back (in its own measures) brought to a place in the view, at a size
 const onto = (lx, ly, s, cx, cy) => ({ x: cx + lx * s, y: cy - ly * s, s, ry: PI });
-const LS = SECURITY.layers, AT = { kernel: [SOC.x, SOC.y, 1.2], sentinel: [2.1, 5.6, 1], shield: [-1.7, BY - 1.25, 1], rt: [0.9, BY + 0.6, 1] };   // where each layer is looked at, and how near
+const LS = SECURITY.layers;
 function poses(HW, narrow, hero, W) {
   const third = HW / 3, gold = HW * 0.236;
   // the opening, four settings: a the name over the handset coming up from the foot, its back in little light; b the words at the left,
@@ -33,7 +33,7 @@ function poses(HW, narrow, hero, W) {
   const boxes = Math.min(31 * 16, 0.36 * W) + Math.max(16, Math.min(36, 0.024 * W)), sx = narrow ? 0 : ((boxes + W) / 2 / W - 0.5) * 2 * HW;
   return {
     hero: H[0], hero2: H[1],
-    still: narrow ? { x: 0, y: 4.9, s: 0.56, rx: 0.02, ry: PI + 0.12, scan: 1 } : { x: sx, y: -0.2, s: 1.18, rx: 0.03, ry: PI + 0.14, rz: 0, scan: 1 },
+    still: narrow ? { x: 0, y: 2.6, s: 0.86, rx: 0.02, ry: PI + 0.12, scan: 1 } : { x: sx, y: -4.4, s: 1.72, rx: 0.03, ry: PI + 0.14, rz: 0, scan: 1 },
   };
 }
 const HOLD = { layers: [0, 3.2] };   // how long a chapter's words stay before and after its own place in the scroll
@@ -43,12 +43,15 @@ function security() {
   rows.innerHTML = LS.map((l) => `<li class="cbox"><b>${l.name}</b><span class="chip">${l.what}</span><p>${l.text}</p></li>`).join('');
   cards.innerHTML = LS.map((l) => `<article class="card media rise"><figure><img alt="" loading="lazy" src="/shots/sec-${l.key}.webp" width="1200" height="1200"></figure><div class="card-text"><h3>${l.name}</h3><p>${l.text}</p></div></article>`).join('');
   rise($('#security'));
-  return { rowEls: $$('li', rows) };
+  const names = $('#lay-names'), panel = $('#lay-panel'); names.innerHTML = LS.map((l, i) => `<span class="chip${i ? '' : ' on'}">${l.name}</span>`).join(''); let shown = -1, timer = 0;
+  const show = (i) => { if (i === shown) return; shown = i; $$('.chip', names).forEach((c, j) => c.classList.toggle('on', j === i)); panel.classList.add('swap'); clearTimeout(timer); timer = setTimeout(() => { $('b', panel).textContent = LS[i].name; $('p', panel).textContent = LS[i].text; panel.classList.remove('swap'); }, 240); };
+  $('b', panel).textContent = LS[0].name; $('p', panel).textContent = LS[0].text; shown = 0;
+  return { rowEls: $$('li', rows), show };
 }
 
 function stage() {
   const canvas = $('#stage'), phone = createPhone(canvas); onLook((L) => { phone.setMode(L); phone.pinPalette(SCANS.indexOf(L.scan) - 1); });
-  registerLayouts('hero', ['a', 'b', 'c', 'd']); registerLayouts('security', ['a', 'b']); layoutKeys();
+  registerLayouts('hero', ['a', 'b', 'c', 'd']); registerLayouts('security', ['a', 'b', 'c', 'd']); layoutKeys();
   const sec = security(), hero = $('#hero'), secA = $('#sec-a'), heroCh = $('.ch-hero'); let heroV = 'a';
   document.fonts.ready.then(() => phone.repaint());
   let narrow = false, W = 1, H = 1, P = {};
@@ -67,7 +70,9 @@ function stage() {
   // the four layers, by the scroll: the handset is held still, whole; the light goes from one layer's parts to the next's, each with its own colours
   acts[1].onTick = (q, T, dt, now) => { if (q < 0) return; const n = LS.length, lp = clamp(q / 2.6) * (n - 1), l0 = Math.min(n - 2, Math.floor(lp)), lf = smooth((lp - l0 - 0.25) / 0.5), active = Math.round(l0 + lf), S = poseOf('still');
     for (const k of KEYS) T[k] = S[k]; T.pal = LS[active].pal; phone.sel = [LS[l0].id, LS[l0 + 1].id, lf, 1];
-    sec.rowEls.forEach((el, j) => { el.classList.toggle('on', j === active); }); };
+    // the scroll is felt on the handset: it turns a little and goes a little way down as the layers pass
+    const u = clamp(q / 3) - 0.5; T.ry = S.ry + u * 0.34; T.rx = S.rx + u * 0.08; T.y = S.y + u * (narrow ? 0.6 : 2.2);
+    sec.rowEls.forEach((el, j) => { el.classList.toggle('on', j === active); }); sec.show(active); };
 
   // the words of an act's chapters: in place while their chapter is read, drifting up and out between
   const words = (A, q) => A.chs.forEach((el, j) => { const d0 = q - j, [hb, ha] = HOLD[A.names[j]] || [0, 0], d = d0 < 0 ? Math.min(0, d0 + hb) : Math.max(0, d0 - ha), o = 1 - smooth((Math.abs(d) - 0.2) / 0.22), mid = !narrow && el.dataset.side;

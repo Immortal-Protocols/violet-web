@@ -67,18 +67,27 @@ export const CMP = { head: '$99. Compare that.', cols: [['Violet', '$99', 'with 
 
 // ── the project
 export const SOURCE = {
-  head: 'Violet is built in the open.',
-  body: 'Not only the apps. The OS and the way it is put on the hardware are public too, under the MIT licence. Two people have written it so far. It needs more.',
+  head: 'An operating system built by a crowd.',
+  body: 'Violet is open source: the apps, the OS, and the way it goes onto the hardware. Anyone can read it, change it and send it back. This is where it stands today.',
   ways: [['The apps', 'Every app is a public repository. What you build goes into the store for everyone.'], ['The OS', 'The kernel and everything above it are on GitHub. It compiles in seconds, not hours.'], ['The hardware', 'A phone anyone can buy, a Moto G Play 2024. How to put Violet on one yourself is in the repository.']],
+  // what is counted, live from GitHub (the numbers here are the last ones seen, and stand until the answer comes)
+  live: [['contributors', 2, 'people have written it'], ['pulls', 165, 'pull requests'], ['commits', 649, 'commits'], ['issues', 20, 'things open to build']],   // as GitHub had them on 4 Dec 2026   // stars and forks are left out while they are small
   counts: { people: [2, 'people have written it'], open: [16, 'things are open to build'] },
 };
 
 // ── what is open to build (name, what it belongs to, the system's dot picture for it)
 export const BUILD = {
   head: 'We need you.',
-  body: 'These are open today. Take one, or bring your own.',
-  list: [['Phone Internet on the Moto G Play', 'radio', 'browser'], ['Bluetooth on the Moto G Play', 'radio', 'recorder'], ['All eight cores', 'kernel', 'pixels'], ['A camera app', 'apps', 'camera'],
-    ['Verified boot on the handset', 'security', 'settings'], ['Community compute', 'agent', 'globe'], ['Violet on more phones', 'hardware', 'compass'], ['Whatever you want on it', 'yours', 'build']],
+  body: 'This is where open source goes next: a whole phone, built by the people who use it. These parts are open today. Take one, or bring your own.',
+  // name, what it belongs to, the system's dot picture for it, and one sentence that says what it is
+  list: [['Phone Internet on the Moto G Play', 'radio', 'browser', 'The modem, so the phone goes online by itself, without a second phone.'],
+    ['Bluetooth on the Moto G Play', 'radio', 'recorder', 'For headphones, keyboards and watches.'],
+    ['All eight cores', 'kernel', 'pixels', 'The processor has eight cores. Violet should use every one of them.'],
+    ['A camera app', 'apps', 'camera', 'An app to take, keep and show pictures.'],
+    ['Verified boot on the handset', 'security', 'settings', 'So the phone starts only software that is signed, from the first instruction on.'],
+    ['Community compute', 'agent', 'globe', 'One Mac running the models for a whole group of phones.'],
+    ['Violet on more phones', 'hardware', 'compass', 'Today it runs on one handset. Bring it to the one in your drawer.'],
+    ['Whatever you want on it', 'yours', 'build', 'Your own idea. Open an issue, or just build it.']],
 };
 
 // ── the phone to buy
@@ -114,11 +123,10 @@ export const CAN = {
 // ── security, in four layers (round seven). `id` is the layer's number on the handset's parts; `pal` its colours in the scan
 export const SECURITY = {
   head: 'The most mathematically verified consumer OS in the world.',
-  body: 'Four layers, each with one job. Under all of them is seL4, a military-grade, mathematically verifiable kernel.',
+  body: 'Three layers, each with one job. Under the others is seL4, a military-grade, mathematically verifiable kernel.',
   layers: [
     { key: 'kernel', id: 4, pal: 0, name: 'seL4', what: 'the kernel', text: 'Military-grade, and mathematically verified: a machine has checked that its code does exactly what it says. It runs on this one chip, and everything else answers to it.' },
     { key: 'sentinel', id: 2, pal: 1, name: 'Sentinel', what: 'what an app may touch', text: 'Decides what every app may touch: camera, microphone, files, the port. It says no without a clear yes.' },
     { key: 'shield', id: 3, pal: 3, name: 'Violet Shield', what: 'what leaves and enters', text: 'Watches what leaves and enters the phone, and tells you the moment something is off.' },
-    { key: 'rt', id: 1, pal: 2, name: 'Open RT', what: 'where apps run', text: 'Runs ordinary apps, each shut in its own cell. This is where your apps live.' },
   ],
 };

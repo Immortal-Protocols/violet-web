@@ -11,6 +11,10 @@ export const MODES = [
   { id: 'moss', name: 'Moss', dark: true, v: { ...dark('#060a07', '#0c120e', '#121a15', '#1b251e', '#1c2620', '#f3f6f2'), ink2: '#9aa59d', ink3: '#616b64' } },
   // after the dark close-up of the instrument: a warm black, and the cool white of its display
   { id: 'ember', name: 'Ember', dark: true, v: { ...dark('#070505', '#110d0c', '#191413', '#241d1b', '#261f1d', '#e9eef2'), ink2: '#a39d9a', ink3: '#6e6663' } },
+  // after Dieter Rams's Braun: ivory and warm greys with the strong orange; and its dark, a warm brown-black
+  { id: 'ivory', name: 'Ivory', dark: false, v: { ground: '#ebe5d6', box: '#e0d9c8', box2: '#d5cdba', key: '#cac2ae', ink: '#2b2622', ink2: '#5f574e', ink3: '#8c8376', line: '#cfc7b6', tile: '#e0d9c8', onTile: '#2b2622' } },
+  { id: 'stone', name: 'Stone', dark: false, v: { ground: '#d8d4cc', box: '#ccc8bf', box2: '#c1bcb2', key: '#b6b1a6', ink: '#26221e', ink2: '#57514a', ink3: '#857e75', line: '#bdb8ae', tile: '#ccc8bf', onTile: '#26221e' } },
+  { id: 'braun', name: 'Braun', dark: true, v: { ground: '#1d1916', box: '#27221e', box2: '#312b26', key: '#3b342e', ink: '#ece5d6', ink2: '#aaa093', ink3: '#766d62', line: '#39322c', tile: '#27221e', onTile: '#ece5d6' } },
   { id: 'grey', name: 'Grey', dark: false, v: { ground: '#e5e5e5', box: '#d9d9d9', box2: '#cfcfcf', key: '#c8c8c8', ink: '#0c0c0c', ink2: '#4d4d4d', ink3: '#7a7a7a', line: '#bebebe', tile: '#d9d9d9', onTile: '#0c0c0c' } },
   // after the sheet of black dots, the keyboard, the drawn globe: paper and black
   { id: 'paper', name: 'Paper', dark: false, v: { ground: '#f2f1ee', box: '#e7e6e2', box2: '#dddcd7', key: '#d3d2cd', ink: '#0b0b0b', ink2: '#484846', ink3: '#807f7b', line: '#cfcec9', tile: '#e7e6e2', onTile: '#0b0b0b' } },
@@ -31,6 +35,9 @@ export const ACCENTS = [
 // whole looks, each taken from one of the reference pictures
 export const THEMES = [
   { id: 'signal', name: 'signal', mode: 'black', accent: 'signal' },
+  { id: 'rams', name: 'rams', mode: 'ivory', accent: 'signal' },
+  { id: 'stone', name: 'stone', mode: 'stone', accent: 'signal' },
+  { id: 'braun', name: 'braun', mode: 'braun', accent: 'signal' },
   { id: 'paper', name: 'paper', mode: 'paper', accent: 'signal' },
   { id: 'dots', name: 'dots', mode: 'paper', accent: 'bone' },
   { id: 'xray', name: 'x-ray', mode: 'lilac', accent: 'signal' },
@@ -41,6 +48,7 @@ export const THEMES = [
 ];
 export const SCANS = ['auto', 'bone', 'thermal', 'spectrum', 'trace'];
 export const GRAINS = ['off', 'fine', 'film', 'heavy'];
+export const CORNERS = ['square', 'soft', 'round', 'full'];   // how round containers and keys are
 // sections that can be seen in more than one layout: their key, and the layouts' letters (each section names its own)
 export const LAYOUTS = {};
 const KEY = 'violet-look-6', listeners = new Set();
@@ -48,18 +56,18 @@ const q = new URLSearchParams(location.search);
 let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { /* first visit */ }
 const pick = (k, list, d) => { const v = q.get(k) || saved[k] || d; return list.includes(v) ? v : d; };
 const th = THEMES.find((t) => t.id === q.get('theme'));
-const state = { mode: th ? th.mode : pick('mode', MODES.map((m) => m.id), 'black'), accent: th ? th.accent : pick('accent', ACCENTS.map((a) => a.id), 'signal'), scan: pick('scan', SCANS, 'auto'), grain: pick('grain', GRAINS, 'fine') };
+const state = { mode: th ? th.mode : pick('mode', MODES.map((m) => m.id), 'black'), accent: th ? th.accent : pick('accent', ACCENTS.map((a) => a.id), 'signal'), scan: pick('scan', SCANS, 'auto'), grain: pick('grain', GRAINS, 'fine'), corners: pick('corners', CORNERS, 'round') };
 export function registerLayouts(key, list) { LAYOUTS[key] = list; state[key] = pick(key, list, list[0]); }
 
 export function look() {
   const m = MODES.find((x) => x.id === state.mode), a = ACCENTS.find((x) => x.id === state.accent), acc = m.mono ? m.v.ink : !m.dark && a.id === 'bone' ? m.v.ink : a.v;
   const lum = ((h) => { const n = parseInt(h.slice(1), 16); return (0.3 * (n >> 16 & 255) + 0.59 * (n >> 8 & 255) + 0.11 * (n & 255)) / 255; })(acc);
-  return { ...m, accentId: a.id, ground: m.v.ground, accent: acc, onAccent: m.mono ? m.v.ground : lum > 0.42 ? '#0c0c0c' : '#f2f1ec', pure: acc, scan: state.scan, grain: state.grain, layouts: Object.fromEntries(Object.keys(LAYOUTS).map((k) => [k, state[k]])) };
+  return { ...m, accentId: a.id, ground: m.v.ground, accent: acc, onAccent: m.mono ? m.v.ground : lum > 0.42 ? '#0c0c0c' : '#f2f1ec', pure: acc, scan: state.scan, grain: state.grain, corners: state.corners, layouts: Object.fromEntries(Object.keys(LAYOUTS).map((k) => [k, state[k]])) };
 }
 function apply() {
   const L = look(), s = document.documentElement.style, d = document.documentElement.dataset;
   for (const [k, val] of Object.entries({ ...L.v, ground: L.ground, accent: L.accent, onAccent: L.onAccent })) s.setProperty('--' + k.replace(/[A-Z0-9]/g, (c) => '-' + c.toLowerCase()), val);
-  d.mode = L.id; d.dark = L.dark ? '1' : '0'; for (const k in LAYOUTS) document.querySelectorAll(`[data-layout="${k}"]`).forEach((el) => { el.dataset.v = state[k]; });
+  d.mode = L.id; d.dark = L.dark ? '1' : '0'; d.corners = L.corners; for (const k in LAYOUTS) document.querySelectorAll(`[data-layout="${k}"]`).forEach((el) => { el.dataset.v = state[k]; });
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', L.ground);
   for (const fn of listeners) fn(L);
 }
@@ -81,6 +89,7 @@ export function lookPanel() {
       <p>look</p><div class="look-words" data-k="theme">${THEMES.map((t) => `<button type="button" data-v="${t.id}">${t.name}</button>`).join('')}</div>
       <p>ground</p><div class="look-row" data-k="mode">${MODES.map((m) => `<button type="button" data-v="${m.id}" title="${m.name}" aria-label="${m.name}" style="--sw:${m.v.ground};--sw2:${m.v.ink}"></button>`).join('')}</div>
       <p>accent</p><div class="look-row" data-k="accent">${ACCENTS.map((a) => `<button type="button" data-v="${a.id}" title="${a.name}" aria-label="${a.name}" style="--sw:${a.v};--sw2:${a.v}"></button>`).join('')}</div>
+      <p>corners</p>${words('corners', CORNERS)}
       <p>grain</p>${words('grain', GRAINS)}
       <p>scan colours</p>${words('scan', SCANS)}
     </div>`;

@@ -1,7 +1,8 @@
 // The phone to buy. The page is one layout: pictures of the phone in a column of cards at the left, longer than the
 // cart; the cart at the right, staying in view. The three layouts are three carts:
-//   a  the cart after teenage engineering's: the thing on a plate with how many and the price; what you get as rows;
-//      small sums and the total; one key
+//   a  the cart after teenage engineering's: the thing on a plate (a square picture, its name, how it is made, a key of
+//      three parts for how many, the price large); a box to tick for a voucher code; small grey sums; one rule; the
+//      total; one key as wide as the cart
 //   b  soft summary: one tall container; the name and the price on one line, what you get as four small containers,
 //      how many, the total, the key in the accent
 //   c  one line: no container; the name, the price very large, one sentence, how many beside the key, three chips
@@ -27,8 +28,9 @@ const PAGE = {
 };
 
 // ── the parts every cart is made of
-const QTY = `<div class="order-qty" role="group" aria-label="how many">
+const qty = (cls = '') => `<div class="order-qty${cls ? ' ' + cls : ''}" role="group" aria-label="how many">
   <button type="button" data-q="-1" aria-label="one fewer"><i></i></button><output>1</output><button type="button" data-q="1" aria-label="one more"><i class="plus"></i></button></div>`;
+const QTY = qty();
 const FOLD = '<div class="order-foldslot"></div>', NOTE = '<p class="print order-note" role="status"></p>';
 // the key that opens the form, and the one that takes its place and places the order
 const go = (words, cls = '') => `<button type="button" class="key big${cls ? ' ' + cls : ''} order-go"><span>${words}</span></button><button type="submit" class="key big hot order-place" hidden><span>place order · <span data-sum></span></span></button>`;
@@ -42,14 +44,17 @@ const CART = {
       <div class="order-what">
         <p class="order-name">${ORDER.head}</p>
         <p class="order-state">lasered to order</p>
-        <div class="order-buy">${QTY}<p class="order-price" data-sum></p></div>
+        <p class="order-ship">ships with your drawing on its back</p>
       </div>
+      <div class="order-buy">${qty('order-qty3')}<p class="order-price" data-sum></p></div>
     </div>
-    <ul class="cbox order-has">${ORDER.has.map(([n, t]) => `<li><b>${n}</b><span>${t}</span><i></i></li>`).join('')}</ul>
-    <div class="cbox order-sums">
-      <dl class="order-sum"><div><dt>subtotal</dt><dd data-sub></dd></div><div><dt>shipping</dt><dd>at checkout</dd></div></dl>
-      <p class="order-total"><span>cart total:</span><b data-sum></b></p>
+    <div class="order-voucher">
+      <label class="order-tick"><input type="checkbox"><i></i><span>i have a voucher code</span></label>
+      <div class="order-code" inert><div><label class="order-field"><span>voucher code</span><input type="text" autocomplete="off" autocapitalize="characters" spellcheck="false"></label></div></div>
     </div>
+    <dl class="order-sum"><div><dt>subtotal</dt><dd data-sub></dd></div><div><dt>taxes</dt><dd>at checkout</dd></div><div><dt>shipping</dt><dd>at checkout</dd></div></dl>
+    <div class="order-rule" role="presentation"></div>
+    <p class="order-total"><span>cart total:</span><b data-sum></b></p>
     <form class="order-pay">${FOLD}${go('checkout')}${NOTE}</form>`,
   b: () => `
     <form class="cbox order-pay order-sheet">
@@ -93,6 +98,11 @@ function makeCart(v, state, fold) {
   const open = (focus) => { state.open = true; pay.classList.add('open'); fold.inert = false; $('.order-go', el).hidden = true; $('.order-place', el).hidden = false; if (focus) $('input', fold).focus({ preventScroll: true }); };
   $('.order-go', el).addEventListener('click', () => open(true)); if (state.open) open(false);
   pay.addEventListener('submit', (e) => { e.preventDefault(); $('.order-note', el).textContent = ORDER.note; });
+  // the voucher code: ticked, one field opens under it. What is typed stays here; nothing is sent.
+  const tick = $('.order-tick input', el); if (tick) { const code = $('.order-code', el), field = $('input', code), wrap = $('.order-voucher', el);
+    const set = (focus) => { wrap.classList.toggle('open', tick.checked); code.inert = !tick.checked; if (focus && tick.checked) field.focus({ preventScroll: true }); };
+    tick.checked = state.voucher; field.value = state.code; set(false);
+    tick.addEventListener('change', () => { state.voucher = tick.checked; set(true); }); field.addEventListener('input', () => { state.code = field.value; }); }
   show();
   return el;
 }
@@ -101,7 +111,7 @@ export default {
   id: 'order',
   layouts: ['a', 'b', 'c'],
   mount(el, ctx) {
-    const state = { n: 1, open: false }, fold = makeFold(); let cart = null, keys = null, v = ctx.layout(), mode = '';
+    const state = { n: 1, open: false, voucher: false, code: '' }, fold = makeFold(); let cart = null, keys = null, v = ctx.layout(), mode = '';
     // a cart taller than the screen (the form open on a low screen) holds with its foot in view instead of its head
     const hold = () => { if (!cart) return; const room = innerHeight - (parseFloat(css('--bar')) || 56) - 16, h = cart.offsetHeight; if (h > room) cart.style.setProperty('--order-top', `${Math.round(innerHeight - h - 8)}px`); else cart.style.removeProperty('--order-top'); };
     const watch = new ResizeObserver(hold); addEventListener('resize', hold);
