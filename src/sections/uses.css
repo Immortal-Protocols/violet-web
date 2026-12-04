@@ -99,3 +99,7 @@
   #uses .uses-a .uses-open, #uses .uses-a .uses-open p { opacity: 1; visibility: visible; height: auto; max-height: none; transform: none; }
 }
 
+
+/* round 24: it follows the kernel's three cards as a part of them: nearer, its headline a size smaller */
+#uses { padding-top: clamp(56px, 6vw, 96px); }
+#uses .sec-head h2 { font-size: clamp(28px, 3vw, 46px); }

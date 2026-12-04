@@ -51,7 +51,7 @@ export const GRAINS = ['off', 'fine', 'film', 'heavy'];
 export const CORNERS = ['square', 'soft', 'round', 'full'];   // how round containers and keys are
 // sections that can be seen in more than one layout: their key, and the layouts' letters (each section names its own)
 export const LAYOUTS = {};
-const KEY = 'violet-look-7', listeners = new Set();
+const KEY = 'violet-look-8', listeners = new Set();
 const q = new URLSearchParams(location.search);
 let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { /* first visit */ }
 if (!saved.t2) delete saved.type;   // the face chosen before Favorit became the first is forgotten once
@@ -59,7 +59,7 @@ const pick = (k, list, d) => { const v = q.get(k) || saved[k] || d; return list.
 const th = THEMES.find((t) => t.id === q.get('theme'));
 const state = { mode: th ? th.mode : pick('mode', MODES.map((m) => m.id), 'stone'), accent: th ? th.accent : pick('accent', ACCENTS.map((a) => a.id), 'signal'), scan: pick('scan', SCANS, 'auto'), grain: pick('grain', GRAINS, 'fine'), corners: pick('corners', CORNERS, 'round') };
 // the layouts the owner chose (round twelve); any other section starts on its first
-const FIRST = { hero: 'd', security: 'd', can: 'b', source: 'b', build: 'd', board: 'b', type: 'favorit' };
+const FIRST = { hero: 'd', words: 'e', security: 'd', can: 'b', source: 'b', build: 'e', board: 'c', type: 'favorit' };
 // grain in the containers: 0 none … 60 strong; a tile of specks made once for each strength
 state.cgrain = Math.max(0, Math.min(60, +(q.get('cgrain') ?? saved.cgrain ?? 0) || 0)); let tileOf = -1;
 function containerGrain(v) { const d = document.documentElement; d.dataset.cgrain = v > 0 ? '1' : '0'; if (v === tileOf || v <= 0) return; tileOf = v;

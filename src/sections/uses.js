@@ -103,7 +103,7 @@ const head = `<header class="sec-head keyed rise"><h2>${USES.head}</h2><div clas
 const seat = (spec, kind, hidden = false) => `<canvas data-use="${spec}" data-kind="${kind}" aria-hidden="true"${hidden ? ' hidden' : ''}></canvas>`;
 // The parts are the design system's (DESIGN-SYSTEM.md): a plate that holds a drawing is a .media.
 const MARKUP = {
-  a: () => `${head}<div class="uses-a rise">${LIST.map((u, i) => `<article class="uses-plate media${i ? '' : ' on'}" data-i="${i}" tabindex="0"><div class="uses-seat">${seat(u.spec, BARS.matches ? 'bar' : 'tall')}</div><div class="uses-text"><h3>${u.name}</h3><div class="uses-open"><b class="uses-one" aria-hidden="true">${u.name}</b><p>${u.text}</p></div></div></article>`).join('')}</div>`,
+  a: () => `${head}<div class="uses-a rise">${LIST.filter((u) => u.spec !== 'phone').map((u, i) => `<article class="uses-plate media${i ? '' : ' on'}" data-i="${i}" tabindex="0"><div class="uses-seat">${seat(u.spec, BARS.matches ? 'bar' : 'tall')}</div><div class="uses-text"><h3>${u.name}</h3><div class="uses-open"><b class="uses-one" aria-hidden="true">${u.name}</b><p>${u.text}</p></div></div></article>`).join('')}</div>`,
   c: () => `${head}<div class="uses-c rise"><div class="uses-list">${LIST.map((u, i) => `<article class="uses-row cbox${i ? '' : ' on'}" data-i="${i}" tabindex="0"><h3>${u.name}</h3><p>${u.text}</p></article>`).join('')}</div><div class="uses-stage media"><div class="uses-seat">${seat(LIST[0].spec, 'stage')}</div></div></div>`,
   b: () => `${head}<div class="uses-b rise">${LIST.filter((u) => u.spec !== 'phone').map((u) => `<article class="uses-plate media"><div class="uses-seat">${seat(u.spec, 'card')}</div><h3>${u.name}</h3><p>${u.text}</p></article>`).join('')}</div>`,
 };
@@ -138,7 +138,10 @@ export default {
           plates.forEach((p, i) => { const [h, one, open] = hs[i]; p.style.setProperty('--dy', `${open - h}px`); p.style.setProperty('--to', `${Math.max(open, ts)}px`); p.classList.toggle('uses-same', Math.abs(h - one) < 2); });
           strip.style.setProperty('--ts', `${ts}px`); until = performance.now() + 900; };
         const mo = new ResizeObserver(measure); mo.observe(strip); off.push(() => mo.disconnect()); document.fonts?.ready.then(() => { if (strip.isConnected) measure(); });
-        const pick = (i) => { plates.forEach((p, j) => p.classList.toggle('on', j === i)); until = performance.now() + 900; };
+        let cur = 0, hands = 0; const pick = (i) => { cur = i; plates.forEach((p, j) => p.classList.toggle('on', j === i)); until = performance.now() + 900; };
+        // it plays through them by itself, one every three and a half seconds, while nobody's pointer is on the strip
+        strip.addEventListener('pointerenter', () => { hands = 1; }); strip.addEventListener('pointerleave', () => { hands = 0; });
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) { const timer = setInterval(() => { if (!strip.isConnected) return clearInterval(timer); const r = strip.getBoundingClientRect(); if (!hands && !BARS.matches && r.top < innerHeight && r.bottom > 0 && !document.hidden) pick((cur + 1) % plates.length); }, 3500); off.push(() => clearInterval(timer)); }
         plates.forEach((p, i) => { p.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') pick(i); }); p.addEventListener('click', () => pick(i)); p.addEventListener('focus', () => pick(i)); });
         off.push(frame(() => { if (performance.now() < until) seatAll(el); }));
       }

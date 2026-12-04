@@ -78,7 +78,7 @@ export const SOURCE = {
 // ── what is open to build (name, what it belongs to, the system's dot picture for it)
 export const BUILD = {
   head: 'We need you.',
-  body: 'This is where open source goes next: a whole phone, built by the people who use it. These parts are open today. Take one, or bring your own.',
+  body: 'These missions are open today. Take one, build it, and its points are yours.',
   // name, what it belongs to, the system's dot picture for it, and one sentence that says what it is
   list: [['Phone Internet on the Moto G Play', 'radio', 'browser', 'The modem, so the phone goes online by itself, without a second phone.'],
     ['Bluetooth on the Moto G Play', 'radio', 'recorder', 'For headphones, keyboards and watches.'],

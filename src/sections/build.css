@@ -195,3 +195,15 @@ a.build-row:active { transform: scale(0.995); }
 .build-arrow::before { content: ''; position: absolute; left: 50%; top: 50%; width: 9px; height: 9px; margin: -5px 0 0 -7px; border-top: 1.5px solid var(--ground); border-right: 1.5px solid var(--ground); transform: rotate(45deg); }
 .build-swd { background: color-mix(in srgb, var(--soft) 55%, transparent); }
 .build-swd h3, .build-swd p { color: var(--ink-3); }
+
+/* round 24, e: the missions: one line each, its points, a key */
+#build:has(.build-miss) .build-wrap { width: min(100%, 880px); margin-inline: auto; }
+.build-miss { display: grid; gap: 6px; list-style: none; }
+.build-mi { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 0 24px; min-height: 72px; padding: 12px 14px 12px 24px; border-radius: var(--r); background: var(--soft); color: var(--ink); transition: background-color 220ms var(--out); }
+.build-mi h3 { font-size: clamp(18px, 1.5vw, 22px); font-weight: 400; letter-spacing: -0.02em; line-height: 1.2; }
+.build-mi-p { font-size: 13px; color: var(--ink-3); white-space: nowrap; }
+.build-mi-p b { margin-right: 4px; font-size: 26px; font-weight: 300; letter-spacing: -0.03em; color: var(--ink); font-variant-numeric: tabular-nums; }
+.build-mi-top { background: var(--soft-2); } .build-mi-top .build-mi-p b { color: var(--accent); }
+.build-mi .key { pointer-events: none; }
+@media (hover: hover) and (pointer: fine) { .build-mi:hover { background: var(--soft-2); } }
+@media (max-width: 700px) { .build-mi { grid-template-columns: minmax(0, 1fr) auto; gap: 10px 16px; padding: 16px; } .build-mi h3 { grid-column: 1 / -1; } }

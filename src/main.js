@@ -8,6 +8,7 @@ import { mountSections } from './sections/index.js';
 import { SECURITY } from './content.js';
 import { sky } from './sky.js';
 import { sectionSettings } from './settings.js';
+import { agentDemo } from './agent.js';
 import { $, $$, clamp, smooth, lerp, still, rise, liquid } from './kit.js';
 
 // ── The stage and its acts ───────────────────────────────────────────────────────────────────────────────────
@@ -31,35 +32,16 @@ function poses(HW, narrow, secV, W, heroV) {
     // the opening's other settings: b the handset seen through, whole, turned as in the owner's picture of it; c and d the handset aloft in a sky
     hero: heroV === 'b' ? (narrow ? { x: 0, y: 2.3, s: 0.92, rx: 0.02, ry: PI + 0.3, scan: 1 } : { x: 0, y: 3.2, s: 0.9, rx: 0.03, ry: PI + 0.34, rz: -0.02, scan: 1 }) : heroV === 'c' || heroV === 'd' ? { x: 0, y: narrow ? 0.9 : 1.5, s: narrow ? 0.9 : 0.9, rx: narrow ? 0.06 : 0.1, ry: narrow ? -0.2 : -0.24, rz: narrow ? 0.02 : 0.05, scan: heroV === 'd' ? 1 : 0, light: 1.05, rim: 1, env: 0.4 } : H[0],
     hero2: heroV === 'b' ? (narrow ? { x: 0, y: 2.5, s: 0.92, rx: 0.02, ry: PI - 0.2, scan: 1 } : { x: 0, y: 3.2, s: 0.9, rx: 0.03, ry: PI - 0.2, scan: 1 }) : heroV === 'c' || heroV === 'd' ? { x: 0, y: narrow ? 1.1 : 1.7, s: narrow ? 0.9 : 0.9, rx: narrow ? 0.1 : 0.2, ry: 0.0, rz: narrow ? 0.04 : 0.12, scan: heroV === 'd' ? 1 : 0, light: 1.05, rim: 1, env: 0.8 } : H[1],
-    // in the security section: near and held at the right (a, b, c); or whole in the middle of the large card (d)
-    still: narrow ? ('defghi'.includes(secV) ? { x: 0, y: -1.2, s: 1.16, rx: 0.02, ry: PI + 0.06, scan: 1 } : { x: 0, y: 2.6, s: 0.86, rx: 0.02, ry: PI + 0.12, scan: 1 }) : secV === 'e' || secV === 'g' ? { x: HW * 0.36, y: -5.4, s: 1.78, rx: 0.02, ry: PI + 0.16, rz: 0, scan: 1 } : secV === 'f' || secV === 'h' ? { x: 0, y: -0.7, s: 1.0, rx: 0.02, ry: PI + 0.1, rz: 0, scan: 1 } : secV === 'd' || secV === 'i' ? { x: 0, y: -8.1, s: 2.0, rx: 0.02, ry: PI + 0.08, rz: 0, scan: 1 } : { x: sx, y: -4.4, s: 1.72, rx: 0.03, ry: PI + 0.14, rz: 0, scan: 1 },
+    // with the agent: built, its face to the reader, at the right of the words (on a phone: above them)
+    agent: narrow ? { x: 0, y: 3.5, s: 0.76, rx: 0.02, ry: -0.1, rz: 0 } : { x: HW * 0.36, y: -0.2, s: 1.1, rx: 0.03, ry: -0.3, rz: 0 },
   };
 }
 const HOLD = { layers: [0, 3.2] };   // how long a chapter's words stay before and after its own place in the scroll
 
-function security() {
-  const rows = $('#lay-a');
-  rows.innerHTML = LS.map((l) => `<li class="cbox"><b>${l.name}</b><span class="chip">${l.what}</span><p>${l.text}</p></li>`).join('');
-  const names = $('#lay-names'), panel = $('#lay-panel'); names.innerHTML = LS.map((l, i) => `<span class="chip${i ? '' : ' on'}">${l.name}</span>`).join(''); let shown = -1, timer = 0;
-  const pill = $('#lay-pill'), cap = $('#lay-cap'), list = $('#lay-list'), boxes = $('#lay-boxes');
-  boxes.innerHTML = LS.map((l, i) => `<li class="${i ? '' : 'on'}"><button type="button"><b>${l.name}</b><span class="chip">${l.what}</span></button><div><p>${l.text}</p></div></li>`).join('');
-  pill.innerHTML = LS.map((l, i) => `<button type="button" class="chip${i ? '' : ' on'}">${l.name}</button>`).join('');
-  list.innerHTML = LS.map((l, i) => `<li${i ? '' : ' class="on"'}><button type="button">${l.name}</button></li>`).join('');
-  // a key goes to its layer's place in the scroll
-  const go = (i, now = false) => { const el = $('#sec-a'), r = el.getBoundingClientRect(); scrollTo({ top: r.top + scrollY + ((i * 1.3) / 3) * (r.height - innerHeight) + 2, behavior: still || now ? 'auto' : 'smooth' }); };
-  [...$$('button', pill), ...$$('button', list), ...$$('button', boxes)].forEach((b, j) => b.addEventListener('click', () => go(j % LS.length)));
-  const slideTo = liquid(pill, (i) => go(i, true));
-  const put = (i) => { $('b', panel).textContent = LS[i].name; $('p', panel).textContent = LS[i].text; $('b', cap).textContent = LS[i].name; $('p', cap).textContent = LS[i].text; };
-  const show = (i) => { if (i === shown) return; shown = i; slideTo(i); for (const box of [names, pill]) $$('.chip', box).forEach((c, j) => c.classList.toggle('on', j === i)); for (const box of [list, boxes]) $$('li', box).forEach((c, j) => c.classList.toggle('on', j === i));
-    panel.classList.add('swap'); cap.classList.add('swap'); clearTimeout(timer); timer = setTimeout(() => { put(i); panel.classList.remove('swap'); cap.classList.remove('swap'); }, 200); };
-  put(0); shown = 0;
-  return { rowEls: $$('li', rows), show };
-}
-
 function stage() {
   const canvas = $('#stage'), phone = createPhone(canvas); onLook((L) => { phone.setMode(L); phone.pinPalette(SCANS.indexOf(L.scan) - 1); });
   registerLayouts('hero', ['a', 'b', 'c', 'd']); registerLayouts('sky', ['a', 'b', 'c', 'd']); registerLayouts('words', ['a', 'b', 'c', 'd', 'e']); registerLayouts('security', ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']); layoutKeys();
-  const sec = security(), hero = $('#hero'), secA = $('#sec-a'), media = $('#hero-media'), air = sky(media); let secV = 'a', heroV = 'a', spin = 0, born = performance.now(), hold = 1, turns = 0, vel = 0, held = false, lastX = 0, wasFront = true, clipR = '', wordsV = 'a', skyV = 'a', idle = 9, vx = 0, vy = 0, lastY = 0, wasOver = false, ptx = 0, pty = 0, mx = 0, my = 0, dir = 1, moused = false, flips = 0, mat = 1, maskR = '';
+  const hero = $('#hero'), secA = $('#agent'), demo = agentDemo(secA), media = $('#hero-media'), air = sky(media); let secV = 'a', heroV = 'a', spin = 0, born = performance.now(), hold = 1, turns = 0, vel = 0, held = false, lastX = 0, wasFront = true, clipR = '', wordsV = 'a', skyV = 'a', idle = 9, vx = 0, vy = 0, lastY = 0, wasOver = false, ptx = 0, pty = 0, mx = 0, my = 0, dir = 1, moused = false, flips = 0, mat = 1, ax = 0, ay = 0;
   // the film's grain lies over the sky and the handset alike: one small tile of noise, laid over both and moved 24 times a second
   document.body.insertAdjacentHTML('beforeend', '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="smear" x="-5%" y="-25%" width="110%" height="150%"><feGaussianBlur stdDeviation="0 0"/></filter></svg>'); const smear = $('#smear feGaussianBlur'); let smeared = false;
   // the lines of the drawings, less plain (a setting of the look): rough: their edges a little broken; wiggle: drawn by a slow hand; texture: as a soft pencil leaves them, with gaps
@@ -110,26 +92,10 @@ function stage() {
     // d: by the way it is turned (so the hand decides): at an angle the built phone with its apps; straight on, the scanner's picture; from behind, the built phone's engraved back
     if (heroV === 'd') T.scan = still ? 1 : smooth((phone.front - 0.8) / 0.16);   // by the way it is turned: its face toward you, the phone as it is built; its back, the scanner's picture
     T.face = heroV === 'c' ? 0 : smooth((phone.front - 0.3) / 0.35); };
-  // the four layers, by the scroll: the handset is held still, whole; the light goes from one layer's parts to the next's, each with its own colours
-  acts[1].onTick = (q, T, dt, now) => { if (q < 0) return; const n = LS.length, lp = clamp(q / 2.6) * (n - 1), l0 = Math.min(n - 2, Math.floor(lp)), lf = smooth((lp - l0 - 0.25) / 0.5), active = Math.round(l0 + lf), S = poseOf('still');
-    for (const k of KEYS) T[k] = S[k]; T.pal = LS[active].pal; phone.sel = [LS[l0].id, LS[l0 + 1].id, lf, 1];
-    // the scroll is felt on the handset: it turns a little and goes a little way down as the layers pass
-    const u = clamp(q / 3) - 0.5, far = 'defghi'.includes(secV); T.ry = S.ry + u * 0.34; T.rx = S.rx + u * 0.08; T.y = S.y + u * (narrow || far ? 0.5 : 2.2);
-    sec.rowEls.forEach((el, j) => { el.classList.toggle('on', j === active); }); sec.show(active); if (T === phone.target) calls(active, q > 0.02 ? 1 : 0); };
-
-  // where the security section's headline lies over the handset, the handset is faint, so the words read
-  const headEl = $('.sec-head h2'), pillEl = $('#lay-pill'); const under = () => { return 1; const r = headEl.getBoundingClientRect(); if (!r.height) return 1; const a = phone.project(0, PH / 2, 0).y, b = phone.project(0, -PH / 2, 0).y, top = Math.min(a, b), bot = Math.max(a, b), ov = Math.min(bot, r.bottom + 40) - Math.max(top, r.top - 40); return 1 - 0.78 * smooth(ov / (r.height * 0.7)); };
-  // the lines that name the lit parts (setting i): from the part out to the side it lies on
-  const CALL = [[[SOC.x, SOC.y, SOC.z, 'main chip', 'seL4 runs here'], [0.42, BY + 1.0, -0.1, 'storage', 'answers to the kernel']], [[IX, IY + RY, -0.3, 'camera', 'only with your yes'], [0.5, BY - 1.58, -0.1, 'microphone', 'only with your yes'], [-2.45, BY + 1.22, -0.1, 'files', 'app by app']], [[-2.5, BY - 1.3, -0.1, 'wi-fi, bluetooth', 'watched'], [-0.72, BY - 1.3, -0.1, 'cellular', 'watched'], [2.3, BY + 1.95, -0.05, 'antenna', 'what leaves, what enters']]];
-  const callBox = document.createElement('div'); callBox.className = 'sec-calls'; callBox.setAttribute('aria-hidden', 'true'); callBox.innerHTML = '<svg></svg>' + CALL.map((set, i) => set.map((c, j) => `<p data-l="${i}" data-j="${j}"><b>${c[3]}</b><span>${c[4]}</span></p>`).join('')).join(''); $('#sec-a .pin').append(callBox);
-  const callSvg = $('svg', callBox), callPs = $$('p', callBox); let callOn = -2;
-  const calls = (active, amt) => { const pr0 = panel.getBoundingClientRect(), show = secV === 'i' && !narrow && amt > 0.5 && pr0.bottom > innerHeight - 40 && pr0.top < 90 && phone.state.a > 0.6 ? active : -1; if (show !== callOn) { callOn = show; callBox.dataset.on = show; callPs.forEach((p) => p.classList.toggle('on', +p.dataset.l === show)); } if (show < 0) { if (callSvg.childNodes.length) callSvg.innerHTML = ''; return; }
-    const pr = panel.getBoundingClientRect(), box = callBox.getBoundingClientRect(), mid = (pr.left + pr.right) / 2, pad = Math.max(28, pr.width * 0.045); let d = '', ys = { l: [], r: [] };
-    callPs.forEach((p) => { if (+p.dataset.l !== show) return; const c = CALL[show][+p.dataset.j], at = phone.project(c[0], c[1], c[2]), left = at.x < mid, side = left ? 'l' : 'r'; let y = at.y; for (const o of ys[side]) if (Math.abs(o - y) < 54) y = o + 54; ys[side].push(y);
-      const ex = left ? pr.left + pad : pr.right - pad, w = p.offsetWidth, tx = left ? ex + w + 12 : ex - w - 12, bx = left ? Math.min(at.x - 40, mid - pr.width * 0.24) : Math.max(at.x + 40, mid + pr.width * 0.24);
-      p.style.transform = `translate3d(${(left ? ex : ex - w) - box.left}px, ${y - box.top - p.offsetHeight / 2}px, 0)`;
-      d += `<circle cx="${(at.x - box.left).toFixed(1)}" cy="${(at.y - box.top).toFixed(1)}" r="3.2"/><path d="M${(at.x - box.left).toFixed(1)} ${(at.y - box.top).toFixed(1)} L${(bx - box.left).toFixed(1)} ${(y - box.top).toFixed(1)} L${(tx - box.left).toFixed(1)} ${(y - box.top).toFixed(1)}"/>`; });
-    callSvg.innerHTML = d; };
+  // the agent: the handset is held, built, its face to the reader; on its screen the agent's run is drawn; the pointer leans it a little
+  acts[1].onTick = (q, T, dt, now) => { if (q < 0) return; const S = poseOf('agent'); for (const k of KEYS) T[k] = S[k]; T.scan = 0; T.face = 0;
+    if (T !== phone.target) return; const k = 1 - Math.exp(-dt / 0.2); ax += ((moused ? ptx : 0) - ax) * k; ay += ((moused ? pty : 0) - ay) * k; T.ry = S.ry + ax * 0.14; T.rx = S.rx + ay * 0.07;
+    demo.tick(dt, true); phone.onScreen = demo.draw; phone.redrawScreen(); };
 
   // the words of an act's chapters: in place while their chapter is read, drifting up and out between
   const words = (A, q) => A.chs.forEach((el, j) => { const d0 = q - j, [hb, ha] = HOLD[A.names[j]] || [0, 0], d = d0 < 0 ? Math.min(0, d0 + hb) : Math.max(0, d0 - ha), o = 1 - smooth((Math.abs(d) - 0.2) / 0.22), mid = !narrow && el.dataset.side;
@@ -151,13 +117,9 @@ function stage() {
       { const blur = aloft ? (skyV === 'c' || skyV === 'd' ? 5 : 21) * Math.exp(-t * 1.25) * (innerHeight / VH) / 48 / 2.2 : 0, on = blur > 0.35; if (on) smear.setAttribute('stdDeviation', `0 ${blur.toFixed(2)}`); if (on !== smeared) { smeared = on; canvas.style.filter = on ? 'url(#smear)' : ''; } }
       // as the opening leaves, its lower edge melts into the page; the picture of the hand drifts a little slower than the page; the scanner's picture is the light one while the sky is behind it
       media.style.setProperty('--fade', smooth(gone / 0.22).toFixed(3)); hero.style.setProperty('--fade', smooth(gone / 0.16).toFixed(3)); media.style.setProperty('--wy', `${(-Math.min(scrollY, innerHeight) * 0.22).toFixed(1)}px`); grain.style.transform = media.style.transform; grain.style.visibility = media.style.visibility; media.style.setProperty('--par', `${(clamp(scrollY / innerHeight, 0, 2) * 46).toFixed(1)}px`); phone.sky(heroV === 'c' || heroV === 'd' ? 1 - smooth((gone - 0.3) / 0.4) : 0, night); }
-    { const want = !narrow && 'eg'.includes(secV) && panel && secA.getBoundingClientRect().top <= 0 ? (() => { const r = panel.getBoundingClientRect(); return `inset(${r.top.toFixed(1)}px ${(innerWidth - r.right).toFixed(1)}px ${(innerHeight - r.bottom + (r.bottom < innerHeight - 22 ? 40 : 0)).toFixed(1)}px ${r.left.toFixed(1)}px round ${getComputedStyle(panel).borderTopLeftRadius})`; })() : ''; if (want !== clipR) { clipR = want; canvas.style.clipPath = want; }
-      // in the settings with the words at the panel's foot the handset goes out softly above them: no line where it ends
-      const pt = narrow || 'di'.includes(secV) ? pillEl.getBoundingClientRect().top : 0, fadeM = pt <= 40 && pillEl.offsetHeight ? 'linear-gradient(transparent, transparent)' : pt > 0 ? `linear-gradient(to bottom, #000 0, #000 ${(pt - innerHeight * 0.3).toFixed(0)}px, rgba(0, 0, 0, 0.5) ${(pt - innerHeight * 0.13).toFixed(0)}px, transparent ${(pt - 14).toFixed(0)}px)` : '';
-      if (fadeM !== maskR) { maskR = fadeM; canvas.style.maskImage = fadeM; canvas.style.webkitMaskImage = fadeM; } }
     // which act is on the page, and how far through it the scroll is
     let A = null, r = null; for (const a of acts) { const b = a.el.getBoundingClientRect(); if (b.height > 0 && b.top < innerHeight && b.bottom > 0) { A = a; r = b; break; } }
-    // from the opening to the security section the handset is handed on: it leaves its place in the opening and comes to rest in its place there
+    // from the opening to the agent the handset is handed on: it leaves its place in the opening and comes to rest in its place there
     { const sr = secA.getBoundingClientRect(), hb = hero.getBoundingClientRect().bottom;
       if (sr.height > 0 && hb < innerHeight && sr.top > 0) { const g = smooth(1 - sr.top / (innerHeight + sr.top - hb)), Ha = { ...BASE }, Sa = { ...BASE }; hold = 1 - g;
         if (!live) { live = true; canvas.style.visibility = 'visible'; }
@@ -165,7 +127,9 @@ function stage() {
         // on the way in, whole turns are taken out of the count (and out of where the handset is), so it never has a turn too many to undo
         if (!wasOver) { wasOver = true; const k = Math.round((Ha.ry - Sa.ry) / (2 * PI)); if (k) { spin -= k * 2 * PI; Ha.ry -= k * 2 * PI; phone.state.ry -= k * 2 * PI; } }
         phone.orientAmt = 0;
-        mix(T, Ha, Sa, g); T.scan = Math.max(T.scan, smooth(g / 0.3)); T.a = (heroV === 'a' && media.dataset.src ? g : 1) * under(); calls(0, 0); if (phone.sel) phone.sel[3] = g;
+        // on the way it is the scanner's picture; as it comes to rest it is the built phone again, and its screen is on
+        mix(T, Ha, Sa, g); T.scan = lerp(Ha.scan, 1, smooth(g / 0.22)) * (1 - smooth((g - 0.6) / 0.4)); T.face = smooth((g - 0.45) / 0.3); T.a = heroV === 'a' && media.dataset.src ? g : 1;
+        if (g > 0.4) { demo.tick(0, false); phone.onScreen = demo.draw; phone.redrawScreen(); } else phone.onScreen = null;
         if (first) { first = false; phone.snap(); phone.skipIntro(); } phone.frame(dt); words(acts[0], 1); words(acts[1], 0); return; }
       hold = 1; wasOver = false; }
     phone.orientAmt = 0;
@@ -173,9 +137,8 @@ function stage() {
     if (!live) { live = true; canvas.style.visibility = 'visible'; }
     const N = A.N, q = N > 1 ? clamp(-r.top / (r.height - innerHeight)) * (N - 1) : 0;
     // the stage comes and goes with the act: up as its view arrives, out as it leaves
-    // in the settings where it goes out softly above the caption it stays to the end: the caption takes it along as the panel leaves
-    T.a = smooth(1 - r.top / (innerHeight * 0.7)) * (A === acts[1] && (narrow || 'di'.includes(secV)) ? (pillEl.getBoundingClientRect().top < 60 ? 0 : 1) : 1 - smooth((innerHeight - r.bottom) / (innerHeight * (A === acts[1] && 'eg'.includes(secV) ? 0.14 : 0.5))));
-    if (A === acts[1]) T.a *= under(); else calls(0, 0);
+    T.a = smooth(1 - r.top / (innerHeight * 0.7)) * (1 - smooth((innerHeight - r.bottom) / (innerHeight * 0.5)));
+    if (A === acts[0]) phone.onScreen = null;
     phone.sel = null; A.onTick(q, T, dt, now);
     if (first) { first = false; phone.snap(); phone.skipIntro(); }
     phone.frame(dt); words(A, q);

@@ -49,7 +49,14 @@ const wrap = (p, cls, inner, style = '') => (p.url ? `<a class="${cls}" href="${
 // the open place at the end
 const you = (cls) => `<a class="cbox board-you ${cls}" href="#build"><i class="board-face board-plus" aria-hidden="true"></i><b>you?</b><span class="board-ask">Take one of the open parts and your name stands here.</span><span class="key hot small">be on it</span></a>`;
 
+// what each of the example's first eight would have built (made up with them), and the points it brought
+const MADE = { 'emre.k': 'Phone internet, Bluetooth', 'maya-r': 'The camera app, agent voices', 'anika.s': 'Verified boot', 'tobi-w': 'A podcast app, a reader', 'lucia.m': 'Violet on a second phone', 'kenji-o': 'Wi-Fi calling', 'sam.ade': 'A chess app, share sheets', 'ines-p': 'All eight cores' };
+const points = (p) => p.n * 25;
 const body = {
+  // c: the list of the round of 5 Dec: narrow, a screen high. Each row: the place, the mark and the name; what they built; the points
+  c() { const all = people().slice(0, 8);
+    const row = (p, i) => `<li class="rise" style="--d:${i * 30}ms">${wrap(p, `cbox board-pr${i ? '' : ' board-top'}`, `<span class="board-place">${i + 1}</span>${face(p.name)}<h3>${esc(p.name)}</h3><span class="board-made">${esc(MADE[p.name] || `${fmt(p.n)} ${commits(p.n)}`)}</span><span class="board-pts"><b>${fmt(points(p))}</b> points</span>`)}</li>`;
+    return `<ol class="board-ranks">${all.map(row).join('')}<li class="rise"><a class="cbox board-pr board-yours" href="#build"><span class="board-place">${all.length + 1}</span><i class="board-face board-plus" aria-hidden="true"></i><h3>you?</h3><span class="board-made">Take a mission and your name stands here.</span><span class="board-pts"><b>0</b> points</span></a></li></ol>`; },
   // a: a table. The columns stand in a quiet line of words; each row is a container; the commits are bars on one axis
   a() { const all = people().slice(0, 10), max = all[0].n, bare = !all.some((p) => p.areas);
     const row = (p, i) => `<li class="rise" style="--d:${i * 30}ms">${wrap(p, `cbox board-tr board-tr${Math.min(i, 3) > 2 ? 2 : i ? 1 : 0}`, `${face(p.name)}<h3>${esc(p.name)}</h3>${chips(p) || '<span></span>'}<b class="board-num">${fmt(p.n)}</b><span class="board-col" aria-hidden="true"><i style="--s:${(p.n / max).toFixed(4)}"></i></span>`)}</li>`;
@@ -59,12 +66,12 @@ const body = {
     const row = (p, i) => `<li class="rise" style="--d:${i * 30}ms">${wrap(p, `cbox board-line${i ? '' : ' board-first'}`, `<i class="board-fill" style="--s:${(p.n / max).toFixed(4)}" aria-hidden="true"></i>${face(p.name)}<h3>${esc(p.name)}</h3>${chips(p)}${since(p)}<span class="board-share">${Math.max(1, Math.round((100 * p.n) / sum))} % of all commits</span>${fig(p)}`)}</li>`;
     return `<ol class="board-lines">${all.map(row).join('')}</ol><div class="board-end rise">${you('board-line')}</div>`; },
 };
-const HEAD = `<header class="board-say rise"><h2 class="board-h">Top contributors.</h2><p class="body">Everyone who has written a part of Violet, in the order of their commits.</p>
+const HEAD = `<header class="board-say rise"><h2 class="board-h">Top contributors.</h2><p class="body">Everyone who builds a part of Violet earns points for it.</p>
   <div class="board-mode"><button type="button" class="chip board-demo"></button><span class="board-note">an example of how it could look</span></div><div class="layouts" data-layouts="board"></div></header>`;
 
 export default {
   id: 'board',
-  layouts: ['a', 'b'],
+  layouts: ['c', 'a', 'b'],
   mount(el, ctx) {
     let cur = 'a';
     const fill = () => { const box = $('.board-body', el); if (!box) return; box.innerHTML = (body[cur] || body.a)(); $('.board-demo', el).textContent = demo ? 'as it is today' : 'as it could look'; $('.board-note', el).hidden = !demo; rise(el); };

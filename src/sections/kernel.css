@@ -1,0 +1,24 @@
+/* The kernel's three cards: one row to push sideways, reaching the page's edges; a card is a .media with the picture
+   above and the words on its foot. Under the row: the dots at the left, the arrows at the right. */
+#kernel .sec-head h2 { max-width: 14em; text-wrap: balance; }
+.kernel-row { display: flex; gap: 8px; margin: 0 calc(-1 * var(--m)); padding: 0 var(--m); overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding: 0 var(--m); scrollbar-width: none; }
+.kernel-row::-webkit-scrollbar { display: none; }
+.kernel-card { position: relative; flex: 0 0 min(46vw, 640px); display: grid; grid-template-rows: minmax(0, 1fr) auto; height: clamp(520px, 44vw, 720px); border-radius: var(--r-media); background: var(--soft); overflow: hidden; scroll-snap-align: start; }
+.kernel-pic { position: relative; min-height: 0; -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 62%, transparent 100%); mask-image: linear-gradient(to bottom, #000 0, #000 62%, transparent 100%); }
+.kernel-pic canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.kernel-text { display: grid; gap: 10px; padding: 0 clamp(20px, 2.2vw, 32px) clamp(20px, 2.2vw, 32px); }
+.kernel-name { display: flex; align-items: center; gap: 12px; }
+.kernel-name h3 { font-size: clamp(24px, 2.2vw, 34px); font-weight: 300; letter-spacing: -0.035em; line-height: 1.1; }
+#kernel .kernel-name .chip { background: var(--ground); color: var(--ink-2); }
+.kernel-text p { max-width: 30em; font-size: clamp(15px, 1.15vw, 17px); line-height: 1.42; color: var(--ink-2); text-wrap: pretty; }
+.kernel-nav { display: flex; align-items: center; justify-content: space-between; margin-top: 16px; }
+.kernel-dots { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 18px; border-radius: var(--r-pill); background: var(--soft-2); }
+.kernel-dots i { width: 8px; height: 8px; border-radius: 4px; background: var(--ink); opacity: 0.3; transition: width 320ms var(--out), opacity 320ms var(--out); }
+.kernel-dots i.on { width: 26px; opacity: 1; }
+.kernel-pads { display: flex; gap: 8px; }
+#kernel .paddle { width: 44px; height: 44px; }
+#kernel .paddle:disabled { opacity: 0.35; cursor: default; }
+/* when all three stand in the view there is nothing to push: no dots, no arrows */
+#kernel.kernel-fits .kernel-nav { display: none; }
+@media (max-width: 820px) { .kernel-card { flex-basis: 84vw; height: 520px; } }
+@media (prefers-reduced-motion: reduce) { .kernel-dots i { transition: none; } }
