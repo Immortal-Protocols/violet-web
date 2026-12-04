@@ -8,12 +8,16 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); re
 float fbm(vec2 p){ float a = 0., w = .5; for (int i = 0; i < 5; i++) { a += vn(p) * w; p = p * 2.03 + 7.1; w *= .5; } return a; }
 void main(){
   vec2 g = gl_FragCoord.xy, uv = g / uRes, c = uv - .5; c.x *= uRes.x / uRes.y;
-  vec3 low = vec3(.357, .463, .498), high = vec3(.268, .345, .388), col = mix(low, high, smoothstep(.0, 1., uv.y));       // the sky, lighter toward the horizon
-  float cl = fbm(vec2(c.x * 1.5 + uT * .012, uv.y * 3.2 - uT * .004)) * smoothstep(.45, 1.05, uv.y) + fbm(vec2(c.x * .8 - uT * .008, uv.y * 1.4 + 3.)) * .25;
-  col = mix(col, vec3(.52, .56, .57), smoothstep(.32, .78, cl) * .55);                                                    // thin cloud, most of it across the top
-  col *= 1. - dot(c, c) * .34;                                                                                            // the lens: darker toward the corners
-  float n = (h21(g + uF * 17.13) + h21(g * 1.31 + uF * 5.71 + 3.3)) * .5 - .5 + (vn(g / 2.2 + uF * 31.7) - .5) * .9;      // film grain: specks and soft clumps
-  gl_FragColor = vec4(col + n * .075, 1.); }`;
+  // the camera tilts up after the thing thrown: fast at first, then it only drifts; so the cloud goes down the picture, the near cloud faster than the far
+  float pan = uT * .016 + 1.5 * (1. - exp(-uT * .8));
+  vec3 low = vec3(.372, .478, .512), high = vec3(.262, .340, .384), col = mix(low, high, smoothstep(.0, 1., uv.y));       // the sky, lighter toward the horizon
+  float far = fbm(vec2(c.x * 1.25 + uT * .006, (uv.y + pan) * 1.7)), near = fbm(vec2(c.x * .62 - uT * .011 + 4.7, (uv.y + pan * 1.7) * .8 + 9.));
+  float thin = smoothstep(.36, .74, far), thick = smoothstep(.44, .78, near);
+  col = mix(col, vec3(.55, .60, .61), thin * .6);                                                                         // thin cloud, far off
+  col = mix(col, vec3(.66, .69, .69), thick * .56); col -= thick * (1. - thick) * .05;                                    // nearer cloud, lit from above, a little darker at its edge
+  col *= 1. - dot(c, c) * .26;                                                                                            // the lens: darker toward the corners
+  float n = h21(g + uF * 17.13) - .5;                                                                                     // a trace of grain, so the tones do not band
+  gl_FragColor = vec4(col + n * .014, 1.); }`;
 
 export function sky(host) {
   const cv = document.createElement('canvas'); cv.className = 'sky'; cv.setAttribute('aria-hidden', 'true'); host.append(cv);
@@ -23,10 +27,10 @@ export function sky(host) {
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   const loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
   const uRes = gl.getUniformLocation(pr, 'uRes'), uT = gl.getUniformLocation(pr, 'uT'), uF = gl.getUniformLocation(pr, 'uF');
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches; let on = false, seen = true, frame = 0;
-  const draw = () => { const d = Math.min(devicePixelRatio || 1, 1.5), w = Math.round(cv.clientWidth * d), h = Math.round(cv.clientHeight * d); if (!w || !h) return; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; gl.viewport(0, 0, w, h); }
-    gl.uniform2f(uRes, w, h); gl.uniform1f(uT, still ? 0 : performance.now() / 1000); gl.uniform1f(uF, frame); gl.drawArrays(gl.TRIANGLES, 0, 3); };
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches; let on = false, seen = true, frame = 0, t0 = performance.now();
+  const draw = () => { const w = Math.round(cv.clientWidth), h = Math.round(cv.clientHeight); if (!w || !h) return; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; gl.viewport(0, 0, w, h); }
+    gl.uniform2f(uRes, w, h); gl.uniform1f(uT, still ? 30 : (performance.now() - t0) / 1000); gl.uniform1f(uF, frame); gl.drawArrays(gl.TRIANGLES, 0, 3); };
   new IntersectionObserver(([e]) => { seen = e.isIntersecting; }).observe(host);
-  setInterval(() => { if (on && seen && !document.hidden) { if (!still) frame = (frame + 1) % 997; draw(); } }, 1000 / 24);
-  return { set(v) { on = v; cv.style.display = v ? 'block' : 'none'; if (v) draw(); } };
+  const loop = () => { requestAnimationFrame(loop); if (on && seen && !document.hidden && !still) { frame = (frame + 1) % 997; draw(); } }; requestAnimationFrame(loop);
+  return { set(v) { on = v; cv.style.display = v ? 'block' : 'none'; if (v) { t0 = performance.now(); draw(); } } };
 }

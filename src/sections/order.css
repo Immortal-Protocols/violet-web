@@ -1,135 +1,131 @@
-/* The phone to buy. Pictures in equal cards at the left, always longer than the cart; the cart holds beside them.
-   Everything is the design system's: containers (.cbox), cards (.media), chips, pill keys, 8 px between things.
-   Type: 15 px text and 20 to 24 px light names; larger only the price and the total. */
+/* The phone to buy: four compositions of one cart. Containers, cards, chips and pill keys are the system's; inside,
+   spaces are 8, 16, 24 and 32 px and one padding (--order-pad) is used for every container.
+   Type: 12 px print, 15 px text, 20 to 24 px light names; larger only the price and the total. */
 /* the section sits on another ground (.tone changes the ink): the soft fills are taken from that ink here */
-#order { --soft: color-mix(in srgb, var(--ink) 5%, transparent); --soft-2: color-mix(in srgb, var(--ink) 9%, transparent); --order-r: 16px; }
+#order { --soft: color-mix(in srgb, var(--ink) 5%, transparent); --soft-2: color-mix(in srgb, var(--ink) 9%, transparent); --order-r: 16px; --order-pad: 24px; }
 #order h2 { white-space: nowrap; }
+#order [hidden] { display: none !important; }
+#order .cbox { padding: var(--order-pad); }
+#order .print { margin: 0; }
 
-/* ── the pictures: equal cards of 4 : 5, two abreast, 8 px apart; a caption is a chip lying on its card */
-.order-cols { display: grid; grid-template-columns: minmax(0, 58fr) minmax(300px, 42fr); gap: var(--seam); align-items: start; }
-.order-pics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--seam); min-width: 0; }
-.order-card { margin: 0; aspect-ratio: 4 / 5; }
-.order-card img, .order-tile img { position: absolute; display: block; object-fit: contain; user-select: none; -webkit-user-drag: none; }
-.order-card img { inset: 10% 8% 14%; width: 84%; height: 76%; }
-.order-card .chip { position: absolute; left: var(--pad); bottom: var(--pad); max-width: calc(100% - 2 * var(--pad)); background: var(--ground); }
-/* the close picture of the camera runs off its own right and lower edge: it is set into the card's corner, so the cut is the card's */
-.order-card[data-pic='camera'] img { inset: auto 0 0 auto; width: 80%; height: auto; aspect-ratio: 4 / 5; }
-
-/* ── the cart: what the three have in common */
-.order-cart { container-type: inline-size; position: sticky; top: var(--order-top, calc(var(--bar) + 8px)); align-self: start; min-width: 0; display: grid; gap: var(--seam); }
-.order-name { font-size: 24px; font-weight: 300; letter-spacing: -0.03em; line-height: 1.08; white-space: nowrap; }
-/* how many: minus, the number, plus, in one pill */
-.order-qty { --q: 44px; flex: none; display: inline-grid; grid-template-columns: var(--q) 24px var(--q); align-items: center; height: var(--q); border-radius: var(--r-pill); background: var(--soft-2); }
-.order-qty output { text-align: center; font-size: 15px; line-height: 1; color: var(--ink); font-variant-numeric: tabular-nums; }
+/* ── the parts every layout uses */
+/* the picture: the stand-in photograph, or the kept drawing on a flat back */
+.order-pic { position: absolute; inset: 0; display: grid; place-items: center; }
+.order-pic img { display: block; width: 84%; height: 84%; object-fit: contain; user-select: none; -webkit-user-drag: none; }
+.order-pic canvas { position: absolute; left: 50%; top: 11%; display: block; width: auto; height: 78%; aspect-ratio: 640 / 1456; border-radius: 13.6% / 6.22%; transform: translateX(-50%); }
+.order-shot { position: relative; margin: 0; aspect-ratio: 4 / 5; }
+/* the price, very large and light, pulled left a little so it stands on the edge of the text */
+.order-fig { margin-left: -0.05em; font-size: clamp(56px, 7vw, 112px); font-weight: 300; letter-spacing: -0.05em; line-height: 1; font-variant-numeric: tabular-nums; }
+.order-name { font-size: 24px; font-weight: 300; letter-spacing: -0.03em; line-height: 32px; white-space: nowrap; }
+.order-grey { font-size: 15px; line-height: 24px; color: var(--ink-2); }
+/* how many: minus, the number, plus, in one pill as high as the key beside it */
+.order-qty { --q: 64px; flex: none; display: inline-grid; grid-template-columns: var(--q) 24px var(--q); align-items: center; height: var(--q); border-radius: var(--r-pill); background: var(--soft-2); }
+.order-qty output { text-align: center; font-size: 17px; line-height: 1; color: var(--ink); font-variant-numeric: tabular-nums; }
 .order-qty button { position: relative; height: 100%; border-radius: 50%; }
 .order-qty button:focus-visible { outline-offset: -4px; }
 .order-qty button:active i { transform: scale(0.86); }
 .order-qty button:disabled { cursor: default; }
 .order-qty button:disabled i { opacity: 0.28; }
-.order-qty i { position: absolute; inset: 0; transition: transform 140ms var(--out), opacity 180ms var(--out); }
+.order-qty i { position: absolute; inset: 0; transition: transform 140ms var(--out), opacity 160ms var(--out); }
 .order-qty i::before, .order-qty i.plus::after { content: ''; position: absolute; left: 50%; top: 50%; width: 11px; height: 1.5px; margin: -0.75px 0 0 -5.5px; background: var(--ink); }
 .order-qty i.plus::after { transform: rotate(90deg); }
-/* the keys: pills of 56 px, as wide as the cart */
-.order-pay .key.big { width: 100%; }
-.order-note { margin-top: 12px; text-wrap: pretty; }
+/* the key: 64 px, a pill; beside the quantity it takes the rest of the line */
+#order .order-pay .key.big { width: 100%; height: 64px; font-size: 20px; font-weight: 300; letter-spacing: -0.02em; white-space: nowrap; }
+.order-act { display: flex; gap: 8px; }
+#order .order-act .key.big { flex: 1 1 0; width: auto; min-width: 0; }
+.order-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.order-note { text-wrap: pretty; }
 .order-note:empty { display: none; }
+/* the sums and the total */
+.order-total { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; font-size: 24px; font-weight: 300; letter-spacing: -0.03em; line-height: 1; white-space: nowrap; }
+.order-total b { font-size: clamp(40px, 4vw, 56px); font-weight: 300; letter-spacing: -0.045em; font-variant-numeric: tabular-nums; }
 /* the way to pay opens in place: soft fields above the key, which becomes the one that places the order */
 .order-fold { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 260ms var(--out); }
 .order-fold > div { overflow: hidden; min-height: 0; }
-.order-fields { display: grid; grid-template-columns: 1fr 1fr; gap: var(--seam); padding-bottom: var(--seam); opacity: 0; transition: opacity 160ms var(--out); }
+.order-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-bottom: 8px; opacity: 0; transition: opacity 160ms var(--out); }
 .order-pay.open .order-fold { grid-template-rows: 1fr; transition-duration: 420ms; }
 .order-pay.open .order-fields { opacity: 1; transition: opacity 360ms var(--out) 60ms; }
-.order-field { position: relative; display: block; grid-column: 1 / -1; height: 56px; background: var(--soft); border-radius: var(--order-r); }
+.order-field { position: relative; display: block; grid-column: 1 / -1; height: 56px; background: var(--soft-2); border-radius: var(--order-r); }
 .order-field.half { grid-column: auto; }
 .order-field span { position: absolute; left: 16px; top: 9px; font-family: var(--mono); font-size: 12px; line-height: 1.35; color: var(--ink-3); pointer-events: none; }
 .order-field input { display: block; width: 100%; height: 100%; padding: 24px 16px 7px; border-radius: var(--order-r); font-size: 16px; line-height: 1.3; outline-offset: -2px; }
-.order-field input:focus-visible { border-radius: var(--order-r); }
-@container (max-width: 400px) { .order-field.half:nth-child(-n+2) { grid-column: 1 / -1; } }
 
-/* ── a: teenage engineering's order of things, as one calm column in one container. Its padding is the container's
-   plus 8; every left edge inside it is on one line and every right edge on another; 24 px between its parts; no rule
-   and no box inside it but the picture's tile. Type: 15 px and 20 to 24 px; larger only the price and the total. */
-.order-cart[data-cart='a'] { gap: 0; }
-.cbox.order-one { padding: calc(var(--pad) + 8px); }
-/* the picture: a square tile of a lighter fill, as wide as the golden part of the cart (less on a low screen, so the cart stays in view) */
-.order-tile { position: relative; width: clamp(96px, min(38.2cqw, 100svh - 640px), 240px); aspect-ratio: 1; background: var(--ground); border-radius: var(--order-r); overflow: hidden; }
-.order-tile img { inset: 8%; width: 84%; height: 84%; }
-.order-title { margin-top: 24px; font-size: clamp(20px, 1.6vw, 24px); font-weight: 300; letter-spacing: -0.03em; line-height: 32px; white-space: nowrap; }
-.order-grey { font-size: 15px; line-height: 24px; color: var(--ink-2); }
-.order-title + .order-grey { margin-top: 8px; }
-/* how many (one pill of 48 px: minus, the number, plus) at the left, the price at the right, large and light; the
-   price stands on the line the pill's number stands on. The price's own line has no height: the row is as high as the pill. */
-.order-buy { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-top: 24px; }
-.order-qty.order-qty2 { display: inline-flex; align-items: stretch; height: 48px; }
-.order-qty2 button { flex: none; width: 48px; height: auto; }
-.order-qty2 output { flex: none; align-self: baseline; width: 24px; line-height: 48px; }
-.order-price { font-size: clamp(40px, 3.8vw, 60px); font-weight: 300; letter-spacing: -0.045em; line-height: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
-/* the voucher code: a small rounded box to tick; ticked, one soft field opens under it */
-.order-voucher { margin-top: 24px; }
-.order-tick { position: relative; display: flex; align-items: center; gap: 12px; width: fit-content; font-size: 15px; line-height: 24px; cursor: pointer; }
-.order-tick input { position: absolute; left: 0; top: 0; width: 24px; height: 24px; margin: 0; opacity: 0; cursor: pointer; }
-.order-tick i { position: relative; flex: none; width: 24px; height: 24px; border-radius: 8px; background: var(--soft-2); transition: background-color 180ms var(--out), transform 140ms var(--out); }
-.order-tick i::after { content: ''; position: absolute; left: 8.5px; top: 4.5px; width: 6px; height: 11px; border-right: 1.5px solid var(--ground); border-bottom: 1.5px solid var(--ground); transform: rotate(40deg); opacity: 0; transition: opacity 180ms var(--out); }
-.order-tick input:checked + i { background: var(--ink); }
-.order-tick input:checked + i::after { opacity: 1; }
-.order-tick input:active + i { transform: scale(0.92); }
-.order-tick input:focus-visible + i { outline: 2px solid var(--accent); outline-offset: 3px; }
-.order-code { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 260ms var(--out); }
-.order-code > div { overflow: hidden; min-height: 0; }
-.order-code .order-field { margin-top: 16px; opacity: 0; transition: opacity 160ms var(--out); }
-.order-code input { text-transform: uppercase; letter-spacing: 0.04em; }
-.order-voucher.open .order-code { grid-template-rows: 1fr; transition-duration: 420ms; }
-.order-voucher.open .order-field { opacity: 1; transition: opacity 360ms var(--out) 60ms; }
-/* three grey sums, 12 px apart; the total, its words and its sum on one line */
-.order-sum { display: grid; gap: 12px; margin-top: 24px; }
-.order-sum div { display: flex; justify-content: space-between; gap: 16px; font-size: 15px; line-height: 20px; color: var(--ink-2); }
-.order-sum dd { font-variant-numeric: tabular-nums; }
-.order-total { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-top: 24px; font-size: clamp(28px, 2.5vw, 36px); font-weight: 300; letter-spacing: -0.035em; line-height: 1; white-space: nowrap; }
-.order-total span { margin-left: -0.04em; }
-.order-total b { font-weight: 300; letter-spacing: -0.045em; font-variant-numeric: tabular-nums; }
-/* the key: as wide as the column, 64 px high, ink on ground reversed */
-.order-one .order-pay { margin-top: 24px; }
-.order-one .order-pay .key.big { height: 64px; border-radius: var(--r-pill); font-size: 20px; font-weight: 300; letter-spacing: -0.02em; }
+/* ── a: the picture on a card of 4 : 5 at the left; the name and the price at the head of the right column, the
+   facts, how many, the key and the print at its foot, on the card's foot */
+.order-a { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 32px; }
+.order-a .order-shot { grid-column: 1; grid-row: 1 / 3; height: clamp(520px, 76vh, 760px); }
+.order-a .order-top { grid-column: 2; grid-row: 1; }
+.order-a .sec-head { margin-bottom: 24px; }
+.order-a .order-foot { grid-column: 2; grid-row: 2; align-self: end; display: grid; gap: 16px; }
+.order-a .order-chips { margin-bottom: 8px; }
+.order-a .order-fold { margin-bottom: -16px; }
+.order-a .order-pay.open .order-fold { margin-bottom: -8px; }
 
-/* ── b: soft summary. One tall container: the name and the price on one line; what you get as four small containers;
-   then, at its foot, how many, the total and the key */
-.order-sheet { display: flex; flex-direction: column; min-height: min(calc(100svh - 300px), 640px); }
-.order-lead { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; font-size: min(34px, 10.6cqw); font-weight: 300; letter-spacing: -0.04em; line-height: 1; white-space: nowrap; }
-.order-lead span { margin-left: -0.04em; }
-.order-lead b { font-size: 1.5em; font-weight: 300; letter-spacing: -0.05em; }
-.order-four { display: grid; grid-template-columns: 1fr 1fr; gap: var(--seam); margin-top: 24px; }
-.order-four li { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 16px; min-height: 104px; padding: 16px; border-radius: var(--order-r); }
-.order-four b { padding-right: 20px; font-size: 15px; font-weight: 400; line-height: 1.3; }
-.order-four span { font-size: 12px; line-height: 1.4; color: var(--ink-2); text-wrap: pretty; }
-.order-four i { position: absolute; right: 16px; top: 22px; width: 8px; height: 8px; border-radius: 50%; background: var(--ink); }
-.order-end { display: grid; gap: 16px; margin-top: auto; padding-top: 32px; }
-.order-line { display: flex; align-items: center; justify-content: space-between; gap: 16px; font-size: 15px; line-height: 1.3; color: var(--ink-2); }
-.order-sumline { align-items: baseline; }
-.order-end > div:last-child { margin-top: 8px; }
-.order-sumline b { font-size: 36px; font-weight: 300; letter-spacing: -0.035em; line-height: 1; color: var(--ink); font-variant-numeric: tabular-nums; }
-@container (max-width: 330px) { .order-four { grid-template-columns: 1fr; } .order-four li { min-height: 0; gap: 4px; } }
+/* ── b: the cart as rows. At the left the phone (a small tile, the name, how many, the price) and what comes with
+   it, each a container, 8 px apart; at the right the sums, the total and the checkout key */
+.order-b { display: grid; grid-template-columns: minmax(0, 61.8fr) minmax(320px, 38.2fr); gap: 8px; align-items: start; }
+.order-rows, .order-with { display: grid; gap: 8px; }
+.order-item { display: grid; grid-template-columns: 120px minmax(0, 1fr) auto minmax(96px, auto); align-items: center; gap: 24px; }
+.order-tile { position: relative; width: 120px; aspect-ratio: 1; border-radius: var(--order-r); background: var(--ground); overflow: hidden; }
+.order-item .order-qty { --q: 48px; }
+.order-price { text-align: right; font-size: 36px; font-weight: 300; letter-spacing: -0.04em; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.order-with li { display: flex; align-items: baseline; justify-content: space-between; gap: 24px; }
+.order-with b, .order-list b, .order-facts b { font-size: 20px; font-weight: 300; letter-spacing: -0.02em; line-height: 24px; white-space: nowrap; }
+.order-with span, .order-list span { font-size: 15px; line-height: 24px; color: var(--ink-2); text-align: right; text-wrap: balance; }
+.order-sums { display: grid; gap: 24px; }
+.order-sums dl { display: grid; gap: 8px; }
+.order-sums dl div { display: flex; justify-content: space-between; gap: 16px; font-size: 15px; line-height: 24px; color: var(--ink-2); }
+.order-sums dd { font-variant-numeric: tabular-nums; }
+.order-sums .order-fold { margin-bottom: -24px; }
+.order-sums.open .order-fold { margin-bottom: -8px; }
 
-/* ── c: one line. No container: the name, the price very large and light, one sentence, how many beside the key, three chips */
-.order-cart[data-cart='c'] { gap: 0; padding: 4px 0 0 clamp(16px, 2.2vw, 32px); }
-.order-fig { margin: 12px 0 0 -0.05em; font-size: clamp(51px, 6.3vw, 96px); font-weight: 300; letter-spacing: -0.05em; line-height: 1; font-variant-numeric: tabular-nums; }
-.order-say { max-width: 25em; margin-top: 24px; font-size: 20px; font-weight: 300; letter-spacing: -0.02em; line-height: 1.3; color: var(--ink-2); text-wrap: balance; }
-.order-cart[data-cart='c'] .order-pay { margin-top: 32px; }
-.order-act { display: flex; gap: var(--seam); }
-.order-act .order-qty { --q: 56px; }
-.order-act .key.big { flex: 1 1 0; width: auto; min-width: 0; white-space: nowrap; }
-.order-chips { display: flex; flex-wrap: wrap; gap: var(--seam); margin-top: 16px; }
-@container (max-width: 340px) { .order-act { flex-wrap: wrap; } .order-act .key.big { flex-basis: 100%; } }
+/* ── c: one statement in the middle: the name, the price huge, how many and the key; three soft boxes of facts under it */
+.order-c { position: relative; display: grid; justify-items: center; text-align: center; }
+.order-c .layouts { position: absolute; right: 0; top: 0; }
+.order-c h2 { font-size: clamp(34px, 4.2vw, 64px); font-weight: 300; line-height: 1.02; letter-spacing: -0.04em; }
+.order-c .order-fig { margin: 16px 0 0; font-size: clamp(120px, 21vw, 320px); letter-spacing: -0.06em; line-height: 0.9; }
+.order-c .order-pay { width: min(480px, 100%); margin-top: 32px; display: grid; gap: 16px; }
+.order-c .order-fold { margin-bottom: -16px; text-align: left; }
+.order-c .order-pay.open .order-fold { margin-bottom: -8px; }
+.order-facts { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: clamp(48px, 6vw, 96px); text-align: left; }
+.order-facts li { display: grid; gap: 8px; align-content: start; }
+.order-facts span { font-size: 15px; line-height: 24px; color: var(--ink-2); text-wrap: pretty; }
 
-/* ── a phone: the pictures in one row to swipe, the cart under it */
-.order-row { display: flex; gap: var(--seam); margin: 0 calc(-1 * var(--m)) var(--seam); padding: 0 var(--m); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding: 0 var(--m); scrollbar-width: none; }
-.order-row::-webkit-scrollbar { display: none; }
-.order-row .order-card { flex: 0 0 82%; scroll-snap-align: start; }
-.order-row:focus-visible { outline-offset: -2px; }
-#order[data-mode='m'] .order-cart { position: static; }
-#order[data-mode='m'] .order-sheet { min-height: 0; }
-#order[data-mode='m'] .order-lead { font-size: 24px; letter-spacing: -0.03em; }
-#order[data-mode='m'] .order-cart[data-cart='c'] { padding: 24px 0 0; }
+/* ── d: one wide container. The picture at the left on a tile of the ground; the summary at the right: what you
+   get as plain rows at its head, the total, how many and the key on the container's foot */
+.order-d { display: grid; grid-template-columns: minmax(0, 38.2fr) minmax(0, 61.8fr); gap: 32px; border-radius: var(--r-media); }
+.order-d .order-shot { border-radius: calc(var(--r-media) - 12px); background: var(--ground); overflow: hidden; max-height: min(76vh, 760px); width: 100%; }
+.order-side { display: flex; flex-direction: column; justify-content: space-between; gap: 32px; min-width: 0; padding: 8px 8px 0 0; }
+.order-list { display: grid; gap: 16px; }
+.order-list li { display: flex; align-items: baseline; justify-content: space-between; gap: 24px; }
+.order-end { display: grid; gap: 16px; }
+.order-end .order-total { margin-bottom: 8px; }
+.order-end .order-fold { margin-bottom: -16px; }
+.order-pay.open .order-end .order-fold { margin-bottom: -8px; }
 
+/* ── a narrow screen: one column */
+@media (max-width: 820px) {
+  .order-a, .order-b, .order-d { grid-template-columns: minmax(0, 1fr); }
+  .order-a { row-gap: 24px; }
+  .order-a .order-top, .order-a .order-shot, .order-a .order-foot { grid-column: 1; grid-row: auto; }
+  .order-a .order-shot { height: auto; }
+  .order-a .sec-head { margin-bottom: 16px; }
+  .order-qty { --q: 56px; }
+  #order .order-pay .key.big { height: 56px; font-size: 18px; }
+  .order-item { grid-template-columns: 72px minmax(0, 1fr) auto; gap: 16px; }
+  .order-tile { width: 72px; }
+  .order-item .order-qty { grid-column: 1 / 3; justify-self: start; }
+  .order-item .order-price { grid-column: 3; }
+  .order-name { font-size: 20px; line-height: 24px; }
+  .order-with li, .order-list li { display: grid; gap: 4px; }
+  .order-with span, .order-list span { text-align: left; }
+  .order-c { justify-items: stretch; }
+  .order-c .layouts { position: static; justify-self: center; order: 9; margin-top: 24px; }
+  .order-facts { grid-template-columns: minmax(0, 1fr); }
+  .order-d { gap: 24px; padding: 16px !important; }
+  .order-side { padding: 0 8px 8px; }
+  .order-field.half:nth-child(-n+2) { grid-column: 1 / -1; }
+}
 @media (prefers-reduced-motion: reduce) {
-  .order-fold, .order-fields, .order-pay.open .order-fold, .order-pay.open .order-fields, .order-code, .order-code .order-field, .order-voucher.open .order-code, .order-voucher.open .order-field, .order-tick i, .order-tick i::after { transition: none; }
+  .order-fold, .order-fields, .order-pay.open .order-fold, .order-pay.open .order-fields, .order-qty i { transition: none; }
 }

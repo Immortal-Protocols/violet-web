@@ -1,79 +1,67 @@
-// The phone to buy. The page is one layout: pictures of the phone at the left, in equal cards two abreast, longer than
-// the cart; the cart at the right, staying in view. The three layouts are three carts:
-//   a  the cart in teenage engineering's order of things, as one calm column in one container: the picture on a
-//      square tile, the name, how it is made (two grey lines), how many (one pill) and the price large on one line;
-//      a box to tick for a voucher code; three grey sums; the total; one key as wide as the column. Every left edge
-//      is on one line and every right edge on another; 24 px between the parts; no rules, no boxes in the box.
-//   b  soft summary: one tall container; the name and the price on one line, what you get as four small containers,
-//      how many, the total, the key in the accent
-//   c  one line: no container; the name, the price very large, one sentence, how many beside the key, three chips
-// The pictures are stand-ins the owner replaces: ORDER.pictures = [file in /shots without .webp, caption].
-// Nothing is sent anywhere: the form is here so the way to order can be seen and judged.
+// The phone to buy. Four compositions of one cart; the parts are the system's (.cbox, .media, .chip, .key), the spacing
+// inside is 8 / 16 / 24 / 32 px, and every fact is one of ORDER's.
+//   a  two columns: the back of the phone on a card of 4 : 5; beside it the name, the price very large, three facts as
+//      chips, how many, one key of 64 px, a line of small print
+//   b  the cart as rows in soft containers (the phone with a small tile, how many and the price; what comes with it),
+//      and beside them the sums, the total and a wide checkout key
+//   c  one statement in the middle: the name, the price huge, how many and one key; under it three soft boxes of facts
+//   d  one wide container: the picture at the left, a compact summary at the right, its total and key on the
+//      container's foot
+// The picture is the back with the drawing kept in "Design your phone's back" (localStorage `violet-back`) when there
+// is one, and the stand-in picture otherwise. Nothing is sent anywhere: the form shows the way to order.
 import './order.css';
 import { ORDER } from '../content.js';
-import { $, $$, clamp, css } from '../kit.js';
+import { TW, TH, PLATE, RINGS, mark, wordmark } from '../model.js';
+import { $, $$, clamp } from '../kit.js';
 
-const PICS = ORDER.pictures, narrow = matchMedia('(max-width: 720px)');
-const img = (i) => `<img src="/shots/${PICS[i][0]}.webp" alt="" width="1400" height="1750" decoding="async" draggable="false">`;
-// a picture: a card of the system, its caption a chip lying on it at the lower left
-const card = (i, cls = '') => `<figure class="media order-card${cls ? ' ' + cls : ''}" data-pic="${PICS[i][0]}">${img(i)}<figcaption class="chip">${PICS[i][1]}</figcaption></figure>`;
-const KEYS = '<div class="layouts" data-layouts="order"></div>', SLOT = '<div class="order-slot"></div>';
+const HAS = ORDER.has, FACTS = ['moto g play 2024', 'violet os installed', 'your drawing on its back'], PRINT = 'taxes and shipping at checkout';
+const KEYS = '<div class="layouts" data-layouts="order"></div>', PIC = '<div class="order-pic"></div>', FOLD = '<div class="order-foldslot"></div>', NOTE = '<p class="print order-note" role="status"></p>';
 const HEAD = `<div class="sec-head keyed"><h2>${ORDER.head}</h2>${KEYS}</div>`;
+const QTY = `<div class="order-qty" role="group" aria-label="how many"><button type="button" data-q="-1" aria-label="one fewer"><i></i></button><output>1</output><button type="button" data-q="1" aria-label="one more"><i class="plus"></i></button></div>`;
+// the key that opens the form, and the one that takes its place and places the order
+const go = (words) => `<button type="button" class="key big order-go"><span>${words}</span></button><button type="submit" class="key big hot order-place" hidden><span>place order · <span data-sum></span></span></button>`;
+const rows = (list) => list.map(([n, t]) => `<li><b>${n}</b><span>${t}</span></li>`).join('');
 
 const PAGE = {
-  // every picture an equal card, two abreast
-  w: () => `${HEAD}<div class="order-cols"><div class="order-pics">${PICS.map((_, i) => card(i)).join('')}</div>${SLOT}</div>`,
-  // a phone: every picture in one row to swipe, the cart under it
-  m: () => `${HEAD}<div class="order-row" tabindex="0" role="group" aria-label="pictures of the phone">${PICS.map((_, i) => card(i)).join('')}</div>${SLOT}`,
-};
-
-// ── the parts every cart is made of
-const qty = (cls = '') => `<div class="order-qty${cls ? ' ' + cls : ''}" role="group" aria-label="how many">
-  <button type="button" data-q="-1" aria-label="one fewer"><i></i></button><output>1</output><button type="button" data-q="1" aria-label="one more"><i class="plus"></i></button></div>`;
-const QTY = qty();
-const FOLD = '<div class="order-foldslot"></div>', NOTE = '<p class="print order-note" role="status"></p>';
-// the key that opens the form, and the one that takes its place and places the order
-const go = (words, cls = '') => `<button type="button" class="key big${cls ? ' ' + cls : ''} order-go"><span>${words}</span></button><button type="submit" class="key big hot order-place" hidden><span>place order · <span data-sum></span></span></button>`;
-const SAY = 'The phone, Violet OS installed, your drawing lasered on its back, and the agent for your Mac.';
-const CHIPS = ['lasered to order', 'open source', 'ships with your design'];
-
-const CART = {
-  a: () => `
-    <div class="cbox order-one">
-      <div class="order-tile">${img(0)}</div>
-      <p class="order-title">${ORDER.head}</p>
-      <p class="order-grey">lasered to order</p>
-      <p class="order-grey">ships with your drawing on its back</p>
-      <div class="order-buy">${qty('order-qty2')}<p class="order-price" data-sum></p></div>
-      <div class="order-voucher">
-        <label class="order-tick"><input type="checkbox"><i></i><span>i have a voucher code</span></label>
-        <div class="order-code" inert><div><label class="order-field"><span>voucher code</span><input type="text" autocomplete="off" autocapitalize="characters" spellcheck="false"></label></div></div>
-      </div>
-      <dl class="order-sum"><div><dt>subtotal</dt><dd data-sub></dd></div><div><dt>taxes</dt><dd>at checkout</dd></div><div><dt>shipping</dt><dd>at checkout</dd></div></dl>
-      <p class="order-total"><span>cart total:</span><b data-sum></b></p>
-      <form class="order-pay">${FOLD}${go('checkout')}${NOTE}</form>
+  a: () => `<div class="order-a">
+      <div class="order-top"><div class="sec-head keyed"><h2>${ORDER.head}</h2>${KEYS}</div><p class="order-fig">$${ORDER.price}</p></div>
+      <figure class="media order-shot">${PIC}</figure>
+      <form class="order-pay order-foot">
+        <ul class="order-chips">${FACTS.map((c) => `<li class="chip">${c}</li>`).join('')}</ul>
+        ${FOLD}<div class="order-act">${QTY}${go('order · <span data-sum></span>')}</div>
+        <p class="print">${PRINT}</p>${NOTE}
+      </form>
     </div>`,
-  b: () => `
-    <form class="cbox order-pay order-sheet">
-      <p class="order-lead"><span>${ORDER.head}</span><b>$${ORDER.price}</b></p>
-      <ul class="order-four">${ORDER.has.map(([n, t]) => `<li class="cbox"><b>${n}</b><span>${t}</span><i></i></li>`).join('')}</ul>
-      <div class="order-end">
-        <div class="order-line"><span>quantity</span>${QTY}</div>
-        <p class="order-line order-sumline"><span>total</span><b data-sum></b></p>
-        <div>${FOLD}${go('order · <span data-sum></span>', 'hot')}${NOTE}</div>
+  b: () => `${HEAD}<div class="order-b">
+      <div class="order-rows">
+        <div class="cbox order-item"><div class="order-tile">${PIC}</div><div class="order-what"><p class="order-name">${ORDER.head}</p><p class="order-grey">${HAS[0][1]}</p></div>${QTY}<p class="order-price" data-sum></p></div>
+        <ul class="order-with">${HAS.slice(1).map(([n, t]) => `<li class="cbox"><b>${n}</b><span>${t}</span></li>`).join('')}</ul>
       </div>
-    </form>`,
-  c: () => `
-    <p class="order-name">${ORDER.head}</p>
-    <p class="order-fig">$${ORDER.price}</p>
-    <p class="order-say">${SAY}</p>
-    <form class="order-pay">${FOLD}
-      <div class="order-act">${QTY}${go('order · <span data-sum></span>', 'hot')}</div>
-      <ul class="order-chips">${CHIPS.map((c) => `<li class="chip">${c}</li>`).join('')}</ul>${NOTE}
-    </form>`,
+      <form class="cbox order-pay order-sums">
+        <dl><div><dt>subtotal</dt><dd data-sub></dd></div><div><dt>shipping</dt><dd>at checkout</dd></div><div><dt>taxes</dt><dd>at checkout</dd></div></dl>
+        <p class="order-total"><span>total</span><b data-sum></b></p>
+        ${FOLD}${go('checkout')}${NOTE}
+      </form>
+    </div>`,
+  c: () => `<div class="order-c">${KEYS}
+      <h2>${ORDER.head}</h2><p class="order-fig">$${ORDER.price}</p>
+      <form class="order-pay">${FOLD}<div class="order-act">${QTY}${go('order · <span data-sum></span>')}</div>${NOTE}</form>
+      <ul class="order-facts">${HAS.slice(0, 3).map(([n, t]) => `<li class="cbox"><b>${n}</b><span>${t}</span></li>`).join('')}</ul>
+    </div>`,
+  d: () => `${HEAD}<div class="cbox order-d">
+      <figure class="order-shot">${PIC}</figure>
+      <form class="order-pay order-side">
+        <ul class="order-list">${rows(HAS)}</ul>
+        <div class="order-end">${FOLD}
+          <p class="order-total"><span>total</span><b data-sum></b></p>
+          <div class="order-act">${QTY}${go('order')}</div>
+          <p class="print">${PRINT}</p>${NOTE}
+        </div>
+      </form>
+    </div>`,
 };
 
-// the form that opens on checkout: made once and carried from cart to cart, so what was typed stays
+// the form that opens on the key: made once and carried from layout to layout, so what was typed stays
 function makeFold() {
   const el = document.createElement('div'); el.className = 'order-fold'; el.inert = true;
   const field = (label, name, type, auto, cls = '') => `<label class="order-field${cls ? ' ' + cls : ''}"><span>${label}</span><input type="${type}" name="${name}" autocomplete="${auto}" required></label>`;
@@ -84,46 +72,38 @@ function makeFold() {
   return el;
 }
 
-// a cart in layout v. `state` (how many, whether the form is open) is shared by the three, so a change of layout keeps it
-function makeCart(v, state, fold) {
-  const el = document.createElement('div'); el.className = 'order-cart'; el.dataset.cart = v; el.innerHTML = CART[v]();
-  $('.order-foldslot', el).replaceWith(fold);
-  const out = $('output', el), keys = $$('.order-qty button', el), pay = $('.order-pay', el);
-  const show = () => { $$('[data-sum]', el).forEach((s) => { s.textContent = `$${ORDER.price * state.n}`; }); $$('[data-sub]', el).forEach((s) => { s.textContent = `$${ORDER.price * state.n}.00`; });
-    out.textContent = state.n; keys[0].disabled = state.n <= 1; keys[1].disabled = state.n >= 9; };
-  keys.forEach((b) => b.addEventListener('click', () => { state.n = clamp(state.n + +b.dataset.q, 1, 9); show(); }));
-  const open = (focus) => { state.open = true; pay.classList.add('open'); fold.inert = false; $('.order-go', el).hidden = true; $('.order-place', el).hidden = false; if (focus) $('input', fold).focus({ preventScroll: true }); };
-  $('.order-go', el).addEventListener('click', () => open(true)); if (state.open) open(false);
-  pay.addEventListener('submit', (e) => { e.preventDefault(); $('.order-note', el).textContent = ORDER.note; });
-  // the voucher code: ticked, one field opens under it. What is typed stays here; nothing is sent.
-  const tick = $('.order-tick input', el); if (tick) { const code = $('.order-code', el), field = $('input', code), wrap = $('.order-voucher', el);
-    const set = (focus) => { wrap.classList.toggle('open', tick.checked); code.inert = !tick.checked; if (focus && tick.checked) field.focus({ preventScroll: true }); };
-    tick.checked = state.voucher; field.value = state.code; set(false);
-    tick.addEventListener('change', () => { state.voucher = tick.checked; set(true); }); field.addEventListener('input', () => { state.code = field.value; }); }
-  show();
-  return el;
-}
-
 export default {
   id: 'order',
-  layouts: ['a', 'b', 'c'],
+  layouts: ['a', 'b', 'c', 'd'],
   mount(el, ctx) {
-    const state = { n: 1, open: false, voucher: false, code: '' }, fold = makeFold(); let cart = null, keys = null, v = ctx.layout(), mode = '';
-    // a cart taller than the screen (the form open on a low screen) holds with its foot in view instead of its head
-    const hold = () => { if (!cart) return; const room = innerHeight - (parseFloat(css('--bar')) || 56) - 16, h = cart.offsetHeight; if (h > room) cart.style.setProperty('--order-top', `${Math.round(innerHeight - h - 8)}px`); else cart.style.removeProperty('--order-top'); };
-    const watch = new ResizeObserver(hold); addEventListener('resize', hold);
-
-    function build() {
-      const m = narrow.matches ? 'm' : 'w';
-      // the pictures are built once for a wide screen and once for a phone; a change of layout changes the cart alone
-      if (m !== mode) {
-        mode = m; el.dataset.mode = m; el.innerHTML = PAGE[m](); cart = null;
-        const slot = $('.layouts', el); if (keys) slot.replaceWith(keys); else keys = slot;      // the loader fills these keys once; they are kept
-      }
-      const next = makeCart(v, state, fold); (cart || $('.order-slot', el)).replaceWith(next); cart = next;
-      watch.disconnect(); watch.observe(cart); hold();
+    const state = { n: 1, open: false }, fold = makeFold(); let keys = null, kept = '';
+    // the picture: the kept drawing on a flat back, or the stand-in
+    function picture() {
+      let now = ''; try { now = localStorage.getItem('violet-back') || ''; } catch { /* nothing kept */ }
+      kept = now;
+      $$('.order-pic', el).forEach((box) => {
+        if (!now) { box.innerHTML = '<img src="/shots/back.webp" alt="The back of the Violet phone." width="1400" height="1750" decoding="async" draggable="false">'; return; }
+        const c = document.createElement('canvas'); c.width = TW; c.height = TH; c.setAttribute('role', 'img'); c.setAttribute('aria-label', 'The back of the Violet phone, with your drawing.'); box.replaceChildren(c);
+        const x = c.getContext('2d'), im = new Image(); x.fillStyle = PLATE; x.fillRect(0, 0, TW, TH);
+        im.onload = () => { x.drawImage(im, 0, 0, TW, TH); wordmark(x); for (const k of RINGS) { x.beginPath(); x.arc(k.x, k.y, k.r, 0, 7); x.fillStyle = 'rgba(6, 6, 7, 0.55)'; x.fill(); x.lineWidth = 1.5; x.strokeStyle = mark(0.14); x.stroke(); } };
+        im.src = now;
+      });
     }
-    ctx.onLayout((nv) => { v = nv; build(); });
-    narrow.addEventListener('change', build);
+    // a drawing kept higher up in the page is shown when the section comes into view again
+    new IntersectionObserver(([e]) => { if (!e.isIntersecting) return; let now = ''; try { now = localStorage.getItem('violet-back') || ''; } catch { /* nothing kept */ } if (now !== kept) picture(); }).observe(el);
+
+    ctx.onLayout((v) => {
+      el.innerHTML = PAGE[v] ? PAGE[v]() : PAGE.a();
+      const slot = $('.layouts', el); if (keys) slot.replaceWith(keys); else keys = slot;      // the loader fills these keys once; they are kept
+      $('.order-foldslot', el).replaceWith(fold); picture();
+      const out = $('output', el), qs = $$('.order-qty button', el), pay = $('.order-pay', el);
+      const show = () => { $$('[data-sum]', el).forEach((s) => { s.textContent = `$${ORDER.price * state.n}`; }); $$('[data-sub]', el).forEach((s) => { s.textContent = `$${ORDER.price * state.n}.00`; });
+        out.textContent = state.n; qs[0].disabled = state.n <= 1; qs[1].disabled = state.n >= 9; };
+      qs.forEach((b) => b.addEventListener('click', () => { state.n = clamp(state.n + +b.dataset.q, 1, 9); show(); }));
+      const open = (focus) => { state.open = true; pay.classList.add('open'); fold.inert = false; $('.order-go', el).hidden = true; $('.order-place', el).hidden = false; if (focus) $('input', fold).focus({ preventScroll: true }); };
+      $('.order-go', el).addEventListener('click', () => open(true)); if (state.open) open(false);
+      pay.addEventListener('submit', (e) => { e.preventDefault(); $('.order-note', el).textContent = ORDER.note; });
+      show();
+    });
   },
 };

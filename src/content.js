@@ -71,7 +71,7 @@ export const SOURCE = {
   body: 'Violet is open source: the apps, the OS, and the way it goes onto the hardware. Anyone can read it, change it and send it back. This is where it stands today.',
   ways: [['The apps', 'Every app is a public repository. What you build goes into the store for everyone.'], ['The OS', 'The kernel and everything above it are on GitHub. It compiles in seconds, not hours.'], ['The hardware', 'A phone anyone can buy, a Moto G Play 2024. How to put Violet on one yourself is in the repository.']],
   // what is counted, live from GitHub (the numbers here are the last ones seen, and stand until the answer comes)
-  live: [['contributors', 2, 'people have written it'], ['pulls', 165, 'pull requests'], ['commits', 649, 'commits'], ['issues', 20, 'things open to build']],   // as GitHub had them on 4 Dec 2026   // stars and forks are left out while they are small
+  live: [['commits', 649, 'commits'], ['pulls', 165, 'pull requests'], ['issues', 20, 'things open to build'], ['contributors', 2, 'contributors']],   // as GitHub had them on 4 Dec 2026   // stars and forks are left out while they are small
   counts: { people: [2, 'people have written it'], open: [16, 'things are open to build'] },
 };
 
@@ -88,6 +88,14 @@ export const BUILD = {
     ['Community compute', 'agent', 'globe', 'One Mac running the models for a whole group of phones.'],
     ['Violet on more phones', 'hardware', 'compass', 'Today it runs on one handset. Bring it to the one in your drawer.'],
     ['Whatever you want on it', 'yours', 'build', 'Your own idea. Open an issue, or just build it.']],
+  // what is built already (the same four things for each), so the list reads as one checklist: done first, then what is open
+  done: [['Violet OS starts on the Moto G Play', 'kernel', 'pixels', 'seL4 and the system above it, on the real handset.'],
+    ['An agent that builds apps', 'agent', 'build', 'You say what you want; it writes it, builds it and installs it.'],
+    ['The open app store', 'apps', 'store', 'Apps are public repositories; the store lists them within minutes.'],
+    ['Pairing with your Mac', 'agent', 'settings', 'One code to scan; from then on encrypted end to end.'],
+    ['Internet through the phone you have', 'radio', 'browser', 'Reverse tether: Violet goes online through your other phone.'],
+    ['Violet Shield', 'security', 'compass', 'Rules on the phone, and a model on your Mac that watches what apps do.'],
+    ['Twelve apps on Home', 'apps', 'notes', 'Music, maps, notes, a browser, a calculator and more.']],
 };
 
 // ── the phone to buy

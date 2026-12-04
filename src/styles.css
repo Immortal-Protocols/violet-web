@@ -190,8 +190,8 @@ body > #stage { z-index: 1; }
 /* Sections */
 .sec { position: relative; padding: clamp(96px, 11vw, 168px) var(--m) 0; }
 .sec-head { display: grid; gap: clamp(16px, 1.8vw, 28px); margin-bottom: clamp(36px, 4.4vw, 68px); }
-.sec-head h2 { font-size: clamp(34px, 4.2vw, 64px); line-height: 1.02; letter-spacing: -0.04em; }
-.sec-head .body { margin-top: 0; max-width: 32em; }
+.sec-head h2 { font-size: clamp(38px, 4.8vw, 76px); line-height: 1; letter-spacing: -0.045em; }
+.sec-head .body { margin-top: 0; max-width: 30em; font-size: clamp(17px, 1.4vw, 21px); line-height: 1.36; }
 .sec-head.keyed { grid-template-columns: 1fr auto; align-items: end; }
 .sec-head.keyed .body { grid-column: 1 / -1; }
 .sec-head.keyed > .key { justify-self: end; }
@@ -225,7 +225,7 @@ button.chip { cursor: pointer; }
 
 /* From the phone to buy on, the page changes ground: the grey with the intense accent */
 .tone { margin-top: clamp(96px, 12vw, 200px); padding-bottom: clamp(96px, 12vw, 200px); }
-[data-dark='1'] .tone[data-tone='grey'] { --ground: #e5e5e5; --box: #d9d9d9; --box-2: #cfcfcf; --key: #c8c8c8; --ink: #0c0c0c; --ink-2: #4d4d4d; --ink-3: #7a7a7a; --line: #bebebe; --soft: color-mix(in srgb, var(--ink) 5%, transparent); --soft-2: color-mix(in srgb, var(--ink) 9%, transparent); background: var(--ground); color: var(--ink); }
+[data-dark='1'] .tone[data-tone='grey'] { --ground: #e5e5e5; --box: #d9d9d9; --box-2: #cfcfcf; --key: #c8c8c8; --ink: #0c0c0c; --ink-2: #4d4d4d; --ink-3: #7a7a7a; --line: #bebebe; --soft: rgba(12, 12, 12, 0.05); --soft-2: rgba(12, 12, 12, 0.09); background: var(--ground); color: var(--ink); }
 
 .foot { padding: 34px var(--m) 28px; display: flex; flex-wrap: wrap; gap: 8px 28px; align-items: baseline; font-size: 14px; color: var(--ink-3); box-shadow: inset 0 1px 0 var(--line); }
 .foot .mark { color: var(--ink); margin-right: auto; }
@@ -265,7 +265,7 @@ body > .look { position: fixed; right: var(--m); top: 12px; }
 .hero-keys { position: absolute; z-index: 3; right: var(--m); bottom: clamp(20px, 4vh, 36px); }
 /* a: the owner's picture, on its own ivory (the picture is upright: it stands in the middle at the view's height, its sides running out into its own colour) */
 [data-hero='a'] .hero-media { background-color: #f3e7d6; background-size: cover; background-position: 50% 40%; }
-#hero[data-v='a'] .ch-hero { left: var(--m); right: auto; text-align: left; justify-items: start; padding: 0; width: min(26rem, 34vw); }
+#hero[data-v='a'] .ch-hero { left: var(--m); right: auto; text-align: left; justify-items: start; padding: 0; width: min(36rem, 44vw); }
 #hero[data-v='a'] { --ink: #2b2622; --ink-2: #5f574e; --ink-3: #8c8376; --ground: #f3e7d6; --soft-2: rgba(43, 38, 34, 0.1); }
 #hero[data-v='a'] .ch-hero { color: var(--ink); }
 /* c, d: on the sky the words are light whatever the look */
@@ -274,9 +274,10 @@ body > .look { position: fixed; right: var(--m); top: 12px; }
 .bar[data-tone='hero-a'] { --ink: #2b2622; --ink-2: #5f574e; --key: rgba(43, 38, 34, 0.1); --ground: #f3e7d6; }
 .bar:is([data-tone='hero-c'], [data-tone='hero-d']) { --ink: #f2f1ec; --ink-2: #d0d4d4; --key: rgba(242, 241, 236, 0.14); --ground: #45585f; }
 .ch.ch-hero { top: auto; bottom: clamp(36px, 8vh, 84px); left: 0; right: 0; width: auto; transform: none; text-align: center; display: grid; justify-items: center; gap: 8px; padding: 0 var(--m); }
-.ch-hero h1 { font-size: clamp(22px, 1.9vw, 30px); font-weight: 400; letter-spacing: -0.02em; line-height: 1.1; white-space: nowrap; }
-.ch-hero .lead { margin: 0; font-size: 15px; line-height: 1.4; color: var(--ink-2); max-width: 30em; }
-.hero-buy { margin-top: 12px; }
+.ch-hero h1 { font-size: clamp(40px, 5vw, 80px); font-weight: 300; letter-spacing: -0.045em; line-height: 1; white-space: nowrap; }
+.ch-hero .lead { margin: 0; font-size: clamp(17px, 1.45vw, 22px); line-height: 1.32; color: var(--ink-2); max-width: 26em; text-wrap: balance; }
+.hero-buy { margin-top: 16px; }
+.ch.ch-hero { gap: 14px; }
 .key.quiet { background: var(--soft-2); color: var(--ink); }
 /* security: four layers. a by the scroll (rows at the left, the handset near at the right); b as keys of which one is
    open (the handset whole at the right); c as four cards, each with its place on the handset seen through */
@@ -287,23 +288,15 @@ body > .look { position: fixed; right: var(--m); top: 12px; }
 /* a, b, c: the statement stands at the left with the layers and stays while they are scrolled through; only the layout keys are left above */
 .security:is([data-v='a'], [data-v='b'], [data-v='c']) > .sec-head { margin-bottom: 0; justify-items: end; }
 .security:is([data-v='a'], [data-v='b'], [data-v='c']) > .sec-head :is(h2, .body) { display: none; }
-.security:is([data-v='d'], [data-v='e']) .sec-in { display: none; }
 .sec-in { display: grid; gap: 14px; margin-bottom: clamp(20px, 2.4vw, 32px); }
-.sec-in h2 { font-size: clamp(28px, 2.9vw, 44px); line-height: 1.04; letter-spacing: -0.04em; }
 .sec-in p { font-size: 15px; line-height: 1.42; color: var(--ink-2); max-width: 30em; }
 /* d: one large card with the handset in its middle; the three names in a pill at its foot, what the lit one does under it */
 .sec-panel, .sec-foot { display: none; }
-.security[data-v='d'] .sec-panel { display: block; position: absolute; inset: calc(var(--bar) + 4px) var(--m) 20px; border-radius: var(--r-media); background: var(--soft); }
-.security[data-v='d'] .sec-foot { display: grid; justify-items: center; gap: 12px; position: absolute; z-index: 2; left: var(--m); right: var(--m); bottom: clamp(36px, 6vh, 60px); text-align: center; }
 .sec-pill { display: inline-flex; gap: 4px; padding: 5px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--ground) 72%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
 .sec-pill .chip { height: 36px; padding: 0 16px; font-size: 14px; background: transparent; }
 .sec-pill .chip.on { background: var(--ink); color: var(--ground); }
-.sec-foot p { font-size: clamp(16px, 1.3vw, 19px); line-height: 1.4; color: var(--ink-2); max-width: 34em; min-height: 2.8em; text-wrap: balance; }
-.security[data-v='d'] .ch.sec-rows { display: none; }
 #sec-a { height: 340vh; margin-top: 0; }
-.security:not([data-v='e']) .sec-c, .security[data-v='e'] .sec-a { display: none; }
 .security:not([data-v='c']) .lay-one, .security[data-v='c'] .lay { display: none; }
-.ch.sec-rows { width: min(34rem, 40vw); }
 /* each layer in a container of its own; the one the scroll is at is on */
 .lay { display: grid; gap: var(--seam); }
 .lay li { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px 12px; color: var(--ink-3); }
@@ -337,6 +330,42 @@ body > .look { position: fixed; right: var(--m); top: 12px; }
 /* the laser editor, in the page */
 .laser-frame { height: min(880px, 86vh); border-radius: clamp(20px, 2vw, 30px); overflow: hidden; background: var(--box); }
 .laser-frame iframe { display: block; width: 100%; height: 100%; border: 0; }
+
+/* security, round eleven: the headline larger and no sentence under it; in a, b and c it stands over the boxes at the left;
+   d, e and f hold everything in one large container, each laid out its own way (d a pill and its words at the foot, the
+   pill held where it is; e the layers' names large at the left, the handset at the right; f the pill on top, the name
+   and its words in the two lower corners) */
+.security > .sec-head h2 { font-size: clamp(40px, 5.2vw, 84px); line-height: 0.98; letter-spacing: -0.045em; max-width: 13em; }
+.security:is([data-v='d'], [data-v='e'], [data-v='f']) .sec-in { display: none; }
+.security .sec-in h2 { font-size: clamp(34px, 3.9vw, 60px); line-height: 1; letter-spacing: -0.045em; }
+.ch.sec-rows { width: min(38rem, 42vw); }
+@media (max-height: 860px) and (min-width: 821px) { .security .sec-in h2 { font-size: clamp(30px, 3.2vw, 46px); } }
+.security:is([data-v='d'], [data-v='e'], [data-v='f']) .sec-panel { display: block; position: absolute; inset: calc(var(--bar) + 4px) var(--m) 20px; border-radius: var(--r-media); background: var(--soft); }
+.security:is([data-v='d'], [data-v='e'], [data-v='f']) .ch.sec-rows { display: none; }
+.security:is([data-v='d'], [data-v='e'], [data-v='f']) .sec-foot { display: grid; justify-items: center; gap: 14px; position: absolute; z-index: 2; left: var(--m); right: var(--m); top: auto; bottom: 20px; padding: 0 var(--pad) clamp(18px, 3vh, 30px); text-align: center; pointer-events: none; }
+.sec-foot > * { pointer-events: auto; }
+.sec-pill .chip { cursor: pointer; transition: background-color 240ms var(--out), color 240ms var(--out); }
+.sec-list { display: none; list-style: none; }
+.sec-cap { display: grid; gap: 8px; justify-items: center; }
+.sec-cap b { display: none; font-weight: 300; }
+/* the words keep the room of three lines under the pill, so the pill never moves: longer words grow downward into that room */
+.sec-cap p { font-size: clamp(16px, 1.3vw, 19px); line-height: 1.4; color: var(--ink-2); max-width: 34em; height: 4.2em; text-wrap: balance; }
+.sec-cap > * { transition: opacity 200ms var(--out); }
+.sec-cap.swap > * { opacity: 0; }
+@media (min-width: 821px) {
+  .security[data-v='e'] .sec-foot { top: calc(var(--bar) + 4px); justify-items: start; align-content: end; text-align: left; padding: 0 clamp(28px, 3.4vw, 56px) clamp(28px, 4.4vh, 52px); gap: clamp(20px, 3vh, 32px); }
+  .security[data-v='e'] .sec-pill { display: none; }
+  .security[data-v='e'] .sec-list { display: grid; gap: 2px; }
+  .sec-list button { font-size: clamp(34px, 4vw, 64px); font-weight: 300; letter-spacing: -0.045em; line-height: 1.04; color: var(--ink-3); opacity: 0.55; text-align: left; transition: opacity 320ms var(--out), color 320ms var(--out); }
+  .sec-list li.on button { color: var(--ink); opacity: 1; }
+  .security[data-v='e'] .sec-cap { justify-items: start; }
+  .security[data-v='e'] .sec-cap p { max-width: 24em; text-wrap: pretty; }
+  .security[data-v='f'] .sec-foot { top: calc(var(--bar) + 4px); grid-template-rows: auto 1fr; padding: clamp(18px, 3vh, 30px) clamp(28px, 3.4vw, 56px) clamp(28px, 4.4vh, 52px); }
+  .security[data-v='f'] .sec-cap { align-self: end; width: 100%; grid-template-columns: 1fr 1fr; align-items: end; justify-items: stretch; text-align: left; }
+  .security[data-v='f'] .sec-cap b { display: block; font-size: clamp(34px, 4vw, 64px); letter-spacing: -0.045em; line-height: 1; }
+  .security[data-v='f'] .sec-cap p { justify-self: end; max-width: 19em; height: 5.6em; display: grid; align-content: end; text-wrap: pretty; }
+}
+@media (hover: hover) and (pointer: fine) { .sec-list li:not(.on) button:hover { opacity: 0.85; } .sec-pill .chip:not(.on):hover { background: var(--soft-2); } }
 
 @media (max-width: 900px) {
   .split { grid-template-columns: 1fr; }

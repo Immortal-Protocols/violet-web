@@ -67,6 +67,8 @@ export function look() {
 function apply() {
   const L = look(), s = document.documentElement.style, d = document.documentElement.dataset;
   for (const [k, val] of Object.entries({ ...L.v, ground: L.ground, accent: L.accent, onAccent: L.onAccent })) s.setProperty('--' + k.replace(/[A-Z0-9]/g, (c) => '-' + c.toLowerCase()), val);
+  // the soft fills as plain rgba (not color-mix): a colour made by color-mix is carried from one state to the next through another colour space, and between a warm ink and the accent that way passes through an olive green
+  { const m = /^#([0-9a-f]{6})$/i.exec(L.v.ink || ''); if (m) { const n = parseInt(m[1], 16), c = `${n >> 16}, ${(n >> 8) & 255}, ${n & 255}`; s.setProperty('--soft', `rgba(${c}, 0.05)`); s.setProperty('--soft-2', `rgba(${c}, 0.09)`); } }
   d.mode = L.id; d.dark = L.dark ? '1' : '0'; d.corners = L.corners; for (const k in LAYOUTS) document.querySelectorAll(`[data-layout="${k}"]`).forEach((el) => { el.dataset.v = state[k]; });
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', L.ground);
   for (const fn of listeners) fn(L);

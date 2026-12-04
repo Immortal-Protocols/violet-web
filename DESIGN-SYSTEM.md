@@ -25,7 +25,7 @@ Nothing of their code, pictures or words is used.
 | `--seam` | 8 px | between containers that belong together |
 | `--soft` | ink at 5 % over the ground | the fill of a container |
 | `--soft-2` | ink at 9 % | a container that is on, a chip, a quiet key |
-| type | 12 px mono or sans (chips, print) · 15 px (text in containers) · 20 to 24 px (names in containers, weight 300) · `clamp(34px, 4.2vw, 64px)` (a section's headline, weight 300, tracking -0.04em) · the opening's name larger | no other sizes |
+| type | 12 px mono or sans (chips, print) · 15 px (text in containers) · 20 to 24 px (names in containers, weight 300) · `clamp(38px, 4.8vw, 76px)` (a section's headline, weight 300, tracking -0.045em; the sentence under it 17 to 21 px) · the opening's name larger | no other sizes |
 | spacing | 8, 16, 24, 32 px inside sections; `clamp(96px, 11vw, 168px)` between sections | |
 
 Colours stay the look's own variables (`--ground --ink --ink-2 --ink-3 --accent --on-accent`). `--box` and `--box-2`
