@@ -1,17 +1,20 @@
 // Community compute: people lend each other computing power, so the agent that builds your apps can run on the
 // community's machines, not only on your own Mac.
 // THIS IS A PLAN. It is not in the VioletOS repository yet. The page says so with one small chip ("planned") and a
-// note by every picture that it shows an example. When it is built: set PLANNED to false (the chip and the notes go)
-// and put real figures where the examples are. No number here is a fact.
-// Layouts (they differ in idea):
-//   a  one large card: a calm field of small round machines; "your build" goes from one to the next, each lighting
-//      as it is reached; three facts in soft boxes under it (what you give, what you get, what stays private)
-//   b  two columns: the statement and a key at the left; at the right a tall card with a list of example jobs,
-//      each moving through machines until it is built
-//   c  the sentence set very large with a pill in it that shows an example count; three picture cards under it
-// What moves is transform or opacity, runs only while the section is seen, and stands still for reduced motion.
+// note that what is shown is an example. When it is built: set PLANNED to false (the chip and the notes go).
+// No number is given anywhere, and no machine shown is a real one.
+// One picture for each layout, drawn the way the machines of "uses" are (the page's shared line drawings, see
+// scenes.js and drawings.js): a portable Mac (the page's own), and two drawn here in the same manner, a desktop
+// tower and a small box. The machine a build is on is the one whose lines turn to the accent, softly, for a while.
+//   a  one very large card: machines standing in a line that goes away, as on a long table (the first and the last
+//      are cut by the card); "your build" goes from one to another
+//   b  four tall plates as in "uses": a Mac asleep, a desktop, a small box, and the last one: yours, with the key
+//   c  everything in one very large container: the statement at its left, the Violet handset at its right, and far
+//      behind the handset an arc of small faint machines
+// What moves is drawn by the shared renderer only while it is seen; without motion every picture stands still.
 import './compute.css';
-import { $, $$, still, frame, seen, REPO } from '../kit.js';
+import { $, $$, still, smooth, REPO } from '../kit.js';
+import { box, cyl, tube } from '../drawings.js';
 
 const PLANNED = true;
 const HEAD = 'A computer made of everyone’s.';
@@ -21,99 +24,214 @@ const FACTS = [
   ['What you get', 'Your apps are built even while your own Mac is asleep or busy.'],
   ['What stays private', PLANNED ? 'Your work is to travel encrypted, as it does between your phone and your Mac today.' : 'Your work travels encrypted, as it does between your phone and your Mac.'],
 ];
-const JOBS = ['a recipe book', 'a chess clock', 'a tide table', 'a packing list', 'a plant diary', 'a bus timetable', 'a training log', 'a reading list'];
-const MACS = ['a mac mini', 'a macbook pro', 'a mac studio', 'an imac', 'a macbook air'];
-const STEPS = 12;
+const PLATES = [['lap-shut', 'Someone’s Mac, asleep'], ['tower', 'A desktop under a desk'], ['mini', 'A small box on a shelf']];
+const PI = Math.PI, TX = [PI / 2, 0, 0], TZ = [0, 0, PI / 2];
 
 const keys = '<div class="layouts" data-layouts="compute"></div>';
 const chip = PLANNED ? '<span class="chip compute-plan">planned</span>' : '';
 const note = (text = 'an example') => (PLANNED ? `<span class="compute-note">${text}</span>` : '');
-const tag = (text) => `<div class="compute-tag">${chip}${note(text)}</div>`;
-const facts = (cls) => FACTS.map(([a, b]) => `<article class="cbox ${cls}"><h3>${a}</h3><p>${b}</p></article>`).join('');
-const dots = (n) => Array.from({ length: n }, () => '<i></i>').join('');
-const sw = '<span class="compute-sw"><i></i></span>';
+const lend = `<a class="key" href="${REPO}" rel="noopener">lend your mac</a>`;
+const cv = (cls = '') => `<canvas class="compute-cv ${cls}" aria-hidden="true"></canvas>`;
+const build = '<span class="chip compute-build" aria-hidden="true">your build</span>';
 
 const MARKUP = {
   a: () => `<header class="sec-head keyed rise"><h2>${HEAD}</h2>${keys}<p class="body">${BODY}</p></header>
-    <figure class="media compute-card rise" role="img" aria-label="Many small machines. Your build goes from one to the next.">
-      ${tag('an example of how a build would travel')}
-      <div class="compute-field" aria-hidden="true"></div>
-      <span class="chip compute-build" aria-hidden="true">your build</span>
+    <figure class="media compute-a rise" role="img" aria-label="Computers standing in a line on a long table: portable Macs, a desktop and a small box. One after another lights for a while.">
+      <div class="compute-pic">${cv()}${build}</div>
+      <div class="compute-tag">${chip}${note('an example of how a build would travel')}</div>
     </figure>
-    <div class="compute-facts rise">${facts('compute-fact')}</div>`,
-  b: () => `<div class="compute-cols">
-      <header class="compute-say rise"><h2>${HEAD}</h2><p class="body">${BODY}</p>
-        <div class="compute-act"><a class="key" href="${REPO}" rel="noopener">lend your mac</a>${chip}</div>${keys}</header>
-      <figure class="media compute-list rise" role="img" aria-label="A list of apps being built, each on somebody's machine.">
-        ${tag('example jobs, on example machines')}
-        <ul aria-hidden="true">${Array.from({ length: 5 }, () => `<li class="compute-job"><b></b><span class="chip"></span><span class="compute-dots">${dots(STEPS)}</span></li>`).join('')}</ul>
-      </figure>
+    <div class="compute-facts rise">${FACTS.map(([a, b]) => `<p><b>${a}.</b> ${b}</p>`).join('')}</div>`,
+  b: () => `<header class="sec-head keyed rise"><h2>${HEAD}</h2>${keys}<p class="body">${BODY}</p></header>
+    <div class="compute-b rise">
+      ${PLATES.map(([kind, name]) => `<article class="media compute-plate"><div class="compute-seat">${cv(kind)}</div>${build}<h3>${name}</h3><p>${PLANNED ? 'An example.' : ''}</p></article>`).join('')}
+      <article class="media compute-plate compute-yours"><div class="compute-seat">${cv('lap')}</div><h3>Yours?</h3><div class="compute-act">${lend}${chip}</div></article>
     </div>`,
-  c: () => `<header class="compute-big rise"><h2>${HEAD} <span class="compute-count"><i></i><b>212</b> machines${PLANNED ? ' · an example' : ''}</span></h2>
-      <div class="compute-under"><p class="body">${BODY}</p><div class="compute-right">${chip}${keys}</div></div></header>
-    <div class="compute-three rise">
-      <article class="media compute-pic"><div class="compute-seat" aria-hidden="true"><div class="compute-mac"><div>${sw}</div><b></b><u></u></div></div><h3>${FACTS[0][0]}</h3><p>${FACTS[0][1]}</p></article>
-      <article class="media compute-pic"><div class="compute-seat" aria-hidden="true"><div class="compute-mini">${dots(24)}</div></div><h3>${FACTS[1][0]}</h3><p>${FACTS[1][1]}</p></article>
-      <article class="media compute-pic"><div class="compute-seat" aria-hidden="true"><div class="compute-way"><i></i><b></b><i></i></div></div><h3>${FACTS[2][0]}</h3><p>${FACTS[2][1]}</p></article>
+  c: () => `<div class="media compute-c rise">
+      <div class="compute-pic" role="img" aria-label="The Violet phone. Far behind it, an arc of small computers; one after another lights for a while.">${cv('far')}${cv('near')}</div>
+      <header class="compute-top"><h2>${HEAD}</h2>${keys}</header>
+      <div class="compute-say"><p class="body">${BODY}</p><div class="compute-act">${lend}${chip}${note()}</div></div>
     </div>`,
 };
 
-// a small steady source of chance, the same on every visit
-const rnd = (seed) => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+// ── shapes the two machines drawn here are cut from (after machine-desk.js)
+function shapes(THREE) {
+  const rr = (w, h, r, x = 0, y = 0) => { const s = new THREE.Shape(), a = w / 2, b = h / 2; s.moveTo(x - a + r, y - b); s.lineTo(x + a - r, y - b); s.absarc(x + a - r, y - b + r, r, -PI / 2, 0); s.lineTo(x + a, y + b - r); s.absarc(x + a - r, y + b - r, r, 0, PI / 2); s.lineTo(x - a + r, y + b); s.absarc(x - a + r, y + b - r, r, PI / 2, PI); s.lineTo(x - a, y - b + r); s.absarc(x - a + r, y - b + r, r, PI, PI * 1.5); return s; };
+  const ext = (s, d) => new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false, curveSegments: 10 });
+  return { rr, stand: (s, d) => ext(s, d).translate(0, 0, -d / 2), lay: (s, d) => ext(s, d).rotateX(PI / 2).translate(0, d, 0), hoop: (r, h, n = 40) => new THREE.CylinderGeometry(r, r, h, n, 1, true) };
+}
+// a fan: its ring where it is fixed, and on a sheet of its own (it goes round) the hub and the blades. `rot` lays its axis.
+function fan(S, G, at, rot, r, n, w, deep, vane = false) {
+  const seat = S.child(at, rot), f = seat.child([0, 0, 0]); seat.add(G.hoop(r, deep)); f.add(cyl(r * 0.3, deep * 0.8, 18));
+  for (let i = 0; i < n; i++) { const b = (i / n) * PI * 2, q = r * 0.63; f.add(vane ? box(r * 0.5, deep * 0.7, 0.03) : box(r * 0.64, 0.05, r * 0.46).rotateX(0.5), { at: [Math.cos(b) * q, 0, Math.sin(b) * q], rot: [0, -b + (vane ? 0.5 : 0), 0] }); }
+  f.group.userData.spin = w;
+}
+// ── a desktop tower, seen through. Centimetres; its front looks along +z, the main board stands on the wall at -x.
+//    In the main room: the board, the chip under its cold plate (the one part in the accent), four heat pipes out to a
+//    stack of fins with a fan on its face, four sticks of memory, the long graphics card with its fins and three fans
+//    under it; two fans behind the front, one at the back. Under the floor of that room: the power supply and two drives.
+function tower(T) {
+  const { THREE, pen, Sheet } = T, G = shapes(THREE), d = new Sheet(pen), I = (g, at, rot) => d.add(g, { at, rot }), H = (g, at, rot) => d.add(g, { at, rot, as: 'hull' }), K = (g, at, rot) => d.add(g, { at, rot, as: 'hot' });
+  const W = 21, HT = 44, D = 44, Y = 1.4, bx = -W / 2 + 1.5, BY = Y + 27.4, BZ = -5.5, CY = BY + 5.6, CZ = BZ - 1.5, GY = Y + 17.4, GZ = -4;
+  H(box(W, HT, D), [0, Y + HT / 2, 0]); for (const x of [-7.6, 7.6]) for (const z of [-17.5, 17.5]) H(cyl(1.5, Y, 18), [x, Y / 2, z]);
+  H(cyl(0.9, 0.12, 24), [5.6, Y + HT + 0.06, 18.6]); for (const x of [2.2, 0.2]) H(box(1.3, 0.12, 0.5), [x, Y + HT + 0.06, 18.6]); H(cyl(0.3, 0.12, 12), [-1.6, Y + HT + 0.06, 18.6]);
+  I(box(W - 0.8, 0.14, D - 0.8), [0, Y + 10.2, 0]);
+  // the main board, the chip, the cooler
+  I(box(0.16, 30.5, 24.4), [bx, BY, BZ]); for (const y of [-14.2, 0, 14.2]) for (const z of [-11.2, 11.2]) I(cyl(0.3, 0.5, 6), [bx - 0.3, BY + y, BZ + z], TZ);
+  K(box(0.25, 4.2, 4.2), [bx + 0.22, CY, CZ]); K(box(0.2, 2.8, 2.8), [bx + 0.44, CY, CZ]); I(box(0.5, 7.6, 7.6), [bx + 0.3, CY, CZ]); I(box(1, 4.8, 4.8), [bx + 1.1, CY, CZ]);
+  for (const [y, z] of [[-1.5, -1.5], [1.5, -1.5], [-1.5, 1.5], [1.5, 1.5]]) I(cyl(0.3, 13.2, 8), [bx + 8, CY + y, CZ + z], TZ);
+  for (let i = 0; i < 24; i++) I(box(0.05, 12, 7), [bx + 2.6 + i * 0.5, CY, CZ]);
+  fan(d, G, [bx + 8.35, CY, CZ + 4.9], TX, 6, 7, 2.6, 2.4);
+  for (let i = 0; i < 4; i++) I(box(3.3, 13.3, 0.18), [bx + 1.8, CY, BZ + 7.6 + i * 0.95]);
+  for (let i = 0; i < 9; i++) I(box(0.5, 1.1, 1.1), [bx + 0.35, BY + 11.5 - i * 1.5, BZ - 9.6]); for (let i = 0; i < 6; i++) I(box(0.4, 0.8, 1.4), [bx + 0.3, BY + 13.4, BZ - 6 + i * 2]);
+  I(box(0.3, 2.2, 8), [bx + 0.25, BY - 12.6, BZ + 6]); I(box(0.6, 3.6, 3.6), [bx + 0.4, BY - 11.4, BZ - 5]); for (let i = 0; i < 3; i++) I(box(0.5, 0.7, 9.4), [bx + 0.35, BY - 6.4 - i * 2.03, BZ - 4]);
+  // the graphics card: its shroud, the fins inside, three fans under it
+  I(box(11.5, 4.4, 30), [bx + 6.4, GY, GZ]); for (let i = 0; i < 30; i++) I(box(10.4, 2.6, 0.04), [bx + 6.4, GY + 0.5, GZ - 13.6 + i * 0.94]); for (const z of [-9.6, 0, 9.6]) fan(d, G, [bx + 6.6, GY - 2.2, GZ + z], [0, 0, 0], 4.3, 9, 2.2, 0.8);
+  // the fans in the walls
+  fan(d, G, [0, Y + 18.4, D / 2 - 1.8], TX, 6.8, 9, 1.5, 2.5); fan(d, G, [0, Y + 33.6, D / 2 - 1.8], TX, 6.8, 9, 1.5, 2.5); fan(d, G, [bx + 8.35, CY, -D / 2 + 1.8], TX, 6, 7, -2, 2.5);
+  // under the floor: the power supply (its coil, its capacitors, its fan), the cage with two drives; the leads up to the board and the card
+  I(box(15, 8.4, 15), [-1.6, Y + 4.9, -13.6]); fan(d, G, [-1.6, Y + 1.2, -13.6], [0, 0, 0], 5.6, 9, -1.3, 1); I(cyl(1.7, 3.2, 18), [-5.4, Y + 6, -11]); for (const z of [-17, -14.4]) I(cyl(0.9, 4.2, 14), [3.2, Y + 5.4, z]); I(box(4.6, 4.6, 5), [2.6, Y + 5.4, -9.6]);
+  I(box(11.4, 7.6, 16), [1, Y + 4.7, 11.8]); for (const y of [2.9, 6.3]) { I(box(10.2, 2.6, 14.6), [1, Y + y, 11.8]); I(cyl(4.5, 0.06, 32), [1, Y + y + 1.2, 13]); }
+  I(tube([[-1, Y + 9.4, -6.4], [4.4, Y + 12.4, 3], [3, Y + 22, 8.4], [bx + 1.2, Y + 30, 7.4]], 0.5, 6)); I(tube([[2, Y + 9.4, -10], [7.4, Y + 12, -5], [7, Y + 15, 4], [bx + 9.4, GY + 2.3, 8.4]], 0.34, 6));
+  // at the back: the plate of sockets, the seven slots, the power supply's own face with its socket
+  H(G.stand(G.rr(4.4, 15.8, 0.3), 0.05), [bx + 2.7, CY - 1, -D / 2]); for (let i = 0; i < 7; i++) H(G.stand(G.rr(11.2, 1.2, 0.2), 0.05), [bx + 6.5, Y + 12.6 + i * 2.03, -D / 2]);
+  H(G.stand(G.rr(14.4, 7.8, 0.4), 0.05), [-1.6, Y + 4.9, -D / 2]); H(G.stand(G.rr(2.6, 1.9, 0.3), 0.05), [3.2, Y + 4.9, -D / 2 - 0.04]);
+  d.done(); return d.group;
+}
+// ── a small desktop box, seen through: the case on its round foot, the sockets at the back and the front. Inside, from
+//    the bottom: the aerial plate, the board with the chip (the part in the accent) and its memory, the heat pipe to a
+//    stack of fins at the back, the blower beside it, the power supply along one side.
+function mini(T) {
+  const { THREE, pen, Sheet } = T, G = shapes(THREE), d = new Sheet(pen), I = (g, at, rot) => d.add(g, { at, rot }), H = (g, at, rot) => d.add(g, { at, rot, as: 'hull' }), K = (g, at, rot) => d.add(g, { at, rot, as: 'hot' });
+  const S = 12.7, HT = 5, Y = 0.4, R = 2.4, back = (s, x, y) => H(G.stand(s, 0.04), [x, Y + y, -S / 2]), front = (s, x, y) => H(G.stand(s, 0.04), [x, Y + y, S / 2]);
+  H(G.lay(G.rr(S, S, R), HT), [0, Y, 0]); H(cyl(4.9, Y, 40), [0, Y / 2, 0]);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) { I(box(0.01, HT, 0.01), [(sx * S) / 2, Y + HT / 2, sz * (S / 2 - R)]); I(box(0.01, HT, 0.01), [sx * (S / 2 - R), Y + HT / 2, (sz * S) / 2]); }
+  back(G.rr(1.5, 1.1, 0.5), -4.3, 2.6); back(G.rr(1.6, 1.3, 0.15), -2.2, 2.6); back(G.rr(1.5, 0.55, 0.2), -0.1, 2.6); for (const x of [1.8, 3.1, 4.4]) back(G.rr(0.9, 0.34, 0.17), x, 2.6); back(G.rr(8.6, 0.5, 0.25), 0, 0.8);
+  for (const x of [-3.6, -2.3]) front(G.rr(0.9, 0.34, 0.17), x, 2.2); H(cyl(0.18, 0.04, 14), [-1, Y + 2.2, S / 2], TX); H(cyl(0.07, 0.04, 8), [4.4, Y + 2.2, S / 2], TX);
+  I(cyl(5.6, 0.1, 40), [0, Y + 0.55, 0]); I(G.lay(G.rr(11.4, 11.4, 1.9), 0.1), [0, Y + 1.4, 0]);
+  K(box(2.5, 0.12, 2.5), [0.9, Y + 1.56, -0.6]); K(box(1.6, 0.1, 1.6), [0.9, Y + 1.67, -0.6]); for (const z of [1.6, 2.7]) I(box(1.3, 0.1, 0.8), [0.9, Y + 1.55, z]); I(box(2.2, 0.08, 3.2), [-3.6, Y + 1.54, -3.4]);
+  for (let i = 0; i < 10; i++) { I(box(0.16, 0.07, 0.3), [-1.4 + i * 0.36, Y + 1.54, 4.4]); I(box(0.3, 0.07, 0.16), [-4.8, Y + 1.54, -0.6 + i * 0.4]); }
+  for (let i = 0; i < 22; i++) I(box(0.04, 1.4, 3.4), [-2.9 + i * 0.36, Y + 2.9, -4.1]); I(tube([[0.9, Y + 1.9, -0.6], [1.3, Y + 2.3, -2], [0.6, Y + 2.8, -3.6], [-1.6, Y + 2.9, -4.1]], 0.2, 6)); I(box(2.9, 0.1, 2.9), [0.9, Y + 1.9, -0.6]);
+  fan(d, G, [-1.5, Y + 3.5, 1.7], [0, 0, 0], 3.5, 26, 1.8, 1.1, true);
+  I(box(2.7, 2.8, 9), [4.5, Y + 3, 0.2]); for (const z of [-2.4, 2.6]) I(cyl(0.7, 1.8, 14), [4.5, Y + 3, z]); I(box(1.6, 1.6, 1.8), [4.5, Y + 3, 0.1]); I(cyl(1, 0.5, 20), [-4, Y + 2, 4.2]);
+  d.done(); return d.group;
+}
 
-// ── a: the field. As many machines as the card has room for; the build goes rightward from one to another.
-function field(el, off) {
-  const box = $('.compute-field', el), pill = $('.compute-build', el), on = seen(box, '80px'), R = rnd(7); let cols = 0, rows = 0, nodes = [], c = 0, r = 0, wait = 0, trail = [];
-  function lay() {
-    const w = box.clientWidth, h = box.clientHeight; if (!w || !h) return; const pitch = w < 500 ? 36 : 44, nc = Math.max(4, Math.floor(w / pitch)), nr = Math.max(3, Math.floor(h / pitch)); if (nc === cols && nr === rows) return;
-    cols = nc; rows = nr; box.style.setProperty('--cols', cols); box.innerHTML = dots(cols * rows); nodes = $$('i', box); trail = []; c = -1; wait = 0; if (still) rest();
+// ── the machines: one of each kind is made, and every picture is given copies of it (they share its lines)
+let bench = null;
+function models(T) {
+  if (bench) return bench;
+  const { THREE, pen, DESK, hot } = T, made = {}, pool = {};
+  const master = (kind) => (made[kind] ||= (() => { if (kind === 'tower') return tower(T); if (kind === 'mini') return mini(T);
+    const m = DESK.mac(pen).group, d = m.children[0]; d.children[0].userData.lid = 1; d.children[1].userData.spin = 3; d.children[2].userData.spin = -3.6; for (const c of [...m.children]) if (!c.isGroup) m.remove(c); return m; })());   // the Mac's lid and its two fans are marked; its own veil is left out (a copy of it would do nothing)
+  // the lines of a machine once more, in the accent: how much of them shows is how far a build is on it
+  const light = (group) => { const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uC: { value: hot }, uA: { value: 0 } },
+      vertexShader: 'void main(){ gl_Position = projectionMatrix * (modelViewMatrix * vec4(position, 1.)); gl_Position.z -= .0003 * gl_Position.w; }', fragmentShader: 'uniform vec3 uC; uniform float uA;\nvoid main(){ gl_FragColor = vec4(uC, uA);\n#include <colorspace_fragment>\n}' }), found = [], lines = [];
+    group.traverse((o) => { if (o.isLineSegments2) found.push([o, o.geometry.attributes.instanceStart.data.array]); else if (o.isLineSegments) found.push([o, o.geometry.attributes.position.array]); });
+    for (const [o, a] of found) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(a, 3)); const l = new THREE.LineSegments(g, mat); l.renderOrder = o.renderOrder + 0.2; l.visible = false; o.parent.add(l); lines.push(l); }
+    return (k) => { mat.uniforms.uA.value = k; const on = k > 0.004; for (const l of lines) l.visible = on; }; };
+  // a copy for one place in one picture (kept, so that a layout shown again has its own back). kinds: lap, lap-shut, tower, mini
+  function get(label, kind) {
+    if (pool[label]) return pool[label];
+    const group = master(kind.startsWith('lap') ? 'lap' : kind).clone(true), spin = []; let lid = null; group.traverse((o) => { if (o.userData.spin) spin.push(o); if (o.userData.lid) lid = o; });
+    if (lid) lid.rotation.x = kind === 'lap-shut' ? PI / 2 : -0.2618;
+    group.position.set(0, 0, 0); group.rotation.set(0, 0, 0); group.scale.setScalar(1); group.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(group);
+    let last = 0, run = 0; const glow = light(group);
+    // a machine works while a build is on it: its lines turn to the accent and its fans go round (k: how far, 0 to 1)
+    return (pool[label] = { group, box: bb, work(t, k) { glow(k * 0.72); if (t === null) return; const dt = Math.min(0.1, Math.max(0, t - last)); last = t; run += dt * k; if (k > 0) for (const o of spin) o.rotation.y = run * o.userData.spin; } });
   }
-  const at = (cc, rr) => nodes[rr * cols + cc];
-  function put(n, quick) { const a = box.getBoundingClientRect(), b = n.getBoundingClientRect(), m = pill.parentElement.getBoundingClientRect(); pill.style.transition = quick ? 'none' : ''; pill.style.transform = `translate(${(b.left + b.width / 2 - m.left).toFixed(1)}px, ${(b.top + b.height / 2 - m.top - a.height / rows / 2).toFixed(1)}px) translate(-50%, -50%)`; }
-  function step() {
-    const fresh = c < 0 || c >= cols - 2;
-    if (fresh) { for (const n of trail) n.className = ''; trail = []; c = 1 + Math.floor(R() * 2); r = 1 + Math.floor(R() * Math.max(1, rows - 2)); }
-    else { c += 2 + Math.floor(R() * 3); r = Math.max(1, Math.min(rows - 1, r + Math.floor(R() * 5) - 2)); if (c > cols - 1) c = cols - 1; }
-    for (const n of trail) n.className = 'was'; const n = at(c, r); if (!n) return; n.className = 'hot'; trail.push(n);
-    if (fresh) { pill.style.opacity = 0; put(n, true); requestAnimationFrame(() => requestAnimationFrame(() => { pill.style.transition = ''; pill.style.opacity = 1; })); } else put(n, false);
-  }
-  // without motion: one build, standing, with the way it came
-  function rest() { const way = [[2, 2], [5, 1], [8, 3], [11, 2]].filter(([x, y]) => x < cols && y < rows); way.forEach(([x, y], i) => { at(x, y).className = i === way.length - 1 ? 'hot' : 'was'; }); const last = way[way.length - 1]; if (last) { put(at(last[0], last[1]), true); pill.style.opacity = 1; } }
-  const ro = new ResizeObserver(lay); ro.observe(box); off.push(() => ro.disconnect()); lay();
-  if (!still) off.push(frame((t, dt) => { if (!on() || !nodes.length) return; wait -= dt; if (wait > 0) return; wait = 1.25; step(); }));
+  const phone = () => (bench.violet ||= (() => { const v = T.wireHandset(); v.P.parts.scr.position.z += 0.04; v.show(Object.assign(new Image(), { src: '/screens/home-many.png' })); return v; })());
+  return (bench = { get, phone });
 }
 
-// ── b: the list. Every job goes through machines (its chip says which) until it is built, then another takes its row.
-function list(el, off) {
-  const rows = $$('.compute-job', el), on = seen($('.compute-list', el), '80px'), R = rnd(21); let next = 0;
-  const S = rows.map((li, i) => ({ li, name: $('b', li), chip: $('.chip', li), d: $$('.compute-dots i', li), p: 0, v: 0, mac: -1, lit: -1, hold: 0, gone: 0, k: i }));
-  function show(s) { const n = Math.min(STEPS, Math.floor(s.p)); if (n !== s.lit) { s.lit = n; s.d.forEach((x, j) => x.classList.toggle('on', j < n)); }
-    const done = s.p >= STEPS, m = done ? -2 : Math.floor(s.p / 4); if (m !== s.mac) { s.mac = m; s.chip.textContent = done ? 'built' : `on ${MACS[(s.k * 2 + m + s.job) % MACS.length]}`; s.chip.classList.toggle('on', done); } }
-  function start(s, p) { s.job = next; s.name.textContent = JOBS[next++ % JOBS.length]; s.p = p; s.v = 0.55 + R() * 0.7; s.mac = -1; s.lit = -1; s.hold = 0; s.gone = 0; show(s); }
-  S.forEach((s, i) => start(s, [9.2, 5.4, 12, 2.3, 7.1][i]));
-  if (still) return;
-  off.push(frame((t, dt) => { if (!on()) return; for (const s of S) {
-    if (s.gone > 0) { s.gone -= dt; if (s.gone <= 0) { start(s, 0); s.li.classList.remove('out'); } continue; }
-    if (s.p >= STEPS) { s.hold += dt; if (s.hold > 2.2) { s.gone = 0.5; s.li.classList.add('out'); } continue; }
-    s.p = Math.min(STEPS, s.p + s.v * dt); show(s); } }));
+// ── the camera: put where a set of points (pts), seen from one side (az round them, el above them), just fills a part of
+//    the canvas (rect: left, top, right, bottom as parts of it; it may reach outside, then the picture is cut by the canvas)
+function aim(THREE, camera, pts, az, el, rect, w, h, air = 0.03) {
+  const V = THREE.Vector3, ce = Math.cos(el), f = new V(-ce * Math.sin(az), -Math.sin(el), -ce * Math.cos(az)), r = new V().crossVectors(f, new V(0, 1, 0)).normalize(), u = new V().crossVectors(r, f);
+  const sw = Math.max(8, (rect[2] - rect[0]) * w), sh = Math.max(8, (rect[3] - rect[1]) * h), tv = Math.tan((camera.fov * PI) / 360) * (1 - 2 * air), th = (tv * sw) / sh, n = pts.length / 3, px = new Float32Array(n), py = new Float32Array(n), pz = new Float32Array(n);
+  let lo = Infinity, hi = -Infinity; for (let i = 0; i < n; i++) { const x = pts[3 * i], y = pts[3 * i + 1], z = pts[3 * i + 2]; px[i] = x * r.x + y * r.y + z * r.z; py[i] = x * u.x + y * u.y + z * u.z; pz[i] = x * f.x + y * f.y + z * f.z; lo = Math.min(lo, pz[i]); hi = Math.max(hi, pz[i]); }
+  const z0 = (lo + hi) / 2; let cx = 0, cy = 0, D = 1;
+  for (let k = 0; k < 7; k++) { D = 0; for (let i = 0; i < n; i++) D = Math.max(D, Math.max(Math.abs(px[i] - cx) / th, Math.abs(py[i] - cy) / tv) - (pz[i] - z0));
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (let i = 0; i < n; i++) { const q = D + pz[i] - z0, x = (px[i] - cx) / q, y = (py[i] - cy) / q; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } cx += ((x0 + x1) / 2) * D; cy += ((y0 + y1) / 2) * D; }
+  const C = new V().addScaledVector(r, cx).addScaledVector(u, cy).addScaledVector(f, z0); camera.up.copy(u); camera.position.copy(C).addScaledVector(f, -D); camera.lookAt(C); camera.near = Math.max(1, D * 0.05); camera.far = D * 4 + 600;
+  camera.setViewOffset(sw, sh, -rect[0] * w, -rect[1] * h, w, h); camera.updateMatrixWorld(true);
 }
+// the part of its canvas a picture is given: --x0 --y0 --x1 --y1 in the style sheet (they change with the width of the page)
+const rectOf = (el) => { const s = getComputedStyle(el), n = (k, d) => { const v = parseFloat(s.getPropertyValue(k)); return Number.isFinite(v) ? v : d; }; return [n('--x0', 0), n('--y0', 0), n('--x1', 1), n('--y1', 1)]; };
+// A picture: a canvas, and what is drawn into it. make(models, root, tools) puts what it wants on `root` and returns
+// { az, el, reach(): the points the camera must hold, tick(t | null, camera, canvas), light: how heavy the pen is (1 = as everywhere) }.
+function picture(views, canvas, make) {
+  views.add(canvas, (view, T) => { const { THREE, pen } = T, camera = new THREE.PerspectiveCamera(20, 1, 1, 6000);
+    return { scene: new THREE.Scene(), camera, drawing: true, tick() {}, lazy() {
+      const scene = new THREE.Scene(), root = new THREE.Group(); scene.add(root, T.veil()); const S = make(models(T), root, T); let key = '', was = 0; if (S.fov) camera.fov = S.fov; scene.onAfterRender = () => { if (was) { pen.inner.opacity = was; was = 0; } };
+      return { scene, camera, tick(t) { const w = canvas.clientWidth, h = canvas.clientHeight, r = rectOf(canvas), k = `${w}|${h}|${r}`;
+        if (k !== key) { key = k; aim(THREE, camera, S.reach(), S.az, S.el, r, w, h); }
+        S.tick(still ? null : t, camera, canvas);
+        if (S.light && S.light < 1) { was = pen.inner.opacity; pen.inner.opacity = was * S.light; pen.hull.linewidth *= 0.6 + 0.4 * S.light; } } }; } }; });
+  return canvas;
+}
+// A canvas that has the whole of a card. The shared renderer draws no larger than 2880 by 1900 pixels of the screen
+// (1440 by 950 on a screen of double density): on a larger card the canvas is drawn at that size and enlarged to fit
+// (canvas._s: by how much).
+function fill(canvas, off) { const host = canvas.parentElement, lay = () => { const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return; const d = Math.min(devicePixelRatio || 1, 2), s = Math.max(1, (w * d) / 2860, (h * d) / 1890); canvas._s = s; canvas.style.width = `${(w / s).toFixed(2)}px`; canvas.style.height = `${(h / s).toFixed(2)}px`; canvas.style.transform = s > 1 ? `scale(${s.toFixed(4)})` : ''; };
+  const ro = new ResizeObserver(lay); ro.observe(host); lay(); off.push(() => ro.disconnect()); return canvas; }
+// the corners of a machine's box as it stands now, pushed onto `out`
+function corners(THREE, m, out) { const v = new THREE.Vector3(), b = m.box; m.group.updateWorldMatrix(true, false); for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) { v.set(x, y, z).applyMatrix4(m.group.matrixWorld); out.push(v.x, v.y, v.z); } return out; }
+// where the chip that names the build stands: over the middle of a machine's top, clear of its highest corner (the page's pixels)
+function above(THREE, m, camera, canvas) { const b = m.box, v = new THREE.Vector3(), k = canvas._s || 1; let x = 0, y = Infinity;
+  for (const cx of [b.min.x, b.max.x]) for (const cz of [b.min.z, b.max.z]) { v.set(cx, b.max.y, cz).applyMatrix4(m.group.matrixWorld).project(camera); x += v.x / 4; y = Math.min(y, 0.5 - v.y * 0.5); }
+  return [(x * 0.5 + 0.5) * canvas.clientWidth * k, y * canvas.clientHeight * k - 10]; }
+// a build goes from machine to machine: each has it for EACH seconds. At time t: which of n has it, and how far it is lit.
+const EACH = 4.6, visit = (t, n, order) => { t = Math.max(0, t); const i = Math.floor(t / EACH) % n, u = (t % EACH) / EACH; return [order ? order[i % order.length] : i, smooth(u / 0.22) * (1 - smooth((u - 0.72) / 0.26))]; };
 
-// ── c: the example count, moving a little now and then (its width is kept: the figures are tabular)
-function count(el, off) {
-  const b = $('.compute-count b', el), on = seen(b, '80px'), R = rnd(3); let n = 212, wait = 2; if (still) return;
-  off.push(frame((t, dt) => { if (!on()) return; wait -= dt; if (wait > 0) return; wait = 1.6 + R() * 2.2; n = Math.max(184, Math.min(248, n + Math.floor(R() * 7) - 3)); b.textContent = n; }));
-}
+const PICTURE = {
+  // ── a: a long table of machines, seen from a little above. They stand in a line that goes away to the right; the
+  //       first and the last are cut by the card's edges, so the table goes on. The build visits the five in the middle.
+  a(el, views, off) {
+    const pill = $('.compute-build', el), SWAY = 0.04, KINDS = ['lap', 'mini', 'lap', 'lap-shut', 'lap', 'tower', 'lap'], TURN = [0.5, -0.2, 0.34, 0.1, 0.3, -0.5, -0.24], PUT = KINDS.map((k, i) => [k, -90 + i * 40, 50 - i * 22, TURN[i]]), HOLD = [1, 2, 3, 4, 5], ORDER = [2, 4, 1, 5, 3];
+    return [picture(views, fill($('.compute-cv', el), off), (M, root, { THREE }) => {
+      const ms = PUT.map(([kind, x, z, ry], i) => { const m = M.get(`a${i}`, kind); root.add(m.group); m.group.position.set(x, 0, z); m.group.rotation.set(0, ry, 0); m.group.scale.setScalar(1); return m; }); root.rotation.set(0, 0, 0);
+      return { az: -0.1, el: 0.3, fov: 28,
+        reach() { const out = []; for (const i of HOLD) corners(THREE, ms[i], out); return out; },
+        tick(t, camera, canvas) { root.rotation.y = t === null ? 0 : Math.sin(t * 0.17) * SWAY; root.updateMatrixWorld(true); const [i, k] = t === null ? [2, 1] : visit(t, ORDER.length, ORDER);
+          ms.forEach((m, j) => m.work(t, j === i ? k : 0));
+          const [x, y] = above(THREE, ms[i], camera, canvas); pill.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`; pill.style.opacity = k.toFixed(3); } };
+    })];
+  },
+  // ── b: a plate each. Every machine turns a little to and fro in its seat; the build visits the three that are lent.
+  b(el, views) {
+    const SEE = { 'lap-shut': [0.55, 0.72, 0.3], tower: [0.6, 0.2, 0.3], mini: [0.5, 0.5, 0.36], lap: [0.42, 0.3, 0.24] }, plates = $$('.compute-plate', el); let on = -1;
+    return $$('.compute-cv', el).map((canvas, n) => picture(views, canvas, (M, root, { THREE }) => {
+      const kind = canvas.classList[1], m = M.get(`b${n}`, kind), [az, elv, sway] = SEE[kind]; root.add(m.group); m.group.position.set(0, 0, 0); m.group.rotation.set(0, 0, 0); m.group.scale.setScalar(1); root.rotation.set(0, 0, 0);
+      return { az, el: elv,
+        reach() { const out = []; for (const a of [-sway, 0, sway]) { m.group.rotation.y = a; corners(THREE, m, out); } return out; },
+        tick(t) { m.group.rotation.y = t === null ? 0 : Math.sin(t * 0.2 + n * 1.3) * sway; const [i, k] = t === null ? [1, 1] : visit(t, 3); m.work(t, i === n ? k : 0);
+          if (i !== on) { on = i; plates.forEach((p, j) => p.classList.toggle('has', j === i)); } } };
+    }));
+  },
+  // ── c: the handset, and far behind it an arc of small machines that look toward it, drawn with a light pen on a
+  //       canvas of their own (three to each side). The arc is seen from a little above, so its middle, which is furthest, stands highest.
+  c(el, views, off) {
+    const ARC = ['lap', 'tower', 'mini', 'lap-shut', 'lap', 'tower'], AT = [-172, -126, -80, 80, 126, 172], ORDER = [1, 4, 2, 5, 0, 3];   // where each stands across the picture; none stands behind the handset
+    return [picture(views, fill($('.compute-cv.far', el), off), (M, root, { THREE }) => {
+      const ms = ARC.map((kind, i) => { const m = M.get(`c${i}`, kind), x = AT[i], z = -150 * Math.sqrt(1 - (x / 210) ** 2); root.add(m.group); m.group.position.set(x, 0, z); m.group.rotation.set(0, Math.atan2(-x, -z) * 0.8 + (i % 2 ? 0.2 : -0.14), 0); m.group.scale.setScalar(1); return m; }); root.rotation.set(0, 0, 0);
+      return { az: 0, el: 0.3, light: 0.72, reach() { const out = []; for (const m of ms) corners(THREE, m, out); return out; },
+        tick(t) { const [i, k] = t === null ? [2, 1] : visit(t, ORDER.length, ORDER); ms.forEach((m, j) => m.work(t, j === i ? k : 0)); } };
+    }), picture(views, fill($('.compute-cv.near', el), off), (M, root, { THREE }) => { const V = M.phone(); root.add(V.group); root.rotation.set(0, 0, 0); V.group.position.set(0, 0, 0); V.P.screen.mat.opacity = 1; const W = 7.5, H = 16.4, D = 0.83, v = new THREE.Vector3();
+      return { az: 0, el: 0.05,
+        reach() { const out = []; for (const a of [-0.42, -0.26, -0.1]) { V.group.rotation.set(0, a, 0); V.group.updateWorldMatrix(true, false); for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) { v.set((x * W) / 2, (y * H) / 2, (z * D) / 2).applyMatrix4(V.group.matrixWorld); out.push(v.x, v.y, v.z); } } return out; },
+        tick(t) { V.group.rotation.set(0, -0.26 + (t === null ? 0 : 0.16 * Math.sin(t * 0.2)), 0); V.paint(); } }; })];
+  },
+};
 
 export default {
   id: 'compute',
   layouts: ['a', 'b', 'c'],
   mount(el, ctx) {
-    let off = [];
-    new IntersectionObserver(([e]) => el.classList.toggle('compute-run', e.isIntersecting && !still), { rootMargin: '80px' }).observe(el);
+    let drawn = [], off = [];
     ctx.onLayout((v) => {
-      for (const f of off) f(); off = [];
+      for (const c of drawn) ctx.views.remove(c); for (const f of off) f(); off = [];
       el.innerHTML = MARKUP[v]();
-      if (v === 'a') field(el, off); else if (v === 'b') list(el, off); else count(el, off);
+      drawn = PICTURE[v](el, ctx.views, off);
     });
   },
 };

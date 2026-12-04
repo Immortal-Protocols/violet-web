@@ -14,11 +14,11 @@ export const KERNEL = {
 export const USES = {
   head: 'Where our kernel is used, besides us.',
   list: [
-    { spec: 'phone', name: 'The Violet phone', text: 'Ours. The kernel runs on the one chip that everything else on the phone answers to.' },
-    { spec: 'heli', name: 'Autonomous helicopters and drones', text: 'DARPA’s HACMS programme flew them on it. Hackers were given the aircraft and could not take it.' },
-    { spec: 'guard', name: 'Military cross-domain guards', text: 'The box between a secret network and an open one: two computers that share nothing, and one guard between them.' },
-    { spec: 'sat', name: 'Satellites', text: 'Where nobody can come and fix it.' },
-    { spec: 'arm', name: 'Automotive and industrial platforms', text: 'Machines that work beside people, like those on Kry10.' },
+    { spec: 'phone', name: 'The Violet phone', text: 'The kernel runs on the main chip. Every other part of the phone answers to it.' },
+    { spec: 'heli', name: 'Autonomous helicopters and drones', text: 'Flown in DARPA’s HACMS programme. The red team could not take the aircraft over.' },
+    { spec: 'guard', name: 'Military cross-domain guards', text: 'Stands between a classified network and an open one and decides what may pass.' },
+    { spec: 'sat', name: 'Satellites', text: 'For computers in orbit, where a fault cannot be reached and repaired by hand.' },
+    { spec: 'arm', name: 'Automotive and industrial platforms', text: 'Under vehicles and factory machines that work beside people, as on Kry10.' },
   ],
 };
 

@@ -1,106 +1,75 @@
-/* Reverse tether (see tether.js). The design system's parts: a picture card (.media), containers of words (.cbox),
-   chips. Nothing has a line or a shadow. Two sizes of words in containers: a name (20 to 24 px, light) and a sentence
-   (15 px, grey). What moves is transform or opacity; it runs while the section has the class tether-run. */
-#tether { --name: clamp(20px, 1.55vw, 24px); --p: calc(var(--pad) + 8px); --body: color-mix(in srgb, var(--ink) 15%, transparent); }
+/* Reverse tether (see tether.js). The design system's parts: a card for a picture (.media), chips, the page's two sizes
+   of words in a card (a name 20 to 24 px light, a sentence 15 px grey). Nothing has a line or a shadow. Every picture
+   is a canvas drawn by the page's shared renderer; the part of the canvas the handsets are given is set here
+   (--x0 --y0 --x1 --y1, as parts of the canvas), so the composition changes with the page's width in one place.
+   A canvas is never wider than 1400 px nor higher than 940: larger, the renderer would have to stretch it. */
+#tether { --name: clamp(20px, 1.6vw, 24px); --p: calc(var(--pad) + 8px); --in: clamp(24px, 3.2vw, 56px); }
 #tether h2 { font-size: clamp(34px, 4.2vw, 64px); line-height: 1.02; letter-spacing: -0.04em; text-wrap: balance; }
-#tether .sec-head .body { max-width: 34em; }
-#tether h3 { font-size: var(--name); font-weight: 300; letter-spacing: -0.03em; line-height: 1.15; }
-#tether :is(.tether-fact, .tether-step) p { margin-top: 8px; font-size: 15px; line-height: 1.4; color: var(--ink-2); text-wrap: pretty; }
+#tether .sec-head .body { max-width: 30em; }
+.tether-cv { position: absolute; display: block; }
+.tether-facts { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; }
 
-/* ── the phone you have: a soft slab, its screen the ground's colour. Everything on it is measured in its own em
-      (a fortieth of its height), so it is the same picture at every size. */
-.tether-mine { position: relative; flex: none; height: var(--ph); width: calc(var(--ph) * 0.485); font-size: calc(var(--ph) / 40); border-radius: 3.4em; background: var(--body); }
-.tether-scr { position: absolute; inset: 0.8em; border-radius: 2.7em; background: var(--ground); }
-.tether-scr > b { position: absolute; left: 50%; top: 1em; width: 5em; height: 1.5em; margin-left: -2.5em; border-radius: 1em; background: var(--body); }
-.tether-bars { position: absolute; right: 2em; top: 1.05em; display: flex; align-items: flex-end; gap: 0.3em; height: 1.4em; }
-.tether-bars i { width: 0.42em; border-radius: 0.2em; background: var(--ink); }
-.tether-bars i:nth-child(1) { height: 40%; } .tether-bars i:nth-child(2) { height: 60%; } .tether-bars i:nth-child(3) { height: 80%; } .tether-bars i:nth-child(4) { height: 100%; }
-/* the switch of Violet Relay: a pill and a round knob; on, the knob is at the right and in the accent */
-.tether-sw { position: relative; display: block; width: 9.4em; height: 5em; border-radius: 9999px; background: var(--soft-2); }
-.tether-sw i { position: absolute; left: 0.6em; top: 0.6em; width: 3.8em; height: 3.8em; border-radius: 50%; background: var(--ink-3); }
-.tether-sw i::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: var(--accent); opacity: 0; }
-.tether-sw.on i { transform: translateX(4.4em); } .tether-sw.on i::after { opacity: 1; }
-.tether-scr .tether-sw { position: absolute; left: 50%; top: 50%; margin: -2.5em 0 0 -4.7em; }
-.tether-violet { display: block; flex: none; height: var(--ph); width: calc(var(--ph) * 0.62); }
+/* ── a: one very large card. The two handsets have its right-hand part (the wider part of the golden section), and
+      stand a little below its middle; the sentence and the three facts have its lower left, on the page's own margin
+      inside the card. A small chip under each handset says which it is. */
+.tether-a { height: clamp(500px, 47vw, 860px); }
+.tether-pic { position: absolute; inset: 0; }
+.tether-pic .tether-cv { left: 0; top: 0; width: 100%; height: 100%; transform-origin: 0 0; --x0: 0.41; --x1: 0.87; --y0: 0.06; --y1: 0.83; }
+.tether-tag { position: absolute; left: 0; bottom: var(--in); will-change: transform; }
+#tether .tether-tag { background: var(--ground); color: var(--ink-2); }
+.tether-say { position: absolute; left: var(--in); bottom: var(--in); width: min(38%, 34em); }
+.tether-lead { max-width: 19em; font-size: clamp(20px, 1.75vw, 28px); font-weight: 300; letter-spacing: -0.03em; line-height: 1.18; color: var(--ink); text-wrap: pretty; }
+.tether-say .tether-facts { margin-top: clamp(20px, 2vw, 32px); }
 
-/* ── a: the card. Two phones on one floor, the arc between them at the height of their upper thirds */
-.tether-card { --h: clamp(440px, 40vw, 660px); --ph: calc(var(--h) * 0.66); height: var(--h); display: grid; place-items: center; }
-.tether-duo { display: grid; grid-template-columns: auto clamp(120px, 24vw, 380px) auto; grid-template-rows: auto auto; align-items: center; justify-items: center; column-gap: clamp(8px, 1.6vw, 28px); row-gap: 16px; }
-.tether-duo .tether-mine { grid-column: 1; grid-row: 1; height: calc(var(--ph) * 0.9); width: calc(var(--ph) * 0.9 * 0.485); font-size: calc(var(--ph) * 0.9 / 40); }
-.tether-duo .tether-violet { grid-column: 3; grid-row: 1; margin: 0 calc(var(--ph) * -0.07); }
-.tether-l0 { grid-column: 1; grid-row: 2; } .tether-l1 { grid-column: 3; grid-row: 2; }
-/* the arc: a part of a circle whose middle lies far below. With the box w wide and 0.16 w high, the circle's radius is
-   0.86125 w and the arc reaches 35.5° to each side. A dot is moved by turning it round that middle. */
-.tether-link { grid-column: 2; grid-row: 1; position: relative; container-type: inline-size; width: 100%; height: calc(var(--ph) * 0.34); align-self: center; }
-.tether-track, .tether-go { position: absolute; left: 50%; top: calc(50% - 8cqw + 86.125cqw); width: 0; height: 0; }
-.tether-track i, .tether-go i { position: absolute; left: -3px; top: -3px; width: 6px; height: 6px; border-radius: 50%; }
-.tether-track i { background: var(--ink); opacity: 0.16; transform: rotate(var(--a)) translateY(-86.125cqw); }
-.tether-go i { left: -5px; top: -5px; width: 10px; height: 10px; background: var(--accent); transform: translateY(-86.125cqw); }
-.tether-go { transform: rotate(-35.5deg); opacity: 0; animation: tether-arc 4.2s linear infinite paused; }
-.tether-go:nth-of-type(3) { animation-delay: -1.4s; } .tether-go:nth-of-type(4) { animation-delay: -2.8s; }
-@keyframes tether-arc { 0% { transform: rotate(-35.5deg); opacity: 0; } 12% { opacity: 1; } 88% { opacity: 1; } 100% { transform: rotate(35.5deg); opacity: 0; } }
-.tether-relay { position: absolute; left: 50%; top: calc(50% - 8cqw + 22px); transform: translateX(-50%); background: var(--ground); color: var(--ink); }
-.tether-card .chip { background: var(--ground); color: var(--ink); }
-.tether-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--seam); margin-top: var(--seam); }
-.tether-fact { padding: var(--p); }
+/* ── b: two tall plates, a handset each in the plate less the room for its words; the words at the foot as in "uses".
+      The pill lies across the seam, at the height of the handsets' upper third. */
+.tether-b { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--seam); }
+.tether-plate { height: clamp(520px, 47vw, 820px); }
+.tether-plate .tether-cv { inset: 0; width: 100%; height: 100%; --x0: 0.1; --x1: 0.9; --y0: 0.07; --y1: 0.77; }
+.tether-text { position: absolute; left: var(--p); right: var(--p); bottom: var(--p); }
+.tether-text h3 { font-size: var(--name); font-weight: 300; letter-spacing: -0.03em; line-height: 1.15; }
+.tether-text p { margin-top: 8px; max-width: 25em; font-size: 15px; line-height: 1.4; color: var(--ink-2); text-wrap: pretty; }
+.tether-relay { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: 10px; height: 44px; padding: 0 20px 0 16px; border-radius: var(--r-pill); background: var(--ink); color: var(--ground); font-size: 15px; line-height: 1; white-space: nowrap; }
+.tether-relay i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); opacity: 0.28; }
 
-/* ── b: three tall cards. Each picture has a seat of one shape; names on one line, sentences under them */
-.tether-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--seam); }
-.tether-step { --ph: clamp(220px, 21vw, 340px); display: grid; grid-template-rows: auto auto 1fr; padding: var(--p); }
-.tether-pic { position: relative; display: grid; place-items: center; align-content: center; gap: 20px; height: calc(var(--ph) + 2 * var(--p)); margin-bottom: var(--p); }
-.tether-pic .chip { background: var(--ground); color: var(--ink); }
-.tether-sw.big { font-size: clamp(14px, 1.5vw, 22px); background: var(--ground); }
-.tether-on { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); gap: 7px; }
-.tether-on i { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
-/* the signal comes bar by bar; the switch goes on, stays, goes off */
-.tether-mine.live .tether-bars i { animation: tether-bar 3.6s var(--out) infinite paused; }
-.tether-mine.live .tether-bars i:nth-child(2) { animation-delay: 0.25s; } .tether-mine.live .tether-bars i:nth-child(3) { animation-delay: 0.5s; } .tether-mine.live .tether-bars i:nth-child(4) { animation-delay: 0.75s; }
-@keyframes tether-bar { 0%, 8% { opacity: 0.2; } 22%, 86% { opacity: 1; } 100% { opacity: 0.2; } }
-.tether-sw.live i { animation: tether-knob 5.2s var(--out) infinite paused; } .tether-sw.live i::after { animation: tether-lit 5.2s var(--out) infinite paused; }
-@keyframes tether-knob { 0%, 14% { transform: translateX(0); } 30%, 84% { transform: translateX(4.4em); } 100% { transform: translateX(0); } }
-@keyframes tether-lit { 0%, 14% { opacity: 0; } 30%, 84% { opacity: 1; } 100% { opacity: 0; } }
-
-/* ── c: the statement in the middle, one wide strip under it */
-.tether-mid { display: grid; justify-items: center; gap: clamp(16px, 1.8vw, 28px); text-align: center; margin-bottom: clamp(36px, 4.4vw, 68px); }
-.tether-mid .body { max-width: 34em; font-size: clamp(17px, 1.4vw, 21px); line-height: 1.36; text-wrap: balance; }
-.tether-strip { display: flex; align-items: center; gap: clamp(10px, 1.4vw, 20px); padding: clamp(20px, 3vw, 44px); border-radius: var(--r-pill); }
-.tether-pill { flex: none; display: inline-flex; align-items: center; gap: 12px; height: clamp(52px, 5vw, 72px); padding: 0 clamp(18px, 2vw, 30px) 0 clamp(14px, 1.6vw, 24px); border-radius: var(--r-pill); background: var(--ground); font-size: clamp(17px, 1.55vw, 24px); font-weight: 300; letter-spacing: -0.03em; line-height: 1; white-space: nowrap; }
-.tether-mini { flex: none; width: 14px; height: 28px; border-radius: 4px; background: var(--ink-3); }
-.tether-mini.hot { background: var(--accent); }
-.tether-globe { flex: none; width: 28px; height: 28px; }
-.tether-line { position: relative; flex: 1 1 0; min-width: 0; height: 10px; display: flex; align-items: center; justify-content: space-between; container-type: inline-size; overflow: hidden; }
-.tether-line i { flex: none; width: 5px; height: 5px; border-radius: 50%; background: var(--ink); opacity: 0.16; }
-.tether-line b { position: absolute; left: -10px; top: 0; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); opacity: 0; animation: tether-run 3s linear infinite paused; }
-.tether-line b + b { animation-delay: -1.5s; }
-.tether-line:nth-of-type(2) b { animation-delay: -0.75s; } .tether-line:nth-of-type(2) b + b { animation-delay: -2.25s; }
-@keyframes tether-run { 0% { transform: translateX(0); opacity: 0; } 12%, 88% { opacity: 1; } 100% { transform: translateX(calc(100cqw + 10px)); opacity: 0; } }
-.tether-foot { max-width: 40em; margin: 24px auto 0; text-align: center; font-size: 15px; line-height: 1.4; color: var(--ink-2); text-wrap: balance; }
-.tether-keys { display: flex; justify-content: center; margin-top: 32px; }
-
-.tether-run :is(.tether-go, .tether-line b, .tether-mine.live .tether-bars i, .tether-sw.live i, .tether-sw.live i::after) { animation-play-state: running; }
+/* ── c: all on the middle. The statement, then one wide card: Violet in its middle, the phone you have large and
+      faint and cut by the card's left edge; under Violet a chip that says what its screen shows. Under the card the
+      three facts and the layout keys. */
+.tether-mid { display: grid; justify-items: center; gap: clamp(16px, 1.8vw, 28px); margin-bottom: clamp(36px, 4.4vw, 68px); text-align: center; }
+.tether-mid .body { margin-top: 0; max-width: 30em; font-size: clamp(17px, 1.4vw, 21px); line-height: 1.36; text-wrap: balance; }
+.tether-c { height: clamp(540px, 48vw, 860px); }
+.tether-c .tether-cv.violet { left: 0; top: 0; width: 100%; height: 100%; transform-origin: 0 0; --x0: 0.3; --x1: 0.7; --y0: 0.07; --y1: 0.84; }
+.tether-c .tether-cv.far { left: 0; top: 0; width: min(30%, 520px); height: 100%; opacity: 0.4; --x0: -0.62; --x1: 0.78; --y0: -0.12; --y1: 1.12; }
+.tether-status { position: absolute; left: 50%; bottom: clamp(20px, 2.6vw, 44px); transform: translateX(-50%); display: inline-grid; }
+#tether .tether-status { background: var(--ground); color: var(--ink); }
+.tether-status b { grid-area: 1 / 1; justify-self: center; display: inline-flex; align-items: center; gap: 8px; font-weight: 400; transition: opacity 600ms var(--out); }
+.tether-status i { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-3); }
+.tether-status b + b { opacity: 0; } .tether-status b + b i { background: var(--accent); }
+.tether-status.on b { opacity: 0; } .tether-status.on b + b { opacity: 1; }
+.tether-under { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-top: 16px; }
 
 @media (max-width: 1099px) {
-  .tether-steps { grid-template-columns: minmax(0, 1fr); }
-  .tether-step { --ph: 200px; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; column-gap: var(--p); align-content: center; }
-  .tether-pic { grid-row: 1 / span 2; width: 150px; height: var(--ph); margin: 0; }
-  .tether-step h3 { align-self: end; } .tether-step p { align-self: start; }
-  .tether-sw.big { font-size: 13px; }
+  /* a: the picture has the card's upper part, the words stand under it */
+  .tether-a { height: auto; display: flex; flex-direction: column; }
+  .tether-pic { position: relative; inset: auto; width: 100%; height: clamp(380px, 62vw, 620px); }
+  .tether-tag { bottom: 20px; }
+  .tether-pic .tether-cv { --x0: 0.14; --x1: 0.86; --y0: 0.06; --y1: 0.84; }
+  .tether-say { position: static; width: auto; max-width: 34em; padding: 0 var(--in) var(--in); }
 }
 @media (max-width: 760px) {
-  .tether-facts { grid-template-columns: minmax(0, 1fr); }
-  .tether-card { --h: 400px; --ph: 250px; }
-  .tether-duo { grid-template-columns: auto clamp(64px, 20vw, 160px) auto; }
-  .tether-track i:nth-child(even) { display: none; } .tether-track i { left: -2px; top: -2px; width: 4px; height: 4px; } .tether-go i { left: -4px; top: -4px; width: 8px; height: 8px; }
-  .tether-relay { top: auto; bottom: calc(50% + 8cqw + 18px); }
-  .tether-strip { flex-direction: column; align-items: stretch; border-radius: var(--r-media); padding: 16px; gap: 8px; }
-  .tether-pill { justify-content: flex-start; }
-  .tether-line { flex: none; align-self: flex-start; width: 10px; height: 44px; margin-left: clamp(16px, 1.6vw, 24px); flex-direction: column; container-type: size; }
-  .tether-line i:nth-child(n + 5) { display: none; }
-  .tether-line b { left: 0; top: -10px; animation-name: tether-fall; }
+  .tether-pic .tether-cv { --x0: 0.06; --x1: 0.94; }
+  /* b: one plate under the other; the pill lies across the seam between them */
+  .tether-b { grid-template-columns: minmax(0, 1fr); }
+  .tether-plate { height: clamp(420px, 116vw, 520px); }
+  .tether-plate .tether-cv { --y0: 0.06; --y1: 0.7; }
+  .tether-relay { top: 50%; }
+  /* c: the handset alone has the card */
+  .tether-c { height: clamp(460px, 124vw, 560px); }
+  .tether-c .tether-cv.violet { --x0: 0.2; --x1: 0.8; --y0: 0.06; --y1: 0.82; }
+  .tether-c .tether-cv.far { width: 26%; --x0: -1.5; --x1: 0.7; }
+  .tether-under { justify-content: center; }
+  .tether-under .tether-facts { justify-content: center; }
 }
-@keyframes tether-fall { 0% { transform: translateY(0); opacity: 0; } 12%, 88% { opacity: 1; } 100% { transform: translateY(54px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .tether-go, .tether-line b, .tether-bars i, .tether-sw i, .tether-sw i::after { animation: none !important; }
-  .tether-go { opacity: 1; transform: rotate(0deg); } .tether-go:nth-of-type(3) { transform: rotate(-18deg); } .tether-go:nth-of-type(4) { transform: rotate(18deg); }
-  .tether-sw.live i { transform: translateX(4.4em); } .tether-sw.live i::after { opacity: 1; }
+  .tether-status b { transition: none; }
 }

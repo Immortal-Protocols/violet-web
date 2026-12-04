@@ -1,16 +1,17 @@
 // The leaderboard: the people who built it, in the order of their commits. It stands right under "We need you.".
 // Praise by position and size, never by prizes: who has written the most stands first and largest; the commits are a
-// figure and a fine bar; what somebody built are chips; the last place is open: "you?", with a key to the open parts.
+// figure and a bar; what somebody built are chips; the last place is open: "you?", with a key to the open parts.
 // The names come from GitHub (the same question source.js asks, kept under the same key for the visit, so it is asked
 // once). Today two people have written it, so, as in the section above, an example of how it could look is the default
 // (made-up names, and a plain note says so) and a quiet key switches to how it is today. Nobody's photograph is shown:
 // each has a mark of dots made from their name.
-// Layouts:
-//   a  podium   the first three in a soft card each, standing on one line, the first widest and tallest; the others as
-//               a compact list under them
-//   b  list     one ranked list of soft rows; each row is its own bar (filled as far as its commits reach, measured on
-//               the first), the first row large
-//   c  wall     the first three written large; under them everybody else as a pill, its size by the commits
+// Layouts, all of them one ranked list of soft rows with bars:
+//   a  the row is the bar   each row is filled from the left as far as its commits reach (measured on the first); the first row large
+//   b  steps                the rows step down in size (the first, the next two, the rest); a fine bar runs along the foot of each
+//   c  three and the rest   the first three as large rows with what they built and a short line each; everybody else
+//                           in two close columns: a name, a thin bar, a figure
+//   d  table                fixed columns (name, built, weeks in a row, commits); the rows are soft containers and the
+//                           commits are a bar chart on one axis
 import './board.css';
 import { $, rise } from '../kit.js';
 
@@ -51,29 +52,33 @@ const wrap = (p, cls, inner, style = '') => (p.url ? `<a class="${cls}" href="${
 // the open place at the end
 const you = (cls) => `<a class="cbox board-you ${cls}" href="#build"><i class="board-face board-plus" aria-hidden="true"></i><b>you?</b><span class="board-ask">Take one of the open parts and your name stands here.</span><span class="key hot small">be on it</span></a>`;
 
+// (for the example only) what each of the first three did, in a line
+const LINE = { 'emre.k': 'Brought the kernel up on the handset and wrote the first radio driver.', 'maya-r': 'Built the agent that writes apps, and the first three apps with it.', 'anika.s': 'Wrote the checks that keep one app out of another one\'s data.' };
 const body = {
-  // a: the podium, and the others as a compact list
-  a() { const all = people(), max = all[0].n, top = all.slice(0, 3), rest = all.slice(3, 10), open = top.length < 3;
-    const card = (p, i) => `<li class="rise" style="--d:${i * 60}ms">${wrap(p, `cbox board-card board-p${i}`, `<span class="board-head">${face(p.name)}${chips(p)}</span><h3>${esc(p.name)}</h3>${fig(p)}${bar(p, max)}${since(p)}`)}</li>`;
-    const row = (p, i) => `<li class="rise" style="--d:${i * 30}ms">${wrap(p, 'cbox board-row', `${face(p.name)}<h3>${esc(p.name)}</h3>${chips(p)}${bar(p, max)}${fig(p)}`)}</li>`;
-    return `<ol class="board-podium" data-n="${top.length + (open ? 1 : 0)}">${top.map(card).join('')}${open ? `<li class="rise" style="--d:${top.length * 60}ms">${you(`board-card board-p${top.length}`)}</li>` : ''}</ol>`
-      + (rest.length ? `<ol class="board-list">${rest.map(row).join('')}</ol>` : '') + (open ? '' : `<div class="board-end rise">${you('board-row')}</div>`); },
-  // b: one list; each row is its own bar
-  b() { const all = people().slice(0, 10), max = all[0].n, sum = people().reduce((s, p) => s + p.n, 0);
+  // a: one list; each row is its own bar
+  a() { const all = people().slice(0, 10), max = all[0].n, sum = people().reduce((s, p) => s + p.n, 0);
     const row = (p, i) => `<li class="rise" style="--d:${i * 30}ms">${wrap(p, `cbox board-line${i ? '' : ' board-first'}`, `<i class="board-fill" style="--s:${(p.n / max).toFixed(4)}" aria-hidden="true"></i>${face(p.name)}<h3>${esc(p.name)}</h3>${chips(p)}${since(p)}<span class="board-share">${Math.max(1, Math.round((100 * p.n) / sum))} % of all commits</span>${fig(p)}`)}</li>`;
     return `<ol class="board-lines">${all.map(row).join('')}</ol><div class="board-end rise">${you('board-line')}</div>`; },
-  // c: the first three written large, everybody else a pill sized by their commits
-  c() { const all = people(), top = all.slice(0, 3), rest = all.slice(3), size = (n) => (n >= 40 ? 3 : n >= 15 ? 2 : n >= 5 ? 1 : 0);
-    const big = (p, i) => `<li class="rise" style="--d:${i * 60}ms">${wrap(p, `board-big board-b${i}`, `<h3>${esc(p.name)}</h3><span class="board-under">${fig(p)}${p.first ? `<span class="board-since">since ${p.first}</span>` : ''}${chips(p)}</span>`)}</li>`;
-    const pill = (p) => `<li>${wrap(p, `board-pill board-s${size(p.n)}`, `${esc(p.name)}<i>${fmt(p.n)}</i>`)}</li>`;
-    return `<ol class="board-bigs">${top.map(big).join('')}</ol><ul class="board-wall rise">${rest.map(pill).join('')}<li><a class="board-pill board-s${rest.length ? 2 : 3} board-open" href="#build">you?<i>be on it</i></a></li></ul>`; },
+  // b: the rows step down in size; a fine bar along the foot of each
+  b() { const all = people().slice(0, 10), max = all[0].n;
+    const row = (p, i) => `<li class="rise" style="--d:${i * 30}ms">${wrap(p, `cbox board-step board-s${Math.min(i, 3) > 2 ? 2 : i ? 1 : 0}`, `${face(p.name)}<h3>${esc(p.name)}</h3>${chips(p)}${since(p)}${fig(p)}${bar(p, max)}`)}</li>`;
+    return `<ol class="board-lines">${all.map(row).join('')}</ol><div class="board-end rise">${you('board-open')}</div>`; },
+  // c: the first three large, with what they built and a line each; everybody else close together in two columns
+  c() { const all = people(), max = all[0].n, top = all.slice(0, 3), rest = all.slice(3);
+    const big = (p, i) => `<li class="rise" style="--d:${i * 50}ms">${wrap(p, `cbox board-top${i ? '' : ' board-t0'}`, `${face(p.name)}<span class="board-who"><h3>${esc(p.name)}</h3>${demo && LINE[p.name] ? `<span class="board-did">${LINE[p.name]}</span>` : ''}</span>${chips(p)}<span class="board-score">${fig(p)}${bar(p, max)}</span>`)}</li>`;
+    const small = (p) => `<li>${wrap(p, 'board-mini', `<b>${esc(p.name)}</b>${bar(p, max)}<i>${fmt(p.n)}</i>`)}</li>`;
+    return `<ol class="board-lines">${top.map(big).join('')}</ol>${rest.length ? `<ol class="cbox board-dense rise">${rest.map(small).join('')}</ol>` : ''}<div class="board-end rise">${you('board-open')}</div>`; },
+  // d: a table. The columns stand in a quiet line of words; each row is a soft container; the commits are bars on one axis
+  d() { const all = people().slice(0, 10), max = all[0].n, bare = !all.some((p) => p.areas);
+    const row = (p, i) => `<li class="rise" style="--d:${i * 30}ms">${wrap(p, `cbox board-tr${i ? '' : ' board-tr0'}`, `${face(p.name)}<h3>${esc(p.name)}</h3>${chips(p) || '<span></span>'}<span class="board-weeks">${p.weeks || ''}</span><b class="board-num">${fmt(p.n)}</b><span class="board-col" aria-hidden="true"><i style="--s:${(p.n / max).toFixed(4)}"></i></span>`)}</li>`;
+    return `<div class="board-table${bare ? ' board-bare' : ''}"><div class="board-cols rise" aria-hidden="true"><span>name</span><span>built</span><span>weeks in a row</span><span>commits</span></div><ol class="board-lines">${all.map(row).join('')}</ol></div><div class="board-end rise">${you('board-open')}</div>`; },
 };
 const HEAD = `<header class="board-say rise"><h2 class="board-h">The people who built it.</h2><p class="body">Everyone who has written a part of Violet, in the order of their commits.</p>
   <div class="board-mode"><button type="button" class="chip board-demo"></button><span class="board-note">an example of how it could look</span></div><div class="layouts" data-layouts="board"></div></header>`;
 
 export default {
   id: 'board',
-  layouts: ['a', 'b', 'c'],
+  layouts: ['a', 'b', 'c', 'd'],
   mount(el, ctx) {
     let cur = 'a';
     const fill = () => { const box = $('.board-body', el); if (!box) return; box.innerHTML = (body[cur] || body.a)(); $('.board-demo', el).textContent = demo ? 'as it is today' : 'as it could look'; $('.board-note', el).hidden = !demo; rise(el); };

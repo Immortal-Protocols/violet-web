@@ -1,12 +1,13 @@
 // Where our kernel is used, besides us: five machines drawn seen-through (ours, a quadcopter, a cross-domain guard,
 // a satellite, a robot arm), each with its name and a sentence. Three ways of laying them out:
-//   a  a strip of five tall plates; the one under the pointer is wider. Its words are one block with one left edge,
-//      begun at one height in every plate: the name on the first line, the sentence under it
+//   a  a strip of five tall plates; the one under the pointer is wider. Its words are one block that sits on the
+//      plate's foot, the container's padding at its left, right and under it: a shut plate shows the name alone, the
+//      open one the name and under it the sentence; the block grows upward and the drawing gives way
 //   b  the four machines that are not ours, as four equal cards: the drawing, the name, the sentence
 //   c  the words beside the picture: the five as a list of rows at the left (the one chosen is open, its sentence under
 //      its name), and one large plate at the right with the chosen machine drawn large
-// One scale of type (a name 20 to 24 px light, a sentence 15 px grey), one padding (the container's plus 8) round the
-// words and round every drawing, 8 px between plates.
+// One scale of type (a name 20 to 24 px light, a sentence 15 px grey), one padding round the words and round every
+// drawing (in a the container's own, in b and c that plus 8), 8 px between plates.
 // Every drawing is framed for the seat it is in: the camera is put where the whole machine, through all of its
 // movement, just fills the seat, and the canvas is kept at whole pixels so no line is scaled.
 import './uses.css';
@@ -102,7 +103,7 @@ const head = `<header class="sec-head keyed rise"><h2>${USES.head}</h2><div clas
 const seat = (spec, kind, hidden = false) => `<canvas data-use="${spec}" data-kind="${kind}" aria-hidden="true"${hidden ? ' hidden' : ''}></canvas>`;
 // The parts are the design system's (DESIGN-SYSTEM.md): a plate that holds a drawing is a .media.
 const MARKUP = {
-  a: () => `${head}<div class="uses-a rise">${LIST.map((u, i) => `<article class="uses-plate media${i ? '' : ' on'}" data-i="${i}" tabindex="0"><div class="uses-seat">${seat(u.spec, BARS.matches ? 'bar' : 'tall')}</div><div class="uses-text"><h3>${u.name}</h3><b class="uses-one" aria-hidden="true">${u.name}</b><p>${u.text}</p></div></article>`).join('')}</div>`,
+  a: () => `${head}<div class="uses-a rise">${LIST.map((u, i) => `<article class="uses-plate media${i ? '' : ' on'}" data-i="${i}" tabindex="0"><div class="uses-seat">${seat(u.spec, BARS.matches ? 'bar' : 'tall')}</div><div class="uses-text"><h3>${u.name}</h3><div class="uses-open"><b class="uses-one" aria-hidden="true">${u.name}</b><p>${u.text}</p></div></div></article>`).join('')}</div>`,
   c: () => `${head}<div class="uses-c rise"><div class="uses-list">${LIST.map((u, i) => `<article class="uses-row cbox${i ? '' : ' on'}" data-i="${i}" tabindex="0"><h3>${u.name}</h3><p>${u.text}</p></article>`).join('')}</div><div class="uses-stage media"><div class="uses-seat">${seat(LIST[0].spec, 'stage')}</div></div></div>`,
   b: () => `${head}<div class="uses-b rise">${LIST.filter((u) => u.spec !== 'phone').map((u) => `<article class="uses-plate media"><div class="uses-seat">${seat(u.spec, 'card')}</div><h3>${u.name}</h3><p>${u.text}</p></article>`).join('')}</div>`,
 };
@@ -126,7 +127,17 @@ export default {
 
       if (v === 'a') {
         // the plate under the pointer (or tapped, or reached with the keyboard) is the wide one. While the widths change, the seats are measured before each picture is drawn.
-        const plates = $$('.uses-plate', el); let until = 0;
+        const plates = $$('.uses-plate', el), strip = $('.uses-a', el); let until = 0;
+        // The words sit on the foot. What that needs is measured here, when the strip's width changes and never while a
+        // plate moves: how high a name is set in a shut plate's width (h), on the open plate's (one), and the open block
+        // (name and sentence). From these: how far the name rises as its plate opens (--dy: by what the block grows),
+        // the room kept under the drawings of the shut plates (--ts: the tallest shut name, so the drawings stand on
+        // one line) and under the open one's (--to). A name of one line is the same in both states (.uses-same).
+        const words = plates.map((p) => [$('h3', p), $('.uses-one', p), $('.uses-open', p)]);
+        const measure = () => { if (BARS.matches) return; const hs = words.map(([h, one, open]) => [h.offsetHeight, one.offsetHeight, open.offsetHeight]), ts = Math.max(...hs.map((x) => x[0]));
+          plates.forEach((p, i) => { const [h, one, open] = hs[i]; p.style.setProperty('--dy', `${open - h}px`); p.style.setProperty('--to', `${Math.max(open, ts)}px`); p.classList.toggle('uses-same', Math.abs(h - one) < 2); });
+          strip.style.setProperty('--ts', `${ts}px`); until = performance.now() + 900; };
+        const mo = new ResizeObserver(measure); mo.observe(strip); off.push(() => mo.disconnect()); document.fonts?.ready.then(() => { if (strip.isConnected) measure(); });
         const pick = (i) => { plates.forEach((p, j) => p.classList.toggle('on', j === i)); until = performance.now() + 900; };
         plates.forEach((p, i) => { p.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') pick(i); }); p.addEventListener('click', () => pick(i)); p.addEventListener('focus', () => pick(i)); });
         off.push(frame(() => { if (performance.now() < until) seatAll(el); }));

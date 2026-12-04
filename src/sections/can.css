@@ -1,6 +1,6 @@
 /* What you can do with it. Large quiet cards, one thing each, moved through sideways (data-v on the section):
-   a row from the left, b the card in the middle with its neighbours a little smaller, c wide cards from the left with
-   the handset very close, d tall cards from the left. The parts are the design system's: a card is a .media (its fill and a large radius), the
+   a row from the left, b an endless row with the card in view in the middle and its neighbours a little smaller at
+   both its sides, c wide cards from the left with the handset very close, d tall cards from the left. The parts are the design system's: a card is a .media (its fill and a large radius), the
    round keys are .paddles, the choices are .chips in a pill. Nothing has a line round it or between it and the next.
    One padding everywhere (--can-p: the container's padding plus 8). Per layout: one size for the headline, one for
    the sentence under it, one for a card's name, one for a card's sentence.
@@ -33,6 +33,8 @@
 .can-key i { position: absolute; left: -1px; top: calc(var(--cm) * -0.6); width: 2px; height: calc(var(--cm) * 1.2); border-radius: 1px; background: var(--accent); opacity: 0; }
 .can-key svg { position: absolute; left: calc(var(--cm) * -1.35); top: calc(var(--cm) * -1.35); width: calc(var(--cm) * 2.7); height: calc(var(--cm) * 2.7); overflow: visible; }
 .can-key circle { fill: none; stroke: var(--accent); stroke-width: 1.25px; vector-effect: non-scaling-stroke; transform-box: fill-box; transform-origin: center; opacity: 0; }
+/* (a card that is not the one in view keeps the picture it had; the marks of a press are not left standing on it) */
+.can-row .can-card:not(.on) .can-key { visibility: hidden; }
 
 /* the apps of the store, in a wide card of the row (a): soft rows under the words, in their column, on the card's foot.
    A row: the name, under it by whom and how many have it, the app's dot picture at the right */
@@ -43,8 +45,10 @@
 .can-apps canvas { grid-column: 2; grid-row: 1 / 3; display: block; width: 28px; height: 28px; }
 
 /* ── the row: the cards side by side, moved sideways; it reaches to the page's edges. A card is --w wide (whole pixels,
-      so every stop of the row is too). In a, c and d the first card's left edge is on the page's margin; in b the
-      card in view stands in the middle of the page. */
+      so every stop of the row is too). In a, c and d the first card's left edge is on the page's margin and the row
+      is the browser's own scrolling. In b the row is endless and is not scrolled: every card lies in the middle of the
+      page and is put in its place by a transform (the script: one number says where the row is); a card that is off the
+      page is not painted (.can-far). A finger moves the page up and down over it, and the row sideways. */
 .can-row { --w: var(--w0); position: relative; display: flex; gap: var(--seam); margin: 0 calc(-1 * var(--m)); overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; scroll-snap-type: x mandatory; scrollbar-width: none; cursor: grab; }
 .can-row::-webkit-scrollbar { display: none; }
 @supports (width: round(down, 1.5px, 1px)) { .can-row { --w: round(down, var(--w0), 1px); } }
@@ -54,13 +58,14 @@
 #can:not([data-v='b']) .can-row { padding-left: var(--m); scroll-padding-left: var(--m); }
 #can:not([data-v='b']) .can-row::after { content: ''; flex: none; width: calc(var(--m) - var(--seam)); }
 #can:not([data-v='b']) .can-card { scroll-snap-align: start; }
-#can[data-v='b'] .can-row::before, #can[data-v='b'] .can-row::after { content: ''; flex: none; width: max(0px, (100cqw + 2 * var(--m) - var(--w)) / 2 - var(--seam)); }
-#can[data-v='b'] .can-card { scroll-snap-align: center; transform-origin: 50% 50%; will-change: transform; }
+#can[data-v='b'] .can-row { display: grid; grid-template-columns: var(--w); justify-content: center; overflow: hidden; overflow: clip; scroll-snap-type: none; touch-action: pan-y; }
+#can[data-v='b'] .can-card { grid-area: 1 / 1; transform-origin: 50% 50%; will-change: transform; }
+#can[data-v='b'] .can-card.can-far { visibility: hidden; }
 /* a card that is not the one in view keeps its plate; what is on it goes back a little. In b that follows the row
-   itself (--o, written by the script as the row moves), so nothing is left to catch up */
+   itself (written by the script as the row moves), so nothing is left to catch up */
 .can-row .can-card > * { opacity: 0.5; transition: opacity 420ms var(--out); }
 .can-row .can-card.on > * { opacity: 1; }
-#can[data-v='b'] .can-row .can-card > * { opacity: var(--o, 1); transition: none; }
+#can[data-v='b'] .can-row .can-card > * { transition: none; }
 
 /* under a row: its controls, and nothing else */
 .can-nav { display: flex; align-items: center; justify-content: flex-end; gap: 16px; margin-top: 16px; }
@@ -96,6 +101,7 @@
   #can[data-v='a'] [data-id='build'] .can-vis { --f: 1.36; --cy: 0.28; --rz: 0.05; }
   #can[data-v='a'] [data-id='store'] .can-vis { --f: 0.9; --cx: 0.69; --cy: 0.52; --rz: 0.1; --ry: 0.2; }
   #can[data-v='a'] [data-id='os'] .can-vis { --f: 1.75; --cy: 1.0; --rz: -0.06; }
+  #can[data-v='a'] [data-id='lastbook'] .can-vis { --f: 1.5; --cx: 0.68; --cy: 0.16; --rz: -0.05; }
   #can[data-v='a'] .can-words { width: 33.333%; padding-right: 0; }
   #can[data-v='a'] .can-apps { display: grid; left: var(--can-p); bottom: var(--can-p); width: calc(33.333% - var(--can-p)); }
 
@@ -107,6 +113,7 @@
   #can[data-v='b'] [data-id='build'] .can-vis { --f: 0.72; --cy: 0.61; }
   #can[data-v='b'] [data-id='store'] .can-vis { --f: 1.5; --cy: 1.1; --rz: 0.06; }
   #can[data-v='b'] [data-id='os'] .can-vis { --f: 1.05; --cy: 0.86; --rz: -0.07; --ry: 0.25; }
+  #can[data-v='b'] [data-id='lastbook'] .can-vis { --f: 0.76; --cy: 0.615; --rz: 0.045; }
 
   /* ── c  close: wide cards (16 : 10) from the left margin; the handset about twice the card's height, so that only a
         part of its screen is in the card: the agent's upper edge and key, the foot of the app being made, the middle of
@@ -117,6 +124,7 @@
   #can[data-v='c'] [data-id='agent'] .can-vis { --f: 1.7; --cy: 0.94; --rz: 0; }
   #can[data-v='c'] [data-id='build'] .can-vis { --f: 1.9; --cx: 0.66; --cy: 0.02; --rz: 0.05; }
   #can[data-v='c'] [data-id='store'] .can-vis { --f: 2.3; --cx: 0.67; --cy: 0.86; --rz: 0.07; }
+  #can[data-v='c'] [data-id='lastbook'] .can-vis { --f: 1.85; --cx: 0.66; --cy: 0.05; --rz: -0.05; }
   #can[data-v='c'] .can-words { width: 33.333%; padding-right: 0; }
 
   /* ── d  tall: narrow cards (3 : 5) from the left margin; the words at the top, the handset large under them and cut
@@ -127,6 +135,7 @@
   #can[data-v='d'] [data-id='build'] .can-vis { --f: 0.72; --cy: 0.61; }
   #can[data-v='d'] [data-id='store'] .can-vis { --f: 1.45; --cy: 1.1; --rz: 0.06; }
   #can[data-v='d'] [data-id='os'] .can-vis { --f: 1.0; --cy: 0.84; --rz: -0.07; --ry: 0.25; }
+  #can[data-v='d'] [data-id='lastbook'] .can-vis { --f: 0.78; --cy: 0.61; --rz: 0.045; }
 }
 
 /* ── narrower: every card upright, the words across its top, the handset under them and cut by the foot */
@@ -138,11 +147,13 @@
   #can .can-row [data-id='build'] .can-vis { --f: 0.68; --cy: 0.62; }
   #can .can-row [data-id='store'] .can-vis { --f: 1.3; --cy: 1.08; --rz: 0.06; }
   #can .can-row [data-id='os'] .can-vis { --f: 0.9; --cy: 0.84; --rz: -0.07; }
+  #can .can-row [data-id='lastbook'] .can-vis { --f: 0.7; --cy: 0.63; --rz: 0.045; }
   #can[data-v='c'] .can-row .can-vis { --f: 1.5; --cy: 1.2; }
   #can[data-v='c'] .can-row [data-id='agent'] .can-vis { --f: 1.3; --cy: 1.08; }
   #can[data-v='c'] .can-row [data-id='store'] .can-vis { --f: 1.7; --cy: 1.3; }
   #can[data-v='c'] .can-row [data-id='build'] .can-vis { --f: 0.68; --cy: 0.62; }
   #can[data-v='c'] .can-row [data-id='os'] .can-vis { --f: 1.3; --cy: 1.1; }
+  #can[data-v='c'] .can-row [data-id='lastbook'] .can-vis { --f: 0.7; --cy: 0.63; }
   #can[data-v='d'] .can-row { --w0: 40cqw; }
   #can[data-v='d'] .can-row .can-card { aspect-ratio: 3 / 5; }
   #can .can-words { width: auto; padding-right: var(--can-p); }
@@ -152,10 +163,12 @@
   #can[data-v] { --can-h: clamp(32px, 9vw, 40px); }
   #can .can-row { --w0: 84cqw; }
   #can .can-row .can-card { aspect-ratio: 3 / 4.5; }
+  #can .can-row [data-id='lastbook'] .can-vis, #can[data-v='c'] .can-row [data-id='lastbook'] .can-vis { --f: 0.92; --cy: 0.91; }
   #can[data-v='b'] .can-row { --w0: 76cqw; }
   #can[data-v='d'] .can-row { --w0: 70cqw; }
   #can[data-v='d'] .can-row .can-card { aspect-ratio: 3 / 5.6; }
-  .can-pill .chip { padding: 0 13px; }
+  .can-pill { gap: 2px; padding: 4px; }
+  .can-pill .chip { padding: 0 10px; }
   #can .can-nav .paddle { width: 44px; height: 44px; }
   #can[data-v='d'] .can-dots { padding: 18px 18px; } #can[data-v='d'] .can-dots button { left: 18px; top: 18px; }
 }

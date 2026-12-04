@@ -1,6 +1,6 @@
 /* Where our kernel is used: three layouts (see uses.js), made of the design system's parts. A plate that holds a drawing
-   is a .media, 8 px from the next; nothing has a line. One padding (--p: the container's plus 8) round the words and
-   round every drawing. A drawing sits in a "seat", and its canvas is given the seat's size in whole pixels by the
+   is a .media, 8 px from the next; nothing has a line. One padding round the words and round every drawing (in a the
+   container's own, --pad; in b and c --p: that plus 8). A drawing sits in a "seat", and its canvas is given the seat's size in whole pixels by the
    script, so it is never scaled. Two sizes of words: a name (20 to 24 px, light) and a sentence (15 px, grey). */
 #uses { --p: calc(var(--pad) + 8px); --name: clamp(20px, 1.6vw, 24px); }
 .uses-seat { position: absolute; display: block; overflow: hidden; }
@@ -9,25 +9,32 @@
 .uses-plate h3 { font-size: var(--name); font-weight: 300; letter-spacing: -0.03em; line-height: 1.15; }
 .uses-plate p { font-size: 15px; line-height: 1.4; color: var(--ink-2); text-wrap: pretty; }
 
-/* ── a: a strip of five tall plates; the one that is on is wider. The drawing has the plate less its padding, down to
-      the words. The words are one block at the plate's lower left, begun at one height in every plate (--t under the
-      plate's foot) and of one fixed width (that of the wide plate; the plate cuts it): the name on the first line, the
-      sentence under it, both from one left edge. A shut plate shows the name set in its own narrow width; as it opens
-      that goes and the name on one line comes in its place, from the same first letter, with the sentence under it.
-      Nothing is set anew while the plate moves. (--n: a narrow plate's width; --t: the room kept for the words) */
-.uses-a { --g: 2; --n: calc((100cqw - 4 * var(--seam)) / (4 + var(--g))); --name: 20px; --t: calc(var(--p) + 110px);
+/* ── a: a strip of five tall plates; the one that is on is wider. One inset everywhere: the container's padding
+      (--pad) at the left, the right and the foot of the words, and round the drawing. The words are one block that sits
+      on the plate's foot. A shut plate shows the name alone, set in its own narrow width, its last line on the foot. In
+      the open plate the name stands on one line with the sentence under it, the sentence's last line on the foot: the
+      block has grown upward by the sentence, and the name has risen by just that (--dy, measured by the script: both
+      settings of the name begin at one first letter and move together; a name of one line is one and the same in both).
+      The block has one fixed width (the open plate's; a shut plate cuts it), so nothing is set anew while a plate
+      moves. The drawing has the plate above the words: under shut plates the room of the tallest shut name (--ts, so
+      the drawings stand on one line), under the open one the room of its block (--to). (--n: a narrow plate's width) */
+.uses-a { --g: 2; --n: calc((100cqw - 4 * var(--seam)) / (4 + var(--g))); --name: clamp(20px, 1.25vw, 24px); --ts: 70px;
   container-type: inline-size; display: flex; gap: var(--seam); height: clamp(440px, min(38vw, 64svh), 720px); }
-.uses-a .uses-plate { flex: 1 1 0; cursor: pointer; transition: flex-grow 640ms var(--out), background-color 420ms var(--out); }
+.uses-a .uses-plate { --to: 76px; --dy: 0px; flex: 1 1 0; cursor: pointer; transition: flex-grow 640ms var(--out), background-color 420ms var(--out); }
 .uses-a .uses-plate.on { flex-grow: var(--g); background: var(--soft-2); }
 .uses-a .uses-plate:focus-visible { outline-offset: -2px; border-radius: var(--r-media); }
-.uses-a .uses-seat { inset: var(--p) var(--p) var(--t) var(--p); }
-.uses-a .uses-text { position: absolute; left: var(--p); top: calc(100% - var(--t) + 16px); width: calc(var(--n) * var(--g) - 2 * var(--p)); }
-.uses-a h3 { position: absolute; left: 0; top: 0; width: calc(var(--n) - 2 * var(--p)); transition: opacity 420ms var(--out) 120ms; }
-.uses-one { display: block; font-size: var(--name); font-weight: 300; letter-spacing: -0.03em; line-height: 1.15; white-space: nowrap; opacity: 0; transition: opacity 160ms var(--out); }
-.uses-a p { margin-top: 8px; opacity: 0; transition: opacity 160ms var(--out); }
-.uses-a .on h3 { opacity: 0; transition: opacity 160ms var(--out); }
+.uses-a .uses-seat { inset: var(--pad) var(--pad) calc(var(--pad) + var(--ts) + 16px) var(--pad); transition: bottom 640ms var(--out); }
+.uses-a .on .uses-seat { bottom: calc(var(--pad) + var(--to) + 16px); }
+.uses-a .uses-text { position: absolute; left: var(--pad); bottom: var(--pad); width: calc(var(--n) * var(--g) - 2 * var(--pad)); }
+.uses-a h3 { position: absolute; left: 0; bottom: 0; width: calc(var(--n) - 2 * var(--pad)); transition: opacity 420ms var(--out) 120ms, transform 640ms var(--out); }
+.uses-open { transform: translate3d(0, var(--dy), 0); transition: transform 640ms var(--out); }
+.uses-one { display: block; font-size: var(--name); font-weight: 300; letter-spacing: -0.03em; line-height: 1.15; opacity: 0; transition: opacity 160ms var(--out); }
+.uses-a p { margin-top: 8px; max-width: 28em; opacity: 0; transition: opacity 160ms var(--out); }
+.uses-a .on h3 { opacity: 0; transform: translate3d(0, calc(-1 * var(--dy)), 0); transition: opacity 160ms var(--out), transform 640ms var(--out); }
+.uses-a .on .uses-open { transform: none; }
 .uses-a .on .uses-one, .uses-a .on p { opacity: 1; transition: opacity 420ms var(--out) 200ms; }
-@media (min-width: 1280px) and (max-width: 1479px) { .uses-a { --name: 18px; } }
+.uses-a .uses-same h3 { opacity: 1; }
+.uses-a .uses-same .uses-one { opacity: 0; transition: none; }
 
 /* ── b: the four that are not ours, equal cards. Every drawing has a seat of one shape, the card's padding round it;
       the names end on one line across the four, the sentences start on the next */
@@ -41,9 +48,10 @@
    one column at the left, the drawing a column at the right that grows with the bar */
 @media (max-width: 1279px) {
   .uses-a { --c: 124px; flex-direction: column; height: calc((4 + var(--g)) * var(--c) + 4 * var(--seam)); }
-  .uses-a .uses-seat { inset: 16px 16px 16px auto; width: calc(36% - 16px); }
-  .uses-a .uses-text { left: var(--p); top: var(--p); width: calc(64% - 2 * var(--p)); }
-  .uses-a h3, .uses-a .on h3 { position: static; width: auto; opacity: 1; }
+  .uses-a .uses-seat, .uses-a .on .uses-seat { inset: 16px 16px 16px auto; width: calc(36% - 16px); transition: none; }
+  .uses-a .uses-text { left: var(--p); top: var(--p); bottom: auto; width: calc(64% - 2 * var(--p)); }
+  .uses-a h3, .uses-a .on h3 { position: static; width: auto; opacity: 1; transform: none; }
+  .uses-open, .uses-a .on .uses-open { transform: none; }
   .uses-one { display: none; }
   .uses-a p { max-width: 26em; }
 }
@@ -78,5 +86,5 @@
   .uses-b .uses-seat { aspect-ratio: 1 / 0.62; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .uses-a .uses-plate, .uses-a p, .uses-a h3, .uses-one, .uses-row, .uses-row p, .uses-stage canvas { transition: none; }
+  .uses-a .uses-plate, .uses-a .uses-seat, .uses-a p, .uses-a h3, .uses-a .on h3, .uses-open, .uses-one, .uses-a .on .uses-one, .uses-a .on p, .uses-row, .uses-row p, .uses-stage canvas { transition: none; }
 }

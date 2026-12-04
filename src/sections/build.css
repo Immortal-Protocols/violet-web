@@ -49,26 +49,30 @@ a.build-row:active { transform: scale(0.995); }
 
 /* ── d: the list, the mark large. The round mark is 56 px with the paddle's arrow (two strokes); beside it, always there
    on a desktop, "be the one to build it" in 15 px. Under the pointer, as in a, the row steps to --soft-2; the mark fills
-   with the accent, growing from its middle; its arrow stays where it is, in the middle of the circle (the two strokes
-   are set so that their bounding box, not their square, is centred); the words go from grey to ink. */
+   with the accent, growing from its middle on a strong ease-out (480 ms in, 260 ms out; from 0.6 of its size, with its
+   opacity, never from nothing); its arrow stays where it is, in the middle of the circle (the two strokes are set so
+   that their bounding box, not their square, is centred) and takes its new colour a touch later; the words go from
+   grey to ink. Nothing moves but the fill. */
 #build[data-v='d'] { --take: 244px; }
 .build-big a.build-row { min-height: 96px; }
 .build-big .build-take { gap: 16px; }
 .build-big .build-take i { opacity: 1; transform: none; color: var(--ink-2); transition: color 220ms var(--out); }
 .build-big .build-hot .build-take i { color: var(--on-accent); }
-.build-big .build-mark { width: 56px; height: 56px; color: var(--ink); }
+.build-big .build-mark { width: 56px; height: 56px; color: var(--ink); transition: color 200ms var(--out); }
 .build-big .build-mark::before { width: 11px; height: 11px; margin: -5.5px 0 0 -9.4px; }
-.build-big .build-mark::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: var(--accent); opacity: 0; transform: scale(0.4); transition: opacity 200ms var(--out), transform 260ms var(--out); }
+.build-big .build-mark::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: var(--accent); opacity: 0; transform: scale(0.6); transition: opacity 200ms cubic-bezier(0.16, 1, 0.3, 1), transform 260ms cubic-bezier(0.16, 1, 0.3, 1); }
 .build-big .build-hot .build-mark { color: var(--on-accent); }
 .build-big .build-hot .build-mark::after { background: var(--on-accent); }
 .build-big .build-row:focus-visible .build-mark { background: var(--soft-2); color: var(--on-accent); }
 .build-big .build-row.build-hot:focus-visible .build-mark { background: color-mix(in srgb, var(--on-accent) 14%, transparent); color: var(--accent); }
-.build-big .build-row:focus-visible .build-mark::after { opacity: 1; transform: none; }
+.build-big .build-row:focus-visible .build-mark { transition: color 280ms var(--out) 90ms; }
+.build-big .build-row:focus-visible .build-mark::after { opacity: 1; transform: none; transition: opacity 280ms cubic-bezier(0.16, 1, 0.3, 1), transform 480ms cubic-bezier(0.16, 1, 0.3, 1); }
 .build-big .build-row:not(.build-hot):focus-visible .build-take i { color: var(--ink); }
 @media (hover: hover) and (pointer: fine) {
   .build-big .build-row:hover .build-mark { background: var(--soft-2); color: var(--on-accent); }
   .build-big .build-row.build-hot:hover .build-mark { background: color-mix(in srgb, var(--on-accent) 14%, transparent); color: var(--accent); }
-  .build-big .build-row:hover .build-mark::after { opacity: 1; transform: none; }
+  .build-big .build-row:hover .build-mark { transition: color 280ms var(--out) 90ms; }
+  .build-big .build-row:hover .build-mark::after { opacity: 1; transform: none; transition: opacity 280ms cubic-bezier(0.16, 1, 0.3, 1), transform 480ms cubic-bezier(0.16, 1, 0.3, 1); }
   .build-big .build-row:not(.build-hot):hover .build-take i { color: var(--ink); }
 }
 /* ── b and c: the link is the whole container; under the pointer it steps to --soft-2 and its round mark (44 px) fills */
@@ -151,4 +155,7 @@ a.build-row:active { transform: scale(0.995); }
 }
 @media (prefers-reduced-motion: reduce) {
   .build-row, .build-take i, .build-mark, .build-mark::before, .build-mark::after { transition: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .build-big .build-row .build-mark, .build-big .build-row .build-mark::after, .build-big .build-row:hover .build-mark, .build-big .build-row:hover .build-mark::after, .build-big .build-row:focus-visible .build-mark, .build-big .build-row:focus-visible .build-mark::after { transition: none; }
 }

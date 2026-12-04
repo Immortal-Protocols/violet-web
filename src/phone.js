@@ -184,7 +184,9 @@ export function createPhone(canvas, { shadows = true } = {}) {
   function addDesign(art) { const cv = document.createElement('canvas'); cv.width = TW; cv.height = TH; const c = cv.getContext('2d'); c.fillStyle = PLATE; c.fillRect(0, 0, TW, TH); c.drawImage(art, 0, 0, TW, TH); if (own < 0) own = cvs.push(cv) - 1; else cvs[own] = cv; return own; }
   function resize(nw, nh, ratio = DPR) { w = nw; h = nh; renderer.setPixelRatio(ratio); renderer.setSize(nw, nh, false); camera.aspect = nw / nh; camera.updateProjectionMatrix(); const rw = Math.max(4, Math.round(nw * ratio)), rh = Math.max(4, Math.round(nh * ratio)); rt.setSize(rw, rh); PU.uTexel.value.set(1 / rw, 1 / rh); }
   function pointer(nx, ny) { tx = nx; ty = ny; }
-  let lookNow = null; const BONE = new THREE.Color('#f2f1ec');
+  let lookNow = null; const BONE = new THREE.Color('#f2f1ec'), orient = new THREE.Quaternion(), QT = new THREE.Quaternion(), VT = new THREE.Vector3(), AY = new THREE.Vector3(0, 1, 0), AX = new THREE.Vector3(1, 0, 0);
+  // turned by hand: about the view's upright and its level, so a drag turns it the way the hand goes, whichever way it lies
+  function turnBy(ax, ay) { orient.premultiply(QT.setFromAxisAngle(AY, ax)).premultiply(QT.setFromAxisAngle(AX, ay)).normalize(); }
   // over the opening's sky the scanner's picture is the light one, whatever the look: v 1 over the sky, 0 on the page
   let skyOn = false;
   function sky(v, night) { if (!lookNow) return; const on = v > 0.5 && !!night && !lookNow.dark; if (on !== skyOn) { skyOn = on; P.screen.look(on ? night : lookNow); } PU.uInk.value.set(lookNow.dark ? '#f2f1ec' : lookNow.v.ink).lerp(BONE, v).convertLinearToSRGB(); PU.uDark.value = lookNow.dark || v > 0.5 ? 1 : 0; }
@@ -201,6 +203,9 @@ export function createPhone(canvas, { shadows = true } = {}) {
     const rest = Math.round(spin / (Math.PI * 2)) * Math.PI * 2; spin += (rest - spin) * (1 - Math.min(1, sw * 3)) * (1 - Math.exp(-dt / 0.22));
     const calm = 1 - Math.max(s.glass, s.scan, s.wire), ry = s.ry + spin + px * 0.1 * calm, bob = still ? 0 : Math.sin(t * 0.8) * 0.16 * Math.min(1, sw);
     root.position.set(s.x, s.y + bob, s.z); root.scale.setScalar(s.s); root.rotation.set(s.rx + py * 0.06 * calm, 0, s.rz); turn.rotation.y = ry;
+    // a turn given by hand lies over the pose (all of it, or part of it while the handset is handed on); and which way the face looks now
+    if (api.orientAmt > 0.001) { QT.identity().slerp(orient, Math.min(1, api.orientAmt)); root.quaternion.premultiply(QT); }
+    api.front = VT.set(0, 0, 1).applyAxisAngle(AY, ry).applyQuaternion(root.quaternion).z;
     const front = Math.cos(ry) > 0.25; if (front && !wasFront && auto && sw > 0.5) setDesign(design + 1); wasFront = front;
     for (const [g, dz, wait] of EX) g.position.z = dz * sm((s.ex - wait) / (1 - wait)); key.castShadow = shadows && s.ex < 0.02;
     root.updateMatrixWorld(true);
@@ -253,7 +258,7 @@ export function createPhone(canvas, { shadows = true } = {}) {
   // where each layer's edge is on the page while the handset is apart, for the names beside them
   function apart() { return NAMES.map(([name, dz, wait]) => ({ name, ...project(0, -H / 2 - 0.9, dz * sm((s.ex - wait) / (1 - wait))) })); }
   function project(x, y, z) { v.set(x, y, z).applyMatrix4(turn.matrixWorld).project(camera); return { x: (v.x * 0.5 + 0.5) * w, y: (-v.y * 0.5 + 0.5) * h }; }
-  const api = { target, state: s, frame, resize, pointer, sky, setDesign, addDesign, setScreens, replay, film, scrub, setMode, project, designCanvas: (i) => cvs[i], back: P.back, alert, apart, canvas,
+  const api = { target, state: s, frame, resize, pointer, sky, turnBy, orientAmt: 0, front: 1, setDesign, addDesign, setScreens, replay, film, scrub, setMode, project, designCanvas: (i) => cvs[i], back: P.back, alert, apart, canvas,
     get design() { return design; }, get designs() { return cvs.length; }, onDesign: null, onScreen: null, veil: 0, sel: null, toneEach: false, shadow: true, skipIntro() { intro = 1; }, pinPalette(i) { pin = i; }, turnTo(a) { spin = a; },
     snap() { for (const n in s) s[n] = target[n]; }, redrawScreen() { sDirty = true; },
     repaint() { DESIGNS.forEach((d, i) => { cvs[i] = drawDesign(d); }); lasered = -1; paint(design); } };
