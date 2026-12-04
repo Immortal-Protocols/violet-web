@@ -13,7 +13,7 @@
 //             there on a desktop; under the pointer the mark fills with the accent from its middle; its arrow stays in the middle
 import './build.css';
 import { BUILD } from '../content.js';
-import { $$, css, dotPicture, dotFrames, REPO } from '../kit.js';
+import { $, $$, css, dotPicture, dotFrames, liquid, REPO } from '../kit.js';
 
 const LIST = BUILD.list, DONE = BUILD.done || [], LAST = LIST.length - 1;
 const say = (count = false) => `<header class="build-say rise"><h2 class="build-h">${BUILD.head}</h2><p class="body">${BUILD.body}</p>${DONE.length && count ? `<span class="chip build-count">${DONE.length} built · ${LIST.length} open</span>` : ''}<div class="layouts" data-layouts="build"></div></header>`;
@@ -74,17 +74,38 @@ function grid() {
   const all = LIST.map(([name, , dots], i) => ({ name, dots, pts: POINTS[i] ?? 300 })).sort((a, b) => b.pts - a.pts);
   return `${say()}<ol class="build-mgrid">${all.map((m, i) => `<li class="rise" style="--d:${i * 30}ms"><a class="cbox build-mc${i ? '' : ' build-mi-top'}" href="${REPO}" rel="noopener">${pic(m.dots, '--ink')}<h3>${m.name}</h3><span class="build-mc-f"><span class="build-mi-p"><b>${m.pts}</b> pt</span><span class="key small${i ? '' : ' hot'}">start building</span></span></a></li>`).join('')}</ol>`;
 }
-const make = { a: () => list(false), b: cols, c: cards, d: () => list(true), m: swipe, e: missions, f: grid };
+// The missions in three kinds (the owner: apps, OS, security), each a list: [name, dot picture, points]. The first three of
+// each are shown where the lists are equal; all of them (five, four, three) where they are not. Five of these were added
+// with this layout to fill the lists and are examples, not yet anything the project has opened: A messages app, Offline
+// maps, A podcast app, Encrypted storage, Rules for what an app may do.
+const KINDS = [
+  { name: 'Apps', items: [['A camera app', 'camera', 450], ['A messages app', 'messages', 400], ['Whatever you want on it', 'build', 300], ['Offline maps', 'maps', 280], ['A podcast app', 'recorder', 250]] },
+  { name: 'OS', items: [['Phone Internet on the Moto G Play', 'browser', 800], ['All eight cores', 'pixels', 700], ['Bluetooth on the Moto G Play', 'recorder', 650], ['Violet on more phones', 'compass', 500]] },
+  { name: 'Security', items: [['Verified boot on the handset', 'settings', 600], ['Encrypted storage', 'files', 550], ['Rules for what an app may do', 'open', 450]] },
+];
+const kinds = (n) => KINDS.map((k, i) => ({ name: k.name, items: k.items.slice(0, Array.isArray(n) ? n[i] : n) }));
+const trow = (m) => `<li><a class="cbox build-tr" href="${REPO}" rel="noopener">${pic(m[1], '--ink')}<h4>${m[0]}</h4><span class="build-mi-p"><b>${m[2]}</b> pt</span></a></li>`;
+// g: three lists side by side, a name over each; every mission a row of its own. i: the same with lists of different lengths.
+const tri = (n) => () => `${say()}<div class="build-tri">${kinds(n).map((k, i) => `<section class="build-kind rise" style="--d:${i * 80}ms"><h3>${k.name}</h3><ul>${k.items.map(trow).join('')}</ul></section>`).join('')}</div>`;
+// h: three containers side by side: each kind is one plate, its missions the rows in it, and at its foot the key to begin
+const triBox = () => `${say()}<div class="build-tri build-tri-box">${kinds(3).map((k, i) => `<section class="cbox build-kind rise" style="--d:${i * 80}ms"><h3>${k.name}</h3><ul>${k.items.map(trow).join('')}</ul><div class="build-kind-foot"><a class="key small${i ? '' : ' hot'}" href="${REPO}" rel="noopener">start building</a></div></section>`).join('')}</div>`;
+// j: another composition: three bands one under the other; in each the kind's name large at the left, its missions as three plates in a row
+const bands = () => `${say()}<div class="build-bands">${kinds(3).map((k, i) => `<section class="cbox build-band rise" style="--d:${i * 80}ms"><h3>${k.name}</h3><ul>${k.items.map((m) => `<li><a class="build-bc" href="${REPO}" rel="noopener">${pic(m[1], '--ink')}<h4>${m[0]}</h4><span class="build-mi-p"><b>${m[2]}</b> pt</span></a></li>`).join('')}</ul></section>`).join('')}</div>`;
+// k: another composition: one kind at a time, chosen on a pill that can be slid through; its missions as large rows with their key
+const big = (m, i) => `<li><a class="cbox build-mi${i ? '' : ' build-mi-top'}" href="${REPO}" rel="noopener">${pic(m[1], '--ink')}<h3>${m[0]}</h3><span class="build-mi-p"><b>${m[2]}</b> pt</span><span class="key small${i ? '' : ' hot'}">start building</span></a></li>`;
+const tabs = () => `${say()}<div class="build-tabs rise"><div class="build-pill">${KINDS.map((k) => `<button type="button" class="chip">${k.name}</button>`).join('')}</div></div><ol class="build-miss build-one">${KINDS[0].items.map(big).join('')}</ol>`;
+function wireTabs(box) { const pill = $('.build-pill', box), listEl = $('.build-one', box); if (!pill || !listEl) return; const keys = $$('button', pill), pick = (i) => { listEl.innerHTML = KINDS[i].items.map(big).join(''); play(listEl); }, set = liquid(pill, (i) => pick(i)); keys.forEach((b, i) => b.addEventListener('click', () => { pick(i); set(i); })); requestAnimationFrame(() => set(0)); }
+const make = { a: () => list(false), b: cols, c: cards, d: () => list(true), m: swipe, e: missions, f: grid, g: tri(3), h: triBox, i: tri([5, 4, 3]), j: bands, k: tabs };
 
 export default {
   id: 'build',
-  layouts: ['f', 'e', 'a', 'b', 'c', 'd'],
+  layouts: ['g', 'h', 'i', 'j', 'k', 'f', 'e', 'a', 'b', 'c', 'd'],
   mount(el, ctx) {
     // each layout is built once and kept, so its pictures are wired once
     const kept = {};
     ctx.onLayout((v) => {
-      if (!make[v]) v = 'a'; if (innerWidth < 821 && v !== 'e' && v !== 'f') v = 'm';
-      if (!kept[v]) { const box = document.createElement('div'); box.className = 'build-wrap'; box.innerHTML = make[v](); kept[v] = box; el.replaceChildren(box); play(box); }
+      if (!make[v]) v = 'a'; if (innerWidth < 821 && !'efghijk'.includes(v)) v = 'm';
+      if (!kept[v]) { const box = document.createElement('div'); box.className = 'build-wrap'; box.innerHTML = make[v](); kept[v] = box; el.replaceChildren(box); play(box); if (v === 'k') wireTabs(box); }
       else el.replaceChildren(kept[v]);
     });
     ctx.onLook(() => requestAnimationFrame(() => rests.forEach((draw) => draw())));

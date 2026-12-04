@@ -222,7 +222,7 @@ export function createPhone(canvas, { shadows = true } = {}) {
     for (const m of P.solid) vis(m, lit, lit > 0.6);
     for (const m of P.shell) { const g = gl * (coverGlass.has(m) ? 1 - ex : 1); vis(m, lit * (1 - g * 0.94), lit > 0.6 && g < 0.3); }
     vis(P.parts.back.material, lit * (1 - gl * (1 - ex)), lit > 0.6); const faceOn = s.face * s.a * sm(s.scan), scr = Math.max(lit * fade * (only ? 0 : 1), faceOn); P.screen.mat.opacity = scr; for (const o of [P.parts.hole, P.parts.eye, P.parts.ear]) o.material.opacity = scr; P.parts.shine.material.opacity = 0.55 * scr * api.glare;
-    sheenM.opacity = gl * 0.3 * lit * (1 - ex); P.group.visible = lit > 0.004 || faceOn > 0.004; sheen.visible = gl > 0.01 && lit > 0.004 && ex < 0.98;
+    sheenM.opacity = gl * 0.3 * lit * (1 - ex); P.group.visible = lit > 0.004 || faceOn > 0.004 || api.keyTint > 0.004; { const kt = Math.max(0, Math.min(1, api.keyTint || 0)); keyTint.visible = kt > 0.004; if (keyTint.visible) { keyTintM.opacity = kt * s.a; if (lookNow && lookNow.accent) keyTintM.color.set(lookNow.accent); } } sheen.visible = gl > 0.01 && lit > 0.004 && ex < 0.98;
     for (const g of extras) { g.visible = ex > 0.01 && lit > 0.004; g.children.forEach((o) => vis(o.material, lit * sm(ex * 3), true)); }
     drawScreen();
     const inside = (gl > 0.004 || ex > 0.004) && lit > 0.004, fading = lit < 0.99 || (wr > 0.002 && !only), lf = sm(s.lift);
@@ -247,6 +247,7 @@ export function createPhone(canvas, { shadows = true } = {}) {
       DG.uInv.value.copy(inv.copy(turn.matrixWorld).invert()); DG.uBandAmt.value = s.band; DG.uBandY.value = still ? 2 : Math.sin(t * 0.62) * (H / 2 + 0.7);
       const hl = Math.max(0, s.hl), ha = Math.floor(hl); DG.uSelA.value = ha; DG.uSelB.value = ha + 1; DG.uSelMix.value = sm(hl - ha); DG.uXr.value = s.xr; PU.uSelOn.value = Math.min(1, hl);
       if (api.sel) { DG.uSelA.value = api.sel[0]; DG.uSelB.value = api.sel[1]; DG.uSelMix.value = sm(api.sel[2]); PU.uSelOn.value = api.sel[3] ?? 1; }
+      PU.uGain.value = 5 * (1 - 0.42 * Math.max(0, Math.min(1, api.soft || 0)));   // (api.soft: the drawing fainter, so one thing in it can be pointed at)
       PU.uAmt.value = sm(s.scan) * s.a * rise; PU.uFace.value = s.face; { const want = pin >= 0 ? pin : Math.round(target.pal); if (want !== PU.uPalB.value) { if (PU.uWipe.value < 0.5 || PU.uAmt.value < 0.05) { PU.uPalB.value = want; if (PU.uAmt.value < 0.05) { PU.uPalA.value = want; PU.uWipe.value = 1; } } else { PU.uPalA.value = PU.uPalB.value; PU.uPalB.value = want; PU.uWipe.value = 0; } } PU.uWipe.value = Math.min(1, PU.uWipe.value + dt / 1.1); }
       PU.uVeil.value = 1 - api.veil * s.sl * (1 - s.melt); slices.set({ level: s.lv, melt: s.melt, chip: s.chipl, amt: s.sl, t, still });
       const xr = s.xr > 0.004; I.group.visible = xr; shellScan.visible = xr; swap(true);
@@ -262,8 +263,11 @@ export function createPhone(canvas, { shadows = true } = {}) {
   function apart() { return NAMES.map(([name, dz, wait]) => ({ name, ...project(0, -H / 2 - 0.9, dz * sm((s.ex - wait) / (1 - wait))) })); }
   function project(x, y, z) { v.set(x, y, z).applyMatrix4(turn.matrixWorld).project(camera); return { x: (v.x * 0.5 + 0.5) * w, y: (-v.y * 0.5 + 0.5) * h }; }
   const KEYX = P.parts.power.position.x;
+  // the side key by itself in the accent: one flat colour, no light on it and nothing glowing round it. For when the page
+  // points at that key while the handset is seen through (api.keyTint 0…1)
+  const keyTintM = new THREE.MeshBasicMaterial({ color: 0xff6200, transparent: true, opacity: 0, toneMapped: false, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), keyTint = new THREE.Mesh(P.parts.power.geometry, keyTintM); keyTint.scale.set(1.1, 1.02, 2.4); keyTint.visible = false; P.parts.power.add(keyTint);   // (a little proud of the real key, so it is seen from the front too)
   const api = { target, state: s, frame, resize, pointer, sky, turnBy, orientAmt: 0, front: 1, glare: 1, rawScreen: (v) => P.screen.raw(!!v), press: (v) => { P.parts.power.position.x = KEYX - 0.07 * Math.max(0, Math.min(1, v)); }, setDesign, addDesign, setScreens, replay, film, scrub, setMode, project, designCanvas: (i) => cvs[i], back: P.back, alert, apart, canvas,
-    get design() { return design; }, get designs() { return cvs.length; }, onDesign: null, onScreen: null, veil: 0, sel: null, spot: null, toneEach: false, shadow: true, skipIntro() { intro = 1; }, pinPalette(i) { pin = i; }, turnTo(a) { spin = a; },
+    get design() { return design; }, get designs() { return cvs.length; }, onDesign: null, onScreen: null, veil: 0, sel: null, spot: null, keyTint: 0, soft: 0, toneEach: false, shadow: true, skipIntro() { intro = 1; }, pinPalette(i) { pin = i; }, turnTo(a) { spin = a; },
     snap() { for (const n in s) s[n] = target[n]; }, redrawScreen() { sDirty = true; },
     repaint() { DESIGNS.forEach((d, i) => { cvs[i] = drawDesign(d); }); lasered = -1; paint(design); } };
   return api;

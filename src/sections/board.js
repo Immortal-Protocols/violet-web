@@ -103,6 +103,9 @@ export default {
   id: 'board',
   layouts: ['d', 'f', 'e', 'g', 'c', 'a', 'b'],
   mount(el, ctx) {
+    // grain over the portraits, as film has it (one tile of specks, made once): so they are not flat
+    { const n = 256, cv = document.createElement('canvas'); cv.width = cv.height = n; const c = cv.getContext('2d'), im = c.createImageData(n, n), a = im.data;
+      for (let i = 0; i < a.length; i += 4) { const g = (Math.random() + Math.random() + Math.random() + Math.random() - 2) / 2, v = Math.max(0, Math.min(255, 128 + g * 150)); a[i] = a[i + 1] = a[i + 2] = v; a[i + 3] = 255; } c.putImageData(im, 0, 0); el.style.setProperty('--pgrain', `url(${cv.toDataURL('image/png')})`); }
     let cur = 'a'; ctx.onLook((L) => { el.dataset.card = L.layouts.card || 'e'; el.dataset.faces = L.layouts.faces || 'photos'; });
     const wire = () => { const row = $('.board-row', el); if (!row) return; const cards = [...row.children], dots = [...el.querySelectorAll('.board-dots i')], pads = [...el.querySelectorAll('.paddle')], mid = row.classList.contains('board-mid'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches, pill = $('.board-liq', el), loopN = row.classList.contains('board-loop') ? +row.dataset.n : 0; let on = -1, setLiq = null;
       const mark = () => { const m = row.scrollLeft + (mid ? row.clientWidth / 2 : cards[0].offsetWidth / 2 + parseFloat(getComputedStyle(row).paddingLeft)); let best = 0, d = 1e9; cards.forEach((c, i) => { const x = Math.abs(c.offsetLeft + c.offsetWidth / 2 - m); if (x < d) { d = x; best = i; } }); if (best !== on) { on = best; cards.forEach((c, j) => c.classList.toggle('on', j === best)); dots.forEach((x, j) => x.classList.toggle('on', j === best)); if (setLiq) setLiq(loopN ? best % loopN : best); } const loop = row.classList.contains('board-loop'); pads[0].disabled = !loop && row.scrollLeft < 4; pads[1].disabled = !loop && row.scrollLeft > row.scrollWidth - row.clientWidth - 4; };

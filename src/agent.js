@@ -48,7 +48,7 @@ const stamp = (t) => t.toFixed(2).padStart(5, '0');
 const ASK = 'Build me a game', APP = 'Dot maze', WORDS = ASK.split(' ');
 
 // ── the script, in seconds. How the agent is called differs; from the first word on the two ways are one.
-const SIDE = { p1: 1.3, p2: 1.7, open: 1.9, far: 2.0 }, TALK = { tiles: 0.15, key: 0.75, press: 1.5, open: 1.9 };
+const SIDE = { p1: 1.3, p2: 1.54, open: 1.72, far: 1.82 }, TALK = { tiles: 0.15, key: 0.75, press: 1.5, open: 1.9 };
 const T = { say: 2.6, said: 4.4, send: 5.0, plan: 5.4, write: 6.0, wrote: 9.2, built1: 9.9, built: 10.5, app: 11.5, close: 15.1, home: 16.2, len: 18.6 };
 const heard = (t) => (t < T.say ? 0 : Math.min(WORDS.length, Math.floor(((t - T.say) / (T.said - T.say)) * WORDS.length + 0.999)));
 const voice = (t) => { if (t < T.say || t > T.said + 0.15) return 0; const u = ((t - T.say) / (T.said - T.say)) * WORDS.length, w = u - Math.floor(u), syll = Math.sin(Math.min(1, w * 1.3) * Math.PI); return Math.min(1, 0.16 + 0.84 * syll * (0.6 + 0.4 * Math.abs(Math.sin(t * 13.7)))); };
@@ -262,7 +262,7 @@ export function agentDemo(root) {
     view() { if (!xr) return { scan: 0, face: 0, sel: null }; const a = S.start === 'talk' ? TALK.press : SIDE.p1, lit = OUT((t - a) / 0.6) * (1 - OUT((t - a - 2.6) / 1.0)); return { scan: 1, face: 0.22 + 0.78 * OUT((t - a - 0.3) / 1.4), sel: lit > 0.01 ? [4, 1, INOUT((t - a - 0.5) / 1.0), lit] : null }; },
     // for the stage: how near it is to the side key (1 near, 0 the whole handset), how far the key is in, and the two rings of the two presses
     stage() { const called = t >= (S.start === 'talk' ? TALK.press : SIDE.p2) + 0.25; if (S.start === 'talk' || still) return { near: 0, press: 0, r1: 1, r2: 1, hint: 0, finger: 0, zoom: 1, wake: 1, called };
-      const dip = (a) => Math.sin(clamp((t - a) / 0.2) * Math.PI), tap = (a) => OUT(clamp((t - a) / 0.7)), back = INOUT((t - (T.len - 1.7)) / 1.7), settle = (x) => { if (x <= 0) return 0; const g = (tau) => 1 - (1 + x / tau) * Math.exp(-x / tau); return 0.8 * g(0.17) + 0.2 * g(1.0); };
+      const dip = (a) => Math.sin(clamp((t - a) / 0.14) * Math.PI), tap = (a) => OUT(clamp((t - a) / 0.7)), back = INOUT((t - (T.len - 1.7)) / 1.7), settle = (x) => { if (x <= 0) return 0; const g = (tau) => 1 - (1 + x / tau) * Math.exp(-x / tau); return 0.8 * g(0.17) + 0.2 * g(1.0); };
       return { near: Math.max(1 - settle(t - SIDE.far), back), zoom: wide ? 0.55 : 1, wake: Math.min(OUT((t - SIDE.p1 + 0.04) / 0.5), 1 - back), called, press: Math.max(dip(SIDE.p1), dip(SIDE.p2)), r1: tap(SIDE.p1), r2: tap(SIDE.p2), hint: t < SIDE.far ? 1 : 0, finger: OUT((t - SIDE.p1 + 0.75) / 0.6) * (1 - OUT((t - SIDE.p2 - 0.3) / 0.45)) }; },
   };
 }
