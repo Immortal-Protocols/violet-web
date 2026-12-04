@@ -519,3 +519,9 @@ html:not([data-hero='c'], [data-hero='d']) :is(.sky-keys, .grain-key) { display:
   .security .sec-cap p { color: var(--ink); }
   .security > .sec-head h2 { font-size: clamp(34px, 9.6vw, 48px); }
 }
+
+/* the order key: the word, and the price in a part of its own inside the pill */
+.key.buy { gap: 10px; padding: 0 5px 0 20px; font-size: 16px; letter-spacing: -0.005em; }
+.key.buy b { display: grid; place-items: center; height: calc(100% - 10px); padding: 0 14px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--on-accent) 13%, transparent); font-weight: 400; font-variant-numeric: tabular-nums lining-nums; }
+.key.buy.small { gap: 8px; padding: 0 4px 0 14px; font-size: 14px; } .key.buy.small b { height: calc(100% - 8px); padding: 0 10px; }
+.ch-hero .key.buy { height: 52px; font-size: 17px; padding-left: 24px; } .ch-hero .key.buy b { padding: 0 16px; }

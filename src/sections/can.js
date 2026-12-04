@@ -275,7 +275,11 @@ export default {
   id: 'can',
   layouts: ['a', 'b', 'c', 'd'],
   mount(el, ctx) {
-    el.innerHTML = `<div class="sec-head keyed"><h2>${CAN.head}</h2><div class="layouts" data-layouts="can"></div></div><div class="can-body"></div>`;
+    el.innerHTML = `<div class="sec-head keyed"><h2>${CAN.head}</h2><div class="layouts" data-layouts="can"></div><div class="layouts can-size" role="group" aria-label="Size of the words in the cards"><span>text</span>${['s', 'm', 'l', 'xl'].map((z) => `<button type="button" data-size="${z}">${z}</button>`).join('')}</div></div><div class="can-body"></div>`;
+    // the size of the words in the cards, to try (kept; ?can-size=)
+    { let size = 'm'; try { const q = new URLSearchParams(location.search).get('can-size') || localStorage.getItem('violet-can-size'); if (['s', 'm', 'l', 'xl'].includes(q)) size = q; } catch { /* no store */ }
+      const row = el.querySelector('.can-size'), set = () => { el.dataset.size = size; row.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.size === size))); };
+      row.addEventListener('click', (e) => { const b = e.target.closest('button[data-size]'); if (!b) return; size = b.dataset.size; try { localStorage.setItem('violet-can-size', size); } catch { /* private window */ } set(); }); set(); }
     const body = $('.can-body', el); let off = [];
     // the five pictures, and the rows of apps that stand under the store's words in a wide card of the row: made once, moved from layout to layout
     const pics = Object.fromEntries(CARDS.map((c) => { const st = document.createElement('div'); st.className = 'can-stage'; st.setAttribute('aria-hidden', 'true'); st.innerHTML = `<canvas class="can-cv"></canvas>${c.id === 'agent' ? KEY : ''}`; return [c.id, st]; }));

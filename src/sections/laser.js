@@ -18,6 +18,8 @@
 // The handset's view is a box of 75 : 164, the phone's own outline, never above 940 px tall: the shared renderer
 // holds at most 2880 × 1900 pixels, and a larger view was drawn at one size and shown at another, stretched.
 import './laser.css';
+import { ORDER } from '../content.js';
+const ORDER_PRICE = ORDER.price;
 import { TW, TH, H as PH, FW, FH, R as PR, B as PB, PLATE, mark, RINGS, wordmark, rand } from '../model.js';
 import { BACKS } from '../patterns.js';
 import { $, $$, clamp, still, frame } from '../kit.js';
@@ -28,7 +30,7 @@ const SWAY = { a: 0.1, T: 1.1 };                    // the turn as it comes (6 d
 const FOV = 22, ROOM = 1.03, AXIS = 1.6;            // the camera; the air round the phone in its view; seconds the axis shows after mirror is set
 const IDEAS = ['mountains under a full moon', 'waves', 'a circuit', 'orbits', 'a sun', 'a flower', 'my name: Ada'], CHIPS = ['waves', 'orbits', 'a circuit'];
 const HEAD = 'Design your phone’s back.', BODY = 'Say what you want or draw it yourself, and it is engraved on the back of the phone you order.';
-const KEEP = 'use for my order', KEPT = 'saved for your order', LARGE = 'too large to keep here';
+const KEEP = 'order', KEPT = 'order', LARGE = 'too large to keep here';
 const NOTE = 'a stand‑in drew this. the agent is not connected on this page yet.', EMPTY = 'Ask for a drawing below. Each one is listed here, so you can go back to it.';
 const WIDTHS = [[3, 'fine', 0.3, 16], [7, 'medium', 0.57, 40], [16, 'bold', 1, 72]];          // the brush, its name, its dot in the key, the eraser
 const MIRRORS = [[1, 'off', 1], [2, 'two sides', 1], [4, 'four sides', 2], [8, 'all round', 4]];
@@ -99,7 +101,7 @@ const MARKUP = `
   <div class="laser-w">
     <div class="laser-top">
       <button type="button" class="laser-key" data-lib aria-expanded="false" aria-controls="laser-lib">community designs</button>
-      <div class="laser-right"><button type="button" class="laser-key laser-keep" data-use>${SIGN.tick}<span>${KEEP}</span></button><p class="laser-status" role="status"></p></div>
+      <div class="laser-right"><button type="button" class="laser-key laser-keep" data-use>${SIGN.tick}<span>${KEEP}</span></button><p class="laser-status" role="status"></p><div class="laser-buy" hidden><p><b>Violet phone</b><span>with this back</span></p><p class="laser-buy-sum">$${ORDER_PRICE}</p><a class="key hot" href="#order" data-go>proceed</a></div></div>
     </div>
     <div class="laser-stage">
       <div class="laser-lib" id="laser-lib" inert><div><div class="laser-tiles" role="group" aria-label="community designs">${BACKS.map((b, i) => `<button type="button" class="laser-tile" data-i="${i}" aria-pressed="false" aria-label="${b.name}"><canvas width="224" height="510" aria-hidden="true"></canvas></button>`).join('')}</div></div></div>
@@ -108,7 +110,7 @@ const MARKUP = `
         ${key('draw', SIGN.draw, 'draw', 'draw · b')}${key('erase', SIGN.erase, 'erase', 'erase · e')}
         ${key('width', '<i></i>', 'line', 'line', ' laser-sep')}${key('mirror', '', 'mirror')}${key('shape', '', 'pattern')}
         ${key('undo', SIGN.undo, 'undo', `undo · ${MOD}z`, ' laser-sep')}${key('clear', SIGN.clear, 'clear')}
-        ${key('pic', SIGN.pic, 'add a picture', 'add a picture', ' laser-sep')}${key('style', '', 'picture')}${key('invert', SIGN.invert, 'invert the picture')}
+        ${key('zoom', '', 'zoom', 'zoom', ' laser-sep')}${key('pic', SIGN.pic, 'add a picture', 'add a picture', ' laser-sep')}${key('style', '', 'picture')}${key('invert', SIGN.invert, 'invert the picture')}
       </div>
     </div>
     <div class="laser-talk">
@@ -144,6 +146,10 @@ export default {
     let chosen = -1, hasBase = false, tool = fine.matches ? 'draw' : null, wi = 1, mi = 1, stroke = null, hover = null;
     let made = null, cur = 0;   // what the agent made last, while it is what the back shows; and which of the listed ones that is
     let si = 0;
+    // nearer to the back: three steps by the key (or a pinch); when near, two fingers or the wheel move it about
+    const ZOOMS = [1, 1.7, 2.6]; let zi = 0, zx = 0, zy = 0;
+    const zoomed = () => { const z = ZOOMS[zi], mx = ((z - 1) * ph.clientWidth) / 2, my = ((z - 1) * ph.clientHeight) / 2; zx = Math.max(-mx, Math.min(mx, zx)); zy = Math.max(-my, Math.min(my, zy)); ph.style.transform = z === 1 ? '' : `translate(${zx.toFixed(1)}px, ${zy.toFixed(1)}px) scale(${z})`; w.toggleAttribute('data-zoom', z > 1); };
+    ph.addEventListener('wheel', (e) => { if (e.ctrlKey) { e.preventDefault(); const to = Math.max(0, Math.min(ZOOMS.length - 1, zi + (e.deltaY < 0 ? 1 : -1))); if (to !== zi && Math.abs(e.deltaY) > 4) { zi = to; zoomed(); tools(); } return; } if (ZOOMS[zi] === 1) return; e.preventDefault(); zx -= e.deltaX; zy -= e.deltaY; zoomed(); }, { passive: false });
     const now = () => performance.now() / 1000, size = () => WIDTHS[wi][tool === 'erase' ? 3 : 0], sym = () => MIRRORS[mi][0];
     const marks = (c) => { c.globalAlpha = 1; c.drawImage(base, 0, 0); c.globalAlpha = BURN; c.drawImage(ink, 0, 0); c.globalAlpha = 1; };
     const maps = () => { const s = sym(); return s === 1 ? [(p) => p] : s === 2 ? [(p) => p, ([x, y]) => [TW - x, y]] : s === 4 ? [(p) => p, ([x, y]) => [TW - x, y], ([x, y]) => [x, 2 * CY - y], ([x, y]) => [TW - x, 2 * CY - y]]
@@ -176,6 +182,7 @@ export default {
     function tools() {
       K.draw.setAttribute('aria-pressed', tool === 'draw'); K.erase.setAttribute('aria-pressed', tool === 'erase');
       K.width.style.setProperty('--s', WIDTHS[wi][2]); tip(K.width, `line: ${WIDTHS[wi][1]}`);
+      K.zoom.innerHTML = svg(`<circle cx="9" cy="9" r="5"/><path d="M13 13l4 4"/>${zi < ZOOMS.length - 1 ? '<path d="M9 7v4M7 9h4"/>' : '<path d="M7 9h4"/>'}`); K.zoom.classList.toggle('laser-off', zi === 0); tip(K.zoom, `zoom: ${ZOOMS[zi]}×`);
       K.shape.innerHTML = svg(SHAPES[si][2]); K.shape.classList.toggle('laser-off', si === 0); tip(K.shape, `pattern: ${SHAPES[si][1]}`);
       K.mirror.innerHTML = axes(MIRRORS[mi][2]); K.mirror.classList.toggle('laser-off', mi === 0); tip(K.mirror, `mirror: ${MIRRORS[mi][1]}`);
       K.style.hidden = K.invert.hidden = !pic; K.style.innerHTML = style === 'halftone' ? SIGN.dots : SIGN.lines; tip(K.style, `picture as ${style === 'halftone' ? 'dots' : 'lines'}`); K.invert.setAttribute('aria-pressed', invert);
@@ -197,7 +204,9 @@ export default {
     function whole(make, turn = true) { keep(); if (dirty) compose(now()); make(); for (const c of [bx, ix]) plain(c); soft(turn); refresh(); }
     const choose = (i) => { whole(() => { wipe(); bx.save(); BACKS[i].draw(bx); bx.restore(); hasBase = true; chosen = i; }); say(BACKS[i].name.toLowerCase()); };
     function undo() { const s = past.pop(); if (!s) return; if (dirty) compose(now()); ix.clearRect(0, 0, TW, TH); ix.drawImage(s.ink, 0, 0); bx.clearRect(0, 0, TW, TH); hasBase = !!s.base; if (s.base) bx.drawImage(s.base, 0, 0); ({ chosen, made, cur } = s); kept(false); say('one step back'); soft(false); refresh(); }
-    useKey.addEventListener('click', () => {
+    const buy = $('.laser-buy', el); $('[data-go]', buy).addEventListener('click', (e) => { e.preventDefault(); buy.hidden = true; document.getElementById('order')?.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' }); });
+    addEventListener('pointerdown', (e) => { if (!buy.hidden && !buy.contains(e.target) && !useKey.contains(e.target)) buy.hidden = true; }, true);
+    useKey.addEventListener('click', () => { buy.hidden = !buy.hidden;
       const [c, x] = mk(); marks(x);
       try { localStorage.setItem('violet-back', c.toDataURL('image/png')); kept(true); say(''); } catch { say(LARGE); return; }
       try { const i = ctx.phone.addDesign(c); ctx.phone.setDesign(i, { user: true }); } catch { /* the handset of the story is not there */ }
@@ -271,6 +280,7 @@ export default {
     pill.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || b.disabled) return; const k = b.dataset.k;
       if (k === 'draw' || k === 'erase') setTool(tool === k ? null : k);
       else if (k === 'width') { wi = (wi + 1) % WIDTHS.length; hand(); tools(); say(`line: ${WIDTHS[wi][1]}`); }
+      else if (k === 'zoom') { zi = (zi + 1) % ZOOMS.length; if (!zi) { zx = zy = 0; } zoomed(); tools(); say(zi ? `zoom ${ZOOMS[zi]}×. two fingers move it` : ''); }
       else if (k === 'shape') { si = (si + 1) % SHAPES.length; hand(); tool = 'draw'; tools(); say(si ? `pattern: ${SHAPES[si][1]}. drag on the back to set it down` : 'by hand'); }
       else if (k === 'mirror') { mi = (mi + 1) % MIRRORS.length; axis = now() + AXIS; hand(); tools(); say(`mirror: ${MIRRORS[mi][1]}`); }
       else if (k === 'undo') undo();

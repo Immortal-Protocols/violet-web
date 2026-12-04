@@ -83,7 +83,7 @@ const MARKUP = {
       <article class="media compute-half" role="img" aria-label="Five computers on a table. Three of them are lit: each is building.">
         <div class="compute-pic">${cv('many')}${pill('building', 'compute-on').repeat(3)}</div>
         <div class="compute-when">${chip || '<span class="chip">with the community</span>'}${note()}</div>
-        <div class="compute-foot"><b class="compute-x">5×</b><h3>With everyone’s</h3><p>Five Macs, five times the compute for local models, also while yours sleeps.</p></div>
+        <div class="compute-foot"><h3>With everyone’s</h3><p>Many Macs at once, for local models and for builds.</p></div>
       </article>
     </div>`,
   // f: the statement very large; the table small, in a tall card beside it
@@ -303,8 +303,11 @@ PICTURE.f = PICTURE.a;   // f: the table as in a, small in its card
 // after another for one Mac, side by side for many.
 { const M0 = { ...MARKUP }, P0 = { ...PICTURE };
   const bars = (many) => `<div class="compute-bars${many ? ' many' : ''}" aria-hidden="true"><i></i><i></i><i></i></div>`;
-  MARKUP.a = () => M0.e().replace('class="compute-e ', 'class="compute-e compute-tok ');
-  MARKUP.b = () => { let n = 0; return M0.e().replace('class="compute-e ', 'class="compute-e compute-bar ').replace(/<div class="compute-foot">/g, (m) => `${bars(n++ > 0)}${m}`); };
+  // what you gain, as three boxes under the plates: each a few words set large and one line under them
+  const GAIN = [['5× the compute', 'Five Macs give a local model five times what one has. An example.'], ['Runs while yours sleeps', 'Somebody’s Mac is awake when yours is not.'], ['Local models, no cloud', 'The work stays on people’s own machines.']];
+  const gain = `<ul class="compute-gain rise">${GAIN.map(([a, b]) => `<li class="cbox"><b>${a}</b><p>${b}</p></li>`).join('')}</ul>`;
+  MARKUP.a = () => M0.e().replace('class="compute-e ', 'class="compute-e compute-tok ') + gain;
+  MARKUP.b = () => { let n = 0; return M0.e().replace('class="compute-e ', 'class="compute-e compute-bar ').replace(/<div class="compute-foot">/g, (m) => `${bars(n++ > 0)}${m}`) + gain; };
   MARKUP.c = M0.a; PICTURE.a = P0.e; PICTURE.b = P0.e; PICTURE.c = P0.a; }
 
 export default {

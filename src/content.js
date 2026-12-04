@@ -122,7 +122,7 @@ export const CAN = {
   body: 'Violet is your own OS. You change it by asking.',
   cards: [
     { id: 'agent', name: 'An agent, built in.', text: 'Talk to it. It changes the OS, reshapes an app, or makes a new one, whatever you ask for.' },
-    { id: 'build', name: 'Any app you want.', text: 'Build it in minutes, on your phone with the companion app. Then open-source it, so others have it too.' },
+    { id: 'build', name: 'Any app you want.', text: 'Build it in minutes, on your phone with the companion app. It compiles in seconds. Then open-source it, so others have it too.' },
     { id: 'store', name: 'An open app store.', text: 'Everyone else builds the same way. Whatever they make, you can have.' },
     { id: 'os', name: 'An OS built together.', text: 'Change it, commit it, and it is in Violet OS. Every improvement the community makes comes to your phone.' },
   ],

@@ -176,3 +176,12 @@
 @media (prefers-reduced-motion: reduce) {
   .can-row .can-card > * { transition: none; }
 }
+
+/* round eighteen: the words in a card keep one measure and clear steps: the name, 12 px, the sentence, never wider than
+   21 em; four sizes to try (the "text" keys in the section's settings) */
+#can .can-words p, #can .can-text p { margin-top: 12px; max-width: 21em; }
+#can .can-words h3, #can .can-text h3 { max-width: 14em; }
+#can[data-size='s'][data-v] { --can-name: 20px; --can-text: 14px; }
+#can[data-size='m'][data-v] { --can-name: clamp(24px, 2vw, 28px); --can-text: 16px; }
+#can[data-size='l'][data-v] { --can-name: clamp(28px, 2.5vw, 36px); --can-text: 17px; }
+#can[data-size='xl'][data-v] { --can-name: clamp(32px, 3.2vw, 48px); --can-text: 19px; }
