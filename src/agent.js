@@ -118,9 +118,12 @@ function game(c, g) {
 }
 
 // Home after the app was made: the new tile at the top, everything else a row lower
-function home2(c, k, t, base) {
+function home2(c, k, t, base, liquid) {
   c.fillStyle = G; c.fillRect(0, 0, W, H); const shift = 176 * OUT(k);
   if (ok(base)) { c.drawImage(base, 0, 0, 720, 80, 0, 0, 720, 80); c.drawImage(base, 0, 80, 720, 1340, 0, 80 + shift, 720, 1340); c.drawImage(base, 0, 1420, 720, 180, 0, 1420, 720, 180); }
+  // the liquid at the side key is the edge's, not Home's: Home's tiles move down under it and it stays where it is
+  // (the picture's own, which would go down with the tiles, is painted out; the same one is drawn in its place)
+  if (liquid) { c.fillStyle = G; c.fillRect(697, 80, 23, 1340); c.scale(2, 2); bump(c, { out: 10.4, half: 24, shoulder: 27, cy: 298 }); c.scale(0.5, 0.5); c.fillStyle = '#000'; c.fill(); for (let i = -1; i <= 1; i++) dot(c, 2 * (360 - 10.4 * 0.56), 2 * (298 + i * 7), 2.7, HOT); }
   const a = spring((k - 0.2) / 0.8, 0.18); if (a <= 0) return; c.save(); c.translate(360, 162); c.scale(0.9 + 0.1 * a, 0.9 + 0.1 * a); c.translate(-360, -162); c.globalAlpha = clamp(a * 1.6);
   c.fillStyle = CARD; box(c, 24, 80, 672, 164, 12); c.fill(); font(c, 34); c.fillStyle = INK; c.textBaseline = 'alphabetic'; c.fillText(APP, 48, 134); icon(c, APP, 48, 164, 11, INK);
   dot(c, 656, 122, 9 + 2 * Math.sin(t * 4), HOT); font(c, 24); c.fillStyle = INK2; c.textAlign = 'right'; c.fillText('new', 636, 130); c.textAlign = 'left'; c.restore();
@@ -143,12 +146,25 @@ function home(c, t, start) {
   const touch = clamp((t - TALK.press + 0.2) / 0.75); if (touch > 0 && touch < 1) { c.globalAlpha = 0.26 * Math.sin(touch * Math.PI); dot(c, 430, 1500, 42, INK); c.globalAlpha = 1; }
 }
 
+// The foot of the agent's screen while it listens: no field to write in, one key. On it the system's dotted microphone,
+// the level it hears as the system draws it (src/components/voice.js, "bars": twelve bars, the newest at the right, each
+// push moves them one place on, the level eased by 0.35; a silent bar is not drawn, only the newest keeps a point), and
+// the system's word, "Listening". It stands where the wide key of Home stands, so with that start the screen opens out of it.
+function hearing(c, R) {
+  c.fillStyle = NIGHT; c.fillRect(0, 1396, W, 204); c.fillStyle = '#373737'; box(c, 24, 1432, 672, 128, 14); c.fill();
+  const B = R.bars, bw = 9, gap = 6, hi = 58, wide = 12 * bw + 11 * gap, word = 'Listening', y = 1496; font(c, 28); const tw = c.measureText(word).width; let x = 360 - (48 + 26 + wide + 26 + tw) / 2;
+  if (ok(P.agent)) { c.save(); c.globalCompositeOperation = 'lighten'; c.drawImage(P.agent, 560, 1509, 32, 38, x, y - 28, 48, 57); c.restore(); } x += 48 + 26;
+  c.fillStyle = NTEXT; for (let i = 0; i < 12; i++) { const l = B ? B.h[i] : 0, h = i === 11 ? Math.max(bw, l * hi) : l * hi; if (h >= 3) { box(c, x + i * (bw + gap), y - h / 2, bw, h, Math.min(4.5, h / 2)); c.fill(); } }
+  x += wide + 26; c.fillStyle = NTEXT2; c.textBaseline = 'middle'; c.fillText(word, x, y + 2); c.textBaseline = 'alphabetic'; c.fillStyle = NIGHT;
+}
+
 // the agent's screen: listening (the voice shown as the system shows it), then at work
 function agentScreen(c, t, R) {
   const go = INOUT((t - T.said - 0.25) / 0.85), k = OUT((t - T.send) / 0.6);
   img(c, P.agent, NIGHT);
   c.fillStyle = NIGHT; c.fillRect(0, 0, W, 124); c.fillRect(50, 500, 230, 250);   // (the picture's own dots and ring: drawn live instead)
   c.fillRect(14, 790, 692, 560);                                                                 // no "Ask, or say what to build" and no suggestions: it is listening as it opens (the owner: "just start with the already talking screen")
+  hearing(c, R);
   if (k > 0) { c.globalAlpha = k; c.fillRect(0, 124, W, H - 124); c.globalAlpha = 1; }           // … and the whole page to the work
   // the ring: it moves with your voice; when you have spoken it goes up to where the state stands, and a comet runs round it
   const done = t >= T.built, fin = t - T.built; if (fin < 0.3) R.draw(c, lerp(160, 74, go), lerp(628, 200, go), lerp(250, 96, go), NTEXT, 1 - OUT(fin / 0.3)); if (done) { c.globalAlpha = clamp(fin / 0.14); dot(c, 74, 200, 20 * (0.5 + 0.5 * spring(fin / 0.55, 0.2)), HOT); c.globalAlpha = 1; tick(c, 74, 197, OUT((fin - 0.14) / 0.36), NIGHT, 1.2); }
@@ -185,7 +201,7 @@ function agentScreen(c, t, R) {
 // swell on a spring and come back; after the second it stays out and, as ONE outline, grows into the whole screen.
 function run(c, t, S) {
   const { start, E, R } = S, talk = start === 'talk', open0 = talk ? TALK.open : SIDE.open, p = opened((t - open0) * (talk ? 700 : 760)), app = OUT((t - T.app) / 0.7), close = t >= T.close ? 1 - Math.exp(-(t - T.close) / 0.16) : 0;
-  if (close > 0) home2(c, clamp((t - T.close - 0.1) / 1.2), t, talk ? P.talk : P.side);
+  if (close > 0) home2(c, clamp((t - T.close - 0.1) / 1.2), t, talk ? P.talk : P.side, !talk);
   else if (app < 1) { home(c, t, start);
     c.save();
     if (talk) { if (p > 0) { box(c, lerp(24, 0, p), lerp(1432, 0, p), lerp(672, W, p), lerp(128, H, p), lerp(14, 66, p)); c.fillStyle = mixc(HOT, NIGHT, (p - 0.1) / 0.16); c.fill(); } }
@@ -202,7 +218,7 @@ function run(c, t, S) {
 }
 
 export function agentDemo(root) {
-  const S = { start: 'side', E: edge(33), R: ring(90) }; S.R.view = 'list'; let t = still ? T.app + 3.4 : 0, xr = false, wide = false, on = -1, shown = '', steps = STEPS(S.start);
+  const S = { start: 'side', E: edge(33), R: ring(90) }; S.R.view = 'list'; S.R.bars = { h: new Array(12).fill(0), l: 0, acc: 0 }; let t = still ? T.app + 3.4 : 0, xr = false, wide = false, on = -1, shown = '', steps = STEPS(S.start);
   try { const q = new URLSearchParams(location.search), v = q.get('agent-phone') || localStorage.getItem('violet-agent-phone'), s = q.get('agent-start') || localStorage.getItem('violet-agent-start'), b = q.get('agent-build') || localStorage.getItem('violet-agent-build'); xr = v === 'x-ray'; wide = (q.get('agent-zoom') || localStorage.getItem('violet-agent-zoom')) === 'wide'; if (s === 'talk' || s === 'side') S.start = s; if (b === 'code' || b === 'list') S.R.view = b; } catch { /* no store */ }
   const list = $('#agent-steps', root), sets = $$('.agent-set', root); let keys = [], says = [], rail = null; const time = $('#agent-time', root), clockEl = time && $('.agent-clock span', time), dotsEl = time && $('.agent-dots', time), pauseEl = time && $('.agent-pause', time); let dots = [], paused = false;
   if (pauseEl) pauseEl.addEventListener('click', () => { paused = !paused; pauseEl.setAttribute('aria-pressed', String(paused)); pauseEl.setAttribute('aria-label', paused ? 'Play the run' : 'Pause the run'); });
@@ -219,6 +235,7 @@ export function agentDemo(root) {
       // the system's own dots and ring follow the run: called, listening (your voice), thinking, still
       const called = S.start === 'talk' ? TALK.press : SIDE.p2, v = voice(t);
       if (t < called || t >= T.app) S.E.set('idle'); else if (t < T.send) S.E.set('listening'); else if (t < T.built) S.E.set('thinking'); else S.E.set('listening');
+      { const B = S.R.bars; B.acc += dt || 0.016; while (B.acc >= 0.08) { B.acc -= 0.08; B.l += ((t < T.send ? v : 0) - B.l) * 0.35; B.h.push(B.l); B.h.shift(); } }
       S.E.push(0, v); S.R.set(t < T.say ? 'idle' : t < T.send ? 'listen' : t < T.built ? 'think' : 'idle'); S.R.push(v); S.E.step(dt || 0.016); S.R.step(dt || 0.016);
       const i = step(), end = i < steps.length - 1 ? steps[i + 1].at : T.len, p = clamp((t - steps[i].at) / (end - steps[i].at));
       if (i !== on) { on = i; keys.forEach((k, j) => { k.classList.toggle('on', j === i); k.classList.toggle('was', j < i); }); dots.forEach((d, j) => { d.classList.toggle('on', j === i); d.classList.toggle('was', j < i); }); }
@@ -236,7 +253,7 @@ export function agentDemo(root) {
 
 // for checking by eye: one moment of the run on a canvas of its own (the dots and the ring stand still in it)
 export function frameAt(t, start = 'side', view = 'list') {
-  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d'), S = { start, E: edge(33), R: ring(90) }; S.R.view = view;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d'), S = { start, E: edge(33), R: ring(90) }; S.R.view = view; S.R.bars = { h: [0, 0, 0.12, 0.3, 0.62, 0.4, 0.74, 0.5, 0.22, 0.4, 0.66, 0.34], l: 0.34, acc: 0 };
   S.E.set(t < T.send ? 'listening' : 'thinking'); S.R.set(t < T.say ? 'idle' : t < T.send ? 'listen' : 'think'); for (let i = 0; i < 30; i++) { S.E.push(0, 0.4); S.R.push(0.4); S.E.step(0.016); S.R.step(0.016); }
   c.textAlign = 'left'; c.textBaseline = 'alphabetic'; run(c, t, S); return cv;
 }
