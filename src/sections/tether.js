@@ -1,25 +1,30 @@
 // Reverse tether: the Violet phone goes online through the phone you already have (the iPhone app "Violet Relay").
 // The facts are the VioletOS repository's: no working mobile radio in the Violet phone yet; Violet Relay on the iPhone;
 // your number and your plan stay as they are.
-// One picture for each layout, drawn the way the machines of "uses" are (the page's shared line drawings, see
-// scenes.js and drawings.js): the Violet handset seen through with its screen live, and a plain phone of another make.
-// What joins them is the scanner's own light: a soft sheet of it that goes through the phone you have and on into
-// Violet, turning the lines it passes to the accent.
-//   a  one very large card: the two handsets standing together, Violet in front; the sentence and three short facts
-//      at the card's lower left
-//   b  two tall plates side by side, a handset each, large; one pill ("violet relay") lies across the seam
-//   c  everything centred: one handset in the middle of a wide card. It stands with its back to us, seen through,
-//      without a network; the light comes from the phone that is cut by the card's edge; it turns its face to us, its
-//      screen on, and a chip under it says so
-// What moves is drawn by the shared renderer only while it is seen; without motion every picture stands in its last state.
+// In every layout the head stands alone (headline, sentence, one quiet row of keys); the picture has a large container
+// of its own under it.
+//   a  "the stream switches it on": the phone you have at the left (the page's line drawing), the Violet handset at the
+//      right, seen through (the scanner's soft picture, xray.js). Fine lines of small dashes in the accent leave the
+//      first phone, cross the gap, enter the handset at its edge and run on inside it, up its side to the radio (the
+//      Wi-Fi and Bluetooth chip with its aerial sockets and clips: the system's layer "air" in inside.js). The radio
+//      lights in the accent; then the screen comes on, and on it one large dot picture: a mast, its waves going out.
+//   b  "it wakes up": the Violet handset alone, large. It begins as the faint scan, the apps of Home barely there. The
+//      dashes come from the card's left edge (a soft chip: "the phone you have"), run to the radio, it lights, the
+//      screen grows solid, and a banner in the system's manner comes down at its top: the mast, "online through your phone".
+//   c  the round before's first layout, as it was: the two handsets standing together, a sheet of light through both.
+// The dashes are drawn on a 2D canvas over the card, from the handset's own projection (phone.project), in the same
+// frame the handset is drawn: they end at the part, wherever it stands. ?tether-at=3.2 holds a loop at that second.
 import './tether.css';
-import { $, $$, still, smooth } from '../kit.js';
+import { $, $$, still, smooth, clamp, lerp, css, fit } from '../kit.js';
+import { xrayView } from '../xray.js';
+import { BY } from '../inside.js';
 
 const HEAD = 'Online through the phone you already have.';
 const BODY = 'The Violet phone has no working mobile radio of its own yet. It goes online through the phone in your pocket.';
 const FACTS = ['your number stays', 'your plan stays', 'violet relay, an iphone app'];
 const SAY = 'Two phones: the phone you already have, and the Violet phone. A sheet of light goes from the first to the second.';
 const PI = Math.PI, VW = 7.5, VH = 16.4, VD = 0.83, MW = 7.1, MH = 14.7, MD = 1.1;   // Violet's measures and the other phone's, in centimetres
+const AT = (() => { try { const v = new URLSearchParams(location.search).get('tether-at'); return v === null || v === '' ? -1 : +v; } catch { return -1; } })();
 
 // ── the words, in three registers, apart from the layout (any words in any layout). Kept in the address
 //    (?tether-copy=b) and on the device, as the style of the globe is in source.js.
@@ -33,50 +38,91 @@ const CK = 'violet-tether-copy', known = (v) => Object.hasOwn(COPY, v || '');
 let copy = (() => { let v = null; try { v = new URLSearchParams(location.search).get('tether-copy'); if (!known(v)) v = localStorage.getItem(CK); } catch { /* no store */ } return known(v) ? v : 'a'; })();
 function setCopy(v) { if (!known(v)) return; copy = v; try { localStorage.setItem(CK, v); } catch { /* private window */ }
   try { const u = new URL(location.href); u.searchParams.set('tether-copy', v); history.replaceState(history.state, '', u); } catch { /* no history */ } }
-const B_OWN = 'Violet Relay, an app for your iPhone, shares its connection with the Violet phone.';   // layout b's own sentence, with the plain words
-const head = () => COPY[copy][0], body = (v) => (v === 'b' && copy === 'a' ? B_OWN : COPY[copy][1]);
+const head = () => COPY[copy][0], body = () => COPY[copy][1];
 const h2 = () => `<h2 data-h>${head()}</h2>`;
-// the two switches: the layout (the loader fills it) and, under it, the words
+// the two switches: the layout (the loader fills it) and, beside it, the words
 const keys = () => `<div class="tether-keys"><div class="layouts" data-layouts="tether"></div><div class="layouts tether-copy" role="group" aria-label="Words of this section"><span>copy</span>${Object.keys(COPY).map((k) => `<button type="button" data-copy="${k}" aria-pressed="${k === copy}">${k}</button>`).join('')}</div></div>`;
-const tags = (mine = 'your phone') => `<span class="chip tether-tag" data-of="mine" aria-hidden="true">${mine}</span><span class="chip tether-tag" data-of="violet" aria-hidden="true">violet</span>`;
 const facts = `<ul class="tether-facts">${FACTS.map((f) => `<li class="chip">${f}</li>`).join('')}</ul>`;
 const cv = (cls = '') => `<canvas class="tether-cv ${cls}" aria-hidden="true"></canvas>`;
+// the head of the two new layouts: the headline, the sentence, and under them the keys in one row. Nothing else.
+const alone = () => `<header class="sec-head tether-head rise">${h2()}<p class="body" data-b>${body()}</p>${keys()}</header>`;
 
 const MARKUP = {
-  a: () => `<header class="sec-head keyed rise">${h2()}${keys()}</header>
-    <figure class="media tether-a rise" role="img" aria-label="${SAY}">
-      <div class="tether-pic">${cv()}<span class="chip tether-tag" data-of="mine" aria-hidden="true">your phone</span><span class="chip tether-tag" data-of="violet" aria-hidden="true">violet</span></div>
-      <figcaption class="tether-say"><p class="tether-lead" data-b>${body('a')}</p>${facts}</figcaption>
-    </figure>`,
-  b: () => `<header class="sec-head keyed rise">${h2()}${keys()}<p class="body" data-b>${body('b')}</p></header>
-    <div class="tether-b rise" role="img" aria-label="${SAY}">
-      <article class="media tether-plate">${cv('mine')}<div class="tether-text"><h3>The phone you have</h3><p>Your number and your plan stay where they are. Nothing new to sign, no second SIM.</p></div></article>
-      <article class="media tether-plate">${cv('violet')}<div class="tether-text"><h3>The Violet phone</h3><p>It has no working mobile radio of its own yet, so it goes online through that phone.</p></div></article>
-      <span class="tether-relay" aria-hidden="true"><i></i>violet relay</span>
-    </div>`,
-  c: () => `<header class="tether-mid rise">${h2()}<p class="body" data-b>${body('c')}</p></header>
-    <figure class="media tether-c rise" role="img" aria-label="The Violet phone, seen through from the back, without a network. Light comes from a second phone at the edge; the Violet phone turns round, its screen on.">
-      ${cv('far')}${cv('violet')}
-      <span class="chip tether-status" aria-hidden="true"><b><i></i>no network</b><b><i></i>online through your phone</b></span>
-    </figure>
-    <div class="tether-under rise">${facts}${keys()}</div>`,
-  // d: the two handsets large in one card, a pill under each that says which it is, one pill between them that says what passes
-  d: () => `<header class="sec-head keyed rise">${h2()}${keys()}<p class="body" data-b>${body('d')}</p></header>
-    <figure class="media tether-d rise" role="img" aria-label="${SAY}">
-      <div class="tether-pic">${cv()}${tags('the phone you have')}<span class="tether-pass" aria-hidden="true">its internet<b>→</b></span></div>
+  a: () => `${alone()}
+    <figure class="media tether-stage tether-s rise" role="img" aria-label="The phone you already have, and the Violet phone seen through. Fine lines go from the first into the second and on to its radio, which lights. Then its screen comes on and shows a mast sending.">
+      ${cv('mine')}${cv('xr')}<canvas class="tether-flow" aria-hidden="true"></canvas>
+      <span class="chip tether-tag" data-of="mine" aria-hidden="true">the phone you have</span><span class="chip tether-tag" data-of="violet" aria-hidden="true">violet</span>
     </figure>
     <div class="tether-under rise">${facts}</div>`,
-  // e: three tall plates, one short line each: your phone alone; the two, the light passing; Violet, its screen on
-  e: () => `<header class="sec-head keyed rise">${h2()}${keys()}<p class="body" data-b>${body('e')}</p></header>
-    <div class="tether-e rise" role="img" aria-label="Three pictures. The phone you have. The same phone beside the Violet phone, light passing from the first to the second. The Violet phone, its screen on.">
-      ${[['the phone you have', 'Keep your phone.', 'Your number and your plan stay.'], ['violet relay', 'Open Violet Relay.', 'An app on your iPhone. It shares the connection.'], ['violet', 'Violet is online.', 'Through the phone in your pocket.']].map(([c, a, b]) => `<article class="media tether-plate tether-step">${cv()}<span class="chip tether-what" aria-hidden="true">${c}</span><div class="tether-text"><h3>${a}</h3><p>${b}</p></div></article>`).join('')}
-    </div>`,
-  // f: the statement very large; the two handsets small, in a tall card beside it
-  f: () => `<div class="tether-f">
-      <header class="tether-fsay rise">${h2()}<p class="body" data-b>${body('f')}</p>${facts}${keys()}</header>
-      <figure class="media tether-fcard rise" role="img" aria-label="${SAY}"><div class="tether-pic">${cv()}${tags('the phone you have')}</div></figure>
-    </div>`,
+  b: () => `${alone()}
+    <figure class="media tether-stage tether-w rise" role="img" aria-label="The Violet phone seen through, its screen faint. Fine lines come in from the phone you have and run to its radio, which lights. The screen grows solid, and at its top it says: online through your phone.">
+      ${cv('xr')}<canvas class="tether-flow" aria-hidden="true"></canvas>
+      <span class="chip tether-from" aria-hidden="true">the phone you have</span>
+    </figure>
+    <div class="tether-under rise">${facts}</div>`,
+  c: () => `<header class="sec-head keyed rise">${h2()}${keys()}</header>
+    <figure class="media tether-a rise" role="img" aria-label="${SAY}">
+      <div class="tether-pic">${cv()}<span class="chip tether-tag" data-of="mine" aria-hidden="true">your phone</span><span class="chip tether-tag" data-of="violet" aria-hidden="true">violet</span></div>
+      <figcaption class="tether-say"><p class="tether-lead" data-b>${body()}</p>${facts}</figcaption>
+    </figure>`,
 };
+
+// ── the mast: a dot picture on the system's grid of sixteen, drawn as its own are (round dots, 0.36 of the pitch).
+//    '#' the mast, 'i' the near waves, 'o' the far ones. The waves go out: none, near, both, both, both, far.
+const MAST = ['...o........o...', '..o..........o..', '.o...i....i...o.', '.o..i..##..i..o.', '.o..i..##..i..o.', '.o...i.##.i...o.', '..o....##....o..', '...o...##...o...',
+  '.......##.......', '......#..#......', '......####......', '.....#....#.....', '.....######.....', '....#......#....', '....#......#....', '...##......##...'];
+const WAVES = [0, 1, 3, 3, 3, 3, 2, 0], BEAT = 0.3;
+function mast(c, x, y, size, f, ink, hot) { const p = size / 16, r = p * 0.36;
+  for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) { const ch = MAST[j][i]; if (ch === '.' || (ch === 'i' && !(f & 1)) || (ch === 'o' && !(f & 2))) continue;
+    c.fillStyle = ch === '#' ? ink : hot; c.beginPath(); c.arc(x + (i + 0.5) * p, y + (j + 0.5) * p, r, 0, 7); c.fill(); } }
+// ── what the two layouts put on the handset's own screen (720 by 1600; the handset shows it in the look's colours:
+//    dark → ink, light → paper, anything coloured → the accent). The system's ground, card and ink are Home's own.
+const HOME = Object.assign(new Image(), { src: '/screens/home-many.png' }), S_GROUND = '#e0dfd9', S_INK = '#1c1b19', S_CARD = '#f3f2ee', S_HOT = '#ff6200', had = () => HOME.complete && HOME.naturalWidth > 0;
+// a: the status bar as on Home, and under it nothing but the mast, large
+function screenMast(sc, f) { sc.fillStyle = S_GROUND; sc.fillRect(0, 0, 720, 1600); if (had()) sc.drawImage(HOME, 0, 0, 720, 62, 0, 0, 720, 62); mast(sc, 360 - 232, 716 - 232, 464, f, S_INK, S_HOT); }
+// b: Home; when the connection stands (k: 0 to 1) Home moves down by a banner's height and the banner is there: the
+//    mast, the words, and three dots of which one after another is lit (it runs)
+function screenOnline(sc, k, f, run) { if (k <= 0.002 || !had()) return; const sh = 86 * k, y = 70 - 22 * (1 - k);
+  sc.fillStyle = S_GROUND; sc.fillRect(0, 62, 720, 1538); sc.drawImage(HOME, 0, 62, 720, 1538, 0, 62 + sh, 720, 1538);
+  sc.globalAlpha = k; sc.fillStyle = S_INK; sc.beginPath(); sc.roundRect(24, y, 672, 70, 35); sc.fill();
+  mast(sc, 46, y + 8, 54, f, S_CARD, S_HOT); sc.fillStyle = S_CARD; sc.font = '400 31px "Space Grotesk Variable", sans-serif'; sc.textBaseline = 'middle'; sc.fillText('online through your phone', 118, y + 37);
+  for (let i = 0; i < 3; i++) { sc.fillStyle = i === run ? S_HOT : '#77756f'; sc.beginPath(); sc.arc(622 + i * 18, y + 35, 4.6, 0, 7); sc.fill(); }
+  sc.globalAlpha = 1; }
+
+// ── the handset seen through, on a canvas, with two things the shared view does not give by itself: `pose` may light
+//    parts (phone.sel) and draw on the screen (phone.onScreen) for this view only (both are taken back as soon as the
+//    view is drawn), and `after(phone)` runs in the same frame, while phone.project still answers for this view.
+function seeThrough(canvas, { pose, screens, after }) {
+  const v = xrayView(canvas, { pose, screens }), real = v.ctx;
+  v.ctx = { clearRect: (...a) => real.clearRect(...a), drawImage: (...a) => { real.drawImage(...a); v.phone.sel = null; v.phone.onScreen = null; after(v.phone); } };
+  return v;
+}
+// the size the handset may have on its canvas: `want` (1 = 16.4 of the view's 22.9), less where the canvas is narrow
+const sizeOn = (canvas, want) => Math.min(want, (0.8 * canvas.clientWidth) / (0.3275 * Math.max(1, canvas.clientHeight)));
+// a loop's own time: it starts when the picture comes into sight; held by ?tether-at=; without motion it stands near its end
+function clock(every, rest) { let t0 = 0, last = -9; return (t) => { if (t - last > 0.4 || t < last) t0 = t; last = t; return AT >= 0 ? AT : still ? rest : (t - t0) % every; }; }
+// where the stream goes inside the handset (its own centimetres, seen from the front: x to the right, y up): in at the
+// left edge a little above the middle, up the side past the battery to the aerial clip at the board's corner, and into
+// the radio's chip (WCN3950 in inside.js: big(-2.5, -1.3) on the board whose middle is at BY)
+const INSIDE = [[-VW / 2, 0.3, 0], [-3.3, 1.5, -0.1], [-3.2, BY - 2.15, -0.1], [-2.5, BY - 1.3, -0.1]];
+// a smooth line through the anchors (Catmull-Rom) as points a few pixels apart: out = [x, y, length so far, …];
+// returns the length at every anchor
+function through(an, out) { out.length = 0; const n = an.length, marks = [0]; let L = 0, px = 0, py = 0;
+  for (let i = 0; i < n - 1; i++) { const p0 = an[Math.max(0, i - 1)], p1 = an[i], p2 = an[i + 1], p3 = an[Math.min(n - 1, i + 2)], seg = Math.max(6, Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / 4));
+    for (let k = i ? 1 : 0; k <= seg; k++) { const t = k / seg, t2 = t * t, t3 = t2 * t, q = (j) => 0.5 * (2 * p1[j] + (p2[j] - p0[j]) * t + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * t2 + (3 * p1[j] - p0[j] - 3 * p2[j] + p3[j]) * t3), x = q(0), y = q(1);
+      if (out.length) L += Math.hypot(x - px, y - py); out.push(x, y, L); px = x; py = y; }
+    marks.push(L); }
+  return marks; }
+// the stream: five fine lines of small dashes along that line, apart by `wide(s)` pixels at the length s, as far as
+// `head` (0 to 1 of the length), the dashes travelling (`phase` pixels); soft where they begin and at their front
+const LANES = [-2, -1, 0, 1, 2], DASH = 4.5, PERIOD = 13;
+function stream(c, pts, o) { const n = pts.length / 3, L = pts[pts.length - 1], front = L * o.head; if (o.a <= 0.004 || front <= 1) return;
+  c.lineCap = 'round'; c.lineWidth = 1.5; c.strokeStyle = o.hot;
+  for (const lane of LANES) { let j = 0;
+    for (let s = (((o.phase + (lane + 2) * 5.2) % PERIOD) + PERIOD) % PERIOD; s < front; s += PERIOD) { while (j < n - 2 && pts[3 * (j + 1) + 2] < s) j++;
+      const s0 = pts[3 * j + 2], s1 = pts[3 * j + 5], f = (s - s0) / (s1 - s0 || 1), dx = pts[3 * j + 3] - pts[3 * j], dy = pts[3 * j + 4] - pts[3 * j + 1], len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len, w = lane * o.wide(s), x = pts[3 * j] + dx * f - uy * w, y = pts[3 * j + 1] + dy * f + ux * w;
+      c.globalAlpha = o.a * clamp(s / o.soft) * clamp((front - s) / 46 + (o.head >= 0.999 ? 1 : 0)); c.beginPath(); c.moveTo(x, y); c.lineTo(x + ux * DASH, y + uy * DASH); c.stroke(); } }
+  c.globalAlpha = 1; }
 
 // ── the two handsets, made once and shared by the three layouts; and the light that passes through them
 let bench = null;
@@ -136,10 +182,52 @@ function onCanvas(THREE, o, x, y, z, camera, canvas) { const v = new THREE.Vecto
 // the sheet of light: within a loop of `every` seconds it leaves at `from` and takes `takes`; 0 → 1 across, and how bright
 const pass = (t, every, from, takes) => { const u = ((t % every) - from) / takes; return u <= 0 || u >= 1 ? [0, 0] : [u, smooth(u / 0.16) * smooth((1 - u) / 0.16)]; };
 
+// the two new layouts' times, in seconds of their loop: the stream leaves (go) and takes `run`; the radio lights (lit);
+// the screen comes on (face); all of it goes back (off); `rest` is where a loop stands without motion
+const TIME = { a: { every: 9.8, go: 0.5, run: 2.6, lit: 3.0, face: 3.7, off: 8.3, rest: 6.6 }, b: { every: 10.6, go: 0.6, run: 2.8, lit: 3.3, face: 4.0, off: 9.0, rest: 7.2 } };
 const PICTURE = {
-  // ── a: the two together. The phone you have stands behind and to the left, its back to us; Violet in front, its
+  // ── a: the stream switches it on
+  a(el, views, off, look) {
+    const T = TIME.a, flow = $('.tether-flow', el), fc = flow.getContext('2d'), tags = $$('.tether-tag', el), xcv = $('.tether-cv.xr', el), mcv = $('.tether-cv.mine', el), time = clock(T.every, T.rest), pts = [], src = { x: 0, y: 0, h: 300, foot: 0, ok: false };
+    let u = 0, tt = 0, k = 0;
+    picture(views, mcv, (M, root, { THREE }) => { const O = M.mine.group; root.add(O); root.rotation.set(0, 0, 0); O.position.set(0, 0, 0); O.rotation.set(0, PI + 0.34, 0);
+      return { az: 0, el: 0.06, reach: () => corners(THREE, O, MW, MH, MD, []),
+        tick(t, camera, canvas) { O.updateMatrixWorld(true); M.vl.set(0, 0); M.ml.set(2.3, k);   // its lines turn to the accent where the stream leaves it
+          const a = onCanvas(THREE, O, -1.5, 1.1, 0, camera, canvas), top = onCanvas(THREE, O, 0, MH / 2, 0, camera, canvas), foot = onCanvas(THREE, O, 0, -MH / 2, 0, camera, canvas);
+          src.x = canvas.offsetLeft + a[0]; src.y = canvas.offsetTop + a[1]; src.h = foot[1] - top[1]; src.foot = canvas.offsetLeft + foot[0]; src.ok = true; } }; });
+    const v = seeThrough(xcv, {
+      pose(t) { tt = t; u = time(t); const on = 1 - smooth((u - T.off) / 1.1), lit = smooth((u - T.lit) / 0.6) * on, f = u > T.face + 0.5 ? WAVES[Math.floor((u - T.face - 0.5) / BEAT) % WAVES.length] : 0;
+        k = smooth((u - T.go) / 0.8) * on; if (lit > 0.004) v.phone.sel = [0, 3, lit, lit * 0.55]; v.phone.onScreen = (sc) => screenMast(sc, still ? 3 : f);
+        return { s: sizeOn(xcv, 1), y: 0.7, ry: 0.2 + (still || AT >= 0 ? 0 : 0.05 * Math.sin(t * 0.23)), xr: 0.5, face: smooth((u - T.face) / 0.9) * on }; },
+      screens: () => ['home-many'],
+      after(phone) { const { w, h, d } = fit(flow); fc.setTransform(d, 0, 0, d, 0, 0); fc.clearRect(0, 0, w / d, h / d);
+        const ox = xcv.offsetLeft, oy = xcv.offsetTop, P = ([x, y, z]) => { const p = phone.project(x, y, z); return [ox + p.x, oy + p.y]; }, foot = P([0, -VH / 2, 0]);
+        if (src.ok) { tags[0].style.transform = `translateX(${src.foot.toFixed(1)}px) translateX(-50%)`; } tags[1].style.transform = `translateX(${foot[0].toFixed(1)}px) translateX(-50%)`;
+        if (!src.ok) return; const inside = INSIDE.map(P), E = inside[0], A = [src.x, src.y], gap = E[0] - A[0];
+        const marks = through([A, [A[0] + gap * 0.5, lerp(A[1], E[1], 0.5) - gap * 0.07], ...inside], pts), sE = marks[2], L = marks[marks.length - 1], W0 = src.h * 0.05;
+        stream(fc, pts, { head: smooth((u - T.go) / T.run), a: k, phase: (still || AT >= 0 ? 0 : tt) * 44, hot: look.hot || css('--accent', el), soft: 60, wide: (s) => (s < sE ? lerp(W0, 4.2, smooth(s / sE)) : lerp(4.2, 0.5, (s - sE) / (L - sE))) }); },
+    });
+    off.push(() => v.remove()); return [mcv];
+  },
+  // ── b: it wakes up
+  b(el, views, off, look) {
+    const T = TIME.b, flow = $('.tether-flow', el), fc = flow.getContext('2d'), from = $('.tether-from', el), xcv = $('.tether-cv.xr', el), time = clock(T.every, T.rest), pts = [];
+    let u = 0, tt = 0, k = 0;
+    const v = seeThrough(xcv, {
+      pose(t) { tt = t; u = time(t); const on = 1 - smooth((u - T.off) / 1.2), lit = smooth((u - T.lit) / 0.6) * on, face = smooth((u - T.face) / 1.2) * on, ban = smooth((u - T.face - 0.9) / 0.7) * on, beat = Math.max(0, Math.floor((u - T.face - 1.6) / BEAT));
+        k = smooth((u - T.go) / 0.8) * on; if (lit > 0.004) v.phone.sel = [0, 3, lit, lit * 0.55]; v.phone.onScreen = (sc) => screenOnline(sc, ban, still ? 3 : WAVES[beat % WAVES.length], still ? 1 : Math.floor(beat / 2) % 3);
+        return { s: sizeOn(xcv, 1.14), y: 0.2, ry: 0.16 + (still || AT >= 0 ? 0 : 0.05 * Math.sin(t * 0.23)), xr: lerp(0.5, 0.42, face), face: lerp(0.13, 1, face) }; },
+      screens: () => ['home-many'],
+      after(phone) { const { w, h, d } = fit(flow); fc.setTransform(d, 0, 0, d, 0, 0); fc.clearRect(0, 0, w / d, h / d);
+        const ox = xcv.offsetLeft, oy = xcv.offsetTop, P = ([x, y, z]) => { const p = phone.project(x, y, z); return [ox + p.x, oy + p.y]; }, inside = INSIDE.map(P), E = inside[0];
+        const A = [from.offsetLeft + from.offsetWidth + 12, from.offsetTop + from.offsetHeight / 2], gap = E[0] - A[0], marks = through([A, [A[0] + gap * 0.5, lerp(A[1], E[1], 0.5) - gap * 0.05], ...inside], pts), sE = marks[2], L = marks[marks.length - 1];
+        stream(fc, pts, { head: smooth((u - T.go) / T.run), a: k, phase: (still || AT >= 0 ? 0 : tt) * 44, hot: look.hot || css('--accent', el), soft: 30, wide: (s) => (s < sE ? lerp(6, 4.2, smooth(s / sE)) : lerp(4.2, 0.5, (s - sE) / (L - sE))) }); },
+    });
+    off.push(() => v.remove()); return [];
+  },
+  // ── c: the two together. The phone you have stands behind and to the left, its back to us; Violet in front, its
   //       screen on. They turn a little, as one thing. The light goes through both, left to right.
-  a(el, views, off) {
+  c(el, views, off) {
     const pic = $('.tether-pic', el), tags = $$('.tether-tag', el), SWAY = 0.09;
     return [picture(views, fill($('canvas', pic), off), (M, root, { THREE }) => {
       const V = M.violet.group, O = M.mine.group; root.add(V, O); root.rotation.set(0, 0, 0);
@@ -152,81 +240,22 @@ const PICTURE = {
           at2.forEach(([x], i) => { tags[i].style.transform = `translateX(${x.toFixed(1)}px) translateX(-50%)`; }); } };
     })];
   },
-  // ── b: a plate each. The phone you have turns slowly about its back; Violet about its face. The light leaves the
-  //       first plate at its right edge, the pill's point lights, and it comes into the second at its left.
-  b(el, views) {
-    const dot = $('.tether-relay i', el), EVERY = 10, one = (which) => (M, root, { THREE }) => {
-      const mine = which === 'mine', G = mine ? M.mine.group : M.violet.group, L = mine ? M.ml : M.vl, turn = (t) => (mine ? PI + 0.3 + 0.5 * Math.sin(t * 0.22) : -0.18 + 0.3 * Math.sin(t * 0.22 + 0.9)); root.add(G); root.rotation.set(0, 0, 0); G.position.set(0, 0, 0); M.violet.P.screen.mat.opacity = 0.9;
-      return { az: 0, el: mine ? 0.1 : 0.06,
-        reach() { const out = []; for (const a of mine ? [PI - 0.2, PI + 0.3, PI + 0.8] : [-0.48, -0.18, 0.12]) { G.rotation.set(0, a, 0); corners(THREE, G, mine ? MW : VW, mine ? MH : VH, mine ? MD : VD, out); } return out; },
-        tick(t) { G.rotation.set(0, turn(t === null ? 0 : t), 0); if (!mine) M.violet.paint(); const [u, k] = t === null ? [0, 0] : pass(t, EVERY, mine ? 1 : 3.3, 2.2); L.set(-5.2 + u * 10.4, k);
-          dot.style.opacity = t === null ? 1 : (0.28 + 0.72 * smooth(((t % EVERY) - 2.7) / 0.5) * (1 - smooth(((t % EVERY) - 5.6) / 1.2))).toFixed(3); } };
-    };
-    return [picture(views, $('.tether-cv.mine', el), one('mine')), picture(views, $('.tether-cv.violet', el), one('violet'))];
-  },
-  // ── c: one handset in the middle. A loop of thirteen seconds: it stands with its back to us, seen through, without a
-  //       network; the light crosses the phone at the edge and then Violet; it turns its face to us, its screen on, and
-  //       stays; then it turns back. `on` is how far it has turned.
-  c(el, views, off) {
-    const status = $('.tether-status', el), EVERY = 13, BACK = PI + 0.36, FACE = 2 * PI - 0.2, on = (t) => (t === null ? 1 : smooth(((t % EVERY) - 4.5) / 2.2) * (1 - smooth(((t % EVERY) - 10.8) / 2.2))); let was = null;
-    return [picture(views, $('.tether-cv.far', el), (M, root, { THREE }) => { const O = M.mine.group; root.add(O); root.rotation.set(0, 0, 0); O.position.set(0, 0, 0); O.rotation.set(0, PI - 0.42, -0.05);
-      return { az: 0, el: 0.05, reach: () => corners(THREE, O, MW, MH, MD, []), tick(t) { const [u, k] = t === null ? [0, 0] : pass(t, EVERY, 0.9, 1.7); M.ml.set(-4.4 + u * 8.8, k); } }; }),
-    picture(views, fill($('.tether-cv.violet', el), off), (M, root, { THREE }) => { const V = M.violet.group; root.add(V); root.rotation.set(0, 0, 0); V.position.set(0, 0, 0); M.violet.P.screen.mat.opacity = 0.9;
-      return { az: 0, el: 0.04,
-        reach() { const out = []; for (let i = 0; i < 12; i++) { V.rotation.set(0, (i / 12) * PI, 0); corners(THREE, V, VW, VH, VD, out); } return out; },
-        tick(t) { const k = on(t), [u, b] = t === null ? [0, 0] : pass(t, EVERY, 2.7, 1.9); V.rotation.set(0, BACK + (FACE - BACK) * k + (t === null ? 0 : 0.1 * Math.sin(t * 0.3)), 0); M.violet.paint(); M.vl.set(-5 + u * 10, b);
-          const now = k > 0.6; if (now !== was) { was = now; status.classList.toggle('on', now); } } }; })];
-  },
-  // ── d: side by side and large, a clear gap between them. The phone you have at the left, its back to us; Violet at
-  //       the right, its screen on. The light goes through the first, across the gap (where the pill is) and into the second.
-  d(el, views, off) {
-    const pic = $('.tether-pic', el), tags = $$('.tether-tag', el), mid = $('.tether-pass', el), SWAY = 0.05, X = 8.4;
-    return [picture(views, fill($('canvas', pic), off), (M, root, { THREE }) => {
-      const V = M.violet.group, O = M.mine.group; root.add(V, O); root.rotation.set(0, 0, 0);
-      V.position.set(X, 0, 0); V.rotation.set(0, -0.3, 0); O.position.set(-X, (MH - VH) / 2, 0); O.rotation.set(0, PI + 0.3, 0); M.violet.P.screen.mat.opacity = 0.9;
-      return { az: 0, el: 0.06,
-        reach() { const out = []; for (const a of [-SWAY, 0, SWAY]) { root.rotation.y = a; corners(THREE, V, VW, VH, VD, out); corners(THREE, O, MW, MH, MD, out); } root.rotation.y = 0; return out; },
-        tick(t, camera, canvas) { M.violet.paint(); root.rotation.y = t === null ? 0 : Math.sin(t * 0.21) * SWAY; root.updateMatrixWorld(true);
-          const [u, k] = t === null ? [0, 0] : pass(t, 7.5, 0.8, 4), at = -X - 6 + u * (2 * X + 12); M.ml.set(at, k); M.vl.set(at, k);
-          const a = onCanvas(THREE, O, 0, -MH / 2, 0, camera, canvas), b = onCanvas(THREE, V, 0, -VH / 2, 0, camera, canvas), c = onCanvas(THREE, root, 0, 0, 0, camera, canvas);
-          tags[0].style.transform = `translateX(${a[0].toFixed(1)}px) translateX(-50%)`; tags[1].style.transform = `translateX(${b[0].toFixed(1)}px) translateX(-50%)`;
-          mid.style.transform = `translate(${((a[0] + b[0]) / 2).toFixed(1)}px, ${c[1].toFixed(1)}px) translate(-50%, -50%)`; } };
-    })];
-  },
-  // ── e: a plate for each step, one loop of nine seconds. The phone you have, alone. Then the two together, Violet's
-  //       screen still dark, the light going from the first into the second. Then Violet alone, its screen on.
-  e(el, views) {
-    const cvs = $$('.tether-cv', el), EVERY = 9;
-    return [picture(views, cvs[0], (M, root, { THREE }) => { const O = M.mine.group; root.add(O); root.rotation.set(0, 0, 0); O.position.set(0, 0, 0);
-      return { az: 0, el: 0.1,
-        reach() { const out = []; for (const a of [PI, PI + 0.3, PI + 0.6]) { O.rotation.set(0, a, 0); corners(THREE, O, MW, MH, MD, out); } return out; },
-        tick(t) { O.rotation.set(0, PI + 0.3 + (t === null ? 0 : 0.3 * Math.sin(t * 0.22)), 0); M.ml.set(0, 0); } }; }),
-    picture(views, cvs[1], (M, root, { THREE }) => { const x = M.more(), V = x.violet.group, O = x.mine.group; root.add(V, O); root.rotation.set(0, 0, 0);
-      V.position.set(3.5, 0, 2.6); V.rotation.set(0, -0.34, 0); O.position.set(-3.1, (MH - VH) / 2, -4.2); O.rotation.set(0, PI + 0.5, 0);
-      return { az: 0.1, el: 0.07,
-        reach() { const out = []; for (const a of [-0.08, 0, 0.08]) { root.rotation.y = a; corners(THREE, V, VW, VH, VD, out); corners(THREE, O, MW, MH, MD, out); } root.rotation.y = 0; return out; },
-        tick(t) { x.violet.P.screen.mat.opacity = 0; root.rotation.y = t === null ? 0 : Math.sin(t * 0.21) * 0.08; const [u, k] = t === null ? [0, 0] : pass(t, EVERY, 0.6, 3.6), at = -9.5 + u * 19; x.ml.set(at, k); x.vl.set(at, k); } }; }),
-    picture(views, cvs[2], (M, root, { THREE }) => { const V = M.violet.group; root.add(V); root.rotation.set(0, 0, 0); V.position.set(0, 0, 0);
-      return { az: 0, el: 0.06,
-        reach() { const out = []; for (const a of [-0.48, -0.18, 0.12]) { V.rotation.set(0, a, 0); corners(THREE, V, VW, VH, VD, out); } return out; },
-        tick(t) { M.violet.P.screen.mat.opacity = 0.9; V.rotation.set(0, -0.18 + (t === null ? 0 : 0.3 * Math.sin(t * 0.22 + 0.9)), 0); M.violet.paint(); const [u, k] = t === null ? [0, 0] : pass(t, EVERY, 4.4, 2.2); M.vl.set(-5.2 + u * 10.4, k); } }; })];
-  },
 };
-PICTURE.f = PICTURE.a;   // f: the two together, as in a, small in its card
 
 export default {
   id: 'tether',
-  layouts: ['a', 'b', 'c', 'd', 'e', 'f'],
+  layouts: ['a', 'b', 'c'],
   mount(el, ctx) {
-    let drawn = [], off = [], cur = 'a';
+    let drawn = [], off = [], cur = 'a'; const look = { hot: '' };
+    ctx.onLook(() => requestAnimationFrame(() => { look.hot = css('--accent', el); }));   // the stream's colour, read again when the look changes
     ctx.onLayout((v) => {
       for (const c of drawn) ctx.views.remove(c); for (const f of off) f(); off = [];
       cur = v; el.innerHTML = MARKUP[v]();
-      drawn = PICTURE[v](el, ctx.views, off);
+      drawn = PICTURE[v](el, ctx.views, off, look);
     });
     // other words: put into the layout that stands (nothing is built again, so the pictures go on)
     el.addEventListener('click', (e) => { const b = e.target.closest('button[data-copy]'); if (!b || b.dataset.copy === copy) return; setCopy(b.dataset.copy);
-      $$('[data-h]', el).forEach((n) => { n.textContent = head(); }); $$('[data-b]', el).forEach((n) => { n.textContent = body(cur); });
+      $$('[data-h]', el).forEach((n) => { n.textContent = head(); }); $$('[data-b]', el).forEach((n) => { n.textContent = body(); });
       $$('.tether-copy button', el).forEach((k) => k.setAttribute('aria-pressed', String(k.dataset.copy === copy))); });
   },
 };

@@ -148,7 +148,10 @@
      engraved at its foot. Everything that floats comes and goes in one soft manner: it fades, rises 8 px and grows from
      0.98, in 420 ms, one part a little after the other. While a line is drawn the field and its chips step back.
      (The field itself fades, not its holder: what is blurred behind it stays right all the way.) */
-  #laser [data-lay='c'] .laser-talk { position: absolute; z-index: 2; left: 0; right: 0; bottom: calc(24px + 10%); width: min(480px, calc(100% - 48px)); margin: 0 auto; }
+  /* the agent's bar stands under the back, not on it: the back gives up the room the bar and its chips need */
+  #laser .laser-w[data-lay='c'] { --lz-ph: calc((100cqh - 64px - 148px) * 0.4573); }
+  #laser [data-lay='c'] .laser-ph { align-self: start; height: calc(100% - 132px); }
+  #laser [data-lay='c'] .laser-talk { position: absolute; z-index: 2; left: 0; right: 0; bottom: 24px; width: min(480px, calc(100% - 48px)); margin: 0 auto; }
   #laser [data-lay='c'] :is(.laser-ask, .laser-chips, .laser-pill, .laser-key[data-lib], .laser-keep) { opacity: 0; transform: translateY(8px) scale(0.98); transition: opacity 420ms var(--lz-e), transform 420ms var(--lz-e), background-color 420ms var(--lz-e), color 200ms var(--out); }
   #laser [data-lay='c'] .laser-chips { transition-delay: 40ms; }
   #laser [data-lay='c'] .laser-pill { transition-delay: 80ms; }
