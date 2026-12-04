@@ -4,7 +4,8 @@
 // online through, the phone to order (it turns under the finger), and the wall of phones at the end.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { buildPhone, studio, DESIGNS, drawDesign, W, H, D, FW, FH, R, B, SW, SH, SY, IX, IY, RY, RING, flat, rand, rr } from './model.js';
+import { BACKS as DESIGNS } from './patterns.js';
+import { buildPhone, studio, drawDesign, W, H, D, FW, FH, R, B, SW, SH, SY, IX, IY, RY, RING, flat, rand, rr } from './model.js';
 import { pens, Sheet, veil } from './drawings.js';
 import { buildInside } from './inside.js';
 import { DRAW } from './machines.js';
@@ -107,7 +108,7 @@ export function scenes(onLook) {
     const P = buildPhone({ anisotropy: 1 }), I = buildInside({ anisotropy: 1 }), root = new THREE.Group(); root.add(P.group, I.group); root.updateMatrixWorld(true);
     const d = new Sheet(pen), m4 = new THREE.Matrix4(), out = new THREE.ExtrudeGeometry(rr(W, H, R), { depth: D, bevelEnabled: false, curveSegments: 16 }); out.translate(0, 0, -D / 2); d.add(out, { as: 'hull', th: 30 });
     d.add(flat(SW, SH, 0.62), { at: [0, SY, D / 2 + 0.012], as: 'hull' }); for (const dy of [RY, -RY]) d.add(new THREE.CylinderGeometry(RING, RING, 0.1, 36), { at: [IX, IY + dy, -D / 2 - 0.1], rot: [Math.PI / 2, 0, 0], as: 'hull' });
-    I.group.traverse((o) => { if (!o.isMesh || o === I.die) return; const as = o === I.soc ? 'hot' : 'inner'; if (o.isInstancedMesh) for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m4); m4.premultiply(o.matrixWorld); d.addAt(o.geometry, m4, as, 30); } else d.addAt(o.geometry, o.matrixWorld, as, 30); });
+    I.group.traverse((o) => { if (!o.isMesh || o === I.die || o === I.lid) return; const as = o === I.soc ? 'hot' : 'inner'; if (o.isInstancedMesh) for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m4); m4.premultiply(o.matrixWorld); d.addAt(o.geometry, m4, as, 30); } else d.addAt(o.geometry, o.matrixWorld, as, 30); });
     d.done(); d.group.add(veil()); root.traverse((o) => { if (o.material) for (const m of [].concat(o.material)) { for (const k of ['map', 'bumpMap', 'normalMap']) m[k]?.dispose?.(); m.dispose(); } });
     return { group: d.group, size: 9.4, lift: 0, tick() {} };
   }
@@ -116,9 +117,14 @@ export function scenes(onLook) {
   for (const name of ['phone', 'heli', 'guard', 'sat', 'arm']) make[name] = () => ({ scene: new THREE.Scene(), camera: cam(24, 0, 0, 10), drawing: true, fit: 1.25, tick() {}, lazy() { const m = name === 'phone' ? handsetSheet() : DRAW[name](pen), root = new THREE.Group(); root.add(m.group); const s = m.size * (name === 'phone' ? 4.5 : 3.5), scene = new THREE.Scene(); scene.add(root);
     return { scene, camera: cam(24, s * (name === 'phone' ? 0.25 : 0.62), s * (name === 'phone' ? 0.16 : 0.5), s * (name === 'phone' ? 0.95 : 0.82), 0, m.lift || 0, 0), tick(t) { root.rotation.y = TURN[name](t); m.tick(t); } }; } });
 
-  let view = null;   // the view being built (a builder may hang things on it)
-  const views = [...document.querySelectorAll('canvas[data-spec]')].map((el) => { view = { el, ctx: el.getContext('2d'), seen: false, w: 0, h: 0 }; Object.assign(view, make[el.dataset.spec](view)); return view; });
-  const io = new IntersectionObserver((es) => es.forEach((e) => { const v = views.find((x) => x.el === e.target); if (v) v.seen = e.isIntersecting; }), { rootMargin: '120px' }); views.forEach((v) => io.observe(v.el));
+  // A view is a canvas of the page and what is drawn into it. add(canvas, 'heli') draws one of the named scenes;
+  // add(canvas, (view, tools) => ({ scene, camera, tick(t, dt), drawing: true, fit })) draws a scene of the caller's own
+  // (drawing: true means it is a line drawing in the shared pens; fit is the narrowest aspect at which nothing is cut).
+  const views = [], tools = { THREE, pen, Sheet, veil, cam, squares, line, arc, miniPhone, handsetSheet, DESK, DRAW, ink, hot, inkM, hotM, lineM, handset, lit };
+  const io = new IntersectionObserver((es) => es.forEach((e) => { const v = views.find((x) => x.el === e.target); if (v) v.seen = e.isIntersecting; }), { rootMargin: '120px' });
+  function add(el, spec = el.dataset.spec) { const had = views.find((x) => x.el === el); if (had) return had; const view = { el, ctx: el.getContext('2d'), seen: false, w: 0, h: 0 }; Object.assign(view, typeof spec === 'function' ? spec(view, tools) : make[spec](view)); views.push(view); io.observe(el); return view; }
+  function remove(el) { const i = views.findIndex((x) => x.el === el); if (i >= 0) { io.unobserve(el); views.splice(i, 1); } }
+  document.querySelectorAll('canvas[data-spec]').forEach((el) => add(el));
   onLook((L) => { ink.set(L.dark ? '#f2f1ec' : L.v.ink); hot.set(L.accent); hotM.color.copy(hot); inkM.color.copy(ink); lineM.color.copy(ink); pen.look(L); for (const v of views) { v.words = ''; v.scene.traverse((o) => { if (o.material && o.material.isMeshBasicMaterial && o.geometry?.type === 'RingGeometry') o.material.color.copy(ink); }); } });
   let last = performance.now(), t = 0;
   function tick(now) { requestAnimationFrame(tick); const dt = Math.min(0.05, (now - last) / 1000); last = now; if (!still) t += dt;
@@ -129,6 +135,5 @@ export function scenes(onLook) {
       v.tick(t, dt); renderer.setViewport(0, 0, w, h); renderer.setScissor(0, 0, w, h); renderer.clear(); renderer.render(v.scene, v.camera);
       v.ctx.clearRect(0, 0, w, h); v.ctx.drawImage(gl, 0, MAXH - h, w, h, 0, 0, w, h); } }
   requestAnimationFrame(tick);
-  const by = (n) => views.find((v) => v.el.dataset.spec === n);
-  return { make: by('make'), commons: by('commons') };
+  return { add, remove, tools, specs: Object.keys(make), get: (n) => views.find((v) => v.el.dataset.spec === n) };
 }

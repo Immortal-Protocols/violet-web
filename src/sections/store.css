@@ -1,0 +1,127 @@
+/* "Create and share apps." One pinned view that the scroll runs through, in four beats: you say it, your agent writes
+   and builds it, it is on your phone, you share it. Three layouts (data-v on the section): a column, b thirds,
+   c on the phone. Every place and size that moves is set by store.js from the scroll; nothing here is timed, except
+   the keys. */
+#store.tall { height: auto; }
+#store { --store-f: clamp(34px, min(5.6vw, 9.4vh), 108px); --store-gap: clamp(32px, 4vw, 76px); }
+.store-head { padding: clamp(96px, 12vw, 200px) var(--m) 0; margin-bottom: 0; }
+.store-h { white-space: nowrap; }
+.store-run { height: 460vh; }
+
+/* ── the view (layout a, and every layout on a phone): the sentence, the orb, the read-out, in one column */
+.store-view { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: clip; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; row-gap: clamp(14px, 3vh, 34px); padding: calc(var(--bar) + clamp(14px, 4.4vh, 46px)) var(--m) clamp(20px, 4.6vh, 48px); }
+.store-col { display: contents; }
+.store-say { grid-row: 1; display: grid; justify-items: center; row-gap: clamp(12px, 2.2vh, 22px); min-width: 0; text-align: center; }
+.store-spot { grid-row: 2; position: relative; min-width: 0; min-height: 0; }
+.store-follow { grid-row: 3; position: relative; min-width: 0; }
+.store-dots { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+.store-phone { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+
+/* the sentence: the words after "Make me" are a field set as the sentence itself */
+.store-line { display: inline-block; font-size: var(--store-f); font-weight: 300; letter-spacing: -0.045em; line-height: 1.06; white-space: nowrap; color: var(--ink); }
+.store-tail { white-space: nowrap; }
+.store-typed { position: relative; display: inline-block; box-shadow: 0 1px 0 var(--line); transition: box-shadow 180ms var(--out); }
+.store-typed:focus-within { box-shadow: 0 1px 0 var(--ink-3); }
+.store-mirror { visibility: hidden; white-space: pre; }
+.store-input { position: absolute; left: 0; top: 0; width: calc(100% + 0.3em); height: 100%; letter-spacing: inherit; caret-color: var(--accent); outline: none; border-radius: 0; cursor: text; }
+.store-input:focus-visible { outline: none; }
+.store-input::placeholder { color: var(--ink-3); opacity: 1; }
+.store-input::selection { background: var(--key); color: var(--ink); }
+.store-picks { justify-content: center; will-change: opacity; }
+.store-picks button { height: 32px; padding: 0 11px; border-radius: 8px; font-size: 13px; }
+@media (hover: hover) and (pointer: fine) { .store-typed:hover { box-shadow: 0 1px 0 var(--ink-3); } }
+
+/* the read-out: the seconds, and one step at a time in the same place */
+.store-read { display: grid; row-gap: 8px; justify-items: center; text-align: center; }
+.store-clock { white-space: nowrap; }
+.store-clock b { font-weight: 400; color: var(--ink); font-variant-numeric: tabular-nums; }
+.store-now { display: grid; }
+.store-now li { grid-area: 1 / 1; display: flex; align-items: baseline; justify-content: center; column-gap: 0.8em; white-space: nowrap; opacity: 0; will-change: opacity; }
+.store-now b { font-size: clamp(19px, 1.6vw, 26px); font-weight: 300; letter-spacing: -0.03em; line-height: 1.15; color: var(--ink); }
+.store-now span { font-size: clamp(15px, 1.15vw, 18px); line-height: 1.4; color: var(--ink-2); }
+
+/* the app's own tile, its name under it; the dots in it are drawn on the canvas */
+.store-tile { position: absolute; left: 0; top: 0; border-radius: 9%; background: var(--box-2); opacity: 0; transform-origin: 0 0; pointer-events: none; will-change: transform, opacity; }
+.store-app { position: absolute; left: 0; top: 0; display: grid; justify-items: center; row-gap: 10px; width: max-content; max-width: calc(100vw - 2 * var(--m)); text-align: center; opacity: 0; pointer-events: none; will-change: transform, opacity; }
+.store-name { font-size: clamp(24px, 2.4vw, 40px); font-weight: 300; letter-spacing: -0.035em; line-height: 1.05; white-space: nowrap; }
+.store-app .print { text-wrap: balance; }
+
+/* the store: plain rows, a hairline over each */
+.store-list { position: absolute; left: 0; top: 0; opacity: 0; pointer-events: none; will-change: transform, opacity; }
+.store-list > .print { display: flex; justify-content: space-between; padding-bottom: 12px; }
+.store-list ol { box-shadow: 0 1px 0 var(--line); }
+.store-list li { display: grid; grid-template-columns: 36px minmax(0, 1fr) 146px 62px; align-items: center; column-gap: clamp(12px, 1.2vw, 18px); height: clamp(46px, 6.4vh, 60px); box-shadow: 0 -1px 0 var(--line); }
+.store-list b { font-size: clamp(18px, 1.5vw, 23px); font-weight: 300; letter-spacing: -0.025em; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.store-list span { font-size: 15px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.store-list em { font-style: normal; font-family: var(--mono); font-size: 12px; text-align: right; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.store-list canvas, .store-slot { display: block; width: 36px; height: 36px; }
+.store-mine b, .store-mine em { color: var(--accent); }
+.store-mine > * { will-change: opacity; }
+
+/* the layout keys while the view is pinned (the head's own have left the screen by then) */
+.store-keys { position: absolute; right: var(--m); bottom: clamp(20px, 4.6vh, 48px); opacity: 0; visibility: hidden; transition: opacity 260ms var(--out), visibility 0s 260ms; }
+.store-pinned .store-keys { opacity: 1; visibility: visible; transition-delay: 0s; }
+
+/* layout c: the steps as plain rows, the one that is on lit and open */
+#store .store-steps { margin-top: 0; }
+#store .store-steps li { padding: 11px 0 12px; border-radius: 0; background: none; }
+#store .store-steps li + li { box-shadow: 0 -1px 0 var(--line); }
+#store .store-steps span { padding-left: 19px; }
+.store-follow .store-clock { margin-top: 14px; }
+.store-small { opacity: 0; will-change: opacity; }
+
+@media (min-width: 821px) {
+  /* ── b: thirds. The words on the page margin, the orb whole at the golden section */
+  #store[data-v='b'], #store[data-v='c'] { --store-f: clamp(32px, min(3.8vw, 7.2vh), 80px); }
+  #store[data-v='b'] { --store-d: min(62vh, 40vw); }
+  #store[data-v='b'] .store-view, #store[data-v='c'] .store-view { display: block; padding: 0; }
+  #store[data-v='b'] .store-col, #store[data-v='c'] .store-col { position: absolute; left: var(--m); top: var(--bar); bottom: 0; display: flex; flex-direction: column; justify-content: center; row-gap: clamp(22px, 3.4vh, 40px); will-change: transform; }
+  #store[data-v='b'] .store-col { width: calc(61.8% - var(--store-d) / 2 - var(--m) - var(--store-gap)); }
+  #store[data-v='b'] .store-spot { position: absolute; left: calc(61.8% - var(--store-d) / 2); top: calc(49% + var(--bar) / 2 - var(--store-d) / 2); width: var(--store-d); height: var(--store-d); }
+  #store[data-v='b'] .store-say, #store[data-v='c'] .store-say { justify-items: start; text-align: left; }
+  #store[data-v='b'] .store-q, #store[data-v='c'] .store-q { display: block; }
+  #store[data-v='b'] .store-picks, #store[data-v='c'] .store-picks { justify-content: flex-start; }
+  #store[data-v='b'] .store-follow, #store[data-v='c'] .store-follow { will-change: transform; }
+  #store[data-v='b'] .store-picks button { padding: 0 10px; font-size: 12px; }
+  #store[data-v='b'] .store-read { justify-items: start; text-align: left; row-gap: 12px; }
+  #store[data-v='b'] .store-now li { display: grid; justify-content: start; row-gap: 6px; white-space: normal; }
+  #store[data-v='b'] .store-now span { max-width: 24em; text-wrap: pretty; }
+
+  /* ── c: on the phone. The handset whole at the right third, the words and the steps at the left */
+  #store[data-v='c'] { --store-ph: min(100vh - var(--bar) - clamp(32px, 7vh, 72px), 940px); --store-pw: calc(var(--store-ph) * 0.54); }
+  #store[data-v='c'] .store-col { width: calc(66.67% - var(--store-pw) / 2 - var(--m) - var(--store-gap)); }
+  #store[data-v='c'] .store-spot { position: absolute; left: calc(66.67% - var(--store-pw) / 2); top: calc(var(--bar) + (100% - var(--bar) - var(--store-ph)) / 2); width: var(--store-pw); height: var(--store-ph); }
+  #store[data-v='c'] .store-col { row-gap: clamp(16px, 2.8vh, 34px); }
+  #store[data-v='c'] .store-steps li { padding: clamp(7px, 1.1vh, 11px) 0 clamp(8px, 1.2vh, 12px); }
+  #store[data-v='c'] .store-list li { height: clamp(36px, 4.9vh, 48px); }
+  #store[data-v='c'] .store-list > .print { padding-bottom: 9px; }
+}
+@media (min-width: 821px) and (max-height: 800px) {
+  #store[data-v='c'] { --store-f: clamp(30px, min(3.8vw, 6.2vh), 80px); }
+  #store[data-v='c'] .store-steps b { font-size: 17px; }
+  #store[data-v='c'] .store-list b { font-size: 17px; }
+}
+
+@media (max-width: 820px) {
+  #store { --store-f: clamp(28px, 8.8vw, 46px); }
+  #store .store-h { font-size: clamp(24px, 7.7vw, 44px); }
+  .store-head { grid-template-columns: minmax(0, 1fr); }
+  .store-view { row-gap: 14px; padding: calc(var(--bar) + 14px) var(--m) 20px; }
+  .store-q { display: block; }
+  .store-say { row-gap: 14px; }
+  .store-now li { display: grid; row-gap: 4px; white-space: normal; }
+  .store-now span { max-width: 22em; text-wrap: pretty; }
+  .store-keys { display: none; }
+  .store-list li { grid-template-columns: 30px minmax(0, 1fr) 130px 44px; column-gap: 10px; height: 46px; }
+  .store-list canvas, .store-slot { width: 30px; height: 30px; }
+  .store-list span { font-size: 13px; }
+  #store[data-v='b'] .store-say, #store[data-v='c'] .store-say { justify-items: start; text-align: left; }
+  #store[data-v='b'] .store-picks, #store[data-v='c'] .store-picks { justify-content: flex-start; }
+  #store[data-v='b'] .store-read { justify-items: start; text-align: left; }
+  #store[data-v='b'] .store-now li { justify-content: start; }
+  #store[data-v='c'] .store-follow { height: 142px; }
+  #store[data-v='c'] .store-steps li + li { box-shadow: none; }
+  #store[data-v='c'] .store-steps li { padding: 0 0 4px; }
+  #store[data-v='c'] .store-phone { will-change: opacity; }
+  #store[data-v='c'] .store-clock { white-space: normal; text-wrap: balance; }
+}

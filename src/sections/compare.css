@@ -1,0 +1,124 @@
+/* "$99. Compare that." Four layouts (data-v on the section): a ledger, b lines, c dots, d to scale. */
+#compare { --compare-pad: clamp(18px, 1.9vw, 30px); }
+.compare-h { white-space: nowrap; margin-left: -0.035em; }
+
+/* a disc: filled is yes, a ring is no, half is in part */
+.compare-dot { position: relative; display: block; flex: none; width: var(--disc, 22px); height: var(--disc, 22px); border-radius: 50%; color: var(--ink-2); box-shadow: inset 0 0 0 1.5px currentColor; }
+.compare-dot.compare-yes { background: currentColor; }
+.compare-dot.compare-part::before { content: ''; position: absolute; inset: 0 50% 0 0; border-radius: 999px 0 0 999px; background: currentColor; }
+.compare-dot.compare-us { color: var(--accent); }
+
+/* ── a: the ledger. Label 20 %, ours 32 % on one plate, the others 24 % each. */
+.compare-a { position: relative; isolation: isolate; padding: var(--compare-pad) 0 calc(var(--compare-pad) - 8px); }
+.compare-a-plate { position: absolute; z-index: -1; top: 0; bottom: 0; left: 20%; width: 32%; border-radius: var(--r); background: var(--box); }
+.compare-a-row { display: grid; grid-template-columns: 20% 32% 24% 24%; align-items: baseline; }
+.compare-a-row > * { min-width: 0; padding: 0 var(--compare-pad); }
+.compare-a-row > :first-child { padding-left: 0; }
+.compare-a-row i { display: none; font-style: normal; }
+.compare-a-row b, .compare-a-row span { display: block; }
+.compare-a-names { font-size: 17px; line-height: 1.2; color: var(--ink-2); }
+.compare-a-names .compare-us { color: var(--ink); }
+.compare-a-prices { padding: clamp(26px, 2.6vw, 44px) 0 clamp(22px, 2.1vw, 32px); }
+.compare-a-prices b { font-size: clamp(24px, 2.5vw, 44px); font-weight: 300; letter-spacing: -0.04em; line-height: 1; color: var(--ink-2); white-space: nowrap; }
+.compare-a-prices .compare-us b { font-size: clamp(72px, 8.6vw, 156px); letter-spacing: -0.07em; line-height: 0.8; color: var(--accent); margin-left: -0.055em; }
+.compare-a-prices div span { margin-top: clamp(14px, 1.4vw, 22px); font-size: 14px; line-height: 1.35; color: var(--ink-2); max-width: 17em; }
+.compare-a-fact { padding: 18px 0 21px; box-shadow: 0 -1px 0 var(--line); }
+.compare-a-fact b { font-size: clamp(22px, 1.85vw, 28px); font-weight: 300; letter-spacing: -0.03em; line-height: 1.12; color: var(--ink-2); }
+.compare-a-fact div span { margin-top: 4px; font-size: 14px; line-height: 1.35; color: var(--ink-3); }
+.compare-a-fact .compare-us b { color: var(--ink); }
+.compare-a-fact .compare-us span { color: var(--ink-2); }
+
+/* ── b: six lines of large type, one more for the price; the others small at the right end of each */
+.compare-b { --w: calc(100vw - 2 * var(--m)); --lab: max(150px, calc(var(--w) * 0.12)); --fs: clamp(26px, min(calc((var(--w) - var(--lab) - 450px) / 14.1), calc((var(--w) - var(--lab) - 270px) / 16.8)), 72px); }
+.compare-b li { display: grid; grid-template-columns: var(--lab) minmax(0, 1fr) auto; align-items: baseline; padding: calc(var(--fs) * 0.36) 0 calc(var(--fs) * 0.46); box-shadow: 0 -1px 0 var(--line); }
+.compare-b-ours { font-size: var(--fs); font-weight: 300; letter-spacing: -0.045em; line-height: 1.02; white-space: nowrap; margin-left: -0.03em; }
+.compare-b-theirs { align-self: last baseline; display: grid; justify-items: end; padding-left: 24px; font-family: var(--mono); font-size: 12px; line-height: 1.5; color: var(--ink-2); text-align: right; white-space: nowrap; }
+.compare-b-theirs i, .compare-b-theirs em { font-style: normal; }
+.compare-b-price .compare-b-ours { color: var(--accent); }
+
+/* ── c: dots. The words in the left 61.8 %, three columns of discs in the right 38.2 %; one pitch for every row. */
+.compare-c { --disc: clamp(36px, 3.06vw, 56px); --pitch: calc(var(--disc) * 1.6364); }
+.compare-c-prices { display: none; }
+.compare-c-row { display: grid; grid-template-columns: 61.8% repeat(3, minmax(0, 1fr)); align-items: center; height: var(--pitch); box-shadow: 0 -1px 0 var(--line); }
+.compare-c-row > p[role='rowheader'] { font-size: clamp(19px, 1.67vw, 30px); font-weight: 300; letter-spacing: -0.03em; line-height: 1.1; }
+.compare-c-head { height: auto; align-items: end; padding-bottom: calc((var(--pitch) - var(--disc)) / 2); box-shadow: none; }
+.compare-c-head p { display: grid; gap: 6px; font-size: 17px; line-height: 1.2; color: var(--ink-2); white-space: nowrap; }
+.compare-c-head p i { display: none; font-style: normal; }
+.compare-c-head p b { font-size: clamp(19px, 1.67vw, 30px); font-weight: 300; letter-spacing: -0.03em; line-height: 1.1; }
+.compare-c-head .compare-us { color: var(--ink); }
+.compare-c-key { display: flex; align-items: center; margin-top: calc((var(--pitch) - var(--disc)) / 2); padding-top: 16px; box-shadow: 0 -1px 0 var(--line); }
+.compare-c-key .compare-dot { --disc: 10px; margin-right: 8px; color: var(--ink-3); box-shadow: inset 0 0 0 1px currentColor; }
+.compare-c-key .compare-dot:not(:first-child) { margin-left: 22px; }
+
+/* ── d: the price, to scale. Three bars in the left 61.8 %, our six facts in the right 38.2 %. */
+.compare-d { display: grid; grid-template-columns: 61.8% 38.2%; align-items: stretch; }
+.compare-d-chart { --H: min(34vw, 50vh); --bw: clamp(40px, 4.4vw, 84px); display: grid; grid-template-columns: repeat(3, 1fr); align-items: end; padding-right: clamp(24px, 4vw, 64px); }
+.compare-d-chart.rise { opacity: 1; transform: none; }
+.compare-d-col { display: grid; justify-items: start; }
+.compare-d-price { font-size: clamp(22px, 2.3vw, 40px); font-weight: 300; letter-spacing: -0.04em; line-height: 1; color: var(--ink-2); white-space: nowrap; padding-bottom: 14px; transform: translateY(calc(var(--h) * var(--H))); opacity: 0; transition: transform 1200ms var(--out), opacity 500ms var(--out); }
+.compare-d-col.compare-us .compare-d-price { color: var(--accent); margin-left: -0.05em; }
+.compare-d-bar { width: var(--bw); height: calc(var(--h) * var(--H)); overflow: clip; }
+.compare-d-bar canvas { display: block; width: 100%; height: 100%; transform: translateY(100%); transition: transform 1200ms var(--out); }
+.compare-d-chart.in .compare-d-price { transform: none; opacity: 1; }
+.compare-d-chart.in canvas { transform: none; }
+.compare-d-name { width: 100%; padding-top: 14px; font-size: 17px; line-height: 1.2; color: var(--ink-2); box-shadow: 0 -1px 0 var(--line); }
+.compare-d-col.compare-us .compare-d-name { color: var(--ink); }
+.compare-d-facts { display: grid; grid-auto-rows: 1fr; }
+.compare-d-facts li { display: grid; grid-template-columns: 34% minmax(0, 1fr) auto; align-items: baseline; align-content: start; padding: 16px 0 14px; box-shadow: 0 -1px 0 var(--line); }
+.compare-d-facts b { display: block; font-size: clamp(20px, 1.7vw, 26px); font-weight: 300; letter-spacing: -0.03em; line-height: 1.12; }
+.compare-d-facts p span { display: block; margin-top: 4px; font-size: 14px; line-height: 1.35; color: var(--ink-2); }
+.compare-d-facts .compare-dot { --disc: 16px; align-self: start; margin-top: 7px; color: var(--ink); }
+
+@media (max-width: 900px) {
+  .compare-h { font-size: min(38px, 9.6vw); }
+  /* a: each fact is a block: its name, ours large, the two others small in one line */
+  .compare-a { padding: 0; }
+  .compare-a-plate, .compare-a-names, .compare-a-prices > :first-child { display: none; }
+  .compare-a-row { grid-template-columns: 1fr 1fr; row-gap: 0; }
+  .compare-a-row > * { padding: 0; }
+  .compare-a-row > .print, .compare-a-row > .compare-us { grid-column: 1 / -1; }
+  .compare-a-row i { display: inline; color: var(--ink-3); margin-right: 0.5em; }
+  .compare-a-row div:not(.compare-us) { display: flex; align-items: baseline; margin-top: 12px; font-size: 14px; line-height: 1.3; white-space: nowrap; }
+  .compare-a-row div:not(.compare-us) b { font-size: inherit; font-weight: 400; letter-spacing: 0; line-height: inherit; color: var(--ink-2); }
+  .compare-a-row div:not(.compare-us) span { display: none; }
+  .compare-a-fact .compare-us i { display: none; }
+  .compare-a-prices { padding: 0 0 22px; }
+  .compare-a-prices .compare-us { padding: 18px 18px 20px; border-radius: var(--r); background: var(--box); }
+  .compare-a-prices .compare-us i { display: block; margin: 0 0 22px; font-size: 17px; line-height: 1.2; color: var(--ink); }
+  .compare-a-prices .compare-us b { font-size: clamp(84px, 27vw, 132px); }
+  .compare-a-prices div span { margin-top: 16px; }
+  .compare-a-fact { padding: 14px 0 18px; }
+  .compare-a-fact .compare-us { margin-top: 8px; }
+  .compare-a-fact .compare-us b { font-size: 26px; }
+  /* b: the line wraps; the others under it */
+  .compare-b { --fs: clamp(28px, 7.6vw, 44px); }
+  .compare-b li { grid-template-columns: 1fr; padding: 14px 0 20px; }
+  .compare-b-ours { white-space: normal; margin-top: 8px; text-wrap: balance; }
+  .compare-b-theirs { align-self: auto; justify-items: stretch; padding: 12px 0 0; text-align: left; white-space: normal; }
+  .compare-b-theirs span { display: grid; grid-template-columns: 9ch minmax(0, 1fr); }
+  .compare-b-theirs em { text-wrap: balance; }
+  /* c: the prices as plain rows, then the matrix with the names small over its columns */
+  .compare-c { --disc: 30px; --col: 54px; }
+  .compare-c-prices { display: block; margin-bottom: 28px; }
+  .compare-c-prices li { display: flex; justify-content: space-between; align-items: baseline; padding: 11px 0 12px; font-size: 17px; color: var(--ink-2); box-shadow: 0 -1px 0 var(--line); }
+  .compare-c-prices b { font-weight: 300; font-size: 21px; letter-spacing: -0.03em; }
+  .compare-c-prices .compare-us { color: var(--ink); }
+  .compare-c-row { grid-template-columns: minmax(0, 1fr) repeat(3, var(--col)); height: 60px; }
+  .compare-c-row > [role='cell'] { display: grid; justify-items: end; }
+  .compare-c-row > p[role='rowheader'] { font-size: 17px; letter-spacing: -0.02em; padding-right: 10px; text-wrap: balance; }
+  .compare-c-head { height: auto; padding-bottom: 10px; }
+  .compare-c-head p { display: block; text-align: right; font-family: var(--mono); font-size: 11px; text-transform: lowercase; }
+  .compare-c-head p span, .compare-c-head p b { display: none; }
+  .compare-c-head p i { display: block; }
+  .compare-c-key { margin-top: 0; }
+  /* d: the bars, then the facts */
+  .compare-d { grid-template-columns: 1fr; row-gap: 44px; }
+  .compare-d-chart { --H: min(74vw, 320px); --bw: 40px; padding-right: 0; }
+  .compare-d-price { font-size: 17px; letter-spacing: -0.02em; padding-bottom: 10px; }
+  .compare-d-name { font-size: 14px; padding-top: 10px; }
+  .compare-d-facts { grid-auto-rows: auto; }
+  .compare-d-facts li { padding: 14px 0 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .compare-d-price, .compare-d-bar canvas { transform: none; opacity: 1; transition: none; }
+}

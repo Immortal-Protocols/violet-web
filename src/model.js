@@ -192,7 +192,7 @@ export function buildPhone({ anisotropy = 8 } = {}) {
   const work = document.createElement('canvas'); work.width = TW; work.height = TH; const wc = work.getContext('2d'); wc.fillStyle = PLATE; wc.fillRect(0, 0, TW, TH);
   const backTex = new THREE.CanvasTexture(work); backTex.colorSpace = THREE.SRGBColorSpace; backTex.anisotropy = anisotropy;
   const backG = backGeometry();
-  const back = mesh(backG, std({ color: 0xffffff, map: backTex, metalness: 0.1, roughness: 0.6, envMapIntensity: 0.6, normalMap: grain, normalScale: new THREE.Vector2(0.16, 0.16), sheen: 0.22, sheenRoughness: 0.5, sheenColor: new THREE.Color(0x8a8a90) }, THREE.MeshPhysicalMaterial, shell), cover, false); back.position.z = -D / 2 - 0.002;
+  const back = mesh(backG, std({ color: 0xffffff, map: backTex, metalness: 0.1, roughness: 0.54, envMapIntensity: 0.8, clearcoat: 0.38, clearcoatRoughness: 0.3, normalMap: grain, normalScale: new THREE.Vector2(0.16, 0.16), sheen: 0.22, sheenRoughness: 0.5, sheenColor: new THREE.Color(0x8a8a90) }, THREE.MeshPhysicalMaterial, shell), cover, false); back.position.z = -D / 2 - 0.002;
   const rimM = std({ color: 0x3a3a3f, metalness: 1, roughness: 0.24 }), glassM = std({ color: 0xffffff, metalness: 0, roughness: 0.03, clearcoat: 1 }, THREE.MeshPhysicalMaterial, shell);
   const z0 = -D / 2 - ISL.h;
   for (const [dy, lamp] of [[RY, false], [-RY, true]]) {

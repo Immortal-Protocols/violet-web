@@ -1,0 +1,73 @@
+/* The kernel's size: a booklet and a stack of paper, drawn in line. Three layouts (see sel4.js). */
+
+/* what each number says: the number, what it counts, the note, the fact in print */
+.sel4-fig { min-width: 0; }
+.sel4-n { font-size: clamp(44px, 6vw, 108px); font-weight: 300; letter-spacing: -0.055em; line-height: 0.84; margin-left: -0.04em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sel4-what { font-size: clamp(19px, 1.75vw, 30px); font-weight: 300; letter-spacing: -0.03em; line-height: 1.08; margin-top: clamp(12px, 1.2vw, 20px); }
+.sel4-note { font-size: clamp(15px, 1.15vw, 18px); line-height: 1.42; color: var(--ink-2); margin-top: clamp(10px, 1vw, 16px); max-width: 25em; text-wrap: pretty; }
+.sel4-fact { margin-top: clamp(16px, 1.6vw, 26px); max-width: 44em; text-wrap: balance; }
+.sel4-proven { margin-top: 4px; }
+.sel4-proven b { font-weight: 400; color: var(--ink); }
+.sel4-ours .sel4-proven b { color: var(--accent); }
+
+/* ── a: pull back. The head scrolls away; the view under it is pinned while the room after it is scrolled through. */
+#sel4.tall .sel4-top { padding: clamp(96px, 12vw, 200px) var(--m) 0; }
+#sel4.tall .sel4-top .sec-head { margin-bottom: clamp(28px, 3.2vw, 52px); }
+.sel4-room { height: 280vh; }
+.sel4-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.sel4-words { position: absolute; z-index: 2; left: var(--m); bottom: clamp(40px, 7.4vh, 84px); display: grid; pointer-events: none; }
+.sel4-words .sel4-fig { grid-area: 1 / 1; align-self: end; width: max-content; max-width: calc(100vw - 2 * var(--m)); will-change: opacity; }
+.sel4-words .sel4-n { font-size: clamp(64px, 9.4vw, 176px); }
+.sel4-words .sel4-note { width: min(25em, 29vw); }
+.sel4-words .sel4-fact { width: max-content; max-width: 40vw; }
+.sel4-words .sel4-theirs { opacity: 0; }
+.sel4-marks { position: absolute; z-index: 1; inset: 0; pointer-events: none; overflow: clip; }
+.sel4-marks > * { position: absolute; left: 0; top: 0; white-space: nowrap; opacity: 0; will-change: transform, opacity; }
+.sel4-tick { color: var(--ink-2); }
+.sel4-count { display: flex; align-items: center; gap: 10px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sel4-count b { font-weight: 400; color: var(--ink); margin-right: -4px; }
+.sel4-count i { width: 28px; height: 1px; background: var(--ink-3); }
+.sel4-tag { display: flex; align-items: center; gap: 8px; color: var(--ink-2); flex-direction: row-reverse; }
+.sel4-tag i { width: 22px; height: 1px; background: var(--ink-3); }
+.sel4-page b { font-weight: 400; color: var(--ink-2); }
+
+@media (max-width: 700px) {
+  /* on a phone the words stand over the foot of the view, on the ground's own colour */
+  .sel4-words { left: 0; right: 0; bottom: 0; }
+  .sel4-words .sel4-fig { width: auto; max-width: none; padding: 34px var(--m) 26px; background: linear-gradient(transparent, var(--ground) 30px); }
+  .sel4-words .sel4-n { font-size: clamp(52px, 16.4vw, 76px); }
+  .sel4-words .sel4-note, .sel4-words .sel4-fact { width: auto; max-width: none; }
+}
+
+/* ── b: the plate. One box in two parts on the golden section; under each part, its number. */
+.sel4-plate { display: grid; grid-template-columns: 38.2fr 61.8fr; }
+.sel4-part { position: relative; min-width: 0; overflow: hidden; background: var(--box); }
+.sel4-near { grid-area: 1 / 1; border-radius: var(--r) 0 0 var(--r); }
+.sel4-far { grid-area: 1 / 2; border-radius: 0 var(--r) var(--r) 0; aspect-ratio: 9.888 / 9; }
+.sel4-part canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.sel4-part .sel4-marks > * { opacity: 0; }
+.sel4-cap { position: absolute; left: clamp(18px, 1.9vw, 30px); bottom: clamp(16px, 1.7vw, 26px); }
+.sel4-plate > .sel4-fig { padding: clamp(26px, 2.8vw, 46px) clamp(18px, 3vw, 48px) 0 0; }
+.sel4-plate > .sel4-ours { grid-area: 2 / 1; }
+.sel4-plate > .sel4-theirs { grid-area: 2 / 2; }
+
+/* ── c: to one scale, flat. The picture runs to the right edge of the page; its measures come from sel4.js. */
+.sel4-pic { position: relative; margin: 0 calc(-1 * var(--m)); padding-bottom: 30px; }
+.sel4-pic canvas { display: block; width: 100%; }
+.sel4-c1, .sel4-c2 { position: absolute; left: var(--m); white-space: nowrap; }
+.sel4-c1 { top: var(--c1y, 0); }
+.sel4-c2 { top: var(--c2y, 0); left: calc(var(--m) + var(--c2x, 0px)); }
+.sel4-figs { display: grid; grid-template-columns: var(--x0, 61.8%) 1fr; margin-top: clamp(30px, 3.4vw, 56px); }
+.sel4-figs .sel4-ours { padding-right: clamp(18px, 3vw, 48px); }
+
+@media (max-width: 760px) {
+  .sel4-plate { grid-template-columns: 1fr; }
+  .sel4-plate > * { grid-area: auto !important; }
+  .sel4-near, .sel4-far { border-radius: var(--r); }
+  .sel4-near { aspect-ratio: 1 / 1.06; }
+  .sel4-far { aspect-ratio: 1 / 1.2; margin-top: 44px; }
+  .sel4-plate > .sel4-fig { padding: 22px 0 0; }
+  .sel4-figs { grid-template-columns: 1fr; gap: 40px; }
+  .sel4-figs .sel4-ours { padding-right: 0; }
+  .sel4-c2 { white-space: normal; width: 12em; }
+}

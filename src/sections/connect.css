@@ -1,0 +1,94 @@
+/* What Violet connects to: the Mac companion app and reverse tether. Three layouts (data-v on the section). */
+#connect h2 { white-space: nowrap; font-size: clamp(38px, 5.2vw, 92px); line-height: 0.98; }
+#connect .body { margin-top: 0; }
+
+/* the facts: plain rows, a small filled disc at the right of each */
+.connect-rows li { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: clamp(12px, 1.05vw, 17px) 0; box-shadow: 0 -1px 0 var(--line); font-size: clamp(16px, 1.25vw, 20px); line-height: 1.3; color: var(--ink-2); }
+.connect-rows b { font-weight: 400; color: var(--ink); }
+.connect-rows i { flex: none; width: 9px; height: 9px; margin-right: 3px; border-radius: 50%; background: var(--ink); }
+
+/* the place for the film: a calm plate in 16 : 10 */
+.connect-film { position: relative; width: 100%; aspect-ratio: 16 / 10; background: var(--box); border-radius: var(--r); overflow: hidden; }
+.connect-film canvas, .connect-film video { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: cover; }
+.connect-film figcaption { position: absolute; left: clamp(16px, 1.7vw, 28px); bottom: clamp(14px, 1.5vw, 24px); }
+/* the two phones, their names under them */
+.connect-pair { display: grid; justify-items: stretch; gap: 14px; }
+.connect-pair canvas { display: block; height: var(--ph, 300px); width: calc(var(--ph, 300px) * 0.766); }
+.connect-pair figcaption { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+/* each name under its own phone (Violet stands a little lower); where the phones are small the first name takes two lines */
+.connect-pair figcaption span:first-child { text-wrap: balance; max-width: calc(var(--ph, 300px) * 0.326); transform: translateY(calc(var(--ph, 300px) * -0.0695)); }
+.connect-pair figcaption span:last-child { white-space: nowrap; }
+.connect-fig { min-width: 0; display: grid; place-items: center; }
+.connect-words { min-width: 0; display: flex; flex-direction: column; justify-content: space-between; gap: clamp(28px, 3vw, 48px); }
+.connect-words .body { max-width: 27em; }
+.connect-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
+
+/* ── a  two bands: the film at 61.8 %, its words at 38.2 %; then the words at 38.2 %, the phones at 61.8 % */
+.connect-band { display: grid; grid-template-columns: minmax(0, 61.8fr) minmax(0, 38.2fr); grid-template-areas: 'top top' 'fig words'; column-gap: clamp(24px, 4vw, 64px); }
+.connect-band.flip { grid-template-columns: minmax(0, 38.2fr) minmax(0, 61.8fr); grid-template-areas: 'top top' 'words fig'; }
+.connect-band + .connect-band { margin-top: clamp(88px, 10.5vw, 176px); }
+.connect-a .connect-top { grid-area: top; margin-bottom: clamp(30px, 3.6vw, 60px); }
+.connect-a .connect-fig { grid-area: fig; aspect-ratio: 16 / 10; container-type: size; }
+.connect-a .connect-words { grid-area: words; }
+.connect-a .connect-words .body { margin-top: -0.28em; }
+.connect-a .connect-rows li:last-child { padding-bottom: 0; }
+.connect-a .connect-pair { --ph: calc(100cqh - 30px); }
+.connect-a .flip .connect-rows li:last-child { padding-bottom: 2px; }
+
+/* ── b  two columns: equal plates, the words under them, the facts on shared lines */
+#connect[data-v='b'] h2 { font-size: clamp(30px, 4vw, 70px); }
+.connect-b { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: clamp(20px, 2.4vw, 40px); }
+.connect-b .connect-fig { aspect-ratio: 16 / 10; container-type: size; }
+.connect-b .connect-fig.plate { background: var(--box); border-radius: var(--r); }
+.connect-b .connect-pair { --ph: calc(80cqh - 30px); }
+.connect-b .connect-top { margin-top: clamp(26px, 2.8vw, 44px); }
+#connect .connect-b > .body { margin: clamp(14px, 1.6vw, 24px) 0 clamp(26px, 2.8vw, 44px); max-width: 28em; }
+.connect-b > .connect-rows { align-self: end; }
+
+/* ── c  both headlines in a row; one figure at a time, pinned while the scroll turns from the first to the second */
+#connect[data-v='c'] { height: 230vh; padding: 0; margin-top: clamp(40px, 6vw, 100px); }
+#connect[data-v='c'] h2 { font-size: clamp(30px, 4.6vw, 88px); }
+.connect-c { --gap: clamp(24px, 4vw, 64px); position: sticky; top: 0; height: 100vh; height: 100svh; display: flex; flex-direction: column; justify-content: center; padding: calc(var(--bar) + clamp(12px, 3vh, 40px)) var(--m) clamp(16px, 4vh, 48px); }
+.connect-heads { display: flex; align-items: flex-end; flex-wrap: wrap; column-gap: clamp(20px, 2.5vw, 48px); row-gap: 6px; margin-bottom: clamp(22px, 4.6vh, 56px); }
+.connect-heads .layouts { margin-left: auto; }
+.connect-b .layouts.m { display: none; }
+.connect-heads h2 button { font-weight: 300; letter-spacing: inherit; color: var(--ink-3); transition: color 420ms var(--out); }
+.connect-heads h2 button[aria-pressed='true'] { color: var(--ink); }
+.connect-stage { flex: 0 1 calc((100vw - 2 * var(--m) - var(--gap)) * 0.618 / 1.6); min-height: 0; display: grid; align-content: start; container-type: size; }
+.connect-pane { --fh: min(100cqh, calc((100cqw - var(--gap)) * 0.618 / 1.6)); grid-area: 1 / 1; height: var(--fh); display: grid; grid-template-columns: calc(var(--fh) * 1.6) minmax(0, 1fr); column-gap: var(--gap); opacity: 0; visibility: hidden; transform: translateY(10px); transition: opacity 360ms var(--out), transform 360ms var(--out), visibility 0s linear 360ms; }
+.connect-pane.on { opacity: 1; visibility: visible; transform: none; transition: opacity 520ms var(--out) 140ms, transform 520ms var(--out) 140ms, visibility 0s; }
+.connect-c .connect-pair { --ph: calc(var(--fh) - 30px); }
+.connect-c .connect-words .body { margin-top: -0.28em; }
+.connect-c .connect-rows li:last-child { padding-bottom: 0; }
+
+@media (hover: hover) and (pointer: fine) { .connect-heads h2 button:hover { color: var(--ink-2); } .connect-heads h2 button[aria-pressed='true']:hover { color: var(--ink); } }
+
+@media (max-width: 900px) {
+  #connect h2, #connect[data-v='b'] h2, #connect[data-v='c'] h2 { font-size: min(38px, 9.6vw); }
+  .connect-rows li, .connect-a .connect-rows li:last-child, .connect-c .connect-rows li:last-child { padding: 13px 0; }
+  .connect-words .body, .connect-a .connect-words .body, .connect-c .connect-words .body { margin-top: 0; max-width: none; }
+  /* a: one column: the headline, the figure, the words */
+  .connect-band, .connect-band.flip { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'top' 'fig' 'words'; row-gap: 22px; }
+  .connect-a .connect-top { margin-bottom: 4px; flex-wrap: wrap; }
+  .connect-a .flip .connect-fig { aspect-ratio: 1 / 1; }
+  .connect-a .connect-pair { --ph: calc(100cqh - 30px); }
+  /* b: one column, the first thing whole and then the second */
+  .connect-b { grid-template-columns: minmax(0, 1fr); }
+  .connect-b > :nth-child(odd) { order: 1; }
+  .connect-b > :nth-child(even) { order: 2; }
+  .connect-b .connect-fig.plate { aspect-ratio: 1 / 1; margin-top: 72px; }
+  .connect-b .connect-top { flex-wrap: wrap; }
+  .connect-b .layouts.m { display: inline-flex; }
+  .connect-b .layouts.d { display: none; }
+  .connect-b > .connect-rows { align-self: auto; }
+  /* c: the headlines one under the other; the figure over its words */
+  .connect-c { padding-top: calc(var(--bar) + 12px); padding-bottom: 16px; }
+  .connect-heads { display: grid; justify-items: start; margin-bottom: 18px; }
+  .connect-heads .layouts { margin: 8px 0 0; }
+  .connect-c { justify-content: flex-start; }
+  .connect-stage { flex: 1; }
+  .connect-pane { --fh: min(62.5cqw, 44cqh); height: 100%; grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--fh) minmax(0, 1fr); row-gap: 18px; }
+  .connect-c .connect-fig { width: calc(var(--fh) * 1.6); justify-self: start; }
+  .connect-c .connect-words { justify-content: flex-start; gap: 16px; }
+  .connect-c .connect-words .body { font-size: 15px; }
+}

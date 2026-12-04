@@ -1,0 +1,84 @@
+/* Community compute. Four layouts (data-v on the section): a rings, b rows, c one drawing, d the sum. */
+#community h2 { white-space: nowrap; }
+
+/* the two plain lines: a large light numeral, and what it counts */
+.community-sum div { display: flex; align-items: baseline; gap: clamp(12px, 1.3vw, 22px); padding: clamp(12px, 1.1vw, 18px) 0 clamp(6px, 0.6vw, 10px); box-shadow: 0 -1px 0 var(--line); }
+.community-sum dt { flex: none; width: 0.6em; margin-left: -0.04em; font-size: clamp(54px, 6vw, 104px); font-weight: 300; letter-spacing: -0.05em; line-height: 0.92; font-variant-numeric: tabular-nums; }
+.community-sum dd { font-size: clamp(17px, 1.3vw, 21px); line-height: 1.3; color: var(--ink-2); }
+.community-sum.wide { display: grid; grid-template-columns: minmax(var(--name, 38.2%), max-content) 1fr; margin-top: clamp(40px, 4.4vw, 72px); }
+.community-sum.wide dd { white-space: nowrap; padding-right: clamp(20px, 2.4vw, 40px); }
+.community-sum.golden { grid-template-columns: 38.2fr 61.8fr; }
+
+/* ── a  rings: the figure large, its centre at the golden section; the words in the left third */
+#community[data-v='a'] h2 { font-size: clamp(36px, 4.6vw, 80px); }
+.community-a { position: relative; display: flex; flex-direction: column; justify-content: space-between; min-height: max(540px, calc(80vh + 48px)); }
+.community-a .sec-head { position: relative; margin-bottom: 0; pointer-events: none; }
+.community-a .sec-head > * { pointer-events: auto; }
+.community-a .body { max-width: calc(33.333vw - var(--m)); }
+.community-fig { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.community-tags { position: absolute; inset: 0; pointer-events: none; }
+.community-tags p { position: absolute; right: 0; top: 0; display: flex; gap: 10px; padding-bottom: 7px; white-space: nowrap; transition: color 420ms var(--out); }
+.community-tags b { min-width: 2ch; font-weight: 400; text-align: right; color: var(--ink-2); transition: color 420ms var(--out); }
+.community-tags p.on, .community-tags p.on b { color: var(--ink); }
+.community-a .community-sum { position: relative; width: calc(33.333vw - var(--m)); }
+.community-list { display: none; }
+
+/* ── b  rows: a row for each group, all ending in the Mac's plate */
+.community-b { --name: clamp(180px, 21.5vw, 420px); display: grid; grid-template-columns: minmax(0, 1fr) clamp(190px, 20vw, 390px); }
+.community-b + .community-sum { --name: clamp(180px, 21.5vw, 420px); }
+.community-rows { position: relative; --pad: clamp(20px, 2.3vw, 38px); }
+.community-lanes { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+.community-row { display: flex; align-items: flex-start; padding: var(--pad) 0; }
+.community-row + .community-row { box-shadow: 0 -1px 0 var(--line); }
+.community-name { flex: none; width: var(--name); display: flex; align-items: baseline; justify-content: space-between; padding-right: clamp(22px, 2.8vw, 52px); line-height: var(--ph, 36px); }
+.community-name b { margin-left: -0.03em; font-size: clamp(26px, 3.1vw, 56px); font-weight: 300; letter-spacing: -0.04em; }
+.community-name .print { line-height: inherit; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.community-slot { flex: 1; min-width: 0; height: calc(var(--lines) * var(--ph, 36px) + (var(--lines) - 1) * var(--lg, 14px)); }
+.community-mac, .community-foot { position: relative; min-width: 0; background: var(--box); border-radius: var(--r); }
+.community-mac canvas, .community-foot canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.community-mac .print, .community-foot .print { position: absolute; left: clamp(14px, 1.4vw, 22px); bottom: clamp(12px, 1.2vw, 18px); }
+.community-foot { display: none; }
+
+/* ── c  one drawing: one wide plate, everything inside it */
+.community-c { position: relative; width: 100%; aspect-ratio: 2.3 / 1; max-height: 76vh; background: var(--box); border-radius: var(--r); overflow: hidden; }
+.community-c canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.community-ends p { position: absolute; left: 0; top: 0; display: flex; gap: 8px; white-space: nowrap; transition: color 420ms var(--out); }
+.community-ends b { font-weight: 400; color: var(--ink-2); transition: color 420ms var(--out); }
+.community-ends p.on, .community-ends p.on b { color: var(--ink); }
+
+/* ── d  the sum: the numbers in the system's dots, the names under them on one line */
+.community-d { --p: 26px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 24px; row-gap: clamp(56px, 6.6vw, 112px); align-items: end; }
+.community-d figure { display: grid; justify-items: start; gap: calc(var(--p) * 0.66); }
+.community-d canvas { display: block; width: calc(var(--cols) * var(--p)); height: calc(7 * var(--p)); margin-left: calc(var(--p) * -0.14); }
+.community-d figcaption { font-size: clamp(17px, 1.3vw, 21px); line-height: 1.42; color: var(--ink); }
+.community-d .body { grid-column: 3 / -1; margin: 0; }
+
+@media (max-width: 1100px) { .community-c { aspect-ratio: 1.5 / 1; } }
+@media (max-width: 900px) {
+  /* a: the figure whole and square under the words, the names as plain rows under it */
+  .community-a { min-height: 0; justify-content: flex-start; }
+  .community-a .sec-head { order: 1; }
+  .community-a .body, .community-a .community-sum { max-width: none; width: auto; }
+  .community-fig { order: 2; position: static; height: auto; aspect-ratio: 1; margin: 36px 0 28px; }
+  .community-tags { display: none; }
+  .community-list { order: 3; display: block; margin-bottom: 36px; }
+  .community-list li { display: flex; justify-content: space-between; padding: 13px 0; box-shadow: 0 -1px 0 var(--line); font-size: 17px; color: var(--ink-3); transition: color 420ms var(--out); }
+  .community-list b { font-family: var(--mono); font-size: 12px; font-weight: 400; color: var(--ink-2); }
+  .community-list li.on { color: var(--ink); }
+  .community-a .community-sum { order: 4; }
+  /* b: the name over its phones; the plate is a narrow strip at the right that widens under the rows, where the Mac is drawn */
+  .community-b { grid-template-columns: minmax(0, 1fr) 40px; }
+  .community-row { display: block; padding: 18px 0 20px; }
+  .community-name { width: auto; padding-right: 28px; line-height: 1.2; margin-bottom: 12px; }
+  .community-name b { font-size: 26px; }
+  .community-mac { border-radius: var(--r) var(--r) 0 0; }
+  .community-mac canvas, .community-mac .print { display: none; }
+  .community-foot { display: block; grid-column: 1 / -1; aspect-ratio: 16 / 10; border-radius: var(--r) 0 var(--r) var(--r); }
+  .community-sum.wide, .community-sum.golden { grid-template-columns: 1fr; }
+  /* c: a taller plate, the camera higher */
+  .community-c { aspect-ratio: 1 / 1; max-height: none; }
+  /* d: two numbers to a line */
+  .community-d { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; row-gap: 44px; }
+  .community-d .body { grid-column: 1 / -1; }
+  .community-d figcaption { font-size: 15px; white-space: nowrap; }
+}

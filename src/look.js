@@ -1,34 +1,55 @@
 // The look of the site: a ground, an accent, how strong the film grain is, the scan's colours, and which layout each
 // section that has more than one is shown in. Chosen in a small panel and kept in this browser.
-// A link can set them too: ?mode=coal&accent=pink&grain=heavy&uses=b&make=c&tiles=b
-const dark = (ground, box, box2, key, line) => ({ ground, box, box2, key, ink: '#f2f1ec', ink2: '#a3a29b', ink3: '#6c6b66', line, tile: box, onTile: '#f2f1ec' });
+// A link can set them too: ?theme=paper  or  ?mode=coal&accent=pink&grain=fine&uses=b&store=c
+const dark = (ground, box, box2, key, line, ink = '#f2f1ec') => ({ ground, box, box2, key, ink, ink2: '#a3a29b', ink3: '#6c6b66', line, tile: box, onTile: ink });
 export const MODES = [
   { id: 'void', name: 'Void', dark: true, v: dark('#000000', '#0a0a0a', '#121212', '#1c1c1c', '#1f1f1f') },
   { id: 'black', name: 'Black', dark: true, v: dark('#050505', '#0f0f0f', '#161616', '#212121', '#242424') },
   { id: 'coal', name: 'Coal', dark: true, v: dark('#0c0c0d', '#161617', '#1d1d1f', '#28282a', '#2a2a2c') },
   { id: 'graphite', name: 'Graphite', dark: true, v: dark('#151516', '#1f1f21', '#27272a', '#323235', '#343437') },
+  // after the pixel picture on the dotted green ground: a black with green in it
+  { id: 'moss', name: 'Moss', dark: true, v: { ...dark('#060a07', '#0c120e', '#121a15', '#1b251e', '#1c2620', '#f3f6f2'), ink2: '#9aa59d', ink3: '#616b64' } },
+  // after the dark close-up of the instrument: a warm black, and the cool white of its display
+  { id: 'ember', name: 'Ember', dark: true, v: { ...dark('#070505', '#110d0c', '#191413', '#241d1b', '#261f1d', '#e9eef2'), ink2: '#a39d9a', ink3: '#6e6663' } },
   { id: 'grey', name: 'Grey', dark: false, v: { ground: '#e5e5e5', box: '#d9d9d9', box2: '#cfcfcf', key: '#c8c8c8', ink: '#0c0c0c', ink2: '#4d4d4d', ink3: '#7a7a7a', line: '#bebebe', tile: '#d9d9d9', onTile: '#0c0c0c' } },
+  // after the sheet of black dots, the keyboard, the drawn globe: paper and black
+  { id: 'paper', name: 'Paper', dark: false, v: { ground: '#f2f1ee', box: '#e7e6e2', box2: '#dddcd7', key: '#d3d2cd', ink: '#0b0b0b', ink2: '#484846', ink3: '#807f7b', line: '#cfcec9', tile: '#e7e6e2', onTile: '#0b0b0b' } },
   // blue alone: on this ground the accent is the blue itself
   { id: 'cobalt', name: 'Cobalt', dark: false, mono: true, v: { ground: '#c4c9cc', box: '#b7bdc1', box2: '#adb4b8', key: '#a5adb2', ink: '#1a27d6', ink2: '#3a45c8', ink3: '#636cc6', line: '#9aa3bd', tile: '#b7bdc1', onTile: '#1a27d6' } },
+  // after the drawing seen through in indigo on pale lilac
+  { id: 'lilac', name: 'Lilac', dark: false, mono: true, v: { ground: '#e2dfe7', box: '#d6d2df', box2: '#cbc7d7', key: '#c1bcd0', ink: '#2419b8', ink2: '#463db8', ink3: '#7c76bd', line: '#bdb8d2', tile: '#d6d2df', onTile: '#2419b8' } },
 ];
 export const ACCENTS = [
   { id: 'signal', name: 'Orange', v: '#ff6200' },
+  { id: 'red', name: 'Red', v: '#ff3b1f' },
   { id: 'pink', name: 'Pink', v: '#ff2e93' },
-  { id: 'green', name: 'Green', v: '#3dff5c' },
+  { id: 'green', name: 'Green', v: '#35e067' },
   { id: 'acid', name: 'Acid', v: '#d8ff2a' },
   { id: 'blue', name: 'Blue', v: '#2f6bff' },
   { id: 'bone', name: 'Bone', v: '#f2f1ec' },
 ];
+// whole looks, each taken from one of the reference pictures
+export const THEMES = [
+  { id: 'signal', name: 'signal', mode: 'black', accent: 'signal' },
+  { id: 'paper', name: 'paper', mode: 'paper', accent: 'signal' },
+  { id: 'dots', name: 'dots', mode: 'paper', accent: 'bone' },
+  { id: 'xray', name: 'x-ray', mode: 'lilac', accent: 'signal' },
+  { id: 'terminal', name: 'terminal', mode: 'moss', accent: 'green' },
+  { id: 'macro', name: 'macro', mode: 'ember', accent: 'red' },
+  { id: 'mist', name: 'mist', mode: 'cobalt', accent: 'signal' },
+  { id: 'te', name: 'grey', mode: 'grey', accent: 'signal' },
+];
 export const SCANS = ['auto', 'bone', 'thermal', 'spectrum', 'trace'];
 export const GRAINS = ['off', 'fine', 'film', 'heavy'];
-// sections that can be seen in more than one layout: their key, and the layouts' letters
-export const LAYOUTS = { uses: ['a', 'b', 'c'], make: ['a', 'b', 'c'], tiles: ['a', 'b', 'c'] };
-const KEY = 'violet-look', listeners = new Set();
+// sections that can be seen in more than one layout: their key, and the layouts' letters (each section names its own)
+export const LAYOUTS = {};
+const KEY = 'violet-look-6', listeners = new Set();
 const q = new URLSearchParams(location.search);
 let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { /* first visit */ }
 const pick = (k, list, d) => { const v = q.get(k) || saved[k] || d; return list.includes(v) ? v : d; };
-const state = { mode: pick('mode', MODES.map((m) => m.id), 'black'), accent: pick('accent', ACCENTS.map((a) => a.id), 'signal'), scan: pick('scan', SCANS, 'auto'), grain: pick('grain', GRAINS, 'film') };
-for (const k in LAYOUTS) state[k] = pick(k, LAYOUTS[k], 'a');
+const th = THEMES.find((t) => t.id === q.get('theme'));
+const state = { mode: th ? th.mode : pick('mode', MODES.map((m) => m.id), 'black'), accent: th ? th.accent : pick('accent', ACCENTS.map((a) => a.id), 'signal'), scan: pick('scan', SCANS, 'auto'), grain: pick('grain', GRAINS, 'fine') };
+export function registerLayouts(key, list) { LAYOUTS[key] = list; state[key] = pick(key, list, list[0]); }
 
 export function look() {
   const m = MODES.find((x) => x.id === state.mode), a = ACCENTS.find((x) => x.id === state.accent), acc = m.mono ? m.v.ink : !m.dark && a.id === 'bone' ? m.v.ink : a.v;
@@ -44,24 +65,29 @@ function apply() {
 }
 export function onLook(fn) { listeners.add(fn); fn(look()); return () => listeners.delete(fn); }
 export function setLook(patch) { Object.assign(state, patch); try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* private window */ } apply(); }
+// the small keys that change a section's layout while the design is open: any <div class="layouts" data-layouts="key"> under root
+export function layoutKeys(root = document) {
+  root.querySelectorAll('[data-layouts]').forEach((box) => { const k = box.dataset.layouts; if (!LAYOUTS[k] || box.dataset.k) return; box.dataset.k = k; box.setAttribute('aria-label', 'Layout of this section');
+    box.innerHTML = `<span>layout</span>${LAYOUTS[k].map((n) => `<button type="button" data-v="${n}">${n}</button>`).join('')}`; box.addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (b) setLook({ [k]: b.dataset.v }); }); });
+  apply();
+}
 
-// The panel: one quiet key in the bar; open, it shows the grounds and the accents as swatches, and the rest as words.
+// The panel: one quiet key; open, it shows the whole looks as words, the grounds and the accents as swatches, and the rest as words.
 export function lookPanel() {
   const el = document.createElement('div'); el.className = 'look';
   const words = (k, list) => `<div class="look-words" data-k="${k}">${list.map((n) => `<button type="button" data-v="${n}">${n}</button>`).join('')}</div>`;
   el.innerHTML = `<button type="button" class="look-key" aria-expanded="false" aria-controls="look-sheet"><i></i>look</button>
     <div class="look-sheet" id="look-sheet" hidden>
+      <p>look</p><div class="look-words" data-k="theme">${THEMES.map((t) => `<button type="button" data-v="${t.id}">${t.name}</button>`).join('')}</div>
       <p>ground</p><div class="look-row" data-k="mode">${MODES.map((m) => `<button type="button" data-v="${m.id}" title="${m.name}" aria-label="${m.name}" style="--sw:${m.v.ground};--sw2:${m.v.ink}"></button>`).join('')}</div>
       <p>accent</p><div class="look-row" data-k="accent">${ACCENTS.map((a) => `<button type="button" data-v="${a.id}" title="${a.name}" aria-label="${a.name}" style="--sw:${a.v};--sw2:${a.v}"></button>`).join('')}</div>
       <p>grain</p>${words('grain', GRAINS)}
       <p>scan colours</p>${words('scan', SCANS)}
     </div>`;
-  (document.querySelector('.bar-links') || document.body).after(el); if (!el.parentElement.classList.contains('bar')) document.body.append(el);
+  const bar = document.querySelector('.bar'); (bar ? bar.querySelector('.key') : null)?.before(el); if (!el.parentElement) document.body.append(el);
   const key = el.querySelector('.look-key'), sheet = el.querySelector('.look-sheet');
   key.addEventListener('click', () => { const open = sheet.hidden; sheet.hidden = !open; key.setAttribute('aria-expanded', open); });
-  el.addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (b) setLook({ [b.parentElement.dataset.k]: b.dataset.v }); });
-  // each section with more than one layout carries its own small keys: a b c
-  document.querySelectorAll('[data-layouts]').forEach((box) => { const k = box.dataset.layouts; box.innerHTML = `<span>layout</span>${LAYOUTS[k].map((n) => `<button type="button" data-v="${n}">${n}</button>`).join('')}`; box.dataset.k = k; box.addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (b) setLook({ [k]: b.dataset.v }); }); });
-  onLook((L) => document.querySelectorAll('.look [data-v], [data-layouts] [data-v]').forEach((b) => { const k = b.parentElement.dataset.k, v = k === 'mode' ? L.id : k === 'accent' ? L.accentId : k in L.layouts ? L.layouts[k] : L[k]; b.setAttribute('aria-pressed', b.dataset.v === v); }));
+  el.addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (!b) return; const k = b.parentElement.dataset.k; if (k === 'theme') { const t = THEMES.find((x) => x.id === b.dataset.v); setLook({ mode: t.mode, accent: t.accent }); } else setLook({ [k]: b.dataset.v }); });
+  onLook((L) => document.querySelectorAll('.look [data-v], [data-layouts] [data-v]').forEach((b) => { const k = b.parentElement.dataset.k, v = k === 'mode' ? L.id : k === 'accent' ? L.accentId : k === 'theme' ? (THEMES.find((t) => t.mode === L.id && t.accent === L.accentId) || {}).id : k in L.layouts ? L.layouts[k] : L[k]; b.setAttribute('aria-pressed', b.dataset.v === v); }));
 }
 apply();

@@ -26,7 +26,7 @@ for (let i = 0; i < at.length; i++) {
   if (p.startsWith('!')) await run(p.slice(1));
   else if (p.startsWith('#')) await run(`document.querySelector('${p}').scrollIntoView({ behavior: 'instant', block: 'start' })`);
   else await run(`(() => { const s = document.querySelector('#story'), n = s.querySelectorAll('[data-ch]').length; scrollTo({ top: s.offsetTop + (${+p} / (n - 1)) * (s.offsetHeight - innerHeight), behavior: 'instant' }); })()`);
-  await sleep(wait);
+  await sleep(wait); await run(`document.querySelectorAll('vite-error-overlay').forEach((e) => e.remove())`);
   const shot = await send('Page.captureScreenshot', { format: 'jpeg', quality: 78 }), f = resolve(root, `${name}-${String(i).padStart(2, '0')}.jpg`);
   await writeFile(f, Buffer.from(shot.data, 'base64')); files.push(f);
 }

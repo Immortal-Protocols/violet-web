@@ -16,12 +16,12 @@ export function pens() {
   const ink = new THREE.Color('#f2f1ec'), hot = new THREE.Color('#ff6200');
   const depth = new THREE.MeshBasicMaterial({ colorWrite: false, transparent: true, polygonOffset: true, polygonOffsetFactor: 1.5, polygonOffsetUnits: 2 });
   const P = { ink, hot, depth,
-    inner: new THREE.LineBasicMaterial({ color: ink, transparent: true, opacity: 0.42 }),
+    inner: new THREE.LineBasicMaterial({ color: ink, transparent: true, opacity: 0.36 }),
     hull: new LineMaterial({ color: 0xffffff, linewidth: 2.4, transparent: true, opacity: 0.95 }),
     hotL: new LineMaterial({ color: 0xffffff, linewidth: 2.4, transparent: true }),
     hotF: new THREE.MeshBasicMaterial({ color: hot, transparent: true, opacity: 0.22, depthWrite: false, toneMapped: false }),
-    look(L) { ink.set(L.dark ? '#f2f1ec' : L.v.ink); hot.set(L.accent); P.inner.color.copy(ink); P.hull.color.copy(ink); P.hotL.color.copy(hot); P.hotF.color.copy(hot); P.inner.opacity = L.dark ? 0.4 : 0.5; },
-    size(w, h, d) { P.hull.resolution.set(w, h); P.hotL.resolution.set(w, h); P.hull.linewidth = 0.8 * d; P.hotL.linewidth = 1.0 * d; } };
+    look(L) { ink.set(L.dark ? '#f2f1ec' : L.v.ink); hot.set(L.accent); P.inner.color.copy(ink); P.hull.color.copy(ink); P.hotL.color.copy(hot); P.hotF.color.copy(hot); P.inner.opacity = L.dark ? 0.34 : 0.46; },
+    size(w, h, d) { P.hull.resolution.set(w, h); P.hotL.resolution.set(w, h); P.hull.linewidth = Math.max(0.8, 0.55 * d); P.hotL.linewidth = Math.max(0.9, 0.65 * d); } };
   P.hull.color.copy(ink); P.hotL.color.copy(hot); return P;
 }
 

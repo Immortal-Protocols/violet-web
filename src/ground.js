@@ -1,5 +1,5 @@
 // The base layer, drawn in one shader under everything: the ground's flat colour and film grain, nothing else.
-// (Strength: enough to be seen on the black ground at a glance, well under what the second round had.)
+// (Strength: a fine tooth, as on the reference's pale grain; the fifth round's was too heavy.)
 // The grain is made per device pixel in two sizes (fine specks and soft clumps, as silver grain has) and changes
 // 24 times a second. It lies under the content: boxes, pictures and the handset stay clean.
 import { onLook } from './look.js';
@@ -14,8 +14,7 @@ void main(){
   // film grain is not even: specks a pixel across, grains of two or three, soft clumps; all changing with the frame
   float fine = (hash(g + uF * 17.13) + hash(g * 1.31 + uF * 5.71 + 3.3)) * .5 - .5;
   float mid = vn(g / 1.7 + uF * 31.7) - .5, clump = vn(g / 4.6 + uF * 11.3 + 40.) - .5;
-  float n = fine * 1.1 + mid * 1.5 + clump * .9;
-  n = sign(n) * pow(abs(n), .82);                                   // a few grains stand well out of the rest, as developed silver does
+  float n = fine * 1.25 + mid * .55 + clump * .12;                    // almost all of it is the finest specks; hardly any clumps
   vec3 c = uGround + n * uAmt * mix(.72, 1., uDark);
   gl_FragColor = vec4(max(c, 0.), 1.);
 }`;
@@ -34,7 +33,7 @@ export function ground() {
   const hex = (h) => { const n = parseInt(h.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
   function size() { const d = Math.min(devicePixelRatio || 1, 2); cv.width = Math.round(innerWidth * d); cv.height = Math.round(innerHeight * d); gl.viewport(0, 0, cv.width, cv.height); draw(); }
   function draw() { gl.uniform2f(uRes, cv.width, cv.height); gl.uniform1f(uT, performance.now() / 1000); gl.uniform1f(uF, frame); gl.uniform1f(uDark, dark); gl.uniform1f(uAmt, amt); gl.uniform3f(uGround, ...col); gl.drawArrays(gl.TRIANGLES, 0, 3); }
-  onLook((L) => { col = hex(L.ground); dark = L.dark ? 1 : 0; amt = { off: 0, fine: 0.045, film: 0.07, heavy: 0.12 }[L.grain] ?? 0.07; draw(); });
+  onLook((L) => { col = hex(L.ground); dark = L.dark ? 1 : 0; amt = { off: 0, fine: 0.022, film: 0.036, heavy: 0.06 }[L.grain] ?? 0.022; draw(); });
   addEventListener('resize', size); size();
   if (!still) setInterval(() => { if (!document.hidden) { frame = (frame + 1) % 997; draw(); } }, 1000 / 24);
 }
