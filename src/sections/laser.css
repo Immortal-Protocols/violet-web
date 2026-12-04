@@ -50,7 +50,9 @@
 .laser-key:active { transform: scale(0.97); }
 .laser-key[aria-expanded='true'] { background: var(--ink); color: var(--ground); }
 .laser-right { display: grid; justify-items: end; gap: 8px; min-width: 0; }
-.laser-keep { width: 208px; background: var(--ink); color: var(--ground); }
+.laser-keep { width: 208px; background: var(--soft-2); color: var(--ink); }
+#laser .laser-key[data-lib] { background: var(--soft-2); color: var(--ink-2); }
+#laser .laser-chips { display: none; }
 .laser-keep svg { display: none; width: 20px; height: 20px; margin-left: -4px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .laser-keep.laser-kept { background: var(--lz); color: var(--ink); }
 .laser-keep.laser-kept svg { display: block; animation: laser-in 240ms var(--out) both; }
@@ -150,7 +152,7 @@
      (The field itself fades, not its holder: what is blurred behind it stays right all the way.) */
   /* the agent's bar stands under the back, not on it: the back gives up the room the bar and its chips need */
   #laser .laser-w[data-lay='c'] { --lz-ph: calc((100cqh - 64px - 148px) * 0.4573); }
-  #laser [data-lay='c'] .laser-ph { align-self: start; height: calc(100% - 132px); }
+  #laser [data-lay='c'] .laser-ph { align-self: start; height: calc(100% - 96px); }
   #laser [data-lay='c'] .laser-talk { position: absolute; z-index: 2; left: 0; right: 0; bottom: 24px; width: min(480px, calc(100% - 48px)); margin: 0 auto; }
   #laser [data-lay='c'] :is(.laser-ask, .laser-chips, .laser-pill, .laser-key[data-lib], .laser-keep) { opacity: 0; transform: translateY(8px) scale(0.98); transition: opacity 420ms var(--lz-e), transform 420ms var(--lz-e), background-color 420ms var(--lz-e), color 200ms var(--out); }
   #laser [data-lay='c'] .laser-chips { transition-delay: 40ms; }

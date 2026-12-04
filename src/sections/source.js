@@ -443,6 +443,9 @@ function globe(host, el, o) {
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const HEAD = `<header class="source-say rise"><h2>${SOURCE.head}</h2></header>`, PINS = '<div class="source-pins" aria-hidden="true"></div>';
 // the two switches: the layout (the loader fills it) and, beside it, the style of the globe
+// when the letters of "things open to build" stand as icons: always (the owner's choice), when the sentence comes into sight, or only under the pointer
+const IK = 'violet-icons', IM = ['always', 'on scroll', 'hover']; let icons = (() => { let v = null; try { v = new URLSearchParams(location.search).get('icons') || localStorage.getItem(IK); } catch { /* no store */ } return IM.includes(v) ? v : 'always'; })();
+const ICONKEYS = () => `<div class="layouts source-styles source-icons" role="group" aria-label="When the letters are icons"><span>icons</span>${IM.map((m) => `<button type="button" data-icons="${m}" aria-pressed="${m === icons}">${m}</button>`).join('')}</div>`;
 const KEYS = () => `<div class="source-keys"><div class="layouts" data-layouts="source"></div><div class="layouts source-styles" role="group" aria-label="Style of the globe"><span>globe</span>${STYLES.map(([id, name]) => `<button type="button" data-globe="${id}" aria-pressed="${id === T.globe}">${name}</button>`).join('')}</div><div class="layouts source-styles source-tones" role="group" aria-label="Tone of the globe"><span>tone</span>${TONES.map(([id, name]) => `<button type="button" data-tone="${id}" aria-pressed="${id === T.tone}">${name}</button>`).join('')}</div></div>`;
 // a number (under it, unseen, the number it ends on: that gives it its width) and its word
 const num2 = (k) => `<b class="source-n"><i>${fmt(live[k])}</i><span data-n="${k}">${still ? fmt(live[k]) : 0}</span></b>`, word = (k, icons) => { const t = (live[k] === 1 ? ONE : MANY)[k]; return icons ? `<span class="source-w" data-w="${k}" data-icons data-t="${t}">${letters(t)}</span>` : `<span class="source-w" data-w="${k}">${t}</span>`; };
@@ -510,9 +513,9 @@ const SET = {
 
 export default {
   id: 'source',
-  layouts: ['a', 'b', 'c', 'd', 'e'],
+  layouts: ['b', 'e'],
   mount(el, ctx) {
-    let g = null, nums = null, close = false, cur = 'a';
+    let g = null, nums = null, close = false, cur = 'b', seenIO = null;
     const fill = () => { const w = $('.source-who', el), h = who(); if (w) { w.innerHTML = h; w.hidden = !h; } };
     const mode = () => { const b = $('.source-demo', el), n = $('.source-note', el); if (b) b.textContent = T.demo ? 'as it is today' : 'as it could look'; if (n) n.hidden = !T.demo; };
     const ask = () => askGitHub().then(() => { if (nums) nums.set(); fill(); return askPlaces(); }).then(() => g && g.pins());
@@ -520,12 +523,16 @@ export default {
     const draw = () => { if (g) g.end(); const host = $('.source-globe', el), st = STYLES.find((s) => s[0] === T.globe) || STYLES[0]; host.dataset.globe = st[0];
       $$('.source-styles button[data-globe]', el).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.globe === st[0]))); g = globe(host, el, { ...SET[cur](el), ...st[2] }); };
     ctx.onLayout((v) => {
-      if (g) g.end(); g = null; if (nums) nums.stop(); if (!build[v]) v = 'a'; cur = v; el.innerHTML = build[v](); draw();
+      if (g) g.end(); g = null; if (nums) nums.stop(); if (!build[v]) v = 'b'; cur = v; el.innerHTML = build[v](); draw();
       $('.source-tones', el).addEventListener('click', (e) => { const b = e.target.closest('button[data-tone]'); if (!b || b.dataset.tone === T.tone) return; setTone(b.dataset.tone); $$('.source-tones button', el).forEach((x) => x.setAttribute('aria-pressed', String(x === b))); if (g) g.look(); });
       $('.source-styles', el).addEventListener('click', (e) => { const b = e.target.closest('button[data-globe]'); if (!b || b.dataset.globe === T.globe) return; setGlobe(b.dataset.globe); draw(); });
       $('.source-demo', el).addEventListener('click', () => { T.demo = !T.demo; mode(); fill(); g.pins(); });
       // "things open to build" goes to the list of them
       $('.source-go', el).addEventListener('click', (e) => { const to = document.getElementById('build'); if (!to) return; e.preventDefault(); to.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' }); });
+      // the icons' setting
+      { const go = el.querySelector('.source-go'), keys = el.querySelector('.source-keys'); if (keys && !el.querySelector('.source-icons')) keys.insertAdjacentHTML('beforeend', ICONKEYS());
+        const put = () => { if (seenIO) { seenIO.disconnect(); seenIO = null; } go.classList.toggle('icons', icons === 'always'); if (icons === 'on scroll') { seenIO = new IntersectionObserver(([e]) => go.classList.toggle('icons', e.isIntersecting), { rootMargin: '-25% 0px -25% 0px' }); seenIO.observe(go); } };
+        const row = el.querySelector('.source-icons'); if (row) row.addEventListener('click', (e) => { const b = e.target.closest('button[data-icons]'); if (!b) return; icons = b.dataset.icons; try { localStorage.setItem(IK, icons); } catch { /* private window */ } row.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); put(); }); put(); }
       nums = counter(el); mode(); fill(); if (close) ask();
     });
     // GitHub is asked, and the land painted, only when the section is about to be seen (GitHub's public API allows few

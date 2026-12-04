@@ -38,7 +38,7 @@ import { $, $$, clamp, smooth, lerp, still, frame, dotPicture } from '../kit.js'
 import { xrayView } from '../xray.js';
 
 // Lastbook's card is written here (content.js has the other four)
-const LASTBOOK = { id: 'lastbook', name: 'Lastbook, on the phone.', text: 'An offline survival library as an app: its map shows where help, water, supplies and food are, with no network.' };
+const LASTBOOK = { id: 'lastbook', name: 'Lastbook, and what is not here yet.', text: 'Apps you find nowhere else are easy to make here. No restrictions, no developer account, no review.' };
 const CARDS = [...CAN.cards, LASTBOOK], PW = 7.5, PH = 16.4;
 // the scanner's view: its eye stands 46 from the handset and sees 28 degrees, so the view is 22.9 high. The handset
 // is PH high and PW wide.
@@ -275,7 +275,7 @@ export default {
   id: 'can',
   layouts: ['a', 'b', 'c', 'd'],
   mount(el, ctx) {
-    el.innerHTML = `<div class="sec-head keyed"><h2>${CAN.head}</h2><div class="layouts" data-layouts="can"></div><p class="body">${CAN.body}</p></div><div class="can-body"></div>`;
+    el.innerHTML = `<div class="sec-head keyed"><h2>${CAN.head}</h2><div class="layouts" data-layouts="can"></div></div><div class="can-body"></div>`;
     const body = $('.can-body', el); let off = [];
     // the five pictures, and the rows of apps that stand under the store's words in a wide card of the row: made once, moved from layout to layout
     const pics = Object.fromEntries(CARDS.map((c) => { const st = document.createElement('div'); st.className = 'can-stage'; st.setAttribute('aria-hidden', 'true'); st.innerHTML = `<canvas class="can-cv"></canvas>${c.id === 'agent' ? KEY : ''}`; return [c.id, st]; }));

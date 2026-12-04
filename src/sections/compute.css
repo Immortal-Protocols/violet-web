@@ -140,3 +140,6 @@
 .compute-bars.many { grid-template-columns: minmax(0, 1fr); max-width: 34%; }
 .compute-bars.many i { background: var(--accent); }
 @media (prefers-reduced-motion: reduce) { .compute-tok .compute-queue .compute-on, .compute-tok .compute-pill { animation: none; } }
+
+.compute-x { display: block; margin-bottom: 8px; font-size: clamp(56px, 6.4vw, 104px); font-weight: 300; letter-spacing: -0.05em; line-height: 0.9; color: var(--accent); }
+.compute-bar .compute-bars.many { bottom: calc(var(--p) + 92px + clamp(64px, 6.4vw, 104px)); }

@@ -147,10 +147,10 @@ a.source-go:is(:focus-visible, .icons) .source-bl { animation: source-blink 1.8s
    fills the whole card); the quiet key at the foot, left; the layout keys under the card. The numbers' boxes take the
    ground's colour, as the chips on the card do */
 .source-e .source-card { display: flex; flex-direction: column; aspect-ratio: auto; }
-.source-e .source-say { position: relative; z-index: 2; padding: clamp(32px, 4.4vw, 68px) var(--in) 0; pointer-events: none; }
+.source-e .source-say { position: relative; z-index: 2; padding: clamp(44px, 6vw, 96px) var(--in) clamp(40px, 6vw, 96px); pointer-events: none; }
 .source-e .source-say a { pointer-events: auto; }
 .source-e .source-in:not(.source-go) .source-n { background: var(--ground); }
-.source-e .source-room { flex: none; height: clamp(250px, 30vw, 470px); }
+.source-e .source-room { flex: none; height: clamp(340px, 42vw, 640px); }
 .source-e .source-mode { top: auto; bottom: var(--in); right: 280px; min-height: 44px; }
 .source-e .source-keys { margin-bottom: clamp(24px, 2.6vw, 36px); }
 

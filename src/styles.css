@@ -299,7 +299,7 @@ html:not([data-hero='c'], [data-hero='d']) :is(.sky-keys, .grain-key) { display:
 [data-type='mona'] { --sans: 'Mona Sans', 'Space Grotesk Variable', system-ui, sans-serif; }
 [data-type='md'] { --sans: 'MD System Trial', 'Space Grotesk Variable', system-ui, sans-serif; }
 /* e: the name very large behind the handset, the rest at the foot */
-.hero-word { display: none; position: absolute; z-index: 1; inset: 0; place-items: center; padding-bottom: 20vh; font-size: 14.2vw; font-weight: 300; letter-spacing: -0.055em; line-height: 1; white-space: nowrap; color: #f2f1ec; }
+.hero-word { transform: translate3d(0, var(--wy, 0px), 0); display: none; position: absolute; z-index: 1; inset: 0; place-items: center; padding-bottom: 20vh; font-size: 14.2vw; font-weight: 300; letter-spacing: -0.055em; line-height: 1; white-space: nowrap; color: #f2f1ec; }
 [data-words='e'] .hero-word { display: grid; }
 [data-words='e'][data-hero='a'] .hero-word { color: #2b2622; opacity: 0.9; } [data-words='e'][data-hero='b'] .hero-word { color: var(--ink); }
 [data-words='e'] .ch-hero h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

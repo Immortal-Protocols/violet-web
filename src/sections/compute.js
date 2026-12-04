@@ -33,7 +33,7 @@ const PI = Math.PI, TX = [PI / 2, 0, 0], TZ = [0, 0, PI / 2];
 const COPY = {
   a: [HEAD, BODY],
   b: ['Your apps get built while your Mac sleeps.', `${PLANNED ? 'The plan: when' : 'When'} your own Mac is asleep or busy, the agent that builds your apps runs on a Mac someone else has lent. Yours does the same for them.`],
-  c: ['Borrow a computer. Lend yours.', `${PLANNED ? 'The plan: people' : 'People'} lend each other time on their Macs, so your apps can be built on more than your own.`],
+  c: ['Borrow compute. Contribute yours.', `${PLANNED ? 'The plan: people' : 'People'} contribute their idle Macs, so local models run on many machines at once instead of one.`],
 };
 const CK = 'violet-compute-copy', known = (v) => Object.hasOwn(COPY, v || '');
 let copy = (() => { let v = null; try { v = new URLSearchParams(location.search).get('compute-copy'); if (!known(v)) v = localStorage.getItem(CK); } catch { /* no store */ } return known(v) ? v : 'c'; })();
@@ -78,12 +78,12 @@ const MARKUP = {
       <article class="media compute-half" role="img" aria-label="One Mac. One build runs on it; two more wait.">
         <div class="compute-pic">${cv('one')}<div class="compute-queue" aria-hidden="true"><span class="chip compute-on">building</span><span class="chip">waiting</span><span class="chip">waiting</span></div></div>
         <div class="compute-when"><span class="chip">today</span></div>
-        <div class="compute-foot"><h3>Your Mac alone</h3><p>One build at a time. While it is asleep, nothing gets built.</p></div>
+        <div class="compute-foot"><h3>Your Mac alone</h3><p>One local model at a time. While it sleeps, nothing runs.</p></div>
       </article>
       <article class="media compute-half" role="img" aria-label="Five computers on a table. Three of them are lit: each is building.">
         <div class="compute-pic">${cv('many')}${pill('building', 'compute-on').repeat(3)}</div>
         <div class="compute-when">${chip || '<span class="chip">with the community</span>'}${note()}</div>
-        <div class="compute-foot"><h3>With everyone’s</h3><p>Many builds at once, also while your own Mac is asleep.</p></div>
+        <div class="compute-foot"><b class="compute-x">5×</b><h3>With everyone’s</h3><p>Five Macs, five times the compute for local models, also while yours sleeps.</p></div>
       </article>
     </div>`,
   // f: the statement very large; the table small, in a tall card beside it

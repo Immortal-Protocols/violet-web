@@ -104,7 +104,7 @@ function clock(every, rest) { let t0 = 0, last = -9; return (t) => { if (t - las
 // where the stream goes inside the handset (its own centimetres, seen from the front: x to the right, y up): in at the
 // left edge a little above the middle, up the side past the battery to the aerial clip at the board's corner, and into
 // the radio's chip (WCN3950 in inside.js: big(-2.5, -1.3) on the board whose middle is at BY)
-const INSIDE = [[-VW / 2, 0.3, 0], [-3.3, 1.5, -0.1], [-3.2, BY - 2.15, -0.1], [-2.5, BY - 1.3, -0.1]];
+const INSIDE = [[-VW / 2, 0.3, 0], [-3.3, 1.5, -0.1], [-3.2, BY - 1.6, -0.1], [-2.2, BY + 0.5, -0.1], [-0.8, BY + 0.92, -0.1]];   // round sixteen: on to the processor (SOC in inside.js)
 // a smooth line through the anchors (Catmull-Rom) as points a few pixels apart: out = [x, y, length so far, …];
 // returns the length at every anchor
 function through(an, out) { out.length = 0; const n = an.length, marks = [0]; let L = 0, px = 0, py = 0;
@@ -197,7 +197,7 @@ const PICTURE = {
           src.x = canvas.offsetLeft + a[0]; src.y = canvas.offsetTop + a[1]; src.h = foot[1] - top[1]; src.foot = canvas.offsetLeft + foot[0]; src.ok = true; } }; });
     const v = seeThrough(xcv, {
       pose(t) { tt = t; u = time(t); const on = 1 - smooth((u - T.off) / 1.1), lit = smooth((u - T.lit) / 0.6) * on, f = u > T.face + 0.5 ? WAVES[Math.floor((u - T.face - 0.5) / BEAT) % WAVES.length] : 0;
-        k = smooth((u - T.go) / 0.8) * on; if (lit > 0.004) v.phone.sel = [0, 3, lit, lit * 0.55]; v.phone.onScreen = (sc) => screenMast(sc, still ? 3 : f);
+        k = smooth((u - T.go) / 0.8) * on; if (lit > 0.004) v.phone.sel = [0, 4, lit, lit * 0.55]; v.phone.onScreen = (sc) => screenMast(sc, still ? 3 : f);
         return { s: sizeOn(xcv, 1), y: 0.7, ry: 0.2 + (still || AT >= 0 ? 0 : 0.05 * Math.sin(t * 0.23)), xr: 0.5, face: smooth((u - T.face) / 0.9) * on }; },
       screens: () => ['home-many'],
       after(phone) { const { w, h, d } = fit(flow); fc.setTransform(d, 0, 0, d, 0, 0); fc.clearRect(0, 0, w / d, h / d);
@@ -205,7 +205,7 @@ const PICTURE = {
         if (src.ok) { tags[0].style.transform = `translateX(${src.foot.toFixed(1)}px) translateX(-50%)`; } tags[1].style.transform = `translateX(${foot[0].toFixed(1)}px) translateX(-50%)`;
         if (!src.ok) return; const inside = INSIDE.map(P), E = inside[0], A = [src.x, src.y], gap = E[0] - A[0];
         const marks = through([A, [A[0] + gap * 0.5, lerp(A[1], E[1], 0.5) - gap * 0.07], ...inside], pts), sE = marks[2], L = marks[marks.length - 1], W0 = src.h * 0.05;
-        stream(fc, pts, { head: smooth((u - T.go) / T.run), a: k, phase: (still || AT >= 0 ? 0 : tt) * 44, hot: look.hot || css('--accent', el), soft: 60, wide: (s) => (s < sE ? lerp(W0, 4.2, smooth(s / sE)) : lerp(4.2, 0.5, (s - sE) / (L - sE))) }); },
+        stream(fc, pts, { head: smooth((u - T.go) / T.run), a: k, phase: still || AT >= 0 ? 0 : 80 * Math.sin(tt * 1.15), hot: look.hot || css('--accent', el), soft: 60, wide: (s) => (s < sE ? lerp(W0, 4.2, smooth(s / sE)) : lerp(4.2, 0.5, (s - sE) / (L - sE))) }); },
     });
     off.push(() => v.remove()); return [mcv];
   },
@@ -215,13 +215,13 @@ const PICTURE = {
     let u = 0, tt = 0, k = 0;
     const v = seeThrough(xcv, {
       pose(t) { tt = t; u = time(t); const on = 1 - smooth((u - T.off) / 1.2), lit = smooth((u - T.lit) / 0.6) * on, face = smooth((u - T.face) / 1.2) * on, ban = smooth((u - T.face - 0.9) / 0.7) * on, beat = Math.max(0, Math.floor((u - T.face - 1.6) / BEAT));
-        k = smooth((u - T.go) / 0.8) * on; if (lit > 0.004) v.phone.sel = [0, 3, lit, lit * 0.55]; v.phone.onScreen = (sc) => screenOnline(sc, ban, still ? 3 : WAVES[beat % WAVES.length], still ? 1 : Math.floor(beat / 2) % 3);
+        k = smooth((u - T.go) / 0.8) * on; if (lit > 0.004) v.phone.sel = [0, 4, lit, lit * 0.55]; v.phone.onScreen = (sc) => screenOnline(sc, ban, still ? 3 : WAVES[beat % WAVES.length], still ? 1 : Math.floor(beat / 2) % 3);
         return { s: sizeOn(xcv, 1.14), y: 0.2, ry: 0.16 + (still || AT >= 0 ? 0 : 0.05 * Math.sin(t * 0.23)), xr: lerp(0.5, 0.42, face), face: lerp(0.13, 1, face) }; },
       screens: () => ['home-many'],
       after(phone) { const { w, h, d } = fit(flow); fc.setTransform(d, 0, 0, d, 0, 0); fc.clearRect(0, 0, w / d, h / d);
         const ox = xcv.offsetLeft, oy = xcv.offsetTop, P = ([x, y, z]) => { const p = phone.project(x, y, z); return [ox + p.x, oy + p.y]; }, inside = INSIDE.map(P), E = inside[0];
         const A = [from.offsetLeft + from.offsetWidth + 12, from.offsetTop + from.offsetHeight / 2], gap = E[0] - A[0], marks = through([A, [A[0] + gap * 0.5, lerp(A[1], E[1], 0.5) - gap * 0.05], ...inside], pts), sE = marks[2], L = marks[marks.length - 1];
-        stream(fc, pts, { head: smooth((u - T.go) / T.run), a: k, phase: (still || AT >= 0 ? 0 : tt) * 44, hot: look.hot || css('--accent', el), soft: 30, wide: (s) => (s < sE ? lerp(6, 4.2, smooth(s / sE)) : lerp(4.2, 0.5, (s - sE) / (L - sE))) }); },
+        stream(fc, pts, { head: smooth((u - T.go) / T.run), a: k, phase: still || AT >= 0 ? 0 : 80 * Math.sin(tt * 1.15), hot: look.hot || css('--accent', el), soft: 30, wide: (s) => (s < sE ? lerp(6, 4.2, smooth(s / sE)) : lerp(4.2, 0.5, (s - sE) / (L - sE))) }); },
     });
     off.push(() => v.remove()); return [];
   },
@@ -235,12 +235,16 @@ const PICTURE = {
       return { az: 0.1, el: 0.07,
         reach() { const out = []; for (const a of [-SWAY, 0, SWAY]) { root.rotation.y = a; corners(THREE, V, VW, VH, VD, out); corners(THREE, O, MW, MH, MD, out); } root.rotation.y = 0; return out; },
         tick(t, camera, canvas) { M.violet.paint(); root.rotation.y = t === null ? 0 : Math.sin(t * 0.21) * SWAY; root.updateMatrixWorld(true);
-          const [u, k] = t === null ? [0, 0] : pass(t, 9, 1.2, 4.2), at = -9.5 + u * 19; M.ml.set(at, k); M.vl.set(at, k);
+          const [u0, k0] = t === null ? [0, 0] : pass(t, 9, 0.6, 3.4), [u1, k1] = t === null ? [0, 0] : pass(t, 9, 4.6, 3.4), u = k1 > 0 ? 1 - u1 : u0, k = Math.max(k0, k1), at = -9.5 + u * 19;   // over to Violet, and back to the phone you have, again and again M.ml.set(at, k); M.vl.set(at, k);
           const at2 = [[O, MH], [V, VH]].map(([o, h]) => onCanvas(THREE, o, 0, -h / 2, 0, camera, canvas));   // each name stands under its handset, on the line of the three facts
           at2.forEach(([x], i) => { tags[i].style.transform = `translateX(${x.toFixed(1)}px) translateX(-50%)`; }); } };
     })];
   },
 };
+
+// round sixteen: the owner's choice stands first: the two drawings with the light going between them (was c); the two
+// stream layouts follow
+{ const M0 = { ...MARKUP }, P0 = { ...PICTURE }; MARKUP.a = M0.c; MARKUP.b = M0.a; MARKUP.c = M0.b; PICTURE.a = P0.c; PICTURE.b = P0.a; PICTURE.c = P0.b; }
 
 export default {
   id: 'tether',

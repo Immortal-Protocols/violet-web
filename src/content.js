@@ -121,10 +121,10 @@ export const CAN = {
   head: 'Build your own apps, and have them on your phone in minutes.',
   body: 'Violet is your own OS. You change it by asking.',
   cards: [
-    { id: 'agent', name: 'An agent on your phone.', text: 'Press the power key twice and talk. It answers, it opens things, and it builds what is not there yet.' },
-    { id: 'build', name: 'Any app you want.', text: 'Say what you need. Your agent writes it, builds it and puts it on your phone in under 20 seconds.' },
-    { id: 'store', name: 'An open app store.', text: 'Every app is open source. What you build goes into the store, and anyone can have it. No developer account, no review, no fee.' },
-    { id: 'os', name: 'Your own OS.', text: 'Home, the lock screen, every app: all of it can be changed, by you or by your agent.' },
+    { id: 'agent', name: 'An agent, built in.', text: 'Talk to it. It changes the OS, reshapes an app, or makes a new one, whatever you ask for.' },
+    { id: 'build', name: 'Any app you want.', text: 'Build it in minutes, on your phone with the companion app. Then open-source it, so others have it too.' },
+    { id: 'store', name: 'An open app store.', text: 'Everyone else builds the same way. Whatever they make, you can have.' },
+    { id: 'os', name: 'An OS built together.', text: 'Change it, commit it, and it is in Violet OS. Every improvement the community makes comes to your phone.' },
   ],
 };
 

@@ -28,7 +28,7 @@ const SWAY = { a: 0.1, T: 1.1 };                    // the turn as it comes (6 d
 const FOV = 22, ROOM = 1.03, AXIS = 1.6;            // the camera; the air round the phone in its view; seconds the axis shows after mirror is set
 const IDEAS = ['mountains under a full moon', 'waves', 'a circuit', 'orbits', 'a sun', 'a flower', 'my name: Ada'], CHIPS = ['waves', 'orbits', 'a circuit'];
 const HEAD = 'Design your phone’s back.', BODY = 'Say what you want or draw it yourself, and it is engraved on the back of the phone you order.';
-const KEEP = 'keep this back', KEPT = 'kept for your order', LARGE = 'too large to keep here';
+const KEEP = 'use for my order', KEPT = 'saved for your order', LARGE = 'too large to keep here';
 const NOTE = 'a stand‑in drew this. the agent is not connected on this page yet.', EMPTY = 'Ask for a drawing below. Each one is listed here, so you can go back to it.';
 const WIDTHS = [[3, 'fine', 0.3, 16], [7, 'medium', 0.57, 40], [16, 'bold', 1, 72]];          // the brush, its name, its dot in the key, the eraser
 const MIRRORS = [[1, 'off', 1], [2, 'two sides', 1], [4, 'four sides', 2], [8, 'all round', 4]];
@@ -66,6 +66,18 @@ const READS = [[/mountain|hill|peak|ridge|alps|moon/, 'mountains'], [/wave|sea|o
 // ── The signs on the keys: drawn here, in one line of 1.5 px with round ends, on a field of 20
 const svg = (d) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg>`;
 // the mirror's axes: one line, a cross, a star
+// figures made by rule, each set down with one drag: the drag's start is the middle, its length the size. Every one is a
+// list of lines (each a list of points) about 0, 0 with the size 1.
+const TAU = Math.PI * 2, ring = (r, n = 96) => Array.from({ length: n + 1 }, (_, i) => [r * Math.cos((i / n) * TAU), r * Math.sin((i / n) * TAU)]);
+const SHAPES = [
+  ['hand', 'by hand', '<path d="M4 13c2-6 4-6 6-1s4 4 6-3"/>', null],
+  ['rings', 'rings', '<circle cx="10" cy="10" r="2.4"/><circle cx="10" cy="10" r="5"/><circle cx="10" cy="10" r="7.6"/>', () => [0.2, 0.4, 0.6, 0.8, 1].map((r) => ring(r))],
+  ['spiral', 'spiral', '<path d="M10 10c0-1.4 2-1.4 2 0 0 2.6-4 2.6-4 0 0-4 6-4 6 0 0 5.2-8 5.2-8 0"/>', () => [Array.from({ length: 361 }, (_, i) => { const a = (i / 360) * TAU * 6, r = i / 360; return [r * Math.cos(a), r * Math.sin(a)]; })]],
+  ['rays', 'rays', '<path d="M10 2.6v3.6M10 13.8v3.6M2.6 10h3.6M13.8 10h3.6M4.8 4.8l2.5 2.5M12.7 12.7l2.5 2.5M15.2 4.8l-2.5 2.5M7.3 12.7l-2.5 2.5"/>', () => Array.from({ length: 36 }, (_, i) => { const a = (i / 36) * TAU, r0 = i % 2 ? 0.34 : 0.16; return [[r0 * Math.cos(a), r0 * Math.sin(a)], [Math.cos(a), Math.sin(a)]]; })],
+  ['rose', 'rose', '<path d="M10 10c-3-6 3-6 0 0 6-3 6 3 0 0 3 6-3 6 0 0-6 3-6-3 0 0"/>', () => [Array.from({ length: 721 }, (_, i) => { const a = (i / 720) * TAU, r = Math.cos(6 * a); return [r * Math.cos(a), r * Math.sin(a)]; }), ring(1)]],
+  ['waves', 'waves', '<path d="M3 7c2.3-2.4 4.7 2.4 7 0s4.700-2.400 7 0M3 13c2.300-2.400 4.700 2.400 7 0s4.700-2.400 7 0"/>', () => Array.from({ length: 9 }, (_, k) => Array.from({ length: 121 }, (_, i) => { const x = -1 + (i / 120) * 2, y = -0.8 + k * 0.2; return [x, y + 0.07 * Math.sin(x * 9 + k * 0.7) * (1 - 0.5 * Math.abs(x))]; }))],
+  ['web', 'lissajous', '<path d="M4 10c0-8 12-8 12 0s-12 8-12 0c0-4 12-4 12 0s-12 4-12 0"/>', () => [Array.from({ length: 721 }, (_, i) => { const a = (i / 720) * TAU; return [Math.sin(3 * a + 0.5), Math.sin(4 * a)]; })]],
+];
 const axes = (n) => svg(Array.from({ length: n }, (_, k) => { const a = Math.PI / 2 + (k * Math.PI) / n, x = 6.5 * Math.cos(a), y = 6.5 * Math.sin(a); return `<path d="M${(10 - x).toFixed(2)} ${(10 - y).toFixed(2)}L${(10 + x).toFixed(2)} ${(10 + y).toFixed(2)}"/>`; }).join(''));
 const SIGN = {
   draw: svg('<path d="M4 16l.9-3.6 8.7-8.7a1.9 1.9 0 0 1 2.7 2.7l-8.7 8.7L4 16z"/><path d="M12.2 5.1l2.7 2.7"/>'),
@@ -94,7 +106,7 @@ const MARKUP = `
       <div class="laser-ph"><canvas class="laser-cv" role="img" aria-label="The Violet phone seen from its back, with your drawing on it."></canvas><canvas class="laser-fx" aria-hidden="true"></canvas></div>
       <div class="laser-pill" role="toolbar" aria-label="tools">
         ${key('draw', SIGN.draw, 'draw', 'draw · b')}${key('erase', SIGN.erase, 'erase', 'erase · e')}
-        ${key('width', '<i></i>', 'line', 'line', ' laser-sep')}${key('mirror', '', 'mirror')}
+        ${key('width', '<i></i>', 'line', 'line', ' laser-sep')}${key('mirror', '', 'mirror')}${key('shape', '', 'pattern')}
         ${key('undo', SIGN.undo, 'undo', `undo · ${MOD}z`, ' laser-sep')}${key('clear', SIGN.clear, 'clear')}
         ${key('pic', SIGN.pic, 'add a picture', 'add a picture', ' laser-sep')}${key('style', '', 'picture')}${key('invert', SIGN.invert, 'invert the picture')}
       </div>
@@ -131,6 +143,7 @@ export default {
     let dirty = true, backDirty = true, guided = false, fade = null, sway = null, tpx = 2.5, axis = 0;
     let chosen = -1, hasBase = false, tool = fine.matches ? 'draw' : null, wi = 1, mi = 1, stroke = null, hover = null;
     let made = null, cur = 0;   // what the agent made last, while it is what the back shows; and which of the listed ones that is
+    let si = 0;
     const now = () => performance.now() / 1000, size = () => WIDTHS[wi][tool === 'erase' ? 3 : 0], sym = () => MIRRORS[mi][0];
     const marks = (c) => { c.globalAlpha = 1; c.drawImage(base, 0, 0); c.globalAlpha = BURN; c.drawImage(ink, 0, 0); c.globalAlpha = 1; };
     const maps = () => { const s = sym(); return s === 1 ? [(p) => p] : s === 2 ? [(p) => p, ([x, y]) => [TW - x, y]] : s === 4 ? [(p) => p, ([x, y]) => [TW - x, y], ([x, y]) => [x, 2 * CY - y], ([x, y]) => [TW - x, 2 * CY - y]]
@@ -163,6 +176,7 @@ export default {
     function tools() {
       K.draw.setAttribute('aria-pressed', tool === 'draw'); K.erase.setAttribute('aria-pressed', tool === 'erase');
       K.width.style.setProperty('--s', WIDTHS[wi][2]); tip(K.width, `line: ${WIDTHS[wi][1]}`);
+      K.shape.innerHTML = svg(SHAPES[si][2]); K.shape.classList.toggle('laser-off', si === 0); tip(K.shape, `pattern: ${SHAPES[si][1]}`);
       K.mirror.innerHTML = axes(MIRRORS[mi][2]); K.mirror.classList.toggle('laser-off', mi === 0); tip(K.mirror, `mirror: ${MIRRORS[mi][1]}`);
       K.style.hidden = K.invert.hidden = !pic; K.style.innerHTML = style === 'halftone' ? SIGN.dots : SIGN.lines; tip(K.style, `picture as ${style === 'halftone' ? 'dots' : 'lines'}`); K.invert.setAttribute('aria-pressed', invert);
       tip(K.pic, pic ? 'another picture' : 'add a picture'); pill.toggleAttribute('data-pic', !!pic);
@@ -234,17 +248,21 @@ export default {
       if (!tool || e.button > 0) return; const p = onBack(e); if (!p) return; e.preventDefault();
       try { cv.setPointerCapture(e.pointerId); } catch { /* a pointer that cannot be held */ }
       keep(); if (fade) { fade = null; compose(now()); } chosen = -1; refresh();
-      stroke = { last: p, ms: maps(), w: size(), erase: tool === 'erase' }; hover = p; w.dataset.stroke = ''; dab(p); dirty = true;
+      stroke = { last: p, ms: maps(), w: size(), erase: tool === 'erase', from: tool === 'draw' && si ? p : null }; hover = p; w.dataset.stroke = ''; if (!stroke.from) dab(p); dirty = true;
     });
     cv.addEventListener('pointermove', (e) => {
       if (!tool) return; const many = stroke && e.getCoalescedEvents ? e.getCoalescedEvents() : [];
-      for (const ev of many.length ? many : [e]) { const p = onBack(ev); hover = p; if (!stroke) continue;
+      for (const ev of many.length ? many : [e]) { const p = onBack(ev); hover = p; if (!stroke) continue; if (stroke.from) { if (p) stroke.to = p; continue; }
         if (!p) { stroke.last = null; continue; } if (!stroke.last) { stroke.last = p; dab(p); continue; }
         if (Math.hypot(p[0] - stroke.last[0], p[1] - stroke.last[1]) < 1.6) continue;
         for (const m of stroke.ms) { const a = m(stroke.last), b = m(p); burn(a, b, stroke.erase, stroke.w); if (stroke.erase) rub(a, b); else seg(ix, a, b, stroke.w, INK); } stroke.last = p; }
       ph.toggleAttribute('data-over', !!hover); dirty = true;
     });
-    const lift = (e) => { stroke = null; delete w.dataset.stroke; if (e.pointerType !== 'mouse') hover = null; dirty = true; };
+    // a pattern is set down when the drag ends: its lines are written through the same mirrors as a line by hand
+    const stamp = (st) => { const c = st.from, t = st.to || c, R = Math.max(46, Math.hypot(t[0] - c[0], t[1] - c[1])), lines = SHAPES[si][3](); let n = 0;
+      for (const line of lines) for (let i = 1; i < line.length; i++) { const a = [c[0] + line[i - 1][0] * R, c[1] + line[i - 1][1] * R], b = [c[0] + line[i][0] * R, c[1] + line[i][1] * R];
+        for (const m of st.ms) { const A = m(a), B = m(b); seg(ix, A, B, st.w, INK); if (n++ % 4 === 0) burn(A, B, false, st.w); } } };
+    const lift = (e) => { if (stroke && stroke.from) stamp(stroke); stroke = null; delete w.dataset.stroke; if (e.pointerType !== 'mouse') hover = null; dirty = true; };
     cv.addEventListener('pointerup', lift); cv.addEventListener('pointercancel', lift); cv.addEventListener('pointerleave', () => { if (!stroke) { hover = null; ph.removeAttribute('data-over'); dirty = true; } });
 
     // ── The pill
@@ -253,6 +271,7 @@ export default {
     pill.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || b.disabled) return; const k = b.dataset.k;
       if (k === 'draw' || k === 'erase') setTool(tool === k ? null : k);
       else if (k === 'width') { wi = (wi + 1) % WIDTHS.length; hand(); tools(); say(`line: ${WIDTHS[wi][1]}`); }
+      else if (k === 'shape') { si = (si + 1) % SHAPES.length; hand(); tool = 'draw'; tools(); say(si ? `pattern: ${SHAPES[si][1]}. drag on the back to set it down` : 'by hand'); }
       else if (k === 'mirror') { mi = (mi + 1) % MIRRORS.length; axis = now() + AXIS; hand(); tools(); say(`mirror: ${MIRRORS[mi][1]}`); }
       else if (k === 'undo') undo();
       else if (k === 'clear') { whole(wipe, false); say('cleared'); }
