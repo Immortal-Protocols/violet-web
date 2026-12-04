@@ -479,12 +479,12 @@ const line = (cls = ' rise') => `<header class="source-say${cls}"><h2 class="sou
   return k === 'issues' ? `<a class="source-in source-go" href="#build" aria-label="${fmt(live[k])} ${(live[k] === 1 ? ONE : MANY)[k]}">${inner}</a>${end}` : `<span class="source-in">${inner}${end}</span>`; }).join(' ')}</h2></header>`;
 // the quiet key that switches between the example and today, and the note that says which it is
 const MODE = '<div class="source-mode"><button type="button" class="chip source-demo"></button><span class="source-note">an example of how it could look</span></div>';
-const card = (cls = 'rise') => `<div class="media source-card source-globe ${cls}">${PINS}${MODE}<a class="key source-key" href="${REPO}" rel="noopener">open the repo on github</a></div>`;
+const card = (cls = 'rise') => `<div class="media source-card source-globe ${cls}">${PINS}${MODE}<a class="key quiet source-key" href="${REPO}" rel="noopener">open the repo on github</a></div>`;
 // who has written the most: a container each (a round mark with the first letter, the name, the commits), then you
 const who = () => { const t = tops(); return !t.length ? '' : t.map((e) => { const inner = `<i class="source-mark" aria-hidden="true">${esc(e.name[0])}</i><b>${esc(e.name)}</b><span>${fmt(e.n)} ${e.n === 1 ? 'commit' : 'commits'}${e.at ? ' · ' + e.at : ''}</span>`;
   return e.url ? `<a class="cbox source-one" href="${e.url}" rel="noopener">${inner}</a>` : `<div class="cbox source-one">${inner}</div>`; }).join('')
   + `<a class="cbox source-one source-next" href="${REPO}" rel="noopener"><i class="source-mark" aria-hidden="true"></i><b>you?</b><span>be the next</span></a>`; };
-const WHO = '<div class="source-who rise" hidden></div>';
+const WHO = '';   // the row of top people under the globe is taken out (round nineteen): they have their own section
 
 const build = {
   a: () => `<div class="source-a">${HEAD}${KEYS()}${boxes('rise')}${card()}${WHO}</div>`,
@@ -492,7 +492,7 @@ const build = {
   c: () => `<div class="source-c"><div class="source-cols"><div class="source-left"><div>${HEAD}<p class="body source-body rise">${SOURCE.body}</p>${KEYS()}</div>${boxes('rise')}</div>${card()}</div>${WHO}</div>`,
   d: () => `<div class="source-d">${HEAD}${KEYS()}<div class="source-stage rise">${card('')}${boxes('source-foot')}</div>${WHO}</div>`,
   // e: b's sentence set on the globe's own card, at its head; the half globe rises from the card's foot under it; the keys under the card
-  e: () => `<div class="source-e"><div class="media source-card source-globe rise">${PINS}${line('')}<div class="source-room" aria-hidden="true"></div>${MODE}<a class="key source-key" href="${REPO}" rel="noopener">open the repo on github</a></div>${KEYS()}${WHO}</div>`,
+  e: () => `<div class="source-e"><div class="media source-card source-globe rise">${PINS}${line('')}<div class="source-room" aria-hidden="true"></div>${MODE}<a class="key quiet source-key" href="${REPO}" rel="noopener">open the repo on github</a></div>${KEYS()}${WHO}</div>`,
 };
 // where the ball lies in its card (centre and radius from the card's width and height), and where on it you stand
 const phone = () => matchMedia('(max-width: 560px)').matches;

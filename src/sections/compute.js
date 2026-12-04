@@ -303,12 +303,18 @@ PICTURE.f = PICTURE.a;   // f: the table as in a, small in its card
 // after another for one Mac, side by side for many.
 { const M0 = { ...MARKUP }, P0 = { ...PICTURE };
   const bars = (many) => `<div class="compute-bars${many ? ' many' : ''}" aria-hidden="true"><i></i><i></i><i></i></div>`;
-  // what you gain, as three boxes under the plates: each a few words set large and one line under them
-  const GAIN = [['5× the compute', 'Five Macs give a local model five times what one has. An example.'], ['Runs while yours sleeps', 'Somebody’s Mac is awake when yours is not.'], ['Local models, no cloud', 'The work stays on people’s own machines.']];
-  const gain = `<ul class="compute-gain rise">${GAIN.map(([a, b]) => `<li class="cbox"><b>${a}</b><p>${b}</p></li>`).join('')}</ul>`;
-  MARKUP.a = () => M0.e().replace('class="compute-e ', 'class="compute-e compute-tok ') + gain;
-  MARKUP.b = () => { let n = 0; return M0.e().replace('class="compute-e ', 'class="compute-e compute-bar ').replace(/<div class="compute-foot">/g, (m) => `${bars(n++ > 0)}${m}`) + gain; };
-  MARKUP.c = M0.a; PICTURE.a = P0.e; PICTURE.b = P0.e; PICTURE.c = P0.a; }
+  // round nineteen: one against many is a comparison, so it is shown as one, in three ways. Each line: what it is, with one Mac, with everyone's
+  const CMP = [['compute for a local model', '1×', '5×'], ['while your Mac sleeps', 'stops', 'keeps running'], ['where it runs', 'your Mac', 'people’s own Macs, no cloud']];
+  const two = (cls) => M0.e().replace('class="compute-e ', `class="compute-e compute-tok ${cls} `);
+  // a: the comparison stands in the plates themselves: three short lines at each plate's foot, the same three things in both
+  const lines = (k) => `<ul class="compute-lines">${CMP.map((c) => `<li><span>${c[0]}</span><b>${c[k]}</b></li>`).join('')}</ul>`;
+  MARKUP.a = () => { let n = 0; return two('compute-in').replace(/<div class="compute-foot">/g, (m) => `${m.replace('compute-foot', 'compute-foot compute-has')}`).replace(/<\/p><\/div>\s*<\/article>/g, () => `</p>${lines(++n)}</div></article>`); };
+  // b: one table under the plates: three rows, two columns, the second column the stronger
+  MARKUP.b = () => two('') + `<div class="compute-table cbox rise"><div class="compute-tr compute-th"><span></span><span>your Mac alone</span><span>with everyone’s</span></div>${CMP.map((c) => `<div class="compute-tr"><span>${c[0]}</span><span>${c[1]}</span><b>${c[2]}</b></div>`).join('')}</div>`;
+  // c: one statement under the plates: from one to five, large, and the two other gains beside it
+  MARKUP.c = () => two('') + `<div class="compute-step rise"><p class="compute-big"><span>1×</span><i aria-hidden="true"></i><b>5×</b></p><p class="compute-what">the compute for a local model, with five Macs instead of one. An example.</p><ul class="compute-also"><li class="chip">keeps running while your Mac sleeps</li><li class="chip">on people’s own Macs, no cloud</li></ul></div>`;
+  PICTURE.a = P0.e; PICTURE.b = P0.e; PICTURE.c = P0.e; }
+
 
 export default {
   id: 'compute',

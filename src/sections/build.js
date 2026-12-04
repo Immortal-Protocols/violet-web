@@ -40,7 +40,7 @@ const play = (root) => $$('canvas[data-dots]', root).forEach((cv) => ('rest' in 
 function list(big) {
   const done = DONE.map(([name, what, dots, text], i) => `<li class="rise" style="--d:${i * 30}ms"><div class="build-row build-done">${pic(dots, '--ink-3', true)}<h3>${name}</h3><p>${text}</p><span class="chip">${what}</span><span class="build-take"><span class="chip build-built">built</span></span></div></li>`).join('');
   const open = LIST.map(([name, what, dots, text], i) => `<li class="rise${i ? '' : ' build-first'}" style="--d:${i * 40}ms"><a class="cbox build-row${hot(i)}" href="${REPO}" rel="noopener">${pic(dots, ink(i))}<h3>${name}</h3><p>${text}</p><span class="chip">${what}</span><span class="build-take"><i>${big ? 'be the one to build it' : 'build it'}</i><b class="build-mark"></b></span></a></li>`).join('');
-  return `${say()}<ul class="build-list${big ? ' build-big' : ''}">${done}${open}</ul>`;
+  return `${say()}<ul class="build-list build-dones${big ? ' build-big' : ''}">${done}</ul><ul class="build-list build-opens${big ? ' build-big' : ''}">${open}</ul>`;
 }
 
 // b: two columns. Built: a short quiet list (the still picture, the name, a tick at the right). Open: large rows.

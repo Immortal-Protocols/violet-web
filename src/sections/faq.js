@@ -22,7 +22,7 @@ const BUILD = {
 
 export default {
   id: 'faq',
-  layouts: ['a', 'b', 'c'],
+  layouts: ['a'],
   mount(el, ctx) {
     let keys = null, v = ctx.layout();
     function build() {

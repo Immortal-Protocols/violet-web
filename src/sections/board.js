@@ -59,7 +59,7 @@ const body = {
     const row = (p, i) => `<li class="rise" style="--d:${i * 30}ms">${wrap(p, `cbox board-line${i ? '' : ' board-first'}`, `<i class="board-fill" style="--s:${(p.n / max).toFixed(4)}" aria-hidden="true"></i>${face(p.name)}<h3>${esc(p.name)}</h3>${chips(p)}${since(p)}<span class="board-share">${Math.max(1, Math.round((100 * p.n) / sum))} % of all commits</span>${fig(p)}`)}</li>`;
     return `<ol class="board-lines">${all.map(row).join('')}</ol><div class="board-end rise">${you('board-line')}</div>`; },
 };
-const HEAD = `<header class="board-say rise"><h2 class="board-h">The people who built it.</h2><p class="body">Everyone who has written a part of Violet, in the order of their commits.</p>
+const HEAD = `<header class="board-say rise"><h2 class="board-h">Top contributors.</h2><p class="body">Everyone who has written a part of Violet, in the order of their commits.</p>
   <div class="board-mode"><button type="button" class="chip board-demo"></button><span class="board-note">an example of how it could look</span></div><div class="layouts" data-layouts="board"></div></header>`;
 
 export default {

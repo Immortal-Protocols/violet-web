@@ -511,7 +511,7 @@ html:not([data-hero='c'], [data-hero='d']) :is(.sky-keys, .grain-key) { display:
   .set { top: clamp(40px, 9vw, 72px); }
   .security > .set { top: clamp(40px, 9vw, 72px); }
   /* the opening: the handset larger than the view; behind the words its foot goes soft into the sky */
-  #hero:not([data-v='a']) .ch.ch-hero::before { content: ''; position: absolute; z-index: -1; left: calc(-1 * var(--m)); right: calc(-1 * var(--m)); top: -22vh; bottom: -60px; background: linear-gradient(to top, var(--ground) 0, color-mix(in srgb, var(--ground) 82%, transparent) 46%, transparent 100%); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); -webkit-mask-image: linear-gradient(to top, #000 55%, transparent 100%); mask-image: linear-gradient(to top, #000 55%, transparent 100%); pointer-events: none; }
+  #hero:not([data-v='a']) .ch.ch-hero::before { opacity: calc(1 - var(--fade, 0)); content: ''; position: absolute; z-index: -1; left: calc(-1 * var(--m)); right: calc(-1 * var(--m)); top: -22vh; bottom: -60px; background: linear-gradient(to top, var(--ground) 0, color-mix(in srgb, var(--ground) 82%, transparent) 46%, transparent 100%); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); -webkit-mask-image: linear-gradient(to top, #000 55%, transparent 100%); mask-image: linear-gradient(to top, #000 55%, transparent 100%); pointer-events: none; }
   .ch-hero h1 { font-size: clamp(44px, 13vw, 64px); }
   /* security in its container: the handset near and cut; its foot soft under the keys and the words */
   .security:is([data-v='d'], [data-v='e'], [data-v='f'], [data-v='g'], [data-v='h']) .sec-foot { padding-top: 16vh; }
@@ -525,3 +525,24 @@ html:not([data-hero='c'], [data-hero='d']) :is(.sky-keys, .grain-key) { display:
 .key.buy b { display: grid; place-items: center; height: calc(100% - 10px); padding: 0 14px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--on-accent) 13%, transparent); font-weight: 400; font-variant-numeric: tabular-nums lining-nums; }
 .key.buy.small { gap: 8px; padding: 0 4px 0 14px; font-size: 14px; } .key.buy.small b { height: calc(100% - 8px); padding: 0 10px; }
 .ch-hero .key.buy { height: 52px; font-size: 17px; padding-left: 24px; } .ch-hero .key.buy b { padding: 0 16px; }
+
+/* the grain in the containers moves, as film does: the tile is set elsewhere eight times a second */
+[data-cgrain='1'] :is(.cbox, .media, .sec-panel, .chip) { animation: cgrain 1s steps(1) infinite; }
+@keyframes cgrain { 0% { background-position: 0 0; } 12.5% { background-position: 61px 127px; } 25% { background-position: 143px 38px; } 37.5% { background-position: 22px 171px; } 50% { background-position: 109px 83px; } 62.5% { background-position: 177px 149px; } 75% { background-position: 48px 12px; } 87.5% { background-position: 131px 190px; } }
+@media (prefers-reduced-motion: reduce) { [data-cgrain='1'] :is(.cbox, .media, .sec-panel, .chip) { animation: none; } }
+/* phones: the bar's keys fit the width; the opening's order key is not taller than a thumb needs */
+@media (max-width: 820px) {
+  .bar { gap: 6px; }
+  .bar .look-key { padding: 0 10px; }
+  .key.buy.small { padding: 0 3px 0 12px; gap: 6px; font-size: 13px; } .key.buy.small b { padding: 0 8px; }
+  .ch-hero .key.buy { height: 48px; font-size: 16px; padding-left: 20px; }
+  .set-key { width: 36px; height: 36px; }
+  html, body { overflow-x: clip; }
+}
+/* phones, the opening: one soft veil at the foot of the view (it stays put while the words move), and it goes as the
+   opening leaves, so the sky's own fade into the page is what is seen */
+@media (max-width: 820px) {
+  #hero:not([data-v='a']) .ch.ch-hero::before { display: none; }
+  #hero .pin::after { height: 54%; background: linear-gradient(transparent 0, color-mix(in srgb, var(--ground) 78%, transparent) 46%, var(--ground) 100%); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); -webkit-mask-image: linear-gradient(to top, #000 50%, transparent 100%); mask-image: linear-gradient(to top, #000 50%, transparent 100%); opacity: calc(1 - var(--fade, 0)); }
+  #hero[data-v='a'] .pin::after { display: none; }
+}

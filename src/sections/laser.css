@@ -241,3 +241,28 @@
 .laser-buy .key { grid-column: 1 / -1; justify-content: center; }
 #laser .laser-keep { width: auto; min-width: 104px; background: var(--accent); color: var(--on-accent); }
 #laser .laser-keep.laser-kept { background: var(--accent); color: var(--on-accent); }
+
+/* round nineteen: one layout; the words left or in the middle; the window narrow or the full width */
+#laser[data-head='centre'] .sec-head { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+#laser[data-head='centre'] .sec-head .body { margin-inline: auto; }
+@media (min-width: 1000px) { #laser[data-win='full'] .laser-w { width: 100%; } }
+/* phones: the back large at the top; under it one dark sheet that holds the agent's bar and, in one row to push
+   sideways, the tools (after the owner's reference: a canvas, and the tools docked at the foot) */
+@media (max-width: 820px) {
+  #laser .laser-w { height: min(86svh, 760px); padding: 12px 12px 0; gap: 0; }
+  #laser .laser-w::after { content: ''; position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; height: 148px; border-radius: 28px 28px var(--r-media) var(--r-media); background: var(--ink); }
+  #laser .laser-stage { display: block; height: 100%; }
+  #laser [data-lay] .laser-ph { position: absolute; left: 50%; top: 60px; height: calc(100% - 60px - 164px); translate: -50% 0; }
+  #laser [data-lay] .laser-talk { position: absolute; z-index: 4; left: 12px; right: 12px; bottom: 80px; width: auto; margin: 0; }
+  #laser [data-lay] .laser-ask { height: 52px; background: color-mix(in srgb, var(--ground) 14%, transparent); }
+  #laser [data-lay] .laser-ask:focus-within { background: color-mix(in srgb, var(--ground) 20%, transparent); }
+  #laser [data-lay] .laser-pill { position: absolute; z-index: 4; left: 12px; right: 12px; top: auto; bottom: 14px; margin: 0; display: flex; flex-direction: row; justify-content: flex-start; gap: 2px; width: auto; height: 52px; padding: 4px; overflow-x: auto; scrollbar-width: none; background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; transform: none; opacity: 1; }
+  #laser [data-lay] .laser-pill::-webkit-scrollbar { display: none; }
+  #laser [data-lay] .laser-pill .laser-t { flex: none; width: 44px; height: 44px; color: var(--ground); }
+  #laser [data-lay] .laser-pill .laser-t[aria-pressed='true'] { background: var(--accent); color: var(--on-accent); }
+  #laser [data-lay] .laser-pill .laser-sep { margin-left: 8px; }
+  #laser [data-lay] :is(.laser-ask, .laser-key[data-lib], .laser-keep) { opacity: 1; transform: none; }
+  #laser .laser-status { display: none; }
+}
+
+#laser .laser-set button { width: auto; padding: 0 9px; }

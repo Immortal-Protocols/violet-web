@@ -35,7 +35,7 @@ const COPY = {
   c: ['Bring your own signal.', 'The Violet phone goes online through your iPhone, with the app Violet Relay.'],
 };
 const CK = 'violet-tether-copy', known = (v) => Object.hasOwn(COPY, v || '');
-let copy = (() => { let v = null; try { v = new URLSearchParams(location.search).get('tether-copy'); if (!known(v)) v = localStorage.getItem(CK); } catch { /* no store */ } return known(v) ? v : 'a'; })();
+let copy = (() => { let v = null; try { v = new URLSearchParams(location.search).get('tether-copy'); if (!known(v)) v = localStorage.getItem(CK); } catch { /* no store */ } return known(v) ? v : 'c'; })();
 function setCopy(v) { if (!known(v)) return; copy = v; try { localStorage.setItem(CK, v); } catch { /* private window */ }
   try { const u = new URL(location.href); u.searchParams.set('tether-copy', v); history.replaceState(history.state, '', u); } catch { /* no history */ } }
 const head = () => COPY[copy][0], body = () => COPY[copy][1];

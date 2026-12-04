@@ -97,7 +97,7 @@ const SIGN = {
 const key = (k, inner, label, tip = label, more = '') => `<button type="button" class="laser-t${more}" data-k="${k}" aria-label="${label}" data-tip="${tip}">${inner}</button>`;
 
 const MARKUP = `
-  <header class="sec-head keyed"><h2>${HEAD}</h2><div class="layouts" data-layouts="laser"></div><p class="body">${BODY}</p></header>
+  <header class="sec-head keyed"><h2>${HEAD}</h2><div class="layouts laser-set" data-k="head" role="group" aria-label="Where the words stand"><span>words</span><button type="button" data-set="head" data-to="left">left</button><button type="button" data-set="head" data-to="centre">centre</button></div><div class="layouts laser-set" data-k="win" role="group" aria-label="How wide the window is"><span>window</span><button type="button" data-set="win" data-to="narrow">narrow</button><button type="button" data-set="win" data-to="full">full</button></div><p class="body">${BODY}</p></header>
   <div class="laser-w">
     <div class="laser-top">
       <button type="button" class="laser-key" data-lib aria-expanded="false" aria-controls="laser-lib">community designs</button>
@@ -130,7 +130,7 @@ const MARKUP = `
 
 export default {
   id: 'laser',
-  layouts: ['a', 'b', 'c'],
+  layouts: ['a'],
   mount(el, ctx) {
     el.innerHTML = MARKUP;
     const w = $('.laser-w', el), ph = $('.laser-ph', el), cv = $('.laser-cv', el), pill = $('.laser-pill', el), status = $('.laser-status', el), useKey = $('[data-use]', el);
@@ -146,6 +146,10 @@ export default {
     let chosen = -1, hasBase = false, tool = fine.matches ? 'draw' : null, wi = 1, mi = 1, stroke = null, hover = null;
     let made = null, cur = 0;   // what the agent made last, while it is what the back shows; and which of the listed ones that is
     let si = 0;
+    // two settings of the section: where its words stand, and how wide the window is (kept; ?laser-head=, ?laser-win=)
+    { const st = { head: 'left', win: 'narrow' }, ok = { head: ['left', 'centre'], win: ['narrow', 'full'] }; try { const q = new URLSearchParams(location.search); for (const k of Object.keys(st)) { const v = q.get(`laser-${k}`) || localStorage.getItem(`violet-laser-${k}`); if (ok[k].includes(v)) st[k] = v; } } catch { /* no store */ }
+      const show = () => { el.dataset.head = st.head; el.dataset.win = st.win; el.querySelectorAll('[data-set]').forEach((b) => b.setAttribute('aria-pressed', String(st[b.dataset.set] === b.dataset.to))); };
+      el.addEventListener('click', (e) => { const b = e.target.closest('[data-set]'); if (!b) return; st[b.dataset.set] = b.dataset.to; try { localStorage.setItem(`violet-laser-${b.dataset.set}`, b.dataset.to); } catch { /* private window */ } show(); dirty = true; }); show(); }
     // nearer to the back: three steps by the key (or a pinch); when near, two fingers or the wheel move it about
     const ZOOMS = [1, 1.7, 2.6]; let zi = 0, zx = 0, zy = 0;
     const zoomed = () => { const z = ZOOMS[zi], mx = ((z - 1) * ph.clientWidth) / 2, my = ((z - 1) * ph.clientHeight) / 2; zx = Math.max(-mx, Math.min(mx, zx)); zy = Math.max(-my, Math.min(my, zy)); ph.style.transform = z === 1 ? '' : `translate(${zx.toFixed(1)}px, ${zy.toFixed(1)}px) scale(${z})`; w.toggleAttribute('data-zoom', z > 1); };
@@ -384,7 +388,7 @@ export default {
     // (the layouts' letters and the arrangements' names in the CSS: a is lay c, b is lay a, c is lay b)
     const LAY = { a: 'c', b: 'a', c: 'b' }, tight = matchMedia('(max-width: 1160px)'); let variant = 'c';
     const lay = () => { w.dataset.lay = variant === 'b' && tight.matches ? 'a' : variant; dirty = true; requestAnimationFrame(() => { log.scrollTop = log.scrollHeight; }); };
-    ctx.onLayout((v) => { variant = LAY[v] || 'c'; lay(); }); tight.addEventListener('change', lay);
+    ctx.onLayout(() => { variant = 'c'; lay(); }); tight.addEventListener('change', lay);
     ctx.onLook((L) => { w.toggleAttribute('data-dark', !!L.dark);
       // the light of the laser is the accent; the line it leaves glows in the accent made warm and light
       fc.fillStyle = '#ff7a3c'; fc.fillStyle = String(L.accent || ''); const h = /^#([0-9a-f]{6})$/i.exec(fc.fillStyle); if (h) { const c = [0, 2, 4].map((i) => parseInt(h[1].slice(i, i + 2), 16)), hotc = [255, 214, 170]; acc = c.join(', '); warm = c.map((x, i) => Math.round(x + (hotc[i] - x) * 0.55)).join(', '); } });

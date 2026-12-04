@@ -177,3 +177,5 @@ a.source-go:is(:focus-visible, .icons) .source-bl { animation: source-blink 1.8s
 }
 @media (prefers-reduced-motion: reduce) { .source-box, .source-arrow, .source-line .source-n, .source-one { transition: none; }
   #source :is(.source-ch, .source-ic) { transform: none; transition: opacity 120ms linear; transition-delay: 0s; } #source :is(.source-fr, .source-bl) { animation: none; } }
+
+#source .source-key { background: var(--soft-2); color: var(--ink); }

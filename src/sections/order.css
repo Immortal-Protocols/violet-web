@@ -131,3 +131,12 @@
 @media (prefers-reduced-motion: reduce) {
   .order-fold, .order-fields, .order-pay.open .order-fold, .order-pay.open .order-fields, .order-qty i, .order-card > img, .order-thumb img { transition: none; }
 }
+
+/* phones: the cart's first line fits the width: a smaller tile, a smaller quantity key, the price a step down */
+@media (max-width: 820px) {
+  #order .order-item { grid-template-columns: 76px minmax(0, 1fr); column-gap: 14px; }
+  #order .order-qty { --q: 38px; grid-template-columns: var(--q) 20px var(--q); }
+  #order .order-buy { gap: 10px; padding-top: 12px; }
+  #order .order-price, #order .order-total b { font-size: 28px; line-height: 36px; }
+  #order .order-name { font-size: 20px; }
+}
