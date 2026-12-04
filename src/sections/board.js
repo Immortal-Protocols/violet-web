@@ -16,6 +16,10 @@ registerLayouts('card', ['e', 'f', 'g', 'b', 'c', 'd', 'a']);
 // what stands for a person: a photograph (placeholders: black-and-white heads kept in public/people, which is not in the
 // repository; where a picture is missing the mark of dots shows) or the mark of dots alone
 registerLayouts('faces', ['photos', 'marks']);
+// The photographs are placeholders to judge the cards by: portraits of well-known engineers, named in public/people/list.json
+// ([{ who, src, pos }], src the picture's address on Wikimedia). That folder is not in the repository, so a build made from the
+// repository has no list and shows the marks of dots: nobody is shown as a contributor who is not one.
+let FACES = []; const facesReady = fetch('/people/list.json').then((r) => (r.ok ? r.json() : [])).then((l) => { FACES = Array.isArray(l) ? l : []; }).catch(() => { FACES = []; });
 import { $, css, rise, liquid } from '../kit.js';
 
 const GH = 'https://api.github.com', ASK = GH + '/repos/Immortal-Protocols/VioletOS/contributors?per_page=100', KEY = 'violet-gh3:' + ASK.slice(GH.length);
@@ -45,8 +49,8 @@ function face(name) {
   for (let y = 0; y < 5; y++) for (let x = 0; x < 3; x++) if ((h >> (y * 3 + x)) & 1 || (x === 2 && y === 2)) { dots += dot(x, y); if (x < 2) dots += dot(4 - x, y); }
   return `<i class="board-face" aria-hidden="true"><svg viewBox="0 0 5 5">${dots}</svg></i>`;
 }
-const PH = (name) => { const i = EX.findIndex((x) => x[0] === name); return demo && i >= 0 && i < 17 ? String(i + 1).padStart(2, '0') : ''; };
-const pic = (p) => { const n = PH(p.name), f = face(p.name); return n ? f.replace('class="board-face"', 'class="board-face board-photo"').replace('</i>', `<img src="/people/${n}.jpg" alt="" loading="lazy" decoding="async" onerror="this.remove()"></i>`) : f; };
+const PH = (name) => { const i = EX.findIndex((x) => x[0] === name); return demo && i >= 0 && i < FACES.length ? FACES[i] : null; };
+const pic = (p) => { const n = PH(p.name), f = face(p.name); return n ? f.replace('class="board-face"', 'class="board-face board-photo"').replace('</i>', `<img src="${esc(n.src)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" style="object-position:${esc(n.pos || '50% 24%')}" onerror="this.remove()"></i>`) : f; };
 const chips = (p) => (p.areas ? `<span class="board-chips">${p.areas.map((a) => `<span class="chip">${a}</span>`).join('')}</span>` : '');
 const since = (p) => (p.first ? `<span class="board-since">first commit ${p.first}</span>` : '');
 // a fine bar: how far the commits reach, measured on the first
@@ -118,6 +122,7 @@ export default {
       row.addEventListener('scroll', mark, { passive: true }); new ResizeObserver(mark).observe(row); mark(); pads.forEach((b) => b.addEventListener('click', () => to(on + +b.dataset.d * (mid ? 1 : 2)))); if (mid) cards.forEach((c, i) => c.addEventListener('click', (e) => { if (i !== on) { e.preventDefault(); to(i); } })); };
     const fill = () => { const box = $('.board-body', el); if (!box) return; box.innerHTML = (body[cur] || body.a)(); wire(); $('.board-demo', el).textContent = demo ? 'as it is today' : 'as it could look'; $('.board-note', el).hidden = !demo; rise(el); };
     ctx.onLayout((v) => { cur = body[v] ? v : 'a'; el.innerHTML = `<div class="board-${'defg'.includes(cur) ? 'x' + (cur === 'f' ? 'd' : cur === 'g' ? 'e' : cur) : cur}">${'defg'.includes(cur) ? HEAD.replace('Top contributors.', 'Built together.').replace('<p class="body">Everyone who builds a part of Violet earns points for it.</p>', '') : HEAD}<div class="board-body"></div></div>`; fill();
+      facesReady.then(() => { if (FACES.length && el.isConnected && !el.dataset.faced) { el.dataset.faced = '1'; fill(); } });
       $('.board-demo', el).addEventListener('click', () => { demo = !demo; fill(); if (!demo) ask().then(() => { if (!demo) fill(); }); }); });
     // "be on it" goes to the open parts
     // a look whose accent is its ink (the lilac one): the leader's bar is then drawn in the ground's colour
