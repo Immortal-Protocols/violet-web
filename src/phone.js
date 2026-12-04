@@ -241,6 +241,8 @@ export function createPhone(canvas, { shadows = true } = {}) {
       if (s.alert > 0.5) { at += dt; if (at > 7.6) { at = 0; ai = (ai + 1) % ALERTS.length; } } else at = 5;
       const A = ALERTS[ai], p = project(...A.at), heat = sm(at / 1.0) * (1 - sm((at - 3.3) / 0.7)), held = at > 1.9 && at < 4.2;
       PU.uSpot.value.set(p.x / w, 1 - p.y / h); PU.uSpotAmt.value = heat * s.alert; PU.uRing.value = (26 + 150 * (1 - sm((at - 1.0) / 0.9))) * DPR; PU.uRingAmt.value = (at > 1.0 ? 1 - sm((at - 4.0) / 0.5) : 0) * s.alert * (0.75 + 0.25 * Math.sin(t * 9));
+      // a place the page points at (the side key, before it is pressed): the drawing glows there in the accent and rings go out from it
+      if (api.spot) { const q = project(api.spot[0], api.spot[1], api.spot[2]), ph = (t * 0.75) % 1, am = Math.max(0, Math.min(1, api.spot[3])); PU.uSpot.value.set(q.x / w, 1 - q.y / h); PU.uSpotAmt.value = am * 1.25; PU.uRing.value = (18 + 70 * ph) * DPR; PU.uRingAmt.value = am * (1 - ph) * (1 - ph); }
       Object.assign(alert, { on: s.alert > 0.5 && at < 4.6 && at > 0.25, phase: at < 1.9 ? 'seen' : held && at < 3.3 ? 'held' : 'done', i: ai, x: p.x, y: p.y });
       DG.uInv.value.copy(inv.copy(turn.matrixWorld).invert()); DG.uBandAmt.value = s.band; DG.uBandY.value = still ? 2 : Math.sin(t * 0.62) * (H / 2 + 0.7);
       const hl = Math.max(0, s.hl), ha = Math.floor(hl); DG.uSelA.value = ha; DG.uSelB.value = ha + 1; DG.uSelMix.value = sm(hl - ha); DG.uXr.value = s.xr; PU.uSelOn.value = Math.min(1, hl);
@@ -261,7 +263,7 @@ export function createPhone(canvas, { shadows = true } = {}) {
   function project(x, y, z) { v.set(x, y, z).applyMatrix4(turn.matrixWorld).project(camera); return { x: (v.x * 0.5 + 0.5) * w, y: (-v.y * 0.5 + 0.5) * h }; }
   const KEYX = P.parts.power.position.x;
   const api = { target, state: s, frame, resize, pointer, sky, turnBy, orientAmt: 0, front: 1, glare: 1, rawScreen: (v) => P.screen.raw(!!v), press: (v) => { P.parts.power.position.x = KEYX - 0.07 * Math.max(0, Math.min(1, v)); }, setDesign, addDesign, setScreens, replay, film, scrub, setMode, project, designCanvas: (i) => cvs[i], back: P.back, alert, apart, canvas,
-    get design() { return design; }, get designs() { return cvs.length; }, onDesign: null, onScreen: null, veil: 0, sel: null, toneEach: false, shadow: true, skipIntro() { intro = 1; }, pinPalette(i) { pin = i; }, turnTo(a) { spin = a; },
+    get design() { return design; }, get designs() { return cvs.length; }, onDesign: null, onScreen: null, veil: 0, sel: null, spot: null, toneEach: false, shadow: true, skipIntro() { intro = 1; }, pinPalette(i) { pin = i; }, turnTo(a) { spin = a; },
     snap() { for (const n in s) s[n] = target[n]; }, redrawScreen() { sDirty = true; },
     repaint() { DESIGNS.forEach((d, i) => { cvs[i] = drawDesign(d); }); lasered = -1; paint(design); } };
   return api;

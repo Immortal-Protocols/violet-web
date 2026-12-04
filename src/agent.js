@@ -49,7 +49,7 @@ const ASK = 'Build me a game', APP = 'Dot maze', WORDS = ASK.split(' ');
 
 // ── the script, in seconds. How the agent is called differs; from the first word on the two ways are one.
 const SIDE = { p1: 1.3, p2: 1.7, open: 1.9, far: 2.0 }, TALK = { tiles: 0.15, key: 0.75, press: 1.5, open: 1.9 };
-const T = { say: 2.6, said: 4.4, send: 5.0, plan: 5.4, write: 6.0, wrote: 9.2, built1: 9.9, built: 10.5, app: 11.1, close: 14.7, home: 15.8, len: 18.2 };
+const T = { say: 2.6, said: 4.4, send: 5.0, plan: 5.4, write: 6.0, wrote: 9.2, built1: 9.9, built: 10.5, app: 11.5, close: 15.1, home: 16.2, len: 18.6 };
 const heard = (t) => (t < T.say ? 0 : Math.min(WORDS.length, Math.floor(((t - T.say) / (T.said - T.say)) * WORDS.length + 0.999)));
 const voice = (t) => { if (t < T.say || t > T.said + 0.15) return 0; const u = ((t - T.say) / (T.said - T.say)) * WORDS.length, w = u - Math.floor(u), syll = Math.sin(Math.min(1, w * 1.3) * Math.PI); return Math.min(1, 0.16 + 0.84 * syll * (0.6 + 0.4 * Math.abs(Math.sin(t * 13.7)))); };
 const STEPS = (start) => [
@@ -61,6 +61,9 @@ const STEPS = (start) => [
 
 // ── the code that is written (an example of what such an app's code looks like)
 const CODE = ['// maze.rs', 'use violet::{App, Canvas, Swipe};', '', 'const MAZE: [&str; 19] = [', '    "###########",', '    "#....#....#",', '    "#.##.#.##.#",', '    "#.........#",', '    // …', '];', '', 'struct Game {', '    player: Cell,', '    chasers: [Chaser; 3],', '    dots: Vec<Cell>,', '    score: u32,', '}', '', 'impl App for Game {', '    fn swipe(&mut self, s: Swipe) {', '        self.player.turn(s.direction());', '    }', '', '    fn tick(&mut self) {', '        self.player.step(&MAZE);', '        if self.dots.eat(self.player.at) {', '            self.score += 10;', '        }', '        for c in &mut self.chasers {', '            c.follow(self.player.at, &MAZE);', '        }', '    }', '', '    fn draw(&self, c: &mut Canvas) {', '        c.walls(&MAZE);', '        c.dots(&self.dots);', '        c.sprite(self.player.at);', '    }', '}'];
+// where each line begins when the code is counted in letters (a line's end counts as five: the pause of a return)
+const CUM = (() => { const out = []; let n = 0; for (const l of CODE) { out.push(n); n += l.length + 5; } out.push(n); return out; })();
+const TOK = /(\/\/.*$)|("(?:[^"\\]|\\.)*")|\b(use|const|struct|impl|fn|for|in|if|let|mut|self)\b|\b(\d+)\b|\b([A-Z][A-Za-z0-9]*)\b/g;
 
 // ── the game: a maze, the dots in it, the way through it (planned once: always to the nearest dot)
 const MAZE = ['###########', '#....#....#', '#.##.#.##.#', '#.........#', '#.##.#.##.#', '#....#....#', '###.###.###', '#.........#', '#.#.###.#.#', '#.#.....#.#', '#.#.###.#.#', '#.........#', '###.###.###', '#....#....#', '#.##.#.##.#', '#.........#', '#.##.#.##.#', '#....#....#', '###########'];
@@ -90,7 +93,7 @@ const font = (c, px, weight = 400, face = FONT) => { c.font = `${weight} ${px}px
 const dot = (c, x, y, r, colour) => { c.fillStyle = colour; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
 const img = (c, im, fill = G) => { if (ok(im)) c.drawImage(im, 0, 0, W, H); else { c.fillStyle = fill; c.fillRect(0, 0, W, H); } };
 function lines(c, text, max) { const out = []; let line = ''; for (const w of text.split(' ')) { const next = line ? line + ' ' + w : w; if (c.measureText(next).width > max && line) { out.push(line); line = w; } else line = next; } if (line) out.push(line); return out; }
-const tick = (c, x, y, k, colour = NIGHT, s = 1) => { if (k <= 0) return; const a = clamp(k / 0.32), b = clamp((k - 0.32) / 0.68); c.strokeStyle = colour; c.lineWidth = 4 * s; c.lineCap = 'round'; c.lineJoin = 'round'; c.beginPath(); c.moveTo(x - 8 * s, y + 1 * s); c.lineTo(x - 8 * s + 6 * s * a, y + 1 * s + 6 * s * a); if (b > 0) c.lineTo(x - 2 * s + 11 * s * b, y + 7 * s - 13 * s * b); c.stroke(); };
+const tick = (c, x, y, k, colour = NIGHT, s = 1) => { if (k <= 0) return; const a = clamp(k / 0.32), b = clamp((k - 0.32) / 0.68); c.strokeStyle = colour; c.lineWidth = 4 * s; c.lineCap = 'round'; c.lineJoin = 'round'; c.beginPath(); c.moveTo(x - 8.5 * s, y + 0.5 * s); c.lineTo(x - 8.5 * s + 6 * s * a, y + 0.5 * s + 6 * s * a); if (b > 0) c.lineTo(x - 2.5 * s + 11 * s * b, y + 6.5 * s - 13 * s * b); c.stroke(); };   // (its box is 17 by 13 round x, y)
 function icon(c, name, x, y, cell, colour) { let h = 2166136261; for (const ch of name) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } h >>>= 0;
   for (let j = 0; j < 5; j++) for (let i = 0; i < 3; i++) if ((h >> (j * 3 + i)) & 1 || (i === 2 && j === 2)) { dot(c, x + (i + 0.5) * cell, y + (j + 0.5) * cell, cell * 0.36, colour); if (i < 2) dot(c, x + (4 - i + 0.5) * cell, y + (j + 0.5) * cell, cell * 0.36, colour); } }
 const toast = (c, text, k) => { if (k <= 0.003) return; font(c, 26); const w = c.measureText(text).width + 64; c.globalAlpha = k; c.fillStyle = INK; box(c, 360 - w / 2, 96 - (1 - k) * 26, w, 60, 30); c.fill(); c.fillStyle = CARD; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, 360, 127 - (1 - k) * 26); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.globalAlpha = 1; };
@@ -146,16 +149,19 @@ function home(c, t, start) {
   const touch = clamp((t - TALK.press + 0.2) / 0.75); if (touch > 0 && touch < 1) { c.globalAlpha = 0.26 * Math.sin(touch * Math.PI); dot(c, 430, 1500, 42, INK); c.globalAlpha = 1; }
 }
 
-// The foot of the agent's screen while it listens: no field to write in, one key. On it the system's dotted microphone,
-// the level it hears as the system draws it (src/components/voice.js, "bars": twelve bars, the newest at the right, each
-// push moves them one place on, the level eased by 0.35; a silent bar is not drawn, only the newest keeps a point), and
-// the system's word, "Listening". It stands where the wide key of Home stands, so with that start the screen opens out of it.
+// The foot of the agent's screen while it listens: no field to write in, one key. At its left the system's word,
+// "Listening"; at its right the voice, in the system's own language of dots: a row of columns, each as many dots high as
+// that moment was loud (one dot when it was silent, so at rest it is a dotted line), the newest at the right, each push
+// moving them one place on, the level eased by 0.35 as the system's voice display does (src/components/voice.js).
+// It stands where the wide key of Home stands, so with that start the screen opens out of it.
+const WAVE = 22;
 function hearing(c, R) {
   c.fillStyle = NIGHT; c.fillRect(0, 1396, W, 204); c.fillStyle = '#373737'; box(c, 24, 1432, 672, 128, 14); c.fill();
-  const B = R.bars, bw = 9, gap = 6, hi = 58, wide = 12 * bw + 11 * gap, word = 'Listening', y = 1496; font(c, 28); const tw = c.measureText(word).width; let x = 360 - (48 + 26 + wide + 26 + tw) / 2;
-  if (ok(P.agent)) { c.save(); c.globalCompositeOperation = 'lighten'; c.drawImage(P.agent, 560, 1509, 32, 38, x, y - 28, 48, 57); c.restore(); } x += 48 + 26;
-  c.fillStyle = NTEXT; for (let i = 0; i < 12; i++) { const l = B ? B.h[i] : 0, h = i === 11 ? Math.max(bw, l * hi) : l * hi; if (h >= 3) { box(c, x + i * (bw + gap), y - h / 2, bw, h, Math.min(4.5, h / 2)); c.fill(); } }
-  x += wide + 26; c.fillStyle = NTEXT2; c.textBaseline = 'middle'; c.fillText(word, x, y + 2); c.textBaseline = 'alphabetic'; c.fillStyle = NIGHT;
+  const B = R.bars, y = 1496, pitch = 12, r = 3.5, x0 = 696 - 44 - (WAVE - 1) * pitch;
+  font(c, 30); c.fillStyle = NTEXT; c.textBaseline = 'middle'; c.fillText('Listening', 68, y + 2); c.textBaseline = 'alphabetic';
+  for (let i = 0; i < WAVE; i++) { const l = B ? B.h[i] || 0 : 0, half = l * 3.4, x = x0 + i * pitch; dot(c, x, y, r, half > 0.2 ? NTEXT : NTEXT2);
+    for (let n = 1; n <= 3; n++) { const k = clamp(half - n + 1); if (k > 0.12) { dot(c, x, y - n * pitch, r * k, NTEXT); dot(c, x, y + n * pitch, r * k, NTEXT); } } }
+  c.fillStyle = NIGHT;
 }
 
 // the agent's screen: listening (the voice shown as the system shows it), then at work
@@ -167,30 +173,38 @@ function agentScreen(c, t, R) {
   hearing(c, R);
   if (k > 0) { c.globalAlpha = k; c.fillRect(0, 124, W, H - 124); c.globalAlpha = 1; }           // … and the whole page to the work
   // the ring: it moves with your voice; when you have spoken it goes up to where the state stands, and a comet runs round it
-  const done = t >= T.built, fin = t - T.built; if (fin < 0.3) R.draw(c, lerp(160, 74, go), lerp(628, 200, go), lerp(250, 96, go), NTEXT, 1 - OUT(fin / 0.3)); if (done) { c.globalAlpha = clamp(fin / 0.14); dot(c, 74, 200, 20 * (0.5 + 0.5 * spring(fin / 0.55, 0.2)), HOT); c.globalAlpha = 1; tick(c, 74, 197, OUT((fin - 0.14) / 0.36), NIGHT, 1.2); }
+  const mid = R.talk === 'centre', RX = mid ? 360 : 160, RY = mid ? 610 : 628, RS = mid ? 300 : 250;
+  const done = t >= T.built, fin = t - T.built; if (fin < 0.3) R.draw(c, lerp(RX, 74, go), lerp(RY, 200, go), lerp(RS, 96, go), NTEXT, 1 - OUT(fin / 0.3)); if (done) { c.globalAlpha = clamp(fin / 0.14); dot(c, 74, 200, 20 * (0.5 + 0.5 * spring(fin / 0.55, 0.2)), HOT); c.globalAlpha = 1; tick(c, 74, 200, OUT((fin - 0.14) / 0.36), NIGHT, 1.2); }
   // your words, as they are said: each one comes as it is spoken; then they are the request
-  { const n = t >= T.send ? WORDS.length : heard(t), px = lerp(58, 46, go), x = lerp(50, 48, go), y = lerp(872, 330, go); font(c, px, 300); c.textBaseline = 'alphabetic'; const all = lines(c, ASK, 620); let i = 0;
-    all.forEach((l, li) => { let lx = x; for (const w of l.split(' ')) { if (i < n) { const age = t >= T.send ? 1 : clamp(((t - T.say) / (T.said - T.say)) * WORDS.length - i); c.globalAlpha = OUT(age * 1.5); c.fillStyle = NTEXT; c.fillText(w, lx, y + li * px * 1.16 + (1 - OUT(age * 1.5)) * 14); } lx += c.measureText(w + ' ').width; i++; } }); c.globalAlpha = 1; }
+  { const n = t >= T.send ? WORDS.length : heard(t), px = lerp(mid ? 62 : 58, 46, go), x = lerp(50, 48, go), y = lerp(mid ? 900 : 872, 330, go); font(c, px, 300); c.textBaseline = 'alphabetic'; const all = lines(c, ASK, 620); let i = 0;
+    all.forEach((l, li) => { let lx = mid ? lerp(360 - c.measureText(l).width / 2, 48, go) : x; for (const w of l.split(' ')) { if (i < n) { const age = t >= T.send ? 1 : clamp(((t - T.say) / (T.said - T.say)) * WORDS.length - i); c.globalAlpha = OUT(age * 1.5); c.fillStyle = NTEXT; c.fillText(w, lx, y + li * px * 1.16 + (1 - OUT(age * 1.5)) * 14); } lx += c.measureText(w + ' ').width; i++; } }); c.globalAlpha = 1; }
   if (k <= 0) return; c.globalAlpha = k;
   const word = t < T.plan ? 'thinking' : done ? 'built' : 'building', el = Math.min(t, T.built) - T.send, PH = [['plan', 'a maze, a player, three chasers', T.plan, T.write], ['write', 'src/maze.rs', T.write, T.wrote], ['build', 'for the phone', T.wrote, T.built1], ['install', 'on Home', T.built1, T.built]];
-  const code = (top, high, size, lh) => { const cw = OUT((t - T.write + 0.25) / 0.5); if (cw <= 0) return; c.globalAlpha = k * cw; const y0 = top + (1 - cw) * 40; c.fillStyle = '#202020'; box(c, 40, y0, 640, high, 14); c.fill(); c.save(); box(c, 40, y0, 640, high, 14); c.clip();
-    const wrote = clamp((t - T.write) / (T.wrote - T.write)) * CODE.length, n = Math.min(CODE.length - 1, Math.floor(wrote)), room = Math.floor((high - 60) / lh), slide = Math.max(0, wrote - room + 1) * lh; font(c, size, 400, MONO); c.textBaseline = 'alphabetic';
-    for (let i = 0; i <= n; i++) { const y = y0 + 52 + i * lh - slide; if (y < y0 + 10 || y > y0 + high - 10) continue; const line = CODE[i], show = i === n && wrote < CODE.length ? line.slice(0, Math.ceil(line.length * (wrote - n))) : line; c.fillStyle = line.trimStart().startsWith('//') ? NTEXT2 : /^(use|const|struct|impl|\s+fn|\s+for|\s+if)\b/.test(line) ? KEYW : NTEXT; c.fillText(show, 64, y);
-      if (i === n && t < T.wrote) { c.fillStyle = HOT; c.fillRect(64 + c.measureText(show).width + 3, y - size + 1, size * 0.52, size + 3); } }
+  const code = (top, high, size, lh) => { const cw = OUT((t - T.write + 0.25) / 0.5); if (cw <= 0) return; c.globalAlpha = k * cw; const y0 = top + (1 - cw) * 40, PANEL = '#1e1e1e'; c.fillStyle = PANEL; box(c, 40, y0, 640, high, 14); c.fill(); c.save(); box(c, 40, y0, 640, high, 14); c.clip();
+    const pos = clamp((t - T.write) / (T.wrote - T.write)) * CUM[CODE.length]; let n = 0; while (n < CODE.length - 1 && pos >= CUM[n + 1]) n++; const part = clamp((pos - CUM[n]) / Math.max(1, CODE[n].length)), wrote = n + part, room = Math.floor((high - 70) / lh), slide = Math.max(0, wrote - room + 1) * lh, busy = t < T.wrote;
+    font(c, size, 400, MONO); c.textBaseline = 'alphabetic'; const ch = c.measureText('M').width, X = 104;
+    for (let i = 0; i <= n; i++) { const y = y0 + 54 + i * lh - slide; if (y < y0 - 4 || y > y0 + high + lh) continue; const text = CODE[i], shown = i === n && busy ? Math.ceil(text.length * part) : text.length;
+      if (i === n && busy) { c.fillStyle = 'rgba(255, 255, 255, 0.05)'; c.fillRect(40, y - size - 5, 640, lh); }
+      c.textAlign = 'right'; c.fillStyle = i === n && busy ? NTEXT2 : '#55554f'; c.fillText(String(i + 1), X - 22, y); c.textAlign = 'left';
+      let at = 0; const put = (s, colour) => { const from = at; at += s.length; if (from >= shown || !s.trim()) return; c.fillStyle = colour; c.fillText(s.slice(0, shown - from), X + from * ch, y); };
+      TOK.lastIndex = 0; let m, last = 0; while ((m = TOK.exec(text))) { if (m.index > last) put(text.slice(last, m.index), '#c4c3be'); put(m[0], m[1] ? '#74736e' : m[2] ? '#e9e2d2' : m[3] ? KEYW : m[4] ? KEYW : NTEXT); last = m.index + m[0].length; if (!m[0].length) TOK.lastIndex++; } if (last < text.length) put(text.slice(last), '#c4c3be');
+      if (i === n && busy) { c.fillStyle = HOT; c.fillRect(X + shown * ch + 2, y - size + 2, ch * 0.8, size + 2); } }
+    // the lines leave softly at the top, and come softly at the foot
+    for (const [ya, yb] of [[y0, y0 + 46], [y0 + high, y0 + high - 46]]) { const g = c.createLinearGradient(0, ya, 0, yb); g.addColorStop(0, PANEL); g.addColorStop(1, 'rgba(30, 30, 30, 0)'); c.fillStyle = g; c.fillRect(40, Math.min(ya, yb), 640, 46); }
     c.restore(); c.globalAlpha = k; };
   font(c, 30); c.fillStyle = NTEXT2; c.fillText(word, 126, 211); c.textAlign = 'right'; font(c, 26, 400, MONO); c.fillText(`${stamp(t)} s`, 672, 210); c.textAlign = 'left';
   if (R.view === 'code') {
     // the other arrangement: the four parts of the work as one line of four pieces, and the code large under it
     PH.forEach(([name, , a, b], i) => { const x = 48 + i * 158, w = 150, on = OUT((t - T.send - i * 0.07) / 0.5), part = clamp((t - a) / (b - a)); c.globalAlpha = k * on; c.fillStyle = '#2e2e2e'; box(c, x, 430, w, 8, 4); c.fill(); if (part > 0) { c.fillStyle = t >= b ? NTEXT : HOT; box(c, x, 430, w * part, 8, 4); c.fill(); }
       font(c, 24); c.fillStyle = t >= a ? NTEXT : NTEXT2; c.fillText(name, x, 474); });
-    c.globalAlpha = k; code(520, 1010, 23, 37);
+    c.globalAlpha = k; code(520, 1010, 21, 35);
   } else {
     PH.forEach(([name, what, a, b], i) => { const y = 470 + i * 60, on = OUT((t - a) / 0.4); if (on <= 0) return; c.globalAlpha = k * on; const dy = (1 - on) * 16;
       { const fin = t - b, shut = OUT(fin / 0.3), A = k * on, gone = OUT((fin - 0.14) / 0.22);
         if (gone < 1) { c.globalAlpha = A * (1 - gone); c.strokeStyle = NTEXT2; c.lineWidth = 3.5; c.lineCap = 'round'; c.beginPath(); c.arc(62, y + dy, 11, t * 7, t * 7 + 4.4 + (Math.PI * 2 - 4.4) * shut); c.stroke(); }
-        if (fin > 0) { c.globalAlpha = A * clamp(fin / 0.18); dot(c, 62, y + dy, 13 * (0.6 + 0.4 * spring(fin / 0.5, 0.18)), NTEXT); c.globalAlpha = A; tick(c, 62, y - 3 + dy, OUT((fin - 0.12) / 0.34), NIGHT, 0.8); } c.globalAlpha = A; }
+        if (fin > 0) { c.globalAlpha = A * clamp(fin / 0.18); dot(c, 62, y + dy, 13 * (0.6 + 0.4 * spring(fin / 0.5, 0.18)), NTEXT); c.globalAlpha = A; tick(c, 62, y + dy, OUT((fin - 0.12) / 0.34), NIGHT, 0.8); } c.globalAlpha = A; }
       font(c, 30); c.fillStyle = NTEXT; c.fillText(name, 96, y + 10 + dy); font(c, 25); c.fillStyle = NTEXT2; c.textAlign = 'right'; c.fillText(what, 672, y + 9 + dy); c.textAlign = 'left'; });
-    c.globalAlpha = k; code(716, 820, 21, 34);
+    c.globalAlpha = k; code(716, 820, 20, 33);
   }
   c.globalAlpha = 1;
 }
@@ -200,7 +214,7 @@ function agentScreen(c, t, R) {
 // 27 long) and is drawn here from the first moment, so that nothing changes shape when it begins to move. A press makes it
 // swell on a spring and come back; after the second it stays out and, as ONE outline, grows into the whole screen.
 function run(c, t, S) {
-  const { start, E, R } = S, talk = start === 'talk', open0 = talk ? TALK.open : SIDE.open, p = opened((t - open0) * (talk ? 700 : 760)), app = OUT((t - T.app) / 0.7), close = t >= T.close ? 1 - Math.exp(-(t - T.close) / 0.16) : 0;
+  const { start, E, R } = S, talk = start === 'talk', open0 = talk ? TALK.open : SIDE.open, p = opened((t - open0) * (talk ? 700 : 760)), app = smooth((t - T.app) / 1.0), close = t >= T.close ? 1 - Math.exp(-(t - T.close) / 0.16) : 0;
   if (close > 0) home2(c, clamp((t - T.close - 0.1) / 1.2), t, talk ? P.talk : P.side, !talk);
   else if (app < 1) { home(c, t, start);
     c.save();
@@ -209,16 +223,16 @@ function run(c, t, S) {
       c.scale(2, 2); bump(c, { out: lerp(out, 374, p), half: lerp(24 + 3 * swell, 440, p), shoulder: 27 + 8 * swell + 130 * Math.sin(Math.PI * p), cy: lerp(298, 400, p) }); c.scale(0.5, 0.5); c.fillStyle = p > 0 ? mixc('#000000', NIGHT, p * 1.5) : '#000'; c.fill();
       if (p < 0.2) { c.globalAlpha = 1 - p * 5; for (let i = -1; i <= 1; i++) dot(c, 2 * (360 - out * 0.56), 2 * (298 + i * 7), 2.7, HOT); c.globalAlpha = 1; } }
     // what is on the agent's screen is seen only near the end of the way, and comes a very little larger as it does
-    const seen = OUT((p - 0.8) / 0.2); if (p > 0 && seen > 0) { c.clip(); const sc = 0.955 + 0.045 * seen; c.translate(360, 800); c.scale(sc, sc); c.translate(-360, -800); c.globalAlpha = seen; agentScreen(c, t, R); }
+    const seen = OUT((p - 0.8) / 0.2); if (p > 0 && seen > 0) { c.clip(); const sc = 0.955 + 0.045 * seen; c.translate(360, 800); c.scale(sc, sc); c.translate(-360, -800); c.globalAlpha = seen; agentScreen(c, t, R); const sink = INOUT((t - T.app + 0.55) / 0.6); if (sink > 0) { c.globalAlpha = sink; c.fillStyle = NIGHT; c.fillRect(0, 0, W, H); } }
     c.restore(); c.globalAlpha = 1;
     // the dots in the upper corners, over whatever is under them
     c.save(); c.scale(2, 2); E.draw(c, p > 0.9 ? NTEXT : INK, HOT); c.restore(); }
-  if (app > 0 && close < 1) { c.save(); const sc = (0.88 + 0.12 * app) * (1 - 0.12 * close); c.translate(360, 800 - close * H * 1.04); c.scale(sc, sc); c.translate(-360, -800); c.globalAlpha = Math.min(1, app * 1.5); box(c, 0, 0, W, H, 66 * Math.max(1 - app, close)); c.clip(); game(c, t - T.app); c.restore(); c.globalAlpha = 1; }
+  if (app > 0 && close < 1) { c.save(); const sc = (0.965 + 0.035 * app) * (1 - 0.12 * close); c.translate(360, 800 - close * H * 1.04); c.scale(sc, sc); c.translate(-360, -800); c.globalAlpha = app; box(c, 0, 0, W, H, 66 * close); c.clip(); game(c, t - T.app); c.restore(); c.globalAlpha = 1; }
   toast(c, `${APP} is on Home`, OUT((t - T.home) / 0.5) * (1 - OUT((t - T.len + 0.8) / 0.5)));
 }
 
 export function agentDemo(root) {
-  const S = { start: 'side', E: edge(33), R: ring(90) }; S.R.view = 'list'; S.R.bars = { h: new Array(12).fill(0), l: 0, acc: 0 }; let t = still ? T.app + 3.4 : 0, xr = false, wide = false, on = -1, shown = '', steps = STEPS(S.start);
+  const S = { start: 'side', E: edge(33), R: ring(90) }; S.R.view = 'list'; S.R.bars = { h: new Array(WAVE).fill(0), l: 0, acc: 0 }; S.R.talk = 'left'; let t = still ? T.app + 3.4 : 0, xr = false, wide = false, on = -1, shown = '', steps = STEPS(S.start);
   try { const q = new URLSearchParams(location.search), v = q.get('agent-phone') || localStorage.getItem('violet-agent-phone'), s = q.get('agent-start') || localStorage.getItem('violet-agent-start'), b = q.get('agent-build') || localStorage.getItem('violet-agent-build'); xr = v === 'x-ray'; wide = (q.get('agent-zoom') || localStorage.getItem('violet-agent-zoom')) === 'wide'; if (s === 'talk' || s === 'side') S.start = s; if (b === 'code' || b === 'list') S.R.view = b; } catch { /* no store */ }
   const list = $('#agent-steps', root), sets = $$('.agent-set', root); let keys = [], says = [], rail = null; const time = $('#agent-time', root), clockEl = time && $('.agent-clock span', time), dotsEl = time && $('.agent-dots', time), pauseEl = time && $('.agent-pause', time); let dots = [], paused = false;
   if (pauseEl) pauseEl.addEventListener('click', () => { paused = !paused; pauseEl.setAttribute('aria-pressed', String(paused)); pauseEl.setAttribute('aria-label', paused ? 'Play the run' : 'Pause the run'); });
@@ -231,6 +245,8 @@ export function agentDemo(root) {
   const step = () => { let i = 0; for (let k = 0; k < steps.length; k++) if (t >= steps[k].at) i = k; return i; };
   return {
     layout() {},
+    // what the page's settings say: where the ring stands while it listens
+    opt(o) { if (o.talk) S.R.talk = o.talk; },
     tick(dt, go) { if (go && !still && !paused) { t += dt; if (t >= T.len) t = 0; } if (!(t >= 0 && t < T.len)) t = 0;
       // the system's own dots and ring follow the run: called, listening (your voice), thinking, still
       const called = S.start === 'talk' ? TALK.press : SIDE.p2, v = voice(t);
@@ -245,15 +261,15 @@ export function agentDemo(root) {
     // built, or seen through: seen through, the call sends light to the main chip and on, and the screen comes up with it
     view() { if (!xr) return { scan: 0, face: 0, sel: null }; const a = S.start === 'talk' ? TALK.press : SIDE.p1, lit = OUT((t - a) / 0.6) * (1 - OUT((t - a - 2.6) / 1.0)); return { scan: 1, face: 0.22 + 0.78 * OUT((t - a - 0.3) / 1.4), sel: lit > 0.01 ? [4, 1, INOUT((t - a - 0.5) / 1.0), lit] : null }; },
     // for the stage: how near it is to the side key (1 near, 0 the whole handset), how far the key is in, and the two rings of the two presses
-    stage() { if (S.start === 'talk' || still) return { near: 0, press: 0, r1: 1, r2: 1, hint: 0, finger: 0, zoom: 1 };
+    stage() { const called = t >= (S.start === 'talk' ? TALK.press : SIDE.p2) + 0.25; if (S.start === 'talk' || still) return { near: 0, press: 0, r1: 1, r2: 1, hint: 0, finger: 0, zoom: 1, wake: 1, called };
       const dip = (a) => Math.sin(clamp((t - a) / 0.2) * Math.PI), tap = (a) => OUT(clamp((t - a) / 0.7)), back = INOUT((t - (T.len - 1.7)) / 1.7), settle = (x) => { if (x <= 0) return 0; const g = (tau) => 1 - (1 + x / tau) * Math.exp(-x / tau); return 0.8 * g(0.17) + 0.2 * g(1.0); };
-      return { near: Math.max(1 - settle(t - SIDE.far), back), zoom: wide ? 0.55 : 1, press: Math.max(dip(SIDE.p1), dip(SIDE.p2)), r1: tap(SIDE.p1), r2: tap(SIDE.p2), hint: t < SIDE.far ? 1 : 0, finger: OUT((t - SIDE.p1 + 0.75) / 0.6) * (1 - OUT((t - SIDE.p2 - 0.3) / 0.45)) }; },
+      return { near: Math.max(1 - settle(t - SIDE.far), back), zoom: wide ? 0.55 : 1, wake: Math.min(OUT((t - SIDE.p1 + 0.04) / 0.5), 1 - back), called, press: Math.max(dip(SIDE.p1), dip(SIDE.p2)), r1: tap(SIDE.p1), r2: tap(SIDE.p2), hint: t < SIDE.far ? 1 : 0, finger: OUT((t - SIDE.p1 + 0.75) / 0.6) * (1 - OUT((t - SIDE.p2 - 0.3) / 0.45)) }; },
   };
 }
 
 // for checking by eye: one moment of the run on a canvas of its own (the dots and the ring stand still in it)
-export function frameAt(t, start = 'side', view = 'list') {
-  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d'), S = { start, E: edge(33), R: ring(90) }; S.R.view = view; S.R.bars = { h: [0, 0, 0.12, 0.3, 0.62, 0.4, 0.74, 0.5, 0.22, 0.4, 0.66, 0.34], l: 0.34, acc: 0 };
+export function frameAt(t, start = 'side', view = 'list', talk = 'left') {
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d'), S = { start, E: edge(33), R: ring(90) }; S.R.view = view; S.R.bars = { h: Array.from({ length: WAVE }, (_, i) => (i < 5 ? 0 : 0.5 + 0.45 * Math.sin(i * 1.7) * Math.sin(i * 0.6))), l: 0.34, acc: 0 }; S.R.talk = talk;
   S.E.set(t < T.send ? 'listening' : 'thinking'); S.R.set(t < T.say ? 'idle' : t < T.send ? 'listen' : 'think'); for (let i = 0; i < 30; i++) { S.E.push(0, 0.4); S.R.push(0.4); S.E.step(0.016); S.R.step(0.016); }
   c.textAlign = 'left'; c.textBaseline = 'alphabetic'; run(c, t, S); return cv;
 }

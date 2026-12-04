@@ -246,3 +246,60 @@ a.cbox:focus-visible { border-radius: var(--r); outline-offset: 2px; }
 #board[data-card='d'] .board-card :is(.board-built, .board-made) { grid-column: 1 / -1; grid-row: 4; margin-top: 16px; }
 #board[data-card='d'] .board-many .board-card .board-pts b { font-size: clamp(40px, 3.6vw, 56px); } #board[data-card='d'] .board-many .board-card .board-face { width: 44px; } #board[data-card='d'] .board-many .board-card h3 { font-size: clamp(20px, 1.8vw, 24px); }
 #board[data-card='c'] .board-mid .board-card { height: clamp(430px, 35vw, 520px); }
+
+/* round 33 */
+/* the head of the card layouts: two words, large; nothing under them */
+:is(.board-xd, .board-xe) .board-h { font-size: clamp(56px, 9vw, 152px); line-height: 0.94; letter-spacing: -0.055em; max-width: none; }
+/* a photograph in place of the mark of dots (placeholders; where one is missing the mark shows) */
+.board-txt { display: contents; }
+.board-photo { position: relative; overflow: hidden; }
+.board-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 24%; filter: grayscale(1) contrast(1.03); }
+#board[data-faces='marks'] .board-photo img { display: none; }
+/* under the cards: between the two paddles a pill with one small key for each person; its dark mark stands on the one shown and can be slid along */
+.board-nav { gap: 8px; } #board .board-nav > .paddle { width: 44px; height: 44px; }
+.board-liq { display: inline-flex; align-items: center; height: 44px; padding: 0 6px; border-radius: var(--r-pill); background: var(--soft-2); }
+.board-liq button { display: grid; place-items: center; width: 22px; height: 44px; color: var(--ink); }
+.board-liq button::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: 0.4; transition: opacity 220ms var(--out); }
+.board-liq button.liq-on::before { opacity: 1; }
+.board-liq.liquid .liq { top: 9px; bottom: 9px; }
+/* the row that goes by itself is not held to places */
+.board-auto { scroll-snap-type: none; }
+
+/* three cards made for photographs:
+   e  the picture is the upper part of the card, in the card's own corners; under it the name with the points on its line, and the builds
+   f  the picture is the whole card; a plate at its foot holds the name, the points and the builds
+   g  the picture at the left over the card's whole height; at the right the name, the builds, and the points at the foot */
+#board[data-card='e'] .board-card { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr) auto auto; gap: 0 12px; padding: 10px 10px 22px; }
+#board:is([data-card='e'], [data-card='g']) .board-card .board-face { align-self: stretch; justify-self: stretch; width: auto; height: auto; aspect-ratio: auto; border-radius: calc(var(--r-media) - 10px); }
+#board:is([data-card='e'], [data-card='f'], [data-card='g']) .board-card .board-face svg { width: 26%; height: auto; }
+#board:is([data-card='e'], [data-card='f'], [data-card='g']) .board-card :is(.board-built, .board-made) { min-height: 0; }
+#board[data-card='e'] .board-card .board-face { grid-column: 1 / -1; grid-row: 1; margin: 0 0 18px; }
+#board[data-card='e'] .board-card h3 { grid-column: 1; grid-row: 2; align-self: end; padding-left: 12px; font-size: clamp(28px, 2.8vw, 42px); }
+#board[data-card='e'] .board-card .board-pts { grid-column: 2; grid-row: 2; align-self: end; margin: 0; padding-right: 12px; text-align: right; line-height: 1.1; }
+#board[data-card='e'] .board-card .board-pts b { font-size: clamp(26px, 2.4vw, 36px); margin-right: 2px; }
+#board[data-card='e'] .board-card :is(.board-built, .board-made) { grid-column: 1 / -1; grid-row: 3; margin-top: 12px; padding: 0 12px; }
+#board[data-card='e'] .board-many .board-card h3 { font-size: clamp(20px, 1.8vw, 26px); } #board[data-card='e'] .board-many .board-card .board-pts b { font-size: clamp(18px, 1.6vw, 24px); }
+
+#board[data-card='f'] .board-card { position: relative; grid-template-rows: minmax(0, 1fr) auto; padding: 10px; overflow: hidden; }
+#board[data-card='f'] .board-card .board-face { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; margin: 0; border-radius: 0; }
+#board[data-card='f'] .board-card .board-face svg { transform: translateY(-34%); }
+#board[data-card='f'] .board-txt { position: relative; z-index: 1; grid-row: 2; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 0 12px; padding: 16px 18px 18px; border-radius: calc(var(--r-media) - 10px); background: var(--ground); }
+#board[data-card='f'] .board-txt h3 { grid-column: 1; grid-row: 1; font-size: clamp(24px, 2.3vw, 34px); }
+#board[data-card='f'] .board-txt .board-pts { grid-column: 2; grid-row: 1; margin: 0; text-align: right; line-height: 1.1; }
+#board[data-card='f'] .board-txt .board-pts b { font-size: clamp(22px, 2vw, 30px); margin-right: 2px; }
+#board[data-card='f'] .board-txt :is(.board-built, .board-made) { grid-column: 1 / -1; grid-row: 2; margin-top: 10px; }
+#board[data-card='f'] .board-yours .board-txt :is(h3, .board-made, .board-pts, .board-pts b) { color: var(--ink); }
+#board[data-card='f'] .board-many .board-txt { padding: 12px 14px 14px; } #board[data-card='f'] .board-many .board-txt h3 { font-size: clamp(19px, 1.7vw, 24px); } #board[data-card='f'] .board-many .board-txt .board-pts b { font-size: clamp(17px, 1.5vw, 22px); }
+
+#board[data-card='g'] .board-mid { --bw: min(680px, 88vw); }
+#board[data-card='g'] .board-mid .board-card { height: clamp(300px, 25vw, 360px); }
+#board[data-card='g'] .board-many .board-card { flex-basis: clamp(360px, 32vw, 460px); height: clamp(220px, 18vw, 260px); }
+#board[data-card='g'] .board-card { grid-template-columns: 40% minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; gap: 0 22px; padding: 10px; }
+#board[data-card='g'] .board-card .board-face { grid-column: 1; grid-row: 1 / -1; margin: 0; }
+#board[data-card='g'] .board-card h3 { grid-column: 2; grid-row: 1; padding-top: 14px; font-size: clamp(26px, 2.6vw, 40px); }
+#board[data-card='g'] .board-card :is(.board-built, .board-made) { grid-column: 2; grid-row: 2; margin-top: 12px; padding-right: 10px; }
+#board[data-card='g'] .board-card .board-pts { grid-column: 2; grid-row: 3; margin: 0; padding-bottom: 12px; line-height: 1; }
+#board[data-card='g'] .board-card .board-pts b { font-size: clamp(34px, 3.4vw, 52px); }
+#board[data-card='g'] .board-many .board-card h3 { font-size: clamp(20px, 1.8vw, 26px); padding-top: 8px; } #board[data-card='g'] .board-many .board-card .board-pts b { font-size: clamp(24px, 2.2vw, 32px); }
+@media (max-width: 820px) { #board[data-card='g'] .board-many .board-card { flex-basis: 86vw; height: 220px; } #board[data-card='g'] .board-card { gap: 0 14px; } }
+#board .layouts[data-layouts='faces'] button { width: auto; padding: 0 8px; }
