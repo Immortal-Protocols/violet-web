@@ -18,6 +18,7 @@ import './tether.css';
 import { $, $$, still, smooth, clamp, lerp, css, fit } from '../kit.js';
 import { xrayView } from '../xray.js';
 import { BY } from '../inside.js';
+import { SW, SH, SY } from '../model.js';
 
 const HEAD = 'Online through the phone you already have.';
 const BODY = 'The Violet phone has no working mobile radio of its own yet. It goes online through the phone in your pocket.';
@@ -80,8 +81,8 @@ function mast(c, x, y, size, f, ink, hot) { const p = size / 16, r = p * 0.36;
 const HOME = Object.assign(new Image(), { src: '/screens/home-many.png' }), S_GROUND = '#e0dfd9', S_INK = '#1c1b19', S_CARD = '#f3f2ee', S_HOT = '#ff6200', had = () => HOME.complete && HOME.naturalWidth > 0;
 // a: the status bar as on Home, and under it nothing but the mast, large
 // the line drawings (a): the status bar, the mast small in the middle, and under it five dots that fill as the power comes
-function screenPower(sc, f, n) { sc.fillStyle = S_GROUND; sc.fillRect(0, 0, 720, 1600); mast(sc, 360 - 150, 700 - 150, 300, f, n > 0 ? '#000' : '#6f6e69', S_HOT);
-  for (let i = 0; i < 5; i++) { sc.fillStyle = i < n ? S_HOT : '#c9c8c2'; sc.beginPath(); sc.arc(360 + (i - 2) * 34, 880, 8, 0, 7); sc.fill(); } }
+function screenPower(sc, f, n) { sc.fillStyle = '#fff'; sc.fillRect(0, 0, 720, 1600); mast(sc, 360 - 150, 700 - 150, 300, f, n > 0 ? '#000' : '#6f6e69', S_HOT);
+  for (let i = 0; i < 5; i++) { sc.fillStyle = i < n ? S_HOT : '#b4b3ad'; sc.beginPath(); sc.arc(360 + (i - 2) * 34, 880, 8, 0, 7); sc.fill(); } }
 function screenMast(sc, f) { sc.fillStyle = S_GROUND; sc.fillRect(0, 0, 720, 1600); if (had()) sc.drawImage(HOME, 0, 0, 720, 62, 0, 0, 720, 62); mast(sc, 360 - 232, 716 - 232, 464, f, S_INK, S_HOT); }
 // b: Home; when the connection stands (k: 0 to 1) Home moves down by a banner's height and the banner is there: the
 //    mast, the words, and three dots of which one after another is lit (it runs)
@@ -234,11 +235,12 @@ const PICTURE = {
     const pic = $('.tether-pic', el), tags = $$('.tether-tag', el), SWAY = 0.09;
     return [picture(views, fill($('canvas', pic), off), (M, root, { THREE }) => {
       const V = M.violet.group, O = M.mine.group; root.add(V, O); root.rotation.set(0, 0, 0);
-      V.position.set(3.5, 0, 2.6); V.rotation.set(0, -0.34, 0); O.position.set(-3.1, (MH - VH) / 2, -4.2); O.rotation.set(0, PI + 0.5, 0); M.violet.P.screen.mat.opacity = 0.62;   // the screen is a thin sheet: the inside shows through it, the mast stands on it
+      V.position.set(3.5, 0, 2.6); V.rotation.set(0, -0.34, 0); O.position.set(-3.1, (MH - VH) / 2, -4.2); O.rotation.set(0, PI + 0.5, 0); M.violet.P.screen.mat.opacity = 0.12;   // the screen is thin glass, nearly clear; the mast and its dots are a sheet of their own on it (drawn at full strength)
+      if (!M.mast) { const cvs = document.createElement('canvas'); cvs.width = 360; cvs.height = 800; const tex = new THREE.CanvasTexture(cvs); tex.colorSpace = THREE.SRGBColorSpace; const mesh = new THREE.Mesh(new THREE.PlaneGeometry(SW, SH), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: false, toneMapped: false })); mesh.position.set(0, SY, 0.52); mesh.renderOrder = 9; V.add(mesh); M.mast = { tex, c: cvs.getContext('2d') }; M.violet.over = (sc) => { sc.fillStyle = S_GROUND; sc.fillRect(0, 0, 720, 1600); }; M.home._drawn = false; }
       return { az: 0.1, el: 0.07,
         reach() { const out = []; for (const a of [-SWAY, 0, SWAY]) { root.rotation.y = a; corners(THREE, V, VW, VH, VD, out); corners(THREE, O, MW, MH, MD, out); } root.rotation.y = 0; return out; },
         tick(t, camera, canvas) { { const tc = t === null ? 5 : t % 9, pw = smooth((tc - 2.5) / 1.1) * (1 - smooth((tc - 8.0) / 0.8)), n = Math.round(pw * 5), f = pw > 0.95 ? WAVES[Math.floor((tc - 3.6) / BEAT) % WAVES.length] : pw > 0.5 ? 1 : 0, key = n * 10 + f;
-            if (key !== M.pk) { M.pk = key; M.violet.over = (sc) => screenPower(sc, t === null ? 3 : f, n); M.home._drawn = false; } }
+            if (key !== M.pk) { M.pk = key; const c = M.mast.c, ink = css('--ink', el) || '#1c1b19', hot = css('--accent', el) || S_HOT; c.clearRect(0, 0, 360, 800); mast(c, 180 - 84, 350 - 84, 168, t === null ? 3 : f, n > 0 ? ink : 'rgba(120, 118, 112, 0.7)', hot); for (let i = 0; i < 5; i++) { c.fillStyle = i < n ? hot : 'rgba(120, 118, 112, 0.45)'; c.beginPath(); c.arc(180 + (i - 2) * 19, 452, 4.4, 0, 7); c.fill(); } M.mast.tex.needsUpdate = true; } }
           M.violet.paint(); root.rotation.y = t === null ? 0 : Math.sin(t * 0.21) * SWAY; root.updateMatrixWorld(true);
           const [u0, k0] = t === null ? [0, 0] : pass(t, 9, 0.6, 3.4), [u1, k1] = t === null ? [0, 0] : pass(t, 9, 4.6, 3.4), u = k1 > 0 ? 1 - u1 : u0, k = Math.max(k0, k1), at = -9.5 + u * 19; M.ml.set(at, k); M.vl.set(at, k);   // the light goes over to Violet, and back to the phone you have, again and again
           const at2 = [[O, MH], [V, VH]].map(([o, h]) => onCanvas(THREE, o, 0, -h / 2, 0, camera, canvas));   // each name stands under its handset, on the line of the three facts
@@ -246,7 +248,7 @@ const PICTURE = {
     })];
   },
 };
-{ const c0 = PICTURE.c; PICTURE.c = (el, views, off) => { off.push(() => { if (bench) { bench.violet.over = null; bench.pk = -1; bench.home._drawn = false; } }); return c0(el, views, off); }; }
+{ const c0 = PICTURE.c; PICTURE.c = (el, views, off) => { off.push(() => { if (bench) bench.pk = -1; }); return c0(el, views, off); }; }
 
 // round sixteen: the owner's choice stands first: the two drawings with the light going between them (was c); the two
 // stream layouts follow

@@ -577,3 +577,8 @@ html:is([data-hero='c'], [data-hero='d']) :is(.hero-media, .hero-grain) { -webki
   html:is([data-hero='c'], [data-hero='d']) :is(.hero-media, .hero-grain) { -webkit-mask-image: none; mask-image: none; }
   .hero-grain { z-index: 3; }
 }
+
+/* round 22: the drawings' lines in three kinds of hand (look: lines of the drawings) */
+[data-lines='rough'] :is(.uses-seat canvas, .compute-cv, .tether-pic canvas) { filter: url(#ln-rough); }
+[data-lines='wiggle'] :is(.uses-seat canvas, .compute-cv, .tether-pic canvas) { filter: url(#ln-wiggle); }
+[data-lines='texture'] :is(.uses-seat canvas, .compute-cv, .tether-pic canvas) { filter: url(#ln-texture); }

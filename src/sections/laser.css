@@ -209,3 +209,7 @@
   .laser-chips .chip, .laser-log li { animation: none; }
   .laser-lib, .laser-talk, .laser-t i, .laser-hints i, .laser-send, .laser-ask, .laser-ph { transition: none !important; }
 }
+
+/* round 22: the line that says what happened is read out, not shown */
+#laser .laser-status { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#laser .laser-foot { gap: 0; }

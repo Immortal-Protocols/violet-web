@@ -61,8 +61,8 @@ export function liquid(box, pick) {
   const run = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(step); } };
   const rest = (i, jump) => { cur = i; [tx, tw] = at(i); if (jump || still || !placed) { placed = tw > 0; x = tx; w = tw; vx = 0; paint(); } else run(); keys.forEach((b, j) => b.classList.toggle('liq-on', j === i)); };
   const under = (cx) => { const r = box.getBoundingClientRect(), lx = cx - r.left; let best = 0, d = 1e9; keys.forEach((b, i) => { const m = Math.abs(b.offsetLeft + b.offsetWidth / 2 - lx); if (m < d) { d = m; best = i; } }); return [best, lx]; };
-  box.addEventListener('pointerdown', (e) => { if (e.button > 0) return; held = true; moved = false; px = e.clientX; try { box.setPointerCapture(e.pointerId); } catch { /* cannot be held */ } });
-  box.addEventListener('pointermove', (e) => { if (!held) return; if (!moved && Math.abs(e.clientX - px) < 6) return; moved = true; const [i, lx] = under(e.clientX), [, kw] = at(i), lo = keys[0].offsetLeft, hi = keys[keys.length - 1].offsetLeft + keys[keys.length - 1].offsetWidth; tw = kw; tx = Math.max(lo, Math.min(hi - kw, lx - kw / 2));
+  box.addEventListener('pointerdown', (e) => { if (e.button > 0) return; held = true; moved = false; px = e.clientX; });
+  box.addEventListener('pointermove', (e) => { if (!held) return; if (!moved && Math.abs(e.clientX - px) < 6) return; if (!moved) { try { box.setPointerCapture(e.pointerId); } catch { /* cannot be held */ } } moved = true; const [i, lx] = under(e.clientX), [, kw] = at(i), lo = keys[0].offsetLeft, hi = keys[keys.length - 1].offsetLeft + keys[keys.length - 1].offsetWidth; tw = kw; tx = Math.max(lo, Math.min(hi - kw, lx - kw / 2));
     if (i !== cur) { cur = i; keys.forEach((b, j) => b.classList.toggle('liq-on', j === i)); pick(i, true); } run(); });
   const up = () => { if (!held) return; held = false; if (moved) { rest(cur); box.dataset.slid = '1'; setTimeout(() => delete box.dataset.slid, 60); } };
   box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up);

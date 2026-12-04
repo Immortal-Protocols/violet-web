@@ -70,6 +70,7 @@ export function registerLayouts(key, list) { LAYOUTS[key] = list; state[key] = p
 
 // the faces to try the page in (those installed on this Mac; none is shipped): chosen in the look menu
 export const TYPES = ['space', 'diatype', 'favorit', 'inter', 'host', 'mona', 'md']; registerLayouts('type', TYPES);
+export const LINES = ['plain', 'rough', 'wiggle', 'texture']; registerLayouts('lines', LINES);
 
 export function look() {
   const m = MODES.find((x) => x.id === state.mode), a = ACCENTS.find((x) => x.id === state.accent), acc = m.mono ? m.v.ink : !m.dark && a.id === 'bone' ? m.v.ink : a.v;
@@ -104,6 +105,7 @@ export function lookPanel() {
       <p>ground</p><div class="look-row" data-k="mode">${MODES.map((m) => `<button type="button" data-v="${m.id}" title="${m.name}" aria-label="${m.name}" style="--sw:${m.v.ground};--sw2:${m.v.ink}"></button>`).join('')}</div>
       <p>accent</p><div class="look-row" data-k="accent">${ACCENTS.map((a) => `<button type="button" data-v="${a.id}" title="${a.name}" aria-label="${a.name}" style="--sw:${a.v};--sw2:${a.v}"></button>`).join('')}</div>
       <p>type</p>${words('type', TYPES)}
+      <p>lines of the drawings</p>${words('lines', LINES)}
       <p>corners</p>${words('corners', CORNERS)}
       <p>grain</p>${words('grain', GRAINS)}
       <p>grain in containers</p><input class="look-slide" id="cgrain" type="range" min="0" max="60" step="1" value="${state.cgrain}" aria-label="Grain in containers">
