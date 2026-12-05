@@ -13,10 +13,13 @@
 //             there on a desktop; under the pointer the mark fills with the accent from its middle; its arrow stays in the middle
 import './build.css';
 import { BUILD } from '../content.js';
-import { $, $$, css, dotPicture, dotFrames, liquid, REPO } from '../kit.js';
+import { $, $$, css, dotPicture, dotFrames, liquid, rise, REPO } from '../kit.js';
+import { registerLayouts, layoutKeys } from '../look.js';
+// on a phone (round 58): tabs: one kind at a time, chosen on a pill; stack: the three lists one under the other; swipe: the lists side by side (round 57)
+registerLayouts('pbuild', ['tabs', 'stack', 'swipe']);
 
 const LIST = BUILD.list, DONE = BUILD.done || [], LAST = LIST.length - 1;
-const say = (count = false) => `<header class="build-say rise"><h2 class="build-h">${BUILD.head}</h2>${BUILD.body ? `<p class="body">${BUILD.body}</p>` : ''}${DONE.length && count ? `<span class="chip build-count">${DONE.length} built · ${LIST.length} open</span>` : ''}<div class="layouts" data-layouts="build"></div></header>`;
+const say = (count = false) => `<header class="build-say rise"><h2 class="build-h">${BUILD.head}</h2>${BUILD.body ? `<p class="body">${BUILD.body}</p>` : ''}${DONE.length && count ? `<span class="chip build-count">${DONE.length} built · ${LIST.length} open</span>` : ''}<div class="layouts" data-layouts="build"></div><div class="layouts" data-layouts="pbuild" data-label="phone"></div></header>`;
 const hot = (i) => (i === LAST ? ' build-hot' : ''), ink = (i) => (i === LAST ? '--on-accent' : '--ink');
 
 // how far a picture's dots stand in from the edges of its 16 × 16 field (as a part of its width), so that a picture
@@ -101,9 +104,11 @@ const bands = () => `${say()}<div class="build-bands">${kinds(3).map((k, i) => `
 // k: another composition: one kind at a time, chosen on a pill that can be slid through; its missions as large rows with their key
 const big = (m, i) => `<li><a class="cbox build-mi${i ? '' : ' build-mi-top'}" href="${REPO}" rel="noopener">${pic(m[1], '--ink')}<h3>${m[0]}</h3><span class="build-mi-p"><b>${m[2]}</b> pt</span><span class="key small${i ? '' : ' hot'}">start building</span></a></li>`;
 const tabs = () => `${say()}<div class="build-tabs rise"><div class="build-pill">${KINDS.map((k) => `<button type="button" class="chip">${k.name}</button>`).join('')}</div></div><ol class="build-miss build-one">${KINDS[0].items.map(big).join('')}</ol>`;
-function wireTabs(box) { const pill = $('.build-pill', box), listEl = $('.build-one', box); if (!pill || !listEl) return; const keys = $$('button', pill), pick = (i) => { listEl.innerHTML = KINDS[i].items.map(big).join(''); play(listEl); }, set = liquid(pill, (i) => pick(i)); keys.forEach((b, i) => b.addEventListener('click', () => { pick(i); set(i); })); requestAnimationFrame(() => set(0)); }
+// q (a phone, round 58): the same pill; under it the chosen kind's missions as the short rows of the lists (all of them: five, four, three)
+const tabsRows = () => `${say()}<div class="build-tabs rise"><div class="build-pill">${KINDS.map((k) => `<button type="button" class="chip">${k.name}</button>`).join('')}</div></div><div class="build-kind build-one build-one-rows rise"><ul>${KINDS[0].items.map(trow).join('')}</ul></div>`;
+function wireTabs(box) { const pill = $('.build-pill', box), listEl = $('.build-one ul', box) || $('.build-one', box); if (!pill || !listEl) return; const rows = listEl.tagName === 'UL' ? trow : big, keys = $$('button', pill), pick = (i) => { listEl.innerHTML = KINDS[i].items.map(rows).join(''); play(listEl); }, set = liquid(pill, (i) => pick(i)); keys.forEach((b, i) => b.addEventListener('click', () => { pick(i); set(i); })); requestAnimationFrame(() => set(0)); }
 const triAs = (cls) => () => tri(3)().replace('<div class="build-tri">', `<div class="build-tri ${cls}">`);
-const make = { o: triAs('build-tri-big'), p: triAs('build-tri-swap'), a: () => list(false), b: cols, c: cards, d: () => list(true), m: swipe, e: missions, f: grid, g: tri(3), h: triBox, i: tri([5, 4, 3]), j: bands, k: tabs, l: triCards, n: triPts };
+const make = { o: triAs('build-tri-big'), p: triAs('build-tri-swap'), q: tabsRows, a: () => list(false), b: cols, c: cards, d: () => list(true), m: swipe, e: missions, f: grid, g: tri(3), h: triBox, i: tri([5, 4, 3]), j: bands, k: tabs, l: triCards, n: triPts };
 
 export default {
   id: 'build',
@@ -111,11 +116,15 @@ export default {
   mount(el, ctx) {
     // each layout is built once and kept, so its pictures are wired once
     const kept = {};
-    ctx.onLayout((v) => {
-      if (!make[v]) v = 'a'; if (innerWidth < 821 && !'efghijklnop'.includes(v)) v = 'm';
-      if (!kept[v]) { const box = document.createElement('div'); box.className = 'build-wrap'; box.innerHTML = make[v](); kept[v] = box; el.replaceChildren(box); play(box); if (v === 'k') wireTabs(box); }
+    let desk = 'g', ph = 'tabs', shownV = '';
+    const show = () => { let v = desk; if (innerWidth < 821 && document.documentElement.dataset.narrow !== 'before') v = ph === 'tabs' ? 'q' : 'g';
+      if (!make[v]) v = 'a'; if (innerWidth < 821 && !'efghijklnopq'.includes(v)) v = 'm'; el.dataset.v = v; if (v === shownV) return false; shownV = v;
+      if (!kept[v]) { const box = document.createElement('div'); box.className = 'build-wrap'; box.innerHTML = make[v](); kept[v] = box; el.replaceChildren(box); play(box); if (v === 'k' || v === 'q') wireTabs(box); }
       else el.replaceChildren(kept[v]);
-    });
+      return true;
+    };
+    ctx.onLayout((v) => { desk = v; show(); });
+    ctx.onLook((L) => { ph = L.layouts.pbuild || 'tabs'; if (show()) { layoutKeys(el); rise(el); } });
     ctx.onLook(() => requestAnimationFrame(() => rests.forEach((draw) => draw())));
     // a mission under the pointer (or reached with the keyboard): what it brings is counted up from nothing, so the points are felt as something to win
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, ROW = '.build-tr, .build-lc, .build-mi, .build-mc, .build-bc', runs = new WeakMap();

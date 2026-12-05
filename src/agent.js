@@ -8,13 +8,15 @@
 //      dust moving with every syllable, and your words standing where "Ask, or say what to build" stood
 //   3  the agent builds: the ring goes to the top and a comet runs round it, the timer, the request, plan / write /
 //      build / install, and the code as it is written (real lines)
-//   4  the app opens and is played (a small maze game of our own); it is swiped away: on Home the new app stands at the top
+//   4  the app opens and is played (a small shooter of our own: src/raid.js); it is swiped away: on Home the new app stands at the top
 // Home, the agent's screen and the key are the system's reference pictures; the dots, the ring, the liquid's outline and
-// the curve it opens on are the system's own (src/osagent.js). It is a simulation: nothing is built while you watch,
-// and the code shown is an example.
+// the curve it opens on are the system's own (src/osagent.js). It is a simulation: nothing is built while you watch.
+// The code that is written on the screen is the shooter's own: src/raid.js, read as text, line for line what runs the game.
 import { $, $$, clamp, lerp, still } from './kit.js';
 import { edge, ring, opened, bump, OUT, INOUT, spring } from './osagent.js';
 import { DOTS, GLYPHS } from './storeapps.js';
+import { raid as RAIDG } from './raid.js';
+import RAID_SRC from './raid.js?raw';
 
 const W = 720, H = 1600, NIGHT = '#141414', NTEXT = '#f3f2ed', NTEXT2 = '#9b9b98', FONT = '"Space Grotesk Variable", system-ui, sans-serif', MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
 const pic = (n) => Object.assign(new Image(), { src: `/screens/${n}.png` }), IM = { side: pic('home-agent-liquid'), talk: pic('home-agent-talk'), talkL: pic('home-agent-talk-listening'), agent: pic('agent-app-talking'), dark: pic('home-liquid-dark'), store: pic('store-all-dark'), storeAdd: pic('store-all-add-dark') };
@@ -50,21 +52,25 @@ const ASK = 'Build me a game', APP = 'Dots', WORDS = ASK.split(' ');
 
 // ── the script, in seconds. How the agent is called differs; from the first word on the two ways are one.
 const SIDE = { p1: 1.35, p2: 1.85, open: 2.3, far: 2.6 }, TALK = { tiles: 0.1, key: 0.6, press: 1.6, open: 2.3 };
-const T = { say: 5.4, said: 7.6, send: 8.5, plan: 9.0, write: 9.7, wrote: 13.7, built1: 14.6, built: 15.3, app: 16.6, close: 21.9, home: 23.1, len: 53.7 };   // (len: the whole round, with the share act that follows Home; that act's own moments are SH, further down)
+const T = { say: 5.4, said: 7.6, send: 8.5, plan: 9.0, write: 9.7, wrote: 13.7, built1: 14.6, built: 15.3, app: 16.6, close: 21.4, home: 22.6, len: 53.2 };   // (len: the whole round, with the share act that follows Home; that act's own moments are SH, further down)
 const heard = (t) => (t < T.say ? 0 : Math.min(WORDS.length, Math.floor(((t - T.say) / (T.said - T.say)) * WORDS.length + 0.999)));
 const voice = (t) => { if (t < T.say || t > T.said + 0.15) return 0; const u = ((t - T.say) / (T.said - T.say)) * WORDS.length, w = u - Math.floor(u), syll = Math.sin(Math.min(1, w * 1.3) * Math.PI); return Math.min(1, 0.16 + 0.84 * syll * (0.6 + 0.4 * Math.abs(Math.sin(t * 13.7)))); };
 const STEPS = (start) => [
   { at: 0, name: 'Activate the agent', text: () => (start === 'talk' ? 'Press Talk to build on Home.' : 'Press the side key twice.') },
   { at: (start === 'talk' ? TALK.open : SIDE.open) + 1.0, name: 'Say what you want to build', text: (t) => { const n = heard(t); return n ? `“${WORDS.slice(0, n).join(' ')}${n < WORDS.length ? ' …' : ''}”` : 'It is listening.'; } },
   { at: T.send, name: 'The agent builds it', text: (t) => (t < T.plan ? 'thinking' : t < T.write ? 'planning' : t < T.wrote ? 'writing the code' : t < T.built1 ? 'building it for the phone' : 'installing') },
-  { at: T.app, name: 'The app is on your Home', text: (t) => (t < T.close ? `${APP} opens.` : `${APP} stands at the top of your Home.`) },
+  { at: T.app, name: 'Your app is ready', text: (t) => (t < T.close ? `${APP} opens. Play it.` : `${APP} stands at the top of your Home.`) },   // (it said "The app is on your Home" from the moment the game opened, seven seconds before Home was seen)
 ];
 
 // ── the code that is written (an example of what such an app's code looks like)
 const CODE = ['// maze.rs', 'use violet::{App, Canvas, Swipe};', '', 'const MAZE: [&str; 19] = [', '    "###########",', '    "#....#....#",', '    "#.##.#.##.#",', '    "#.........#",', '    // …', '];', '', 'struct Game {', '    player: Cell,', '    chasers: [Chaser; 3],', '    dots: Vec<Cell>,', '    score: u32,', '}', '', 'impl App for Game {', '    fn swipe(&mut self, s: Swipe) {', '        self.player.turn(s.direction());', '    }', '', '    fn tick(&mut self) {', '        self.player.step(&MAZE);', '        if self.dots.eat(self.player.at) {', '            self.score += 10;', '        }', '        for c in &mut self.chasers {', '            c.follow(self.player.at, &MAZE);', '        }', '    }', '', '    fn draw(&self, c: &mut Canvas) {', '        c.walls(&MAZE);', '        c.dots(&self.dots);', '        c.sprite(self.player.at);', '    }', '}'];
 // where each line begins when the code is counted in letters (a line's end counts as five: the pause of a return)
-const CUM = (() => { const out = []; let n = 0; for (const l of CODE) { out.push(n); n += l.length + 5; } out.push(n); return out; })();
-const TOK = /(\/\/.*$)|("(?:[^"\\]|\\.)*")|\b(use|const|struct|impl|fn|for|in|if|let|mut|self)\b|\b(\d+)\b|\b([A-Z][A-Za-z0-9]*)\b/g;
+const cumOf = (code) => { const out = []; let n = 0; for (const l of code) { out.push(n); n += l.length + 5; } out.push(n); return out; }, CUM = cumOf(CODE);
+// the shooter's own code, as it is in src/raid.js (the owner: "the actual code of the game, the whole set of lines")
+const RAIDCODE = RAID_SRC.replace(/\s+$/, '').split('\n'), CUMR = cumOf(RAIDCODE);
+// what the plan says and what the file is called, for each game
+const PLAN = { raid: ['a ship, sixteen raiders, a score', 'src/raid.js'], maze: ['a maze, a player, three chasers', 'src/maze.rs'], snake: ['a line of dots, a field, a score', 'src/maze.rs'], breaker: ['a ball, a bar, six rows of blocks', 'src/maze.rs'], rings: ['five rings, a dot, the way in', 'src/maze.rs'] };
+const TOK = /(\/\/.*$)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|\b(use|const|struct|impl|fn|for|in|of|if|else|let|mut|self|function|return|while|continue|export|import|new|null)\b|\b(\d+(?:\.\d+)?)\b|\b([A-Z][A-Za-z0-9_]*)\b/g;
 
 // ── the game: a maze, the dots in it, the way through it (planned once: always to the nearest dot)
 const MAZE = ['###########', '#....#....#', '#.##.#.##.#', '#.........#', '#.##.#.##.#', '#....#....#', '###.###.###', '#.........#', '#.#.###.#.#', '#.#.....#.#', '#.#.###.#.#', '#.........#', '###.###.###', '#....#....#', '#.##.#.##.#', '#.........#', '#.##.#.##.#', '#....#....#', '###########'];
@@ -136,67 +142,11 @@ const RNG = (() => { const R = [310, 250, 190, 130, 70], W = [0.9, -1.25, 1.5, -
 
 // the maze: which chaser reaches the player at the end
 const CAUGHT = (() => { const s = GAME_OVER * PACE, p = at(GAME.path, s); let best = 0, d = 1e9; GAME.chasers.forEach((l, n) => { const q = glide(l, s, LAGS[n]), k = Math.hypot(q[0] - p[0], q[1] - p[1]); if (k < d) { d = k; best = n; } }); return best; })();
-// raid: a fixed shooter of our own, set in the system's dots. What makes this kind of game feel like one is rebuilt here from how such
-// games work (nothing of any one game is taken: the figures, the paths and the numbers are ours):
-//   they come in at the top, in the middle, as two lines side by side, in single file and evenly spaced. The lines part, sweep down and
-//   outward through the middle of the field, round a turn and come up on the inside; from there each one peels off to its place. The
-//   upper row is filled first, so nobody flies through anybody: no two of them ever overlap on the way in. (The first way in went down
-//   the two edges of the field; the owner: "not really great, so edged on the screen".)
-//   on the way in some of them already drop something at the ship, and the ship already fires at them (the owner: "they should already shoot there")
-//   in place they are a formation that breathes (wider and narrower) and sways, their feet stepping; each one swells a little as it lands
-//   now and then one of the lowest row drops out of its place and swoops at the ship, dropping something on the way, and climbs back
-//   the ship moves under what it is after, leads its shots, and gets out of the way of what falls; the last thing dropped comes down
-//   fast and it does not get away from it: that ends the game, a little before the game's own time is up (the owner: it took too
-//   long to hit, the game can end slightly sooner, and the ship should blast)
-// All of it is worked out once (who is shot when, where the ship is at every moment), so it plays the same at any speed and both ways.
-const RAID = (() => { const DT = 1 / 120, SY = FH - 96, VS = 1900, VB = 760, VF = 1000, GX = 88, GY = 76, MX = FW / 2, Y0 = 150, SPEED = 1000, GAP = 0.075, DIVE = 1.9, FINAL = 15, slot = [];
-  for (let i = 0; i < 4; i++) slot.push([i - 1.5, 0]); for (let r = 1; r <= 2; r++) for (let i = 0; i < 6; i++) slot.push([i - 2.5, r]);
-  const N = slot.length, side = (i) => (slot[i][0] < 0 ? -1 : 1), rank = slot.map((_, i) => slot.filter((s, j) => side(j) === side(i) && (s[1] < slot[i][1] || (s[1] === slot[i][1] && Math.abs(s[0]) < Math.abs(slot[i][0])))).length), wait = (i) => 0.05 + rank[i] * GAP;
-  const home = (i, t) => { const br = 1 + 0.07 * Math.sin(t * 2.1); return [MX + slot[i][0] * GX * br + 30 * Math.sin(t * 1.15), Y0 + slot[i][1] * GY * (0.93 + 0.07 * br)]; };
-  const bez = (a, b, c2, d, u) => { const v = 1 - u; return [v * v * v * a[0] + 3 * v * v * u * b[0] + 3 * v * u * u * c2[0] + u * u * u * d[0], v * v * v * a[1] + 3 * v * v * u * b[1] + 3 * v * u * u * c2[1] + u * u * u * d[1]]; };
-  const ease = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
-  // the way in, for the right-hand line (the left one is its mirror): [how far from the middle, how far down], a smooth line through
-  // these points (the first and the last only give it its direction). It is walked at one speed.
-  const way = [[45, -190], [45, -70], [58, 70], [108, 185], [178, 290], [226, 400], [238, 520], [217, 570], [168, 590], [119, 570], [98, 520], [102, 440], [104, 360]], trunk = [];
-  for (let k = 1; k < way.length - 2; k++) for (let n = k === 1 ? 0 : 1; n <= 10; n++) { const u = n / 10, a = way[k - 1], b = way[k], c2 = way[k + 1], d = way[k + 2]; trunk.push([0, 1].map((m) => 0.5 * (2 * b[m] + (c2[m] - a[m]) * u + (2 * a[m] - 5 * b[m] + 4 * c2[m] - d[m]) * u * u + (3 * b[m] - a[m] - 3 * c2[m] + d[m]) * u * u * u))); }
-  const acc = [0]; for (let k = 1; k < trunk.length; k++) acc.push(acc[k - 1] + Math.hypot(trunk[k][0] - trunk[k - 1][0], trunk[k][1] - trunk[k - 1][1]));
-  const LEN = acc[acc.length - 1], T1 = LEN / SPEED, GATE = trunk[trunk.length - 1], along = (l) => { let k = 1; while (k < acc.length - 1 && acc[k] < l) k++; const u = Math.max(0, Math.min(1, (l - acc[k - 1]) / (acc[k] - acc[k - 1]))); return [trunk[k - 1][0] + (trunk[k][0] - trunk[k - 1][0]) * u, trunk[k - 1][1] + (trunk[k][1] - trunk[k - 1][1]) * u]; };
-  // from the end of that way each one flies to its own place and slows as it gets there (the farther the place, the longer it takes)
-  const far = slot.map((s) => Math.hypot(Math.abs(s[0]) * GX - GATE[0], Y0 + s[1] * GY - GATE[1])), ap = far.map((d) => (1.6 * d) / SPEED), arrive = slot.map((_, i) => wait(i) + T1 + ap[i]);
-  const divers = [{ i: 12, t0: 1.85, tx: null }, { i: 10, t0: 2.2, tx: null }, { i: FINAL, t0: 2.5, tx: null }];
-  // who drops something on the way in, and how far along the way (it is thrown toward where the ship is at that moment)
-  const drops = [{ i: 0, l: 300 }, { i: 8, l: 380 }, { i: 11, l: 320 }];
-  // where one of them is: on its way in, at home, or diving. flying: 0 at home … 1 on a path (so it can be drawn leaning into its way)
-  const pos = (i, t) => { const s = side(i), h = home(i, t), d = divers.find((v) => v.i === i && v.tx != null && t >= v.t0 && t < v.t0 + DIVE);
-    // a dive is a swoop: down and across toward where the ship stood, round a turn well above it, and up again to its own place
-    // (it never comes down to the ship's row: it used to fly out at the foot, straight through the ship)
-    if (d) { const w = (t - d.t0) / DIVE, from = home(i, d.t0), LOW = SY - 260; if (w < 0.55) { const u = w / 0.55; return [...bez(from, [from[0] + s * 40, from[1] + 170], [d.tx - s * 170, LOW - 190], [d.tx - s * 30, LOW], u * u * 0.35 + u * 0.65), Math.min(1, u * 8)]; }
-      const u = (w - 0.55) / 0.45; return [...bez([d.tx - s * 30, LOW], [d.tx + s * 72, LOW + 141], [h[0] + s * 150, h[1] + 260], h, 1 - Math.pow(1 - u, 1.5)), 1 - u * u]; }
-    const tau = t - wait(i); if (t >= arrive[i]) return [h[0], h[1], 0]; if (tau <= 0) return [MX + s * trunk[0][0], trunk[0][1], 1];
-    if (tau < T1) { const p = along(tau * SPEED); return [MX + s * p[0], p[1], 1]; }
-    const u = (tau - T1) / ap[i], g0 = [MX + s * GATE[0], GATE[1]]; return [...bez(g0, [g0[0], g0[1] - far[i] / 3], [h[0], h[1] + far[i] * 0.3], h, 1 - Math.pow(1 - u, 1.6)), 1 - u * u]; };
-  const dead = new Array(N).fill(1e9), shots = [], bombs = [], ship = []; let t = 0, sx = MX, cool = 0.3, flying = [], fatal = null, over = GAME_OVER;
-  while (t < over + 0.02) { t += DT; for (const d of divers) { if (d.tx == null && t >= d.t0 && dead[d.i] > 1e8) d.tx = sx; const w = (t - d.t0) / DIVE; if (d.tx != null && !d.dropped && w >= 0.3 && dead[d.i] > 1e8) { d.dropped = true; const p = pos(d.i, t); if (d.i === FINAL) { fatal = { t0: t, x: p[0], y: p[1] + 20 }; over = Math.min(GAME_OVER, t + (SY - 8 - fatal.y) / VF); } else bombs.push({ t0: t, x: p[0], y: p[1] + 20, vx: 0 }); } }
-    for (const e of drops) if (!e.done && t >= wait(e.i) + e.l / SPEED) { e.done = true; if (dead[e.i] > 1e8) { const p = pos(e.i, t), fall = (SY - p[1] - 20) / VB; bombs.push({ t0: t, x: p[0], y: p[1] + 20, vx: Math.max(-230, Math.min(230, (sx - p[0]) / fall)) }); } }
-    const end = fatal != null && t > over - 0.26;   // (too late to get out of the way)
-    // what the ship is after: one that is diving at it, else the nearest one in the field, on its way in or in place (never the one that ends the game); it leads its shot
-    let tgt = -1, best = 1e9; for (let i = 0; i < N; i++) if (dead[i] > 1e8 && i !== FINAL && t > wait(i) + 0.12 && !flying.some((f) => f.i === i) && !divers.some((d) => d.i === i && t < d.t0 + 0.5) && !drops.some((e) => e.i === i && !e.done)) { const p = pos(i, t), k = Math.abs(p[0] - sx) - p[1] * 0.25 - (divers.some((d) => d.i === i && d.tx != null) ? 3000 : 0); if (p[1] > 20 && p[1] < SY - 150 && k < best) { best = k; tgt = i; } }   // (one that dives at it comes first)
-    let want = sx; if (tgt >= 0) { let q = pos(tgt, t); for (let n = 0; n < 3; n++) q = pos(tgt, t + (SY - q[1]) / VS); want = q[0]; }
-    // it gets out of the way of what falls: where something is about to land it does not stand, and it does not cross under it
-    const aim = want, low = []; for (const b of bombs) { const by = b.y + (t - b.t0) * VB; if (by < SY + 30 && SY - by < 250) low.push(b.x + b.vx * ((SY - b.y) / VB)); }
-    if (low.some((bx) => Math.abs(bx - sx) < 78)) { let bd = 1e9; for (let x = 40; x <= FW - 40; x += 6) if (low.every((bx) => Math.abs(bx - x) >= 78) && Math.abs(x - sx) < bd) { bd = Math.abs(x - sx); want = x; } }
-    else for (const bx of low) if (Math.abs(want - bx) < 78 || (want - bx) * (sx - bx) < 0) want = bx + (sx >= bx ? 78 : -78);
-    if (!end) { sx += Math.max(-980 * DT, Math.min(980 * DT, want - sx)); sx = Math.max(40, Math.min(FW - 40, sx)); cool -= DT;
-      if (tgt >= 0 && cool <= 0 && Math.abs(aim - sx) < 8) { cool = 0.3; const f = { t0: t, x: sx, i: tgt, t1: 1e9 }; shots.push(f); flying.push(f); } }
-    flying = flying.filter((f) => { const y = SY - 22 - (t - f.t0) * VS; if (y < -30) { f.t1 = t; return false; } for (let i = 0; i < N; i++) if (dead[i] > 1e8 && i !== FINAL && !divers.some((d) => d.i === i && t < d.t0 + 0.35) && !drops.some((e) => e.i === i && !e.done)) { const p = pos(i, t); if (Math.abs(p[0] - f.x) < 30 && Math.abs(p[1] - y) < 26) { f.t1 = t; dead[i] = t; return false; } } return true; });
-    ship.push(sx); }
-  return { N, slot, dead, shots, bombs, fatal, ship, pos, arrive, SY, DT, VS, VB, over, end: sx }; })();
-const FIG = [['.#.#.', '#####', '#.#.#', '.#.#.'], ['#...#', '.###.', '##.##', '#...#'], ['.###.', '#####', '#.#.#', '#.#.#']], FIG2 = ['#.#.#', '.#.#.', '.#.#.'], SHIP = ['..#..', '.###.', '#####', '##.##'];
-const STARS = Array.from({ length: 34 }, (_, k) => { const r = (n) => { const v = Math.sin(k * 127.1 + n * 311.7) * 43758.5453; return v - Math.floor(v); }; return [r(1) * FW, r(2) * FH, 22 + r(3) * 70, 1.6 + r(4) * 1.4]; });
-const figure = (c, rows5, cx, cy, pitch, r, colour, turn = 0) => { c.save(); c.translate(cx, cy); if (turn) c.rotate(turn); c.fillStyle = colour; c.beginPath(); rows5.forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] === '#') { const x = (i - (row.length - 1) / 2) * pitch, y = (j - (rows5.length - 1) / 2) * pitch; c.moveTo(x + r, y); c.arc(x, y, r, 0, 7); } }); c.fill(); c.restore(); };
-
+// raid: a fixed shooter of our own, set in the system's dots. It is a file of its own, src/raid.js (how it flies in, who dives, how the
+// ship aims and gets out of the way, how it ends, and how all of it is drawn): that file is also what the agent is seen to write.
+const RAID = RAIDG;
 function game(c, g0, kind = 'maze') {
-  const END = kind === 'raid' ? RAID.over : GAME_OVER, g = Math.min(Math.max(0, g0), END), over = g0 - END, lit = kind === 'raid' ? over < 0.62 || over > 1.42 || Math.floor((over - 0.62) * 7.2) % 2 === 1 : over < 0 || over > 0.84 || Math.floor(over * 7.2) % 2 === 1, BG = '#0c0c0c', PALE = '#d9d7d1'; let score = 0;
+  const END = kind === 'raid' ? RAID.over : GAME_OVER, g = Math.min(Math.max(0, g0), END), over = g0 - END, lit = kind === 'raid' ? over < 0.62 || over > 1.18 || Math.floor((over - 0.62) * 7.2) % 2 === 1 : over < 0 || over > 0.84 || Math.floor(over * 7.2) % 2 === 1, BG = '#0c0c0c', PALE = '#d9d7d1'; let score = 0;
   c.fillStyle = BG; c.fillRect(0, 0, W, H); c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
   // the field: a fine line round it
   if (kind !== 'maze') { c.strokeStyle = '#3a3936'; c.lineWidth = 3; box(c, FX, FY, FW, FH, 26); c.stroke(); c.beginPath(); c.rect(FX, FY, FW, FH + 80); c.clip(); } if (!lit) c.globalAlpha = 0.22;   // lost: everything blinks
@@ -216,28 +166,7 @@ function game(c, g0, kind = 'maze') {
     { const [x, y] = here, [x2, y2] = at(GAME.path, Math.min(GAME.path.length - 1.01, s + 0.4)), d = Math.hypot(x2 - x, y2 - y) || 1, ux = (x2 - x) / d, uy = (y2 - y) / d, bob = over > 0 ? 1 : 1 + 0.06 * Math.sin(g * 14);
       dot(c, px(x), py(y), 21 * bob, HOT); dot(c, px(x) + ux * 7 - uy * 7, py(y) + uy * 7 + ux * 7 - 1, 4.4, BG); dot(c, px(x) + ux * 7 + uy * 7, py(y) + uy * 7 - ux * 7 - 1, 4.4, BG); }
   } else if (kind === 'raid') {
-    const Q = RAID, i0 = Math.min(Q.ship.length - 1, Math.floor(g / Q.DT)), sx = FX + Q.ship[i0], step = Math.floor(g * 3.4) % 2;
-    // far dots that drift down, slower the farther they are
-    for (const [x, y, v, r] of STARS) dot(c, FX + x, FY + ((y + v * g) % FH), r, '#34332f');
-    for (let i = 0; i < Q.N; i++) { const kind2 = Q.slot[i][1], p = Q.pos(i, g), x = FX + p[0], y = FY + p[1], u = (g - Q.dead[i]) / 0.36;
-      if (u >= 1) { score += 30; continue; }
-      if (u > 0) { score += 30; const at2 = Q.pos(i, Q.dead[i]); c.globalAlpha = A0 * (1 - u); for (let k = 0; k < 10; k++) { const a = (k / 10) * Math.PI * 2 + i; dot(c, FX + at2[0] + Math.cos(a) * 40 * OUT(u), FY + at2[1] + Math.sin(a) * 40 * OUT(u), 5 * (1 - u) + 1, k % 2 ? HOT : PALE); } c.globalAlpha = A0; continue; }
-      if (y < FY - 40 || y > FY + FH + 60) continue;
-      // on a path it leans into its way; at home it stands upright and steps
-      let turn = 0; if (p[2] > 0.02) { const q = Q.pos(i, g + 0.02); turn = -Math.atan2(q[0] - p[0], q[1] - p[1]) * Math.min(1, p[2]); }   // (its foot points where it is going)
-      const f = FIG[kind2].slice(0, 3).concat(step || p[2] > 0.5 ? FIG[kind2][3] : FIG2[kind2]); const land = (g - Q.arrive[i]) / 0.22, big = land > 0 && land < 1 ? 1 + 0.17 * (1 - land) * (1 - land) : 1; figure(c, f, x, y, 11 * big, 4.3 * big, ['#f3f2ed', '#c9c7c1', '#a9a7a2'][kind2], turn); }
-    for (const f of Q.shots) { if (g < f.t0 || g >= f.t1) continue; const y = FY + Q.SY - 22 - (g - f.t0) * Q.VS; dot(c, FX + f.x, y, 4.5, NTEXT); dot(c, FX + f.x, y + 13, 3.6, NTEXT); dot(c, FX + f.x, y + 25, 2.6, NTEXT2); }
-    for (const b of Q.bombs) { const y = FY + b.y + (g - b.t0) * Q.VB, x = FX + b.x + b.vx * (g - b.t0); if (g < b.t0 || y > FY + FH + 20) continue; dot(c, x + 4 * Math.sin(g * 26), y, 6, HOT); dot(c, x - b.vx * 0.019, y - 14, 3.6, HOT); }
-    if (Q.fatal && g >= Q.fatal.t0) { const k = clamp((g - Q.fatal.t0) / (Q.over - Q.fatal.t0)), x = FX + lerp(Q.fatal.x, Q.end, k) + 6 * Math.sin(g * 26), y = FY + lerp(Q.fatal.y, Q.SY - 8, k); if (over <= 0) { dot(c, x, y, 7, HOT); dot(c, x, y - 15, 4.5, HOT); } }
-    // hit: the ship blasts as the others do when they are shot, only larger: rings of dots in the two colours going out, here three
-    // of them one after the other. As in such games it goes in steps (sixteen a second) and its dots keep to the ship's own grid;
-    // for the first step the ship itself turns pale, then it is gone. (The first blast, loose dots flying apart smoothly, did not
-    // look like the game's own: the owner, 5 Dec.)
-    if (over > 0 && over < 0.9) { const st = Math.floor(over * 16) / 16;
-      for (let n = 0; n < 3; n++) { const u = (st - n * 0.125) / 0.5; if (u <= 0 || u >= 1) continue; const rad = [56, 96, 136][n] * OUT(u), cnt = [10, 14, 18][n]; c.globalAlpha = A0 * (1 - u);
-        for (let k = 0; k < cnt; k++) { const a = (k / cnt) * Math.PI * 2 + n * 0.4; dot(c, sx + Math.round((Math.cos(a) * rad) / 12) * 12, FY + Q.SY + Math.round((Math.sin(a) * rad) / 12) * 12, 5.4 * (1 - u) + 1.2, (k + n) % 2 ? HOT : PALE); } }
-      c.globalAlpha = A0; }
-    if (over <= 0.07) figure(c, SHIP, sx, FY + Q.SY, 12, 4.8, over > 0 ? PALE : HOT);
+    c.save(); c.translate(FX, FY); score = RAID.draw(c, g, over, { hot: HOT, pale: PALE, shot: NTEXT, tail: NTEXT2 }); c.restore();
   } else if (kind === 'breaker') {
     const B = BRK, tau = g * (B.over / GAME_OVER), i = Math.min(B.fr.length / 3 - 1, Math.floor(tau / B.DT)) * 3, bx = B.fr[i], by = B.fr[i + 1], pxr = B.fr[i + 2];
     for (let k = 0; k < B.rows * B.cols; k++) { const x = FX + B.left + (k % B.cols) * (B.bw + B.gap), y = FY + B.top + Math.floor(k / B.cols) * (B.bh + B.gap), u = (tau - B.gone[k]) / 0.2, row = Math.floor(k / B.cols);
@@ -269,11 +198,11 @@ function game(c, g0, kind = 'maze') {
   }
   c.restore(); c.globalAlpha = 1;
   if (over > 0 && over < 0.18 && kind !== 'raid') { c.globalAlpha = 0.2 * (1 - over / 0.18); c.fillStyle = '#fff'; c.fillRect(FX, FY, FW, FH); c.globalAlpha = 1; }   // the moment it is lost: a short flash
-  font(c, 24, 400, MONO); c.fillStyle = NTEXT2; c.textBaseline = 'alphabetic'; c.textAlign = 'left'; c.fillText('SCORE', 44, 150); c.textAlign = 'right'; c.fillText('BEST', 676, 150); c.textAlign = 'left';
+  font(c, 24, 400, MONO); c.fillStyle = NTEXT2; c.textBaseline = 'alphabetic'; c.textAlign = 'left'; c.fillText('score', 44, 150); c.textAlign = 'right'; c.fillText('best', 676, 150); c.textAlign = 'left';
   font(c, 58, 400, MONO); c.fillStyle = NTEXT; c.fillText(String(score).padStart(4, '0'), 42, 220); c.textAlign = 'right'; c.fillStyle = NTEXT2; c.fillText('2480', 678, 220); c.textAlign = 'center'; font(c, 30, 300); c.fillStyle = NTEXT2; c.fillText(APP.toLowerCase(), 360, 214); c.textAlign = 'left';
   // under the field: the lives, the level
   for (let i = 0; i < 3; i++) dot(c, 60 + i * 44, 1484, 14, i < (over > 0 ? 1 : 2) ? HOT : '#3a3a3a');
-  font(c, 24, 400, MONO); c.fillStyle = NTEXT2; c.textAlign = 'right'; c.fillText('LEVEL 1', 676, 1493); c.textAlign = 'left';
+  font(c, 24, 400, MONO); c.fillStyle = NTEXT2; c.textAlign = 'right'; c.fillText('level 1', 676, 1493); c.textAlign = 'left';
 }
 
 // Home after the app was made: the new tile at the top, everything else a row lower
@@ -334,11 +263,12 @@ function agentScreen(c, t, R) {
   { const n = t >= T.send ? WORDS.length : heard(t), px = lerp(mid ? 62 : 58, 46, go), x = lerp(50, 48, go), y = lerp(mid ? 900 : 872, 330, go); font(c, px, 300); c.textBaseline = 'alphabetic'; const all = lines(c, ASK, 620); let i = 0;
     all.forEach((l, li) => { let lx = mid ? lerp(360 - c.measureText(l).width / 2, 48, go) : x; for (const w of l.split(' ')) { if (i < n) { const age = t >= T.send ? 1 : clamp(((t - T.say) / (T.said - T.say)) * WORDS.length - i); c.globalAlpha = OUT(age * 1.5); c.fillStyle = NTEXT; c.fillText(w, lx, y + li * px * 1.16 + (1 - OUT(age * 1.5)) * 14); } lx += c.measureText(w + ' ').width; i++; } }); c.globalAlpha = 1; }
   if (k <= 0) return; c.globalAlpha = k;
-  const word = t < T.plan ? 'thinking' : done ? 'built' : 'building', el = Math.min(t, T.built) - T.send, PH = [['plan', 'a maze, a player, three chasers', T.plan, T.write], ['write', 'src/maze.rs', T.write, T.wrote], ['build', 'for the phone', T.wrote, T.built1], ['install', 'on Home', T.built1, T.built]];
+  const word = t < T.plan ? 'thinking' : done ? 'built' : 'building', el = Math.min(t, T.built) - T.send, PL = PLAN[R.game] || PLAN.maze, real = R.game === 'raid', LIST = real ? RAIDCODE : CODE, SUM = real ? CUMR : CUM, PH = [['plan', PL[0], T.plan, T.write], ['write', PL[1], T.write, T.wrote], ['build', 'for the phone', T.wrote, T.built1], ['install', 'on Home', T.built1, T.built]];
   const code = (top, high, size, lh) => { const cw = OUT((t - T.write + 0.25) / 0.5); if (cw <= 0) return; c.globalAlpha = k * cw; const y0 = top + (1 - cw) * 40, PANEL = '#1e1e1e'; c.fillStyle = PANEL; box(c, 40, y0, 640, high, 14); c.fill(); c.save(); box(c, 40, y0, 640, high, 14); c.clip();
-    const pos = clamp((t - T.write) / (T.wrote - T.write)) * CUM[CODE.length]; let n = 0; while (n < CODE.length - 1 && pos >= CUM[n + 1]) n++; const part = clamp((pos - CUM[n]) / Math.max(1, CODE[n].length)), wrote = n + part, room = Math.floor((high - 70) / lh), slide = Math.max(0, wrote - room + 1) * lh, busy = t < T.wrote;
-    font(c, size, 400, MONO); c.textBaseline = 'alphabetic'; const ch = c.measureText('M').width, X = 104;
-    for (let i = 0; i <= n; i++) { const y = y0 + 54 + i * lh - slide; if (y < y0 - 4 || y > y0 + high + lh) continue; const text = CODE[i], shown = i === n && busy ? Math.ceil(text.length * part) : text.length;
+    /* the shooter's file is 530 lines and is written in the same four seconds: its first lines are seen as they are typed, then it runs (the lines paler the faster they go by, so it does not flicker), and it comes to rest on its last lines */
+    const wu = clamp((t - T.write) / (T.wrote - T.write)), fast = real ? clamp(16 * wu * wu * (1 - wu) * (1 - wu)) : 0, pos = (real ? 0.1 * wu + 0.9 * softer(wu) : wu) * SUM[LIST.length]; let n = 0; while (n < LIST.length - 1 && pos >= SUM[n + 1]) n++; const part = clamp((pos - SUM[n]) / Math.max(1, LIST[n].length)), wrote = n + part, room = Math.floor((high - 70) / lh), slide = Math.max(0, wrote - room + 1) * lh, busy = t < T.wrote;
+    font(c, size, 400, MONO); c.textBaseline = 'alphabetic'; const ch = c.measureText('M').width, X = real ? 98 : 104, dim = 1 - 0.6 * fast;
+    for (let i = Math.max(0, n - room - 3); i <= n; i++) { const y = y0 + 54 + i * lh - slide; if (y < y0 - 4 || y > y0 + high + lh) continue; const text = LIST[i]; c.globalAlpha = k * cw * (i === n ? 1 : dim); const shown = i === n && busy ? Math.ceil(text.length * part) : text.length;
       if (i === n && busy) { c.fillStyle = 'rgba(255, 255, 255, 0.05)'; c.fillRect(40, y - size - 5, 640, lh); }
       c.textAlign = 'right'; c.fillStyle = i === n && busy ? NTEXT2 : '#55554f'; c.fillText(String(i + 1), X - 22, y); c.textAlign = 'left';
       let at = 0; const put = (s, colour) => { const from = at; at += s.length; if (from >= shown || !s.trim()) return; c.fillStyle = colour; c.fillText(s.slice(0, shown - from), X + from * ch, y); };
@@ -352,14 +282,14 @@ function agentScreen(c, t, R) {
     // the other arrangement: the four parts of the work as one line of four pieces, and the code large under it
     PH.forEach(([name, , a, b], i) => { const x = 48 + i * 158, w = 150, on = OUT((t - T.send - i * 0.07) / 0.5), part = clamp((t - a) / (b - a)); c.globalAlpha = k * on; c.fillStyle = '#2e2e2e'; box(c, x, 430, w, 8, 4); c.fill(); if (part > 0) { c.fillStyle = t >= b ? NTEXT : HOT; box(c, x, 430, w * part, 8, 4); c.fill(); }
       font(c, 24); c.fillStyle = t >= a ? NTEXT : NTEXT2; c.fillText(name, x, 474); });
-    c.globalAlpha = k; code(520, 1010, 21, 35);
+    c.globalAlpha = k; if (real) code(520, 1010, 17, 27); else code(520, 1010, 21, 35);
   } else {
     PH.forEach(([name, what, a, b], i) => { const y = 470 + i * 60, on = OUT((t - a) / 0.4); if (on <= 0) return; c.globalAlpha = k * on; const dy = (1 - on) * 16;
       { const fin = t - b, shut = OUT(fin / 0.3), A = k * on, gone = OUT((fin - 0.14) / 0.22);
         if (gone < 1) { c.globalAlpha = A * (1 - gone); c.strokeStyle = NTEXT2; c.lineWidth = 3.5; c.lineCap = 'round'; c.beginPath(); c.arc(62, y + dy, 11, t * 7, t * 7 + 4.4 + (Math.PI * 2 - 4.4) * shut); c.stroke(); }
         if (fin > 0) { c.globalAlpha = A * clamp(fin / 0.18); dot(c, 62, y + dy, 13 * (0.6 + 0.4 * spring(fin / 0.5, 0.18)), NTEXT); c.globalAlpha = A; tick(c, 62, y + dy, OUT((fin - 0.12) / 0.34), NIGHT, 0.8); } c.globalAlpha = A; }
       font(c, 30); c.fillStyle = NTEXT; c.fillText(name, 96, y + 10 + dy); font(c, 25); c.fillStyle = NTEXT2; c.textAlign = 'right'; c.fillText(what, 672, y + 9 + dy); c.textAlign = 'left'; });
-    c.globalAlpha = k; code(716, 820, 20, 33);
+    c.globalAlpha = k; if (real) code(716, 820, 17, 27); else code(716, 820, 20, 33);
   }
   c.globalAlpha = 1;
 }
@@ -372,7 +302,7 @@ function agentScreen(c, t, R) {
 // line "Open source it" (the owner's wording; it first said "Share to the Store") (on the phone, holding a tile begins edit mode; the Store's own way is its key "Add an app").
 const DK = { G: '#1f1d1c', BOX: '#353431', INK: '#f3f2ed', INK2: '#bebdb4', INK3: '#a5a49b', FIELD: '#2a2826', FILL: '#4b4a46', SCRIM: '#141312', GAP: '#161413', MENU: '#d3d2ca', MENUP: '#bebdb4', MENUINK: '#1f1d1c', FAULT: '#b8402f', NOTE: '#131211' };
 const tonedHex = new Map(), dk = (n) => { const k = n + TONE.join(); let v = tonedHex.get(k); if (!v) { const h = DK[n]; v = toned([1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))); tonedHex.set(k, v); } return v; };
-const SH = { t0: 25.5, touch: 26.6, menu: 27.6, lift: 28.1, pick: 29.4, store: 29.8, sheet: 31, type: 32, typed: 34.7, add: 35.5, shut: 35.85, mine: 36.6, popped: 39.2, listed: 39.6, others: 41.3, end: 50.7 };   // (round 54: all 1.1 later, the game being played longer)
+const SH = { t0: 25.0, touch: 26.1, menu: 27.1, lift: 27.6, pick: 28.9, store: 29.3, sheet: 30.5, type: 31.5, typed: 34.2, add: 35.0, shut: 35.35, mine: 36.1, popped: 38.7, listed: 39.1, others: 40.8, end: 50.2 };   // (round 58: all half a second sooner, the game being shorter)   // (round 54: all 1.1 later, the game being played longer)
 const REPO = 'github.com/you/dots';
 // other people's apps (made up, as the leaderboard's names are; the pictures of dots are the system's own)
 const OTHERS = [['Tide clock', 'maya-r', 'clock'], ['Trail log', 'emre.k', 'trail'], ['Field notes', 'anika.s', 'notes-quill'], ['Star globe', 'tobi-w', 'globe'], ['Pocket files', 'kenji-o', 'files'], ['Rain radar', 'sam.ade', 'weather'], ['Chess clock', 'ines-p', 'chess'], ['Pulse', 'hao.l', 'health'], ['Postcard', 'nora-v', 'camera'], ['Day planner', 'lucia.m', 'calendar']];
@@ -487,7 +417,7 @@ export function agentDemo(root) {
   try { const q = new URLSearchParams(location.search), v = null, s = null, b = null; {   /* (settled: called with the side key, the build as a list, the built phone; what was once chosen for them is no longer read) */ const z0 = q.get('agent-zoom') || localStorage.getItem('violet-agent-zoom2'); if (['near', 'wide', 'close'].includes(z0)) zm = z0; } if (s === 'talk' || s === 'side') S.start = s; if (b === 'code' || b === 'list') S.R.view = b; } catch { /* no store */ }
   const list = $('#agent-steps', root), sets = $$('.agent-set', root); let keys = [], says = [], rail = null; const time = $('#agent-time', root), clockEl = time && $('.agent-clock span', time), dotsEl = time && $('.agent-dots', time), pauseEl = time && $('.agent-pause', time); let dots = [], paused = false;
   if (pauseEl) pauseEl.addEventListener('click', () => { paused = !paused; pauseEl.setAttribute('aria-pressed', String(paused)); pauseEl.setAttribute('aria-label', paused ? 'Play the run' : 'Pause the run'); });
-  const fill = (a = act) => { act = a; steps = a ? SHARE : STEPS(S.start); if (!list) return; list.innerHTML = steps.map((p, i) => `<li><button type="button" class="agent-step" data-i="${i}"><i aria-hidden="true">${i + 1}</i><b>${p.name}</b><p><span></span></p></button></li>`).join('');
+  const fill = (a = act) => { act = a; steps = a ? SHARE : STEPS(S.start); if (!list) return; list.innerHTML = steps.map((p, i) => `<li><button type="button" class="agent-step" data-i="${i}"><i aria-hidden="true">${i + 1 + (a ? 4 : 0)}</i><b>${p.name}</b><p><span></span></p></button></li>`).join('');
     keys = $$('.agent-step', list); says = $$('.agent-step p span', list); if (time) { $('.agent-bar', time).innerHTML = `<b></b>${steps.slice(1).map((p) => `<i style="left:${((p.at / T.len) * 100).toFixed(2)}%"></i>`).join('')}`; rail = $('.agent-bar b', time); if (dotsEl) { dotsEl.innerHTML = steps.map(() => '<i><u></u></i>').join(''); dots = $$('i', dotsEl); } } says.forEach((el, i) => { el.textContent = steps[i].text(steps[i].at); }); on = -1; shown = ''; };
   // a step's plate takes the run to that step: the picture on the screen passes softly from where it was to where it is now
   // (the old picture is kept for a moment and fades as the new one comes; the handset itself goes to its new place by its own ease)
@@ -515,15 +445,17 @@ export function agentDemo(root) {
     onStep: null,   // the page hears which step was asked for
     layout() {},
     // what the page's settings say: where the ring stands while it listens
-    opt(o) { if (o.talk) S.R.talk = o.talk; if ('clear' in o) S.clear = !!o.clear; if (o.game) S.game = o.game; },
+    opt(o) { if (o.talk) S.R.talk = o.talk; if ('clear' in o) S.clear = !!o.clear; if (o.game) { S.game = o.game; S.R.game = o.game; } },
     // seek(v): the page leads the run (v the moment it should stand at; null gives it back to the clock). marks(): where the run's parts begin
     // hold(v): the run goes no further than the moment v (the agent open and listening) until it is let go with hold(null):
     // so nothing is said or built while the handset is still on its way
     hold(v) { holdAt = v; },
     // pace(v): how fast the clock goes (1 as it is; more when the reader is ahead of the run and it has to come after them)
     pace(v) { rateTo = v; },
-    seek(v) { scrub = v; }, restart() { if (!still) t = 0; }, marks() { return { g0: 0.22, g1: agSteps[1].at + 1.3, g2: T.send - 0.2, g3: T.app - 0.25, home: T.home + 1.4, menu: SH.menu + 0.5, typed: SH.typed, mine: SH.mine + 0.5, others: SH.others, hold: agSteps[1].at + 0.6, far: S.start === 'talk' ? TALK.open + 0.7 : SIDE.far, send: T.send, app: T.app, close: T.close, end: T.len - 1.85 }; },
-    tick(dt, go) { if (xf < 1) xf = Math.min(1, xf + (dt || 0.016) / 0.5); if (scrub != null && !still) t += (scrub - t) * (1 - Math.exp(-(dt || 0.016) / 0.14)); else if (go && !still && !paused && !(holdAt != null && t >= holdAt)) { rate += (rateTo - rate) * (1 - Math.exp(-dt / 0.35)); t += dt * rate * (S.game === 'raid' ? (1 - 0.5 * smooth((t - T.app) / 0.3) * (1 - smooth((t - T.app - RAID.over + 0.04) / 0.25))) * (t - T.app > RAID.over + 1.45 && t < T.close - 0.1 ? 2 : 1) : 1); if (holdAt != null && t > holdAt) t = holdAt; if (t >= T.len) t = 0; } if (!(t >= 0 && t < T.len)) t = 0;
+    seek(v) { scrub = v; }, restart() { if (!still) t = 0; },
+    // end(): the run is taken to its last moments (the way out "end"): the picture passes softly, as when a step's plate is pressed
+    end() { if (lastC && !still) { if (!snapCv) { snapCv = document.createElement('canvas'); snapCv.width = W; snapCv.height = H; } const sx = snapCv.getContext('2d'); sx.clearRect(0, 0, W, H); sx.drawImage(lastC.canvas, 0, 0); xf = 0; } t = Math.max(t, T.len - 1.85 - 0.6); paused = false; }, marks() { return { g0: 0.22, g1: agSteps[1].at + 1.3, g2: T.send - 0.2, g3: T.app - 0.25, home: T.home + 1.4, menu: SH.menu + 0.5, typed: SH.typed, mine: SH.mine + 0.5, others: SH.others, hold: agSteps[1].at + 0.6, far: S.start === 'talk' ? TALK.open + 0.7 : SIDE.far, send: T.send, app: T.app, close: T.close, end: T.len - 1.85 }; },
+    tick(dt, go) { if (xf < 1) xf = Math.min(1, xf + (dt || 0.016) / 0.5); if (scrub != null && !still) t += (scrub - t) * (1 - Math.exp(-(dt || 0.016) / 0.14)); else if (go && !still && !paused && !(holdAt != null && t >= holdAt)) { rate += (rateTo - rate) * (1 - Math.exp(-dt / 0.35)); t += dt * rate * (S.game === 'raid' ? 1 - 0.35 * smooth((t - T.app) / 0.3) * (1 - smooth((t - T.app - RAID.over + 0.04) / 0.25)) : 1);   /* (the shooter is played at 0.65 of the clock: at 0.5 it was 2 s longer than the owner wanted) */ if (holdAt != null && t > holdAt) t = holdAt; if (t >= T.len) t = 0; } if (!(t >= 0 && t < T.len)) t = 0;
       // the system's own dots and ring follow the run: called, listening (your voice), thinking, still
       const called = S.start === 'talk' ? TALK.press : SIDE.p2, v = voice(t);
       if (t < called || t >= T.app) S.E.set('idle'); else if (t < T.send) S.E.set('listening'); else if (t < T.built) S.E.set('thinking'); else S.E.set('listening');
@@ -551,7 +483,7 @@ export function agentDemo(root) {
 
 // for checking by eye: one moment of the run on a canvas of its own (the dots and the ring stand still in it)
 export function frameAt(t, start = 'side', view = 'list', talk = 'left', game = 'maze') {
-  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d'), S = { start, E: edge(33), R: ring(90) }; S.R.view = view; S.R.bars = { h: Array.from({ length: WAVE }, (_, i) => (i < 5 ? 0 : 0.5 + 0.45 * Math.sin(i * 1.7) * Math.sin(i * 0.6))), l: 0.34, acc: 0 }; S.R.talk = talk; S.game = game;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d'), S = { start, E: edge(33), R: ring(90) }; S.R.view = view; S.R.bars = { h: Array.from({ length: WAVE }, (_, i) => (i < 5 ? 0 : 0.5 + 0.45 * Math.sin(i * 1.7) * Math.sin(i * 0.6))), l: 0.34, acc: 0 }; S.R.talk = talk; S.game = game; S.R.game = game;
   S.E.set(t < T.send ? 'listening' : 'thinking'); S.R.set(t < T.say ? 'idle' : t < T.send ? 'listen' : 'think'); for (let i = 0; i < 30; i++) { S.E.push(0, 0.4); S.R.push(0.4); S.E.step(0.016); S.R.step(0.016); }
   c.textAlign = 'left'; c.textBaseline = 'alphabetic'; run(c, t, S); return cv;
 }

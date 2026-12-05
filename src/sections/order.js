@@ -62,9 +62,16 @@ const DOCK = () => `${HEAD}<div class="order-d"><div class="order-strip">${card(
       <ul class="order-chips">${HAS.map(([n]) => `<li class="chip">${n}</li>`).join('')}</ul>${QTY}<p class="order-price" data-sum></p>
       <button type="button" class="key big hot order-go"><span>checkout</span></button><button type="submit" class="key big hot order-place" hidden><span>place order</span></button>
       <div class="order-foldslot"></div><p class="print order-note" role="status"></p></form></div></div>`;
+// a phone (round 58; the owner: "I want to see the checkout button earlier", "I don't want the images up top and then the checkout button", "shorter"):
+// one short cart: the thing on its plate, the price, how many, and the key right under them; what you get as four short names; the pictures come after it
+const QUICK = () => `${HEAD}<div class="order-a order-a-m order-q"><div class="order-cart order-one">
+    <div class="order-zone rise soft"><div class="order-item"><div class="order-tile">${PIC}</div><div class="order-what"><p class="order-price" data-sum></p><p class="order-state">lasered to order</p></div>${QTY}</div>${PAY}<p class="order-fine">Shipping is worked out at checkout.</p></div>
+    <div class="order-zone rise soft" style="--d:90ms"><p class="order-zt">what you get</p><ul class="order-get order-get-q">${GET.map((n) => `<li><i></i><b>${n}</b></li>`).join('')}</ul></div>
+  </div><div class="order-row rise soft" style="--d:160ms" tabindex="0" role="group" aria-label="pictures of the phone">${PICS.map((_, i) => card(i)).join('')}</div></div>`;
+const quick = () => document.documentElement.dataset.narrow !== 'before';
 // on a wide screen one column of large cards, the last five waiting as small squares that change places with the third; on a phone every picture in one row to swipe
 const PAGE = (v) => { const one = v !== 'b'; return narrow.matches   /* (s: layout a with its pictures in a column, as they were before the slider) */
-  ? `${HEAD}<div class="order-a order-a-m"><div class="order-row" tabindex="0" role="group" aria-label="pictures of the phone">${PICS.map((_, i) => card(i)).join('')}</div>${CART(one)}</div>`
+  ? quick() ? QUICK() : `${HEAD}<div class="order-a order-a-m"><div class="order-row" tabindex="0" role="group" aria-label="pictures of the phone">${PICS.map((_, i) => card(i)).join('')}</div>${CART(one)}</div>`
   : v === 'c' ? OPEN() : v === 'd' ? DOCK() : `${HEAD}<div class="order-a">${v === 's' ? STACK() : SLIDE()}${CART(one)}</div>`; };
 
 // the form that opens on the key: made once and carried from layout to layout, so what was typed stays
@@ -134,6 +141,7 @@ export default {
       show();
     }
     ctx.onLayout((nv) => { v = nv; build(); });
+    { let was = document.documentElement.dataset.narrow; ctx.onLook(() => { const now = document.documentElement.dataset.narrow; if (now !== was) { was = now; if (narrow.matches) { build(); rise(el); } } }); }   // the phone layout was changed: the cart is built again
     narrow.addEventListener('change', () => { build(); rise(el); });      // the keys were filled by the loader once and are carried over
   },
 };
