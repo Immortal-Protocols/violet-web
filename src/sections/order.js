@@ -11,7 +11,7 @@
 import './order.css';
 import { ORDER } from '../content.js';
 import { TW, TH, PLATE, RINGS, mark, wordmark } from '../model.js';
-import { $, $$, clamp, still, css, rise } from '../kit.js';
+import { $, $$, clamp, still, css, rise, liquid } from '../kit.js';
 
 const HAS = ORDER.has, PICS = ORDER.pictures;
 const narrow = matchMedia('(max-width: 720px)');
@@ -41,6 +41,12 @@ const CART = (one) => one ? ONE : `<div class="order-cart">
     <div class="cbox order-sums"><dl class="order-sum"><div><dt>subtotal</dt><dd data-sub></dd></div><div><dt>shipping</dt><dd>at checkout</dd></div></dl><p class="order-total"><span>total</span><b data-sum></b></p>
     <form class="order-pay"><div class="order-foldslot"></div><button type="button" class="key big hot order-go"><span>checkout</span></button><button type="submit" class="key big hot order-place" hidden><span>place order · <span data-sum></span></span></button><p class="print order-note" role="status"></p></form></div>
   </div>`;
+// The pictures: one card, slid through with the finger, the two keys or the pill of dots that lie on it (the owner: "I want the images to not
+// scroll up but I want a slider I can have on the cards to slide through them and click through them").
+const pad = (d) => `<button type="button" class="paddle${d < 0 ? ' back' : ''}" aria-label="${d < 0 ? 'the picture before' : 'the next picture'}" data-d="${d}"></button>`;
+const SLIDE = () => `<div class="order-pics order-slide"><div class="order-track" tabindex="0" role="group" aria-label="pictures of the phone">${PICS.map((_, i) => card(i)).join('')}</div>
+    <div class="order-nav">${pad(-1)}<div class="order-liq" role="group" aria-label="choose a picture">${PICS.map((p) => `<button type="button" aria-label="${p[1]}"></button>`).join('')}</div>${pad(1)}</div></div>`;
+const STACK = () => `<div class="order-pics">${card(0)}${card(1)}${card(2, 'order-swap')}<div class="order-more" role="group" aria-label="more pictures of the phone">${[3, 4, 5, 6, 7].map((i) => `<button type="button" class="order-thumb" data-pic="${PICS[i][0]}" aria-label="show ${PICS[i][1]}">${img(i)}</button>`).join('')}</div></div>`;
 // c  "open": no cart at all. At the left, on the bare ground: the price very large, one sentence, what you get as four plates (two by two),
 //    then how many and the key in one line; at the right the pictures. It holds while the pictures pass.
 const OPEN = () => `${HEAD}<div class="order-c"><div class="order-cart order-open">
@@ -48,7 +54,7 @@ const OPEN = () => `${HEAD}<div class="order-c"><div class="order-cart order-ope
     <ul class="order-plates">${HAS.map(([n, t], i) => `<li class="rise soft" style="--d:${140 + i * 60}ms"><b>${n}</b><span>${t}</span></li>`).join('')}</ul>
     <form class="order-pay rise soft" style="--d:380ms"><div class="order-foldslot"></div><div class="order-line">${QTY}<button type="button" class="key big hot order-go"><span>checkout</span></button><button type="submit" class="key big hot order-place" hidden><span>place order · <span data-sum></span></span></button></div><p class="print order-note" role="status"></p></form>
     <p class="order-fine rise soft" style="--d:440ms">Shipping is worked out at checkout.</p>
-  </div><div class="order-pics">${card(0)}${card(1)}${card(2, 'order-swap')}<div class="order-more" role="group" aria-label="more pictures of the phone">${[3, 4, 5, 6, 7].map((i) => `<button type="button" class="order-thumb" data-pic="${PICS[i][0]}" aria-label="show ${PICS[i][1]}">${img(i)}</button>`).join('')}</div></div></div>`;
+  </div>${SLIDE()}</div>`;
 // d  "dock": three pictures across the page, and one bar that stays at the foot of the window while they are in view: the thing, what you
 //    get as chips, how many, the price, the key. The form opens in the bar.
 const DOCK = () => `${HEAD}<div class="order-d"><div class="order-strip">${card(0)}${card(1)}${card(2)}</div>
@@ -57,10 +63,9 @@ const DOCK = () => `${HEAD}<div class="order-d"><div class="order-strip">${card(
       <button type="button" class="key big hot order-go"><span>checkout</span></button><button type="submit" class="key big hot order-place" hidden><span>place order</span></button>
       <div class="order-foldslot"></div><p class="print order-note" role="status"></p></form></div></div>`;
 // on a wide screen one column of large cards, the last five waiting as small squares that change places with the third; on a phone every picture in one row to swipe
-const PAGE = (v) => { const one = v !== 'b'; return narrow.matches
+const PAGE = (v) => { const one = v !== 'b'; return narrow.matches   /* (s: layout a with its pictures in a column, as they were before the slider) */
   ? `${HEAD}<div class="order-a order-a-m"><div class="order-row" tabindex="0" role="group" aria-label="pictures of the phone">${PICS.map((_, i) => card(i)).join('')}</div>${CART(one)}</div>`
-  : v === 'c' ? OPEN() : v === 'd' ? DOCK() : `${HEAD}<div class="order-a"><div class="order-pics">${card(0)}${card(1)}${card(2, 'order-swap')}
-      <div class="order-more" role="group" aria-label="more pictures of the phone">${[3, 4, 5, 6, 7].map((i) => `<button type="button" class="order-thumb" data-pic="${PICS[i][0]}" aria-label="show ${PICS[i][1]}">${img(i)}</button>`).join('')}</div></div>${CART(one)}</div>`; };
+  : v === 'c' ? OPEN() : v === 'd' ? DOCK() : `${HEAD}<div class="order-a">${v === 's' ? STACK() : SLIDE()}${CART(one)}</div>`; };
 
 // the form that opens on the key: made once and carried from layout to layout, so what was typed stays
 function makeFold() {
@@ -75,7 +80,7 @@ function makeFold() {
 
 export default {
   id: 'order',
-  layouts: ['a', 'b', 'c'],
+  layouts: ['a', 'b', 'c', 's'],
   mount(el, ctx) {
     const state = { n: 1, open: false }, fold = makeFold(); let keys = null, kept = '', v = 'a', cart = null, note = null;
     const read = () => { try { return localStorage.getItem('violet-back') || ''; } catch { return ''; } };
@@ -107,10 +112,17 @@ export default {
         set(big, cur, (t) => { $('figcaption', big).textContent = t; }); set(b, small[k], (t) => b.setAttribute('aria-label', `show ${t}`)); }));
     }
 
+    // the slider: the card that is in view, the mark on the pill, the two keys
+    function slide() { const track = $('.order-track', el); if (!track) return; const cards = [...track.children], pill = $('.order-liq', el), pads = $$('.order-nav .paddle', el); let on = -1;
+      const to = (i, fast) => { const c = cards[clamp(i, 0, cards.length - 1)]; track.scrollTo({ left: c.offsetLeft, behavior: fast || still ? 'auto' : 'smooth' }); };
+      const setLiq = liquid(pill, (i, drag) => to(i, drag)); [...pill.querySelectorAll('button')].forEach((b, i) => b.addEventListener('click', () => to(i)));
+      const mark = () => { let best = 0, d = 1e9; cards.forEach((c, i) => { const x = Math.abs(c.offsetLeft - track.scrollLeft); if (x < d) { d = x; best = i; } }); if (best !== on) { on = best; setLiq(best); } pads[0].disabled = on <= 0; pads[1].disabled = on >= cards.length - 1; };
+      track.addEventListener('scroll', mark, { passive: true }); pads.forEach((b) => b.addEventListener('click', () => to(on + +b.dataset.d))); new ResizeObserver(() => { if (on > 0) track.scrollLeft = cards[on].offsetLeft; }).observe(track); requestAnimationFrame(mark); }
+
     function build() {
       el.innerHTML = PAGE(v);
       const slot = $('.layouts', el); if (keys) slot.replaceWith(keys); else keys = slot;      // the loader fills these keys once; they are kept
-      $('.order-foldslot', el).replaceWith(fold); picture(); swap();
+      $('.order-foldslot', el).replaceWith(fold); picture(); swap(); slide();
       watch.disconnect(); cart = $('.order-cart', el); note = $('.order-note', el); watch.observe(cart); hold();
       const out = $('output', el), qs = $$('.order-qty button', el), pay = $('.order-pay', el);
       const show = () => { $$('[data-sum]', el).forEach((s) => { s.textContent = `$${ORDER.price * state.n}`; }); $$('[data-sub]', el).forEach((s) => { s.textContent = `$${ORDER.price * state.n}.00`; });

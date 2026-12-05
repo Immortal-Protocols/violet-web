@@ -94,9 +94,11 @@ export const TYPES = ['space', 'diatype', 'favorit', 'system', 'inter', 'geist',
 const WEB = { inter: 'inter:300,400,500', geist: 'geist:300,400,500', instrument: 'instrument-sans:400,500', hanken: 'hanken-grotesk:300,400,500', manrope: 'manrope:300,400,500', figtree: 'figtree:300,400,500', onest: 'onest:300,400,500', albert: 'albert-sans:300,400,500' }, fetched = new Set();
 function face(id) { if (!WEB[id] || fetched.has(id)) return; fetched.add(id); const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = `https://fonts.bunny.net/css?family=${WEB[id]}&display=swap`; document.head.append(l); }
 export const LINES = ['plain', 'rough', 'wiggle', 'texture']; registerLayouts('lines', LINES);
+// the whole page on the opening's sky (off: the sky ends with the agent's section, as it was; sky: it stays in the window all the way down, and the page takes the dark look's tones so its words read on it)
+export const WASH = ['off', 'sky']; registerLayouts('wash', WASH);
 
 export function look() {
-  const m = MODES.find((x) => x.id === state.mode), a = ACCENTS.find((x) => x.id === state.accent), acc = m.mono ? m.v.ink : !m.dark && a.id === 'bone' ? m.v.ink : a.v;
+  const m = MODES.find((x) => x.id === (state.wash === 'sky' ? 'black' : state.mode)), a = ACCENTS.find((x) => x.id === state.accent), acc = m.mono ? m.v.ink : !m.dark && a.id === 'bone' ? m.v.ink : a.v;
   const lum = ((h) => { const n = parseInt(h.slice(1), 16); return (0.3 * (n >> 16 & 255) + 0.59 * (n >> 8 & 255) + 0.11 * (n & 255)) / 255; })(acc);
   return { ...m, accentId: a.id, ground: m.v.ground, accent: acc, onAccent: m.mono ? m.v.ground : lum > 0.42 ? '#0c0c0c' : '#f2f1ec', pure: acc, scan: state.scan, grain: state.grain, corners: state.corners, layouts: Object.fromEntries(Object.keys(LAYOUTS).map((k) => [k, state[k]])) };
 }
@@ -105,7 +107,7 @@ function apply() {
   for (const [k, val] of Object.entries({ ...L.v, ground: L.ground, accent: L.accent, onAccent: L.onAccent })) s.setProperty('--' + k.replace(/[A-Z0-9]/g, (c) => '-' + c.toLowerCase()), val);
   // the soft fills as plain rgba (not color-mix): a colour made by color-mix is carried from one state to the next through another colour space, and between a warm ink and the accent that way passes through an olive green
   { const m = /^#([0-9a-f]{6})$/i.exec(L.v.ink || ''); if (m) { const n = parseInt(m[1], 16), c = `${n >> 16}, ${(n >> 8) & 255}, ${n & 255}`; s.setProperty('--soft', `rgba(${c}, 0.05)`); s.setProperty('--soft-2', `rgba(${c}, 0.09)`); } }
-  face(state.type); { const f = [state.skyHue ? `hue-rotate(${state.skyHue}deg)` : '', state.skySat !== 100 ? `saturate(${state.skySat / 100})` : '', state.skyLight !== 100 ? `brightness(${state.skyLight / 100})` : '', state.skyBlur ? `blur(${state.skyBlur}px)` : ''].filter(Boolean).join(' '); s.setProperty('--sky-filter', f || 'none'); s.setProperty('--sky-zoom', state.skyBlur ? (1 + state.skyBlur / 240).toFixed(3) : '1'); } containerGrain(state.cgrain); d.mode = L.id; d.dark = L.dark ? '1' : '0'; d.corners = L.corners; for (const k in LAYOUTS) document.querySelectorAll(`[data-layout="${k}"]`).forEach((el) => { el.dataset.v = state[k]; });
+  face(state.type); { const f = [state.skyHue ? `hue-rotate(${state.skyHue}deg)` : '', state.skySat !== 100 ? `saturate(${state.skySat / 100})` : '', state.skyLight !== 100 ? `brightness(${state.skyLight / 100})` : '', state.skyBlur ? `blur(${state.skyBlur}px)` : ''].filter(Boolean).join(' '); s.setProperty('--sky-filter', f || 'none'); s.setProperty('--sky-zoom', state.skyBlur ? (1 + state.skyBlur / 240).toFixed(3) : '1'); } containerGrain(state.cgrain); d.mode = L.id; d.wash = state.wash || 'off'; d.dark = L.dark ? '1' : '0'; d.corners = L.corners; for (const k in LAYOUTS) document.querySelectorAll(`[data-layout="${k}"]`).forEach((el) => { el.dataset.v = state[k]; });
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', L.ground);
   for (const fn of listeners) fn(L);
 }
@@ -130,6 +132,7 @@ export function lookPanel() {
       <p>type</p>${words('type', TYPES)}
       <p>lines of the drawings</p>${words('lines', LINES)}
       <p>corners</p>${words('corners', CORNERS)}
+      <p>whole page on the sky</p>${words('wash', WASH)}
       <p>grain</p>${words('grain', GRAINS)}
       <p>sky: colour feel</p><input class="look-slide" id="skyHue" type="range" min="-180" max="180" step="1" value="${state.skyHue}" aria-label="Hue of the sky">
       <p>sky: saturation</p><input class="look-slide" id="skySat" type="range" min="0" max="220" step="1" value="${state.skySat}" aria-label="Saturation of the sky">

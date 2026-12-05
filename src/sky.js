@@ -32,7 +32,7 @@ void main(){
   }
   // Studio grounds, each made after a picture the owner gave (modes 4 to 11). y runs from 0 at the top to 1 at the foot;
   // w is a slow, wide unevenness that drifts, so the light on them is never quite still.
-  if (uMode > 3.5) { float y = 1. - uv.y, x = uv.x, w = haze(vec2(c.x * .55 + uT * .034, uv.y * .55 - uT * .022)) - .5, w2 = haze(vec2(c.x * .9 - uT * .026 + 5., uv.y * .9 + uT * .018 + 3.)) - .5; y += w * .15 + .018 * sin(uT * .21); x += w2 * .15 + .02 * sin(uT * .17 + 1.3);   // the light on them drifts: slowly, but so that it is seen
+  if (uMode > 3.5) { float y = 1. - uv.y, x = uv.x, w = haze(vec2(c.x * .55 + uT * .034, uv.y * .55 - uT * .022)) - .5, w2 = haze(vec2(c.x * .9 - uT * .026 + 5., uv.y * .9 + uT * .018 + 3.)) - .5; y += w * .15 + .018 * sin(uT * .21); x += w2 * .15 + .02 * sin(uT * .17 + 1.3); if (uMode < 8.5 || uMode > 9.5) y -= .035 * c.x * c.x;   // (and a very slight curve: lower at the sides. j has its own)   // the light on them drifts: slowly, but so that it is seen
     if (uMode < 4.5) {          // e: a sheet of blue paper: teal at the left, a grey violet through the middle, light at the upper right and the lower left
       col = mix(vec3(.165, .290, .345), vec3(.265, .370, .455), smoothstep(-.05, .32, x));
       col = mix(col, vec3(.430, .440, .520), smoothstep(.22, .62, x + w * .35));
@@ -51,11 +51,14 @@ void main(){
     } else if (uMode < 8.5) {   // i: a clear sky: blue above, pale at the foot
       col = mix(vec3(.460, .630, .790), vec3(.720, .790, .870), pow(clamp(y, 0., 1.), .8));
     } else if (uMode < 9.5) {   // j: black above a pale green-grey floor that glows up from the middle
-      float e = y - .30 - .10 * c.x * c.x + w * .03; col = mix(vec3(.0), vec3(.215, .300, .300), smoothstep(.02, .22, e)); col = mix(col, vec3(.600, .690, .680), smoothstep(.16, .42, e)); col = mix(col, vec3(.790, .840, .830), smoothstep(.38, .66, e));
+      float e = y - .30 - .10 * c.x * c.x + w * .03; col = mix(vec3(.0), vec3(.215, .300, .300), smoothstep(.02, .22, e)); col = mix(col, vec3(.520, .612, .604), smoothstep(.16, .42, e)); col = mix(col, vec3(.660, .726, .716), smoothstep(.38, .70, e));   // (its foot a little darker than the picture's: it was too light under the page's words)
     } else if (uMode < 10.5) {  // k: grey above, a pale water blue below
       col = mix(vec3(.465, .475, .475), vec3(.560, .600, .610), smoothstep(.0, .45, y)); col = mix(col, vec3(.640, .720, .745), smoothstep(.30, .58, y)); col = mix(col, vec3(.730, .820, .840), smoothstep(.50, .90, y));
-    } else {                    // l: almost black, a little lighter and warmer toward the foot
+    } else if (uMode < 11.5) {  // l: almost black, a little lighter and warmer toward the foot
       col = mix(vec3(.030, .030, .038), vec3(.060, .060, .068), smoothstep(.2, .6, y)); col = mix(col, vec3(.140, .138, .150), smoothstep(.55, 1.05, y));
+    } else {                    // m: a deep blue night over a white floor, a band of light where they meet (measured from the owner's picture: the change is short, a little higher at the right)
+      float e = y + .034 * c.x + w * .02; col = mix(vec3(.016, .039, .055), vec3(.157, .290, .369), pow(smoothstep(.0, .44, e), 1.25)); col = mix(col, vec3(.329, .494, .596), smoothstep(.40, .50, e));
+      col = mix(col, vec3(.863, .925, .965), smoothstep(.49, .585, e)); col = mix(col, vec3(.969, .969, .976), smoothstep(.56, .64, e));
     }
     col *= 1. + w2 * .09 + w * .05;
   } else

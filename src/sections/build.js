@@ -102,16 +102,17 @@ const bands = () => `${say()}<div class="build-bands">${kinds(3).map((k, i) => `
 const big = (m, i) => `<li><a class="cbox build-mi${i ? '' : ' build-mi-top'}" href="${REPO}" rel="noopener">${pic(m[1], '--ink')}<h3>${m[0]}</h3><span class="build-mi-p"><b>${m[2]}</b> pt</span><span class="key small${i ? '' : ' hot'}">start building</span></a></li>`;
 const tabs = () => `${say()}<div class="build-tabs rise"><div class="build-pill">${KINDS.map((k) => `<button type="button" class="chip">${k.name}</button>`).join('')}</div></div><ol class="build-miss build-one">${KINDS[0].items.map(big).join('')}</ol>`;
 function wireTabs(box) { const pill = $('.build-pill', box), listEl = $('.build-one', box); if (!pill || !listEl) return; const keys = $$('button', pill), pick = (i) => { listEl.innerHTML = KINDS[i].items.map(big).join(''); play(listEl); }, set = liquid(pill, (i) => pick(i)); keys.forEach((b, i) => b.addEventListener('click', () => { pick(i); set(i); })); requestAnimationFrame(() => set(0)); }
-const make = { a: () => list(false), b: cols, c: cards, d: () => list(true), m: swipe, e: missions, f: grid, g: tri(3), h: triBox, i: tri([5, 4, 3]), j: bands, k: tabs, l: triCards, n: triPts };
+const triAs = (cls) => () => tri(3)().replace('<div class="build-tri">', `<div class="build-tri ${cls}">`);
+const make = { o: triAs('build-tri-big'), p: triAs('build-tri-swap'), a: () => list(false), b: cols, c: cards, d: () => list(true), m: swipe, e: missions, f: grid, g: tri(3), h: triBox, i: tri([5, 4, 3]), j: bands, k: tabs, l: triCards, n: triPts };
 
 export default {
   id: 'build',
-  layouts: ['g', 'i', 'l', 'n', 'h', 'k', 'e'],
+  layouts: ['g', 'o', 'p', 'i', 'l', 'n', 'h', 'k', 'e'],
   mount(el, ctx) {
     // each layout is built once and kept, so its pictures are wired once
     const kept = {};
     ctx.onLayout((v) => {
-      if (!make[v]) v = 'a'; if (innerWidth < 821 && !'efghijkln'.includes(v)) v = 'm';
+      if (!make[v]) v = 'a'; if (innerWidth < 821 && !'efghijklnop'.includes(v)) v = 'm';
       if (!kept[v]) { const box = document.createElement('div'); box.className = 'build-wrap'; box.innerHTML = make[v](); kept[v] = box; el.replaceChildren(box); play(box); if (v === 'k') wireTabs(box); }
       else el.replaceChildren(kept[v]);
     });

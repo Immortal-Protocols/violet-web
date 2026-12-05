@@ -348,3 +348,8 @@ a.cbox:focus-visible { border-radius: var(--r); outline-offset: 2px; }
 
 /* round 49: layout h (e before the steps): its first plate is the accent's, as it was */
 #board[data-v='h'] .board-rank1 { background: var(--accent); color: var(--on-accent); }
+
+/* round 50: the large headings of "Built together." and "Next missions.", a little smaller (setting "heading": 1, 2, 3; 0 is the size they had) */
+html[data-heading='1'] :is(.board-xd, .board-xe) .board-h, html[data-heading='1'] #build:has(.build-tri, .build-bands, .build-tabs) .build-h { font-size: clamp(54px, 8.4vw, 142px); }
+html[data-heading='2'] :is(.board-xd, .board-xe) .board-h, html[data-heading='2'] #build:has(.build-tri, .build-bands, .build-tabs) .build-h { font-size: clamp(50px, 7.6vw, 128px); }
+html[data-heading='3'] :is(.board-xd, .board-xe) .board-h, html[data-heading='3'] #build:has(.build-tri, .build-bands, .build-tabs) .build-h { font-size: clamp(46px, 6.8vw, 114px); }

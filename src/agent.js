@@ -86,7 +86,10 @@ const GAME = (() => {
   return { path, dots, chasers: [chase([9, 17], 0, 3), chase([9, 1], 1, 4), chase([1, 17], 0, 6)] };
 })();
 const smooth = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
-const at = (list, s) => { const i = Math.max(0, Math.min(list.length - 2, Math.floor(s))), f = smooth(Math.min(1, s - i)), a = list[i], b = list[i + 1]; return [lerp(a[0], b[0], f), lerp(a[1], b[1], f)]; };
+// where something is on its way at the moment s: at an even speed along it (it used to ease from square to square, which read as stop and go)
+const at = (list, s) => { const i = Math.max(0, Math.min(list.length - 2, Math.floor(s))), f = Math.min(1, Math.max(0, s - i)), a = list[i], b = list[i + 1]; return [lerp(a[0], b[0], f), lerp(a[1], b[1], f)]; };
+// a chaser takes a step every second moment (lag says which): between them it glides, half as fast as the player, and never stands
+const glide = (list, s, lag) => { const j = Math.max(0, Math.floor((s - lag) / 2) * 2 + lag), a = list[Math.min(list.length - 1, j)], b = list[Math.min(list.length - 1, j + 2)], f = clamp((s - j) / 2); return [lerp(a[0], b[0], f), lerp(a[1], b[1], f)]; }, LAGS = [0, 1, 0];
 
 // ── drawing
 const box = (c, x, y, w, h, r) => { c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h); };
@@ -104,7 +107,7 @@ const mixc = (a, b, k) => { const hx = (s) => [1, 3, 5].map((i) => parseInt(s.sl
 // collect, the player a round creature in the accent that looks where it goes, three chasers with antennae; the score
 // and the best above, the lives and the level under it
 // (GAME_OVER: how long it is played, in seconds, before a chaser has caught the player; then everything blinks and the app closes)
-const GAME_OVER = 3.3, CAUGHT = (() => { const s = GAME_OVER * PACE, p = at(GAME.path, s); let best = 0, d = 1e9; GAME.chasers.forEach((l, n) => { const q = at(l, s), k = Math.hypot(q[0] - p[0], q[1] - p[1]); if (k < d) { d = k; best = n; } }); return best; })();
+const GAME_OVER = 3.3, CAUGHT = (() => { const s = GAME_OVER * PACE, p = at(GAME.path, s); let best = 0, d = 1e9; GAME.chasers.forEach((l, n) => { const q = glide(l, s, LAGS[n]), k = Math.hypot(q[0] - p[0], q[1] - p[1]); if (k < d) { d = k; best = n; } }); return best; })();
 function game(c, g0) {
   const g = Math.min(g0, GAME_OVER), over = g0 - GAME_OVER, lit = over < 0 || over > 0.84 || Math.floor(over * 7.2) % 2 === 1, s = Math.min(GAME.path.length - 1.01, Math.max(0, g) * PACE), C = 60, X = 30, Y = 276, px = (x) => X + (x + 0.5) * C, py = (y) => Y + (y + 0.5) * C, score = GAME.dots.filter((d) => d[2] <= s).length, BG = '#0c0c0c';
   c.fillStyle = BG; c.fillRect(0, 0, W, H);
@@ -114,28 +117,35 @@ function game(c, g0) {
   const walls = () => { c.beginPath(); MAZE.forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== '#') return; const r = wall(x + 1, y), d = wall(x, y + 1); if (r) { c.moveTo(px(x), py(y)); c.lineTo(px(x + 1), py(y)); } if (d) { c.moveTo(px(x), py(y)); c.lineTo(px(x), py(y + 1)); } if (!r && !d && !wall(x - 1, y) && !wall(x, y - 1)) { c.moveTo(px(x), py(y)); c.lineTo(px(x) + 0.1, py(y)); } })); };
   c.lineCap = 'round'; c.lineJoin = 'round'; walls(); c.strokeStyle = '#8d8b86'; c.lineWidth = 24; c.stroke(); walls(); c.strokeStyle = BG; c.lineWidth = 17; c.stroke();
   if (!lit) c.globalAlpha = 0.22;   // caught: everything blinks
-  for (const [x, y, when] of GAME.dots) { const gone = clamp((s - when + 0.5) * 3); if (gone < 1) dot(c, px(x), py(y), 5 * (1 - gone), '#d9d7d1'); }
+  // the dots: one that is eaten goes out as a small ring in the accent
+  for (const [x, y, when] of GAME.dots) { const u = (s - when + 0.3) * 2.4; if (u <= 0) dot(c, px(x), py(y), 5, '#d9d7d1'); else if (u < 1) { const A = c.globalAlpha; c.globalAlpha = A * (1 - u); c.strokeStyle = HOT; c.lineWidth = 3; c.beginPath(); c.arc(px(x), py(y), 6 + 15 * OUT(u), 0, 7); c.stroke(); c.globalAlpha = A; } }
   const A0 = c.globalAlpha, here = at(GAME.path, s), near = smooth((g - (GAME_OVER - 0.75)) / 0.75);
-  GAME.chasers.forEach((list, n) => { let [x, y] = at(list, s); if (n === CAUGHT) { x = lerp(x, here[0], near); y = lerp(y, here[1], near); } const cx = px(x), cy = py(y) + 2 * Math.sin(g * 6 + n * 2), col = ['#f3f2ed', '#a9a7a2', '#6f6d69'][n]; c.strokeStyle = col; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.moveTo(cx - 7, cy - 14); c.lineTo(cx - 11, cy - 24); c.moveTo(cx + 7, cy - 14); c.lineTo(cx + 11, cy - 24); c.stroke();
-    c.fillStyle = col; box(c, cx - 18, cy - 16, 36, 34, [16, 16, 8, 8]); c.fill(); dot(c, cx - 7, cy - 2, 4, BG); dot(c, cx + 7, cy - 2, 4, BG); });
-  for (let i = 3; i >= 1; i--) { const [x, y] = at(GAME.path, Math.max(0, s - i * 0.42)); c.globalAlpha = A0 * (0.3 - i * 0.07); dot(c, px(x), py(y), 20 - i * 4, HOT); } c.globalAlpha = A0;
-  { const [x, y] = at(GAME.path, s), [x2, y2] = at(GAME.path, Math.min(GAME.path.length - 1.01, s + 0.4)), dx = Math.sign(Math.round((x2 - x) * 10)), dy = Math.sign(Math.round((y2 - y) * 10)), bob = 1 + 0.06 * Math.sin(g * 14); dot(c, px(x), py(y), 21 * bob, HOT); const ex = px(x) + dx * 7, ey = py(y) + dy * 7 - 2, sx = dy ? 7 : 0, sy = dx ? 7 : 0; dot(c, ex - sx - (dx ? 0 : 0), ey - sy, 4.4, BG); dot(c, ex + sx, ey + sy, 4.4, BG); }
+  // the chasers: they glide, their three feet ripple, and their eyes follow the player
+  GAME.chasers.forEach((list, n) => { let [x, y] = glide(list, s, LAGS[n]); if (n === CAUGHT) { x = lerp(x, here[0], near); y = lerp(y, here[1], near); }
+    const cx = px(x), cy = py(y) + 1.5 * Math.sin(g * 5 + n * 2), col = ['#f3f2ed', '#a9a7a2', '#6f6d69'][n], d = Math.hypot(here[0] - x, here[1] - y) || 1, ex = ((here[0] - x) / d) * 3.4, ey = ((here[1] - y) / d) * 3.4;
+    c.fillStyle = col; c.beginPath(); c.arc(cx, cy - 3, 19, Math.PI, 0); c.lineTo(cx + 19, cy + 12); c.lineTo(cx - 19, cy + 12); c.closePath(); c.fill(); for (let k = 0; k < 3; k++) dot(c, cx - 12.6 + k * 12.6, cy + 12 + 2.2 * Math.sin(g * 12 + k * 2.1 + n), 6.4, col);
+    dot(c, cx - 7 + ex, cy - 3 + ey, 4.4, BG); dot(c, cx + 7 + ex, cy - 3 + ey, 4.4, BG); });
+  // the player: it opens and shuts its mouth as it goes, and turns to where it is going
+  { const [x, y] = here, [x2, y2] = at(GAME.path, Math.min(GAME.path.length - 1.01, s + 0.4)), way2 = Math.hypot(x2 - x, y2 - y) > 0.01 ? Math.atan2(y2 - y, x2 - x) : 0, open = over > 0 ? 0.05 : 0.08 + 0.4 * Math.abs(Math.sin(g * 14)), R = 22;
+    c.fillStyle = HOT; c.beginPath(); c.moveTo(px(x), py(y)); c.arc(px(x), py(y), R, way2 + open, way2 - open + Math.PI * 2); c.closePath(); c.fill(); dot(c, px(x) + Math.cos(way2 - 1.15) * 11, py(y) + Math.sin(way2 - 1.15) * 11, 3.3, BG); }
+  if (over > 0 && over < 0.18) { c.globalAlpha = 0.2 * (1 - over / 0.18); c.fillStyle = '#fff'; c.fillRect(0, 250, W, 1180); }   // the moment it is caught: a short flash
   // under the maze: the lives, the level
   c.globalAlpha = 1; for (let i = 0; i < 3; i++) dot(c, 60 + i * 44, 1484, 14, i < (over > 0 ? 1 : 2) ? HOT : '#3a3a3a');
   font(c, 24, 400, MONO); c.fillStyle = NTEXT2; c.textAlign = 'right'; c.fillText('LEVEL 1', 676, 1493); c.textAlign = 'left';
 }
 
 // Home after the app was made: the new tile at the top, everything else a row lower
-function home2(c, k, t, base, liquid, held = 0) {
-  c.fillStyle = dk('G'); c.fillRect(0, 0, W, H); const shift = 176 * OUT(k);
+function home2(c, k, t, base, liquid, held = 0, under = null) {
+  c.fillStyle = dk('G'); c.fillRect(0, 0, W, H); const shift = 176 * smooth(k);
   if (ok(base)) { c.drawImage(base, 0, 0, 720, 80, 0, 0, 720, 80); c.drawImage(base, 0, 80, 720, 1340, 0, 80 + shift, 720, 1340); c.drawImage(base, 0, 1420, 720, 180, 0, 1420, 720, 180); }
   // the liquid at the side key is the edge's, not Home's: Home's tiles move down under it and it stays where it is
   // (the picture's own, which would go down with the tiles, is painted out; the same one is drawn in its place)
   if (liquid) { c.fillStyle = dk('G'); c.fillRect(697, 80, 23, 1340); c.scale(2, 2); bump(c, { out: 10.4, half: 24, shoulder: 27, cy: 298 }); c.scale(0.5, 0.5); c.fillStyle = '#000'; c.fill(); for (let i = -1; i <= 1; i++) dot(c, 2 * (360 - 10.4 * 0.56), 2 * (298 + i * 7), 2.7, HOT); }
-  const a = spring((k - 0.34) / 0.66, 0.26); if (a <= 0) return; const sc = (0.82 + 0.18 * a) * (1 - 0.045 * held), glow = clamp(1 - (t - T.close - 1.0) / 2.6); c.save(); c.translate(360, 162); c.scale(sc, sc); c.translate(-360, -162); c.globalAlpha = clamp(a * 1.6);
+  if (under) under();   // (the app on its way into the tile is drawn here: over Home, under its own tile)
+  const a = smooth((k - 0.62) / 0.34); if (a <= 0) return; const sc = (1 + 0.018 * Math.sin(Math.PI * clamp((t - T.close - 0.86) / 0.55))) * (1 - 0.045 * held), glow = clamp(1 - (t - T.close - 1.0) / 2.6); c.save(); c.translate(360, 162); c.scale(sc, sc); c.translate(-360, -162); c.globalAlpha = clamp(a * 1.6);
   c.fillStyle = dk('BOX'); box(c, 24, 80, 672, 164, 12); c.fill(); if (glow > 0 || held > 0) { c.globalAlpha = clamp(a * 1.6) * Math.max(0.5 * smooth(glow), 0.4 * held); c.fillStyle = dk('FILL'); box(c, 24, 80, 672, 164, 12); c.fill(); c.globalAlpha = clamp(a * 1.6); } font(c, 34); c.fillStyle = dk('INK2'); c.textBaseline = 'alphabetic'; c.fillText(APP, 56, 134); icon(c, APP, 56, 164, 11, dk('INK2'));
   dot(c, 656, 122, 9 + 2 * Math.sin(t * 4), HOT); font(c, 24); c.fillStyle = dk('INK3'); c.textAlign = 'right'; c.fillText('new', 636, 130); c.textAlign = 'left'; c.restore();
-  for (const d of [0, 0.42]) { const r = clamp((t - T.close - 0.62 - d) / 0.95); if (r > 0 && r < 1) { c.globalAlpha = (1 - r) * 0.85; c.strokeStyle = HOT; c.lineWidth = 5; box(c, 24 - OUT(r) * 22, 80 - OUT(r) * 22, 672 + OUT(r) * 44, 164 + OUT(r) * 44, 12 + OUT(r) * 22); c.stroke(); c.globalAlpha = 1; } }
+  for (const d of [0]) { const r = clamp((t - T.close - 0.8 - d) / 1.0); if (r > 0 && r < 1) { c.globalAlpha = (1 - r) * 0.85; c.strokeStyle = HOT; c.lineWidth = 5; box(c, 24 - OUT(r) * 22, 80 - OUT(r) * 22, 672 + OUT(r) * 44, 164 + OUT(r) * 44, 12 + OUT(r) * 22); c.stroke(); c.globalAlpha = 1; } }
 }
 
 // Home as the run begins. With the side key: as it is, the liquid at its edge answering the presses. With the talk key:
@@ -236,19 +246,18 @@ const note = (c, text, k) => { if (k <= 0.003) return; font(c, 26); const w = c.
 
 // one bar of the Store's list, as the list "All" sets it: the picture of dots, the name, under it who made it, the key
 function bar(c, y, app, k, t) {
-  const a = clamp(k * 1.5), fillK = app.mine ? clamp((t - SH.mine - 0.3) / (SH.popped - SH.mine - 0.3)) : 1, busy = app.mine && fillK < 1, since = t - SH.popped, pop = app.mine && since > 0 ? Math.sin(clamp(since / 0.55) * Math.PI) * 0.085 * Math.exp(-since * 1.1) + (since < 1.1 ? 0.018 * Math.sin(clamp((since - 0.5) / 0.6) * Math.PI) : 0) : 0;
+  const a = clamp(k * 1.5), fillK = app.mine ? clamp((t - SH.mine - 0.3) / (SH.popped - SH.mine - 0.3)) : 1, busy = app.mine && fillK < 1, since = t - SH.popped, pop = app.mine && since > 0 ? Math.sin(clamp(since / 0.5) * Math.PI) * 0.04 : 0;
   c.save(); c.globalAlpha = a; c.translate(0, -(1 - OUT(k)) * 44); if (pop > 0) { c.translate(360, y + 64); c.scale(1 + pop, 1 + pop); c.translate(-360, -(y + 64)); } box(c, 24, y, 672, 128, 12); c.fillStyle = dk('BOX'); c.fill();
   if (app.mine && since > 0 && since < 1.4) { c.globalAlpha = a * 0.55 * (1 - smooth(since / 1.4)); c.fillStyle = dk('FILL'); box(c, 24, y, 672, 128, 12); c.fill(); c.globalAlpha = a; }
   if (busy && fillK > 0) { c.save(); box(c, 24, y, 672, 128, 12); c.clip(); c.fillStyle = dk('FILL'); c.fillRect(24, y, 672 * (0.12 * OUT(fillK * 4) + 0.88 * INOUT(fillK)), 128); c.restore(); }
-  const ink = app.mine ? (since > 0 && since < 1.0 ? mixc(HOT, DK.INK, since / 1.0) : dk('INK')) : dk('INK3'); if (app.icon) dots16(c, app.icon, 56, y + 32, 4, 1.55, ink); else icon(c, app.name, 58, y + 34, 12, ink);
+  const ink = app.mine ? dk('INK') : dk('INK3'); if (app.icon) dots16(c, app.icon, 56, y + 32, 4, 1.55, ink); else icon(c, app.name, 58, y + 34, 12, ink);
   font(c, fit(c, 'Weather', 131.5)); c.fillStyle = dk('INK'); c.textBaseline = 'alphabetic'; c.fillText(app.name, 153, y + 63);
   font(c, fit(c, 'by the agent', 127.5)); c.fillStyle = dk('INK2'); c.fillText(`by ${app.by}`, 153, y + 91);
   c.fillStyle = dk('FIELD'); box(c, 593, y + 26, 78, 76, 10); c.fill();
   if (busy) { c.strokeStyle = dk('INK2'); c.lineWidth = 3.5; c.lineCap = 'round'; c.beginPath(); c.arc(632, y + 64, 12, t * 7, t * 7 + 4.4); c.stroke(); }
   else if (app.mine && since < 1.5) { c.globalAlpha = a * clamp(since / 0.14); dot(c, 632, y + 64, 22 * (0.5 + 0.5 * spring(since / 0.55, 0.24)), HOT); c.globalAlpha = a; tick(c, 632, y + 64, OUT((since - 0.12) / 0.36), NIGHT, 1.2); }   // it has arrived: the system's check, as when something has been fetched
   else { const g = GLYPHS[app.mine ? 'open' : 'download']; if (g) dots16(c, g, 632 - 16.2, y + 64 - 16.2, 3.6, 1.45, dk('INK')); }
-  if (app.mine && !busy && since < 0.9) { const f = OUT(since / 0.9); c.globalAlpha = a * (1 - f); for (let i = 0; i < 12; i++) { const an = (i / 12) * Math.PI * 2 + 0.26, r = 30 + 78 * f; dot(c, 632 + Math.cos(an) * r, y + 64 + Math.sin(an) * r * 0.82, 4.5 * (1 - f) + 1, i % 2 ? HOT : dk('INK')); } c.globalAlpha = a; }
-  if (app.mine && !busy) for (const d of [0, 0.3, 0.62]) { const r = clamp((since - d) / 0.9); if (r > 0 && r < 1) { c.globalAlpha = a * (1 - r) * 0.85; c.strokeStyle = HOT; c.lineWidth = 5; box(c, 24 - OUT(r) * 16, y - OUT(r) * 16, 672 + OUT(r) * 32, 128 + OUT(r) * 32, 12 + OUT(r) * 16); c.stroke(); } }
+  if (app.mine && !busy) for (const d of [0]) { const r = clamp((since - d) / 0.9); if (r > 0 && r < 1) { c.globalAlpha = a * (1 - r) * 0.85; c.strokeStyle = HOT; c.lineWidth = 5; box(c, 24 - OUT(r) * 16, y - OUT(r) * 16, 672 + OUT(r) * 32, 128 + OUT(r) * 32, 12 + OUT(r) * 16); c.stroke(); } }
   c.restore(); c.globalAlpha = 1;
 }
 
@@ -305,8 +314,11 @@ const scLate = (t) => (t < SH.store + 0.1 ? 5 : t < SH.sheet - 0.2 ? 6 : t < SH.
 // 27 long) and is drawn here from the first moment, so that nothing changes shape when it begins to move. A press makes it
 // swell on a spring and come back; after the second it stays out and, as ONE outline, grows into the whole screen.
 function run(c, t, S) {
-  const { start, E, R } = S, talk = start === 'talk', open0 = talk ? TALK.open : SIDE.open, p = opened((t - open0) * (talk ? 400 : 430)), app = smooth((t - T.app) / 1.0), close = INOUT((t - T.close) / 0.62), held = OUT((t - SH.touch) / 0.25) * (1 - OUT((t - SH.lift) / 0.3));
-  if (close > 0) { if (t < SH.store + 0.9) home2(c, clamp((t - T.close) / 1.0), t, P.dark, !talk, held); }
+  const { start, E, R } = S, talk = start === 'talk', open0 = talk ? TALK.open : SIDE.open, p = opened((t - open0) * (talk ? 400 : 430)), app = smooth((t - T.app) / 1.0), close = smooth((t - T.close) / 0.95), held = OUT((t - SH.touch) / 0.25) * (1 - OUT((t - SH.lift) / 0.3));
+  // the app goes into its tile as one shape: the whole screen draws together to the tile's place, the game going pale in it as it becomes the tile
+  const morph = close > 0 && close < 1 ? () => { const k = close, rx = 24 * k, ry = 80 * k, rw = W - 48 * k, rh = lerp(H, 164, k), rr = 12 + 40 * Math.sin(Math.PI * Math.min(1, k * 1.3));
+    c.save(); box(c, rx, ry, rw, rh, rr); c.clip(); c.fillStyle = dk('BOX'); c.fillRect(rx, ry, rw, rh); c.globalAlpha = 1 - smooth((k - 0.4) / 0.42); c.translate(rx, ry); c.scale(rw / W, rw / W); game(c, t - T.app); c.restore(); c.globalAlpha = 1; } : null;
+  if (close > 0) { if (t < SH.store + 0.9) home2(c, clamp((t - T.close) / 0.95), t, P.dark, !talk, held, morph); }
   // S.clear: the handset is seen through when the key is pressed. Then no Home is drawn (the screen is left empty, so the
   // handset's inside shows), nothing stands at the edge before the press, and the agent's screen comes out of that edge and
   // over the whole handset
@@ -321,7 +333,8 @@ function run(c, t, S) {
     c.restore(); c.globalAlpha = 1;
     // the dots in the upper corners, over whatever is under them
     if (!clear || p > 0.06) { c.save(); c.scale(2, 2); E.draw(c, p > 0.9 || clear ? NTEXT : INK, HOT); c.restore(); } }
-  if (app > 0 && close < 1) { c.save(); const sc = (0.965 + 0.035 * app) * lerp(1, 0.2, close); c.translate(360, lerp(800, 162, close)); c.scale(sc, sc); c.translate(-360, -800); c.globalAlpha = app * (1 - OUT((close - 0.62) / 0.38)); box(c, 0, 0, W, H, 66 * Math.min(1, close * 3)); c.clip(); game(c, t - T.app); c.restore(); c.globalAlpha = 1; }
+  if (app > 0 && close <= 0) { c.save(); const sc = 0.965 + 0.035 * app; c.translate(360, 800); c.scale(sc, sc); c.translate(-360, -800); c.globalAlpha = app; game(c, t - T.app); c.restore(); c.globalAlpha = 1; }
+
   // (with the screen left empty at the start, Home goes out softly before the round begins again)
   if (close > 0) { note(c, `${APP} is on Home`, OUT((t - T.home) / 0.5) * (1 - OUT((t - SH.t0 + 0.3) / 0.5))); share(c, t);
     if (S.clear && !talk && t > T.len - 1.7) { c.save(); c.globalCompositeOperation = 'destination-in'; c.fillStyle = `rgba(0, 0, 0, ${(1 - INOUT((t - (T.len - 1.7)) / 1.5)).toFixed(3)})`; c.fillRect(0, 0, W, H); c.restore(); } }
@@ -389,7 +402,7 @@ export function agentDemo(root) {
     stage() { const called = t >= (S.start === 'talk' ? TALK.press : SIDE.p2) + 0.25, a1 = agSteps[1].at, late = { act: wantAct, pills: SHARE.reduce((n, p) => n + (t >= p.at ? 1 : 0), 0) }, ph = still ? 4 : t < a1 ? 0 : t < a1 + 1.1 ? 1 : t < T.send ? 2 : t < T.app ? 3 : 4;   // ph: 0 before the agent is there, 1 it has been called, 2 you speak, 3 it builds, 4 the app
       if (S.start === 'talk' || still) return { near: 0, press: 0, r1: 1, r2: 1, hint: 0, finger: 0, zoom: 1, wake: 1, called, ph, tapped: true, t, ...late, sc: t < T.say - 0.4 ? 1 : t < T.send ? 2 : t < T.app ? 3 : t < T.close ? 4 : scLate(t) };
       const dip = (a) => { const u = Math.sin(clamp((t - a) / 0.44) * Math.PI); return u * u; }, tap = (a) => OUT(clamp((t - a) / 0.95)), back = INOUT((t - (T.len - 1.7)) / 1.7), settle = (x) => { if (x <= 0) return 0; const g = (tau) => 1 - (1 + x / tau) * Math.exp(-x / tau); return 0.7 * g(0.36) + 0.3 * g(1.2); };
-      return { near: Math.max(1 - settle(t - SIDE.far), back), zoom: zm === 'wide' ? 0.55 : zm === 'close' ? 1.24 : 1, ph, tapped: t >= SIDE.far, t, ...late, sc: t < SIDE.far ? 0 : t < T.say - 0.4 ? 1 : t < T.send ? 2 : t < T.app ? 3 : t < T.close ? 4 : scLate(t), wake: Math.min(S.clear ? OUT((t - SIDE.open - 0.55) / 0.75) : OUT((t - SIDE.p1 + 0.04) / 0.8), 1 - back), lit: S.clear ? OUT((t - SIDE.p1 + 0.1) / 0.3) : 0, called, press: Math.max(dip(SIDE.p1), dip(SIDE.p2)), r1: tap(SIDE.p1), r2: tap(SIDE.p2), hint: t < SIDE.far ? 1 : 0, finger: OUT((t - SIDE.p1 + 1.05) / 0.8) * (1 - OUT((t - SIDE.p2 - 0.45) / 0.6)) }; },
+      return { near: Math.max(1 - settle(t - SIDE.far), back), zoom: zm === 'wide' ? 0.55 : zm === 'close' ? 1.24 : 1, ph, tapped: t >= SIDE.far, t, ...late, sc: t < SIDE.far ? 0 : t < T.say - 0.4 ? 1 : t < T.send ? 2 : t < T.app ? 3 : t < T.close ? 4 : scLate(t), wake: Math.min(S.clear ? smooth((t - SIDE.p2 - 0.12) / 1.7) : OUT((t - SIDE.p1 + 0.04) / 0.8), 1 - back), lit: S.clear ? OUT((t - SIDE.p1 + 0.1) / 0.3) : 0, called, press: Math.max(dip(SIDE.p1), dip(SIDE.p2)), r1: tap(SIDE.p1), r2: tap(SIDE.p2), hint: t < SIDE.far ? 1 : 0, finger: OUT((t - SIDE.p1 + 1.05) / 0.8) * (1 - OUT((t - SIDE.p2 - 0.45) / 0.6)) }; },
   };
   return api;
 }

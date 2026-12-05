@@ -12,6 +12,8 @@
 import './board.css';
 import { registerLayouts } from '../look.js';
 // how a person's card is set (b, c, d are new; a is the first one): the look menu's way of choosing, so a link can too: ?card=c
+// how large the section's heading is (and the one of "Next missions."): 1 a little smaller than it was, 2 and 3 each a step smaller again; 0 as it was
+registerLayouts('heading', ['1', '2', '3', '0']);
 /* (round 49: one way to set a card, e; photographs; the word "Leaderboard" as a title: those three settings are gone) */
 // what stands for a person: a photograph (placeholders: black-and-white heads kept in public/people, which is not in the
 // repository; where a picture is missing the mark of dots shows) or the mark of dots alone
@@ -104,7 +106,7 @@ const body = {
     return `<ol class="board-lines">${all.map(row).join('')}</ol><div class="board-end rise">${you('board-line')}</div>`; },
 };
 const HEAD = `<header class="board-say rise"><h2 class="board-h">Top contributors.</h2><p class="body">Everyone who builds a part of Violet earns points for it.</p>
-  <div class="board-mode"><button type="button" class="chip board-demo"></button><span class="board-note">an example of how it could look</span></div><div class="layouts" data-layouts="board"></div></header>`;
+  <div class="board-mode"><button type="button" class="chip board-demo"></button><span class="board-note">an example of how it could look</span></div><div class="layouts" data-layouts="board"></div><div class="layouts" data-layouts="heading" data-label="heading"></div></header>`;
 
 export default {
   id: 'board',
@@ -113,7 +115,7 @@ export default {
     // grain over the portraits, as film has it (one tile of specks, made once): so they are not flat
     { const n = 256, cv = document.createElement('canvas'); cv.width = cv.height = n; const c = cv.getContext('2d'), im = c.createImageData(n, n), a = im.data;
       for (let i = 0; i < a.length; i += 4) { const g = (Math.random() + Math.random() + Math.random() + Math.random() - 2) / 2, v = Math.max(0, Math.min(255, 128 + g * 150)); a[i] = a[i + 1] = a[i + 2] = v; a[i + 3] = 255; } c.putImageData(im, 0, 0); el.style.setProperty('--pgrain', `url(${cv.toDataURL('image/png')})`); }
-    let cur = 'a'; el.dataset.card = 'e'; el.dataset.faces = 'photos'; el.dataset.lead = 'title';
+    let cur = 'a'; el.dataset.card = 'e'; el.dataset.faces = 'photos'; el.dataset.lead = 'title'; ctx.onLook((L) => { document.documentElement.dataset.heading = L.layouts.heading || '1'; });
     const wire = () => { const row = $('.board-row', el); if (!row) return; const cards = [...row.children], dots = [...el.querySelectorAll('.board-dots i')], pads = [...el.querySelectorAll('.paddle')], mid = row.classList.contains('board-mid'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches, pill = $('.board-liq', el), loopN = row.classList.contains('board-loop') ? +row.dataset.n : 0; let on = -1, setLiq = null;
       const mark = () => { const m = row.scrollLeft + (mid ? row.clientWidth / 2 : cards[0].offsetWidth / 2 + parseFloat(getComputedStyle(row).paddingLeft)); let best = 0, d = 1e9; cards.forEach((c, i) => { const x = Math.abs(c.offsetLeft + c.offsetWidth / 2 - m); if (x < d) { d = x; best = i; } }); if (best !== on) { on = best; cards.forEach((c, j) => c.classList.toggle('on', j === best)); dots.forEach((x, j) => x.classList.toggle('on', j === best)); if (setLiq) setLiq(loopN ? best % loopN : best); } const loop = row.classList.contains('board-loop'); pads[0].disabled = !loop && row.scrollLeft < 4; pads[1].disabled = !loop && row.scrollLeft > row.scrollWidth - row.clientWidth - 4; };
       const to = (i, fast) => { const c = cards[Math.max(0, Math.min(cards.length - 1, i))]; row.scrollTo({ left: mid ? c.offsetLeft + c.offsetWidth / 2 - row.clientWidth / 2 : c.offsetLeft - parseFloat(getComputedStyle(row).paddingLeft), behavior: calm || fast ? 'auto' : 'smooth' }); };
@@ -131,7 +133,7 @@ export default {
         row.addEventListener('scroll', () => { clearTimeout(timer); timer = setTimeout(() => { if (on < 0) return; const copy = Math.floor(on / n); if (copy !== 1) { row.style.scrollSnapType = 'none'; row.style.scrollBehavior = 'auto'; row.scrollLeft += (1 - copy) * span(); row.style.scrollSnapType = ''; row.style.scrollBehavior = ''; mark(); } }, 140); }, { passive: true }); }
       row.addEventListener('scroll', mark, { passive: true }); new ResizeObserver(mark).observe(row); mark(); pads.forEach((b) => b.addEventListener('click', () => to(on + +b.dataset.d * (mid ? 1 : 2)))); if (mid) cards.forEach((c, i) => c.addEventListener('click', (e) => { if (i !== on) { e.preventDefault(); to(i); } })); };
     const fill = () => { const box = $('.board-body', el); if (!box) return; box.innerHTML = (body[cur] || body.a)(); wire(); $('.board-demo', el).textContent = demo ? 'as it is today' : 'as it could look'; $('.board-note', el).hidden = !demo; rise(el); };
-    ctx.onLayout((v) => { cur = body[v] ? v : 'a'; el.innerHTML = `<div class="board-${'defgh'.includes(cur) ? 'x' + (cur === 'f' ? 'd' : cur === 'g' || cur === 'h' ? 'e' : cur) : cur}">${'defgh'.includes(cur) ? HEAD.replace('Top contributors.', 'Built together.').replace('<p class="body">Everyone who builds a part of Violet earns points for it.</p>', 'efh'.includes(cur) ? '<p class="body board-lead">The leaderboard. Every mission you build earns points and moves you up.</p>' : '') : HEAD}${'efh'.includes(cur) ? '<div class="board-lb rise soft"><h3>Leaderboard</h3><p>Every mission you build earns points and moves you up.</p></div>' : ''}<div class="board-body"></div></div>`; fill();
+    ctx.onLayout((v) => { cur = body[v] ? v : 'a'; el.innerHTML = `<div class="board-${'defgh'.includes(cur) ? 'x' + (cur === 'f' ? 'd' : cur === 'g' || cur === 'h' ? 'e' : cur) : cur}">${'defgh'.includes(cur) ? HEAD.replace('Top contributors.', 'Built together.').replace('<p class="body">Everyone who builds a part of Violet earns points for it.</p>', '') : HEAD}<div class="board-body"></div></div>`; fill();
       facesReady.then(() => { if (FACES.length && el.isConnected && !el.dataset.faced) { el.dataset.faced = '1'; fill(); } });
       $('.board-demo', el).addEventListener('click', () => { demo = !demo; fill(); if (!demo) ask().then(() => { if (!demo) fill(); }); }); });
     // "be on it" goes to the open parts
