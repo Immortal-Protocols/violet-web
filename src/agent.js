@@ -344,13 +344,13 @@ function storeScreen(c, t) {
     if (ok(P.store)) c.drawImage(P.store, 0, 436, W, 970, 0, 436 + S, W, 970); c.restore(); }
   const up = OUT((t - SH.sheet) / 0.62) * (1 - INOUT((t - SH.shut) / 0.5));
   if (up > 0.002) { c.globalAlpha = 0.82 * up; c.fillStyle = dk('SCRIM'); c.fillRect(0, 56, W, H - 56); c.globalAlpha = 1; const oy = (1 - up) * 800;
-    if (ok(P.storeAdd)) c.drawImage(P.storeAdd, 0, 808, W, 792, 0, 808 + oy, W, 792);
+    if (ok(P.storeAdd)) c.drawImage(addPic(), 0, 808, W, 792, 0, 808 + oy, W, 792);
     // the address, as it is typed
     const shown = t < SH.type ? 0 : Math.min(REPO.length, Math.ceil(clamp((t - SH.type) / (SH.typed - SH.type)) * REPO.length));
     if (shown > 0) { c.fillStyle = dk('BOX'); c.fillRect(40, 882 + oy, 640, 46); font(c, fit(c, 'github.com/you/dot-maze', 371.5)); c.fillStyle = dk('INK'); c.textBaseline = 'alphabetic'; const s = REPO.slice(0, shown); c.fillText(s, 50, 911 + oy);
       if (t < SH.add && Math.sin(t * 9) > -0.3) { c.fillStyle = HOT; c.fillRect(52 + c.measureText(s).width, 886 + oy, 3, 32); } }
     const u = (t - SH.add) / 0.46, down = u > 0 && u < 1 ? Math.pow(Math.sin(Math.min(1, u * 1.25) * Math.PI / 2), 2) * (u > 0.8 ? 1 - (u - 0.8) / 0.2 : 1) : 0, back = u >= 1 ? Math.sin(clamp((u - 1) / 0.75) * Math.PI) * Math.exp(-(u - 1) * 2.2) : 0, sc = 1 - 0.055 * down + 0.022 * back;
-    if ((down > 0 || back > 0.002) && ok(P.storeAdd)) { const kw = 672 * sc, kh = 162 * sc, kx = 360 - kw / 2, ky = 1031 + oy - kh / 2 + 3 * down; c.fillStyle = dk('GAP'); c.fillRect(16, 946 + oy, 688, 172); c.drawImage(P.storeAdd, 24, 950, 672, 162, kx, ky, kw, kh);
+    if ((down > 0 || back > 0.002) && ok(P.storeAdd)) { const kw = 672 * sc, kh = 162 * sc, kx = 360 - kw / 2, ky = 1031 + oy - kh / 2 + 3 * down; c.fillStyle = dk('GAP'); c.fillRect(16, 946 + oy, 688, 172); c.drawImage(addPic(), 24, 950, 672, 162, kx, ky, kw, kh);
       if (down > 0) { c.globalAlpha = 0.2 * down; c.fillStyle = '#000'; box(c, kx, ky, kw, kh, 12 * sc); c.fill(); c.globalAlpha = 1; touchAt(c, 430, 1031 + oy + 3 * down, down); } } }
   note(c, `${APP} is in the Store`, OUT((t - SH.popped - 0.15) / 0.5) * (1 - OUT((t - SH.others + 0.5) / 0.5)));
 }
@@ -383,16 +383,25 @@ const SHARE = [
 const GAINS = [
   { at: 0, name: 'Unlimited free software', text: (t) => (t < T.send ? 'Say what you want.' : t < T.app ? 'The agent builds it.' : 'It is yours.') },
   { at: SH.t0, name: 'Contribute and earn points', short: 'Earn points', pts: true, text: (t) => (t < SH.sheet ? 'Open source your app.' : t < SH.mine ? 'Add your GitHub.' : 'It is in the Store.') },
-  { at: SH.others, name: 'Get every app others build', text: () => 'New apps arrive all the time.' },
+  { at: SH.others + 0.3, name: 'Get every app others build', text: () => 'New apps arrive all the time.' },
 ];
 // the second pill's points: three bursts [when, how long, how many], each a quick count that comes to rest: you chose Open source it, your GitHub is
 // added, it is in the Store. 300 in all: what the missions give for "Whatever you want on it" (sections/build.js; a proposal there too). A pure function
 // of the clock, so the count is right after a seek or a pressed pill. kick: how hard the figure is being counted right now (0..1), for its small swell.
-const BURSTS = [[SH.pick + 0.25, 1.2, 40], [SH.add + 0.15, 1.2, 60], [SH.popped, 1.5, 200]];   /* (the last has come to rest half a second before the third pill's turn) */
-const ptsAt = (t) => BURSTS.reduce((n, [a, d, v]) => n + v * (1 - (1 - clamp((t - a) / d)) ** 4), 0);
-const ptsKick = (t) => BURSTS.reduce((n, [a, d]) => { const u = (t - a) / d; return u > 0 && u < 1 ? Math.max(n, Math.sin(Math.min(1, u * 4) * Math.PI / 2) * (1 - u) ** 2) : n; }, 0);
+// (round 63: the points come as dots that fly from the handset into the counter, five points each (reward.js draws them). at: when the first leaves;
+// d: over how long they leave, closer together toward the end; from: where on the screen the thing was done; lands: when each one is in.)
+const FLY = 0.62, BURSTS = [{ at: SH.pick + 0.2, d: 0.5, v: 40, n: 8, from: [430, 640] }, { at: SH.add + 0.15, d: 0.7, v: 60, n: 12, from: [360, 1031] }, { at: SH.popped, d: 1.05, v: 200, n: 40, from: [628, 500] }];
+for (const b of BURSTS) { b.lands = Array.from({ length: b.n }, (_, j) => b.at + FLY + b.d * ((j + 0.5) / b.n) ** 0.7); b.end = b.at + FLY + b.d; }
+const ptsAt = (t) => { let n = 0; for (const b of BURSTS) { if (t <= b.at + FLY) continue; if (t >= b.end + 0.1) { n += b.v; continue; } const each = b.v / b.n; for (const l of b.lands) n += each * smooth((t - l) / 0.1); } return n; };
+// how much larger the figure stands right now: a knock for every dot that lands, and when the last one is in a swell that settles (the more points, the more)
+const ptsKick = (t) => { let k = 0, pop = 0; for (const b of BURSTS) { if (t < b.at + FLY || t > b.end + 1.3) continue; for (const l of b.lands) { const x = t - l; if (x >= 0 && x < 0.6) k += Math.exp(-x / 0.1); } const x = (t - b.end) / 0.9; if (x > 0 && x < 1.4) pop += Math.sqrt(b.v / 200) * Math.exp(-x * 3.4) * Math.sin(x * 8.5); } return 0.05 * Math.min(k, 2.4) + 0.2 * pop; };
+// the Store's sheet is the system's own picture, and its key says "Hand to the agent". The owner: simpler. The words are drawn over, in the key's own colour and letters.
+let addCv = null, addOf = null, addHot = '';
+const addPic = () => { const src = P.storeAdd; if (!ok(src)) return src; if (addOf !== src || addHot !== HOT) { try { addOf = src; addHot = HOT; addCv = addCv || document.createElement('canvas'); addCv.width = W; addCv.height = H; const g = addCv.getContext('2d'); g.drawImage(src, 0, 0, W, H);
+    const key = g.getImageData(60, 1031, 1, 1).data; g.fillStyle = `rgb(${key[0]}, ${key[1]}, ${key[2]})`; g.fillRect(120, 990, 480, 84); font(g, fit(g, 'Hand to the agent', 337)); const say = 'Add to the Store', w = g.measureText(say).width, x0 = 360 - (w + 73) / 2;
+    g.fillStyle = '#1c1c1c'; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillText(say, x0, 1046); g.drawImage(src, 508, 1004, 62, 56, x0 + w + 19, 1004, 62, 56); } catch { addCv = null; return src; } } return addCv || src; };
 // the counter: three windows, in each a strip of the figures 0 to 9 and 0 again, moved so that a figure rolls into the next as on a meter
-const PTS = `<em class="agent-pts" aria-hidden="true"><span class="pts-in"><span class="odo">${'<span class="odo-d"><span class="odo-s">0<br>1<br>2<br>3<br>4<br>5<br>6<br>7<br>8<br>9<br>0</span></span>'.repeat(3)}</span><small>pt</small></span></em>`;
+const PTS = `<em class="agent-pts" aria-hidden="true"><span class="pts-in"><span class="odo">${'<span class="odo-d"><span class="odo-s">0<br>1<br>2<br>3<br>4<br>5<br>6<br>7<br>8<br>9<br>0</span></span>'.repeat(3)}</span><small>pt</small><span class="pts-plus"></span></span></em>`;
 // which view the stage takes after the app has closed: 5 Home (the new tile, the hold, the menu), 6 the Store, 7 its sheet, 8 the top of its list, 9 the whole handset while others arrive
 const scLate = (t) => (t < SH.store + 0.1 ? 5 : t < SH.sheet - 0.2 ? 6 : t < SH.shut + 0.15 ? 7 : t < SH.others - 0.3 ? 8 : 9);
 
@@ -428,13 +437,15 @@ function run(c, t, S) {
 }
 
 export function agentDemo(root) {
-  const S = { start: 'side', E: edge(33), R: ring(90) }; S.R.view = 'list'; S.R.bars = { h: new Array(WAVE).fill(0), l: 0, acc: 0 }; S.R.talk = 'left'; let t = still ? T.app + 3.4 : 0, xr = false, zm = 'wide', scrub = null, holdAt = null, rate = 1, rateTo = 1, on = -1, shown = '', steps = STEPS(S.start), gains = false, odo = [], ptsEl = null, ptsWas = -1, kickWas = -1, act = 0, wantAct = 0, swapping = false, feedN = -1; const agSteps = STEPS(S.start);
+  const S = { start: 'side', E: edge(33), R: ring(90) }; S.R.view = 'list'; S.R.bars = { h: new Array(WAVE).fill(0), l: 0, acc: 0 }; S.R.talk = 'left'; let t = still ? T.app + 3.4 : 0, xr = false, zm = 'wide', scrub = null, holdAt = null, rate = 1, rateTo = 1, on = -1, shown = '', steps = STEPS(S.start), gains = false, odo = [], ptsEl = null, plusEl = null, plusWas = '', ptsWas = -1, kickWas = -1, act = 0, wantAct = 0, swapping = false, feedN = -1; const agSteps = STEPS(S.start);
   try { const q = new URLSearchParams(location.search), v = null, s = null, b = null; {   /* (settled: called with the side key, the build as a list, the built phone; what was once chosen for them is no longer read) */ const z0 = q.get('agent-zoom') || localStorage.getItem('violet-agent-zoom2'); if (['near', 'wide', 'close'].includes(z0)) zm = z0; } if (s === 'talk' || s === 'side') S.start = s; if (b === 'code' || b === 'list') S.R.view = b; } catch { /* no store */ }
   const list = $('#agent-steps', root), sets = $$('.agent-set', root); let keys = [], says = [], rail = null; const time = $('#agent-time', root), clockEl = time && $('.agent-clock span', time), dotsEl = time && $('.agent-dots', time), pauseEl = time && $('.agent-pause', time); let dots = [], paused = false;
   if (pauseEl) pauseEl.addEventListener('click', () => { paused = !paused; pauseEl.setAttribute('aria-pressed', String(paused)); pauseEl.setAttribute('aria-label', paused ? 'Play the run' : 'Pause the run'); });
+  const measure = () => { if (!list) return; for (const k of keys) { const b = k.querySelector('b'); if (b && b.offsetWidth) k.style.setProperty('--w', `${Math.ceil(b.offsetLeft + b.offsetWidth + (parseFloat(getComputedStyle(k).paddingRight) || 0))}px`); } if (ptsEl && ptsEl.offsetHeight) list.style.setProperty('--pts-h', `${ptsEl.offsetHeight}px`); };
+  if (list) { new ResizeObserver(measure).observe(list); document.fonts.ready.then(measure); }
   const fill = (a = act) => { act = a; steps = gains ? GAINS : a ? SHARE : STEPS(S.start); if (!list) return; list.innerHTML = steps.map((p, i) => `<li><button type="button" class="agent-step${p.pts ? ' has-pts' : ''}" data-i="${i}"><i aria-hidden="true">${i + 1 + (a && !gains ? 4 : 0)}</i><b>${p.short ? `<span class="n-l">${p.name}</span><span class="n-s">${p.short}</span>` : p.name}</b>${p.pts ? PTS : ''}<p><span></span></p></button></li>`).join('');
-    ptsEl = $('.agent-pts', list); odo = $$('.odo-s', list); ptsWas = -1; kickWas = -1;
-    keys = $$('.agent-step', list); says = $$('.agent-step p span', list); if (time) { $('.agent-bar', time).innerHTML = `<b></b>${steps.slice(1).map((p) => `<i style="left:${((p.at / T.len) * 100).toFixed(2)}%"></i>`).join('')}`; rail = $('.agent-bar b', time); if (dotsEl) { dotsEl.innerHTML = steps.map(() => '<i><u></u></i>').join(''); dots = $$('i', dotsEl); } } says.forEach((el, i) => { el.textContent = steps[i].text(steps[i].at); }); on = -1; shown = ''; };
+    ptsEl = $('.agent-pts', list); plusEl = $('.pts-plus', list); plusWas = ''; odo = $$('.odo-s', list); ptsWas = -1; kickWas = -1;
+    keys = $$('.agent-step', list); says = $$('.agent-step p span', list); if (time) { $('.agent-bar', time).innerHTML = `<b></b>${steps.slice(1).map((p) => `<i style="left:${((p.at / T.len) * 100).toFixed(2)}%"></i>`).join('')}`; rail = $('.agent-bar b', time); if (dotsEl) { dotsEl.innerHTML = steps.map(() => '<i><u></u></i>').join(''); dots = $$('i', dotsEl); } } says.forEach((el, i) => { el.textContent = steps[i].text(steps[i].at); }); on = -1; shown = ''; measure(); };
   // a step's plate takes the run to that step: the picture on the screen passes softly from where it was to where it is now
   // (the old picture is kept for a moment and fades as the new one comes; the handset itself goes to its new place by its own ease)
   let lastC = null, snapCv = null, xf = 1, api = null;
@@ -459,6 +470,7 @@ export function agentDemo(root) {
   const step = () => { let i = 0; for (let k = 0; k < steps.length; k++) if (t >= steps[k].at) i = k; return i; };
   api = {
     onStep: null,   // the page hears which step was asked for
+    points: { bursts: BURSTS, fly: FLY },   // for the page: the dots of the points (reward.js)
     layout() {},
     // what the page's settings say: where the ring stands while it listens
     opt(o) { if (o.says && (o.says === 'benefits') !== gains) { gains = o.says === 'benefits'; fill(wantAct); } if (o.talk) S.R.talk = o.talk; if ('clear' in o) S.clear = !!o.clear; if (o.game) { S.game = o.game; S.R.game = o.game; } },
@@ -486,8 +498,11 @@ export function agentDemo(root) {
       // the points: each window's strip stands at its figure; the last one runs with the count, and one before it turns only while the one after it passes from 9 to 0
       if (ptsEl) { const v = ptsAt(t); if (v !== ptsWas) { ptsWas = v; const p0 = v % 10, f0 = p0 > 9 ? p0 - 9 : 0, d1 = Math.floor(v / 10) % 10, f1 = d1 === 9 ? f0 : 0, pos = [Math.floor(v / 100) % 10 + f1, d1 + f0, p0];
           odo.forEach((s, k) => { s.style.transform = `translate3d(0, ${(-pos[k] / 11 * 100).toFixed(3)}%, 0)`; const off = k === 0 ? v < 99 : k === 1 ? v < 9 : false; if (s.parentNode.hidden !== off) s.parentNode.hidden = off; }); }
-        const kick = ptsKick(t); if (kick !== kickWas) { kickWas = kick; ptsEl.style.setProperty('--kick', kick.toFixed(3)); }
-        const gn = root.dataset.pills === '0' ? 0 : t >= SH.others ? 3 : t >= SH.t0 ? 2 : 1; if (root.dataset.gains !== String(gn)) root.dataset.gains = gn; }
+        const kick = ptsKick(t); if (kick !== kickWas) { kickWas = kick; ptsEl.style.setProperty('--kick', kick.toFixed(4)); }
+        // the tag that says how many this was: it comes when the first dot leaves and goes up and away when the last is in
+        if (plusEl) { let o = 0, y = 0, txt = ''; for (const b of BURSTS) if (t >= b.at && t < b.end + 0.9) { const i = smooth((t - b.at) / 0.22), away = smooth((t - b.end - 0.2) / 0.5); o = i * (1 - away); y = (1 - i) * 10 - away * 12; txt = `+${b.v}`; }
+          const sig = `${txt}|${o.toFixed(2)}|${y.toFixed(1)}`; if (sig !== plusWas) { plusWas = sig; if (txt && plusEl.textContent !== txt) plusEl.textContent = txt; plusEl.style.opacity = o.toFixed(3); plusEl.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0)`; } }
+        const gn = root.dataset.pills === '0' ? 0 : t >= SH.others + 0.3 ? 3 : t >= SH.t0 ? 2 : 1; if (root.dataset.gains !== String(gn)) root.dataset.gains = gn; }
       if (rail) rail.style.transform = `scaleX(${(t / T.len).toFixed(4)})`; if (dots[i]) dots[i].firstChild.style.transform = `scaleX(${p.toFixed(3)})`; const sec = stamp(t); if (clockEl && clockEl.textContent !== sec) clockEl.textContent = sec; },
     draw(c) { lastC = c; c.globalAlpha = 1; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; run(c, t, S); c.globalAlpha = 1;
       if (xf < 1 && snapCv) { const k = xf * xf * (3 - 2 * xf); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'destination-in'; c.fillStyle = `rgba(0,0,0,${k.toFixed(3)})`; c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 1 - k; c.drawImage(snapCv, 0, 0); c.restore(); c.globalAlpha = 1; } },

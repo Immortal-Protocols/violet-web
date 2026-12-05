@@ -7,6 +7,7 @@ import { scenes } from './scenes.js';
 import { mountSections } from './sections/index.js';
 import { SECURITY } from './content.js';
 import { sky } from './sky.js';
+import { reward } from './reward.js';
 import { sectionSettings } from './settings.js';
 import { agentDemo, setAccent } from './agent.js';
 import { $, $$, clamp, smooth, lerp, still, rise, liquid } from './kit.js';
@@ -41,7 +42,7 @@ const HOLD = { layers: [0, 3.2] };   // how long a chapter's words stay before a
 function stage() {
   const canvas = $('#stage'), phone = createPhone(canvas); onLook((L) => { phone.setMode(L); phone.pinPalette(SCANS.indexOf(L.scan) - 1); });
   registerLayouts('hero', ['c', 'd']); registerLayouts('words', ['a', 'e']); registerLayouts('game', ['maze', 'snake', 'raid', 'breaker', 'rings']);   /* (round 49: the choices the owner keeps; the others are still in the code, without a key) */ registerLayouts('steps', ['b', 'a', 'e']); registerLayouts('flow', ['run', 'guide', 'push']); registerLayouts('share', ['both', 'pills', 'head']); registerLayouts('makers', ['photo', 'name', 'both', 'none']); registerLayouts('cam', ['still', 'moves', 'roam']); registerLayouts('boxes', ['dim', 'ahead', 'plain']); registerLayouts('drive', ['time', 'scroll']); registerLayouts('talk', ['left', 'centre']); registerLayouts('security', ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']); layoutKeys();
-  const hero = $('#hero'), secA = $('#agent'), demo = agentDemo(secA), media = $('#hero-media'), air = sky(media); let secV = 'a', heroV = 'a', spin = 0, born = performance.now(), hold = 1, turns = 0, vel = 0, held = false, lastX = 0, wasFront = true, clipR = '', wordsV = 'a', skyV = 'a', idle = 9, vx = 0, vy = 0, lastY = 0, wasOver = false, ptx = 0, pty = 0, mx = 0, my = 0, dir = 1, moused = false, flips = 0, mat = 1, ax = 0, ay = 0, agentV = 'a', agentIn = 0, entryV = 'zoom', headV = 'say', boxesV = 'first', driveV = 'time', phMax = 0, liftWas = '', lead = -1, nearCap = 1, gTap = -1, flowV = 'run', groundV = 'page', camV = 'still', pills = 0, gateMin = 0, pushV = false, actWas = 0, afterV = 'veil', pushY = -1, scrollV = 0;
+  const hero = $('#hero'), secA = $('#agent'), demo = agentDemo(secA), fx = reward($('#agent .pin'), phone, demo.points), media = $('#hero-media'), air = sky(media); let secV = 'a', heroV = 'a', spin = 0, born = performance.now(), hold = 1, turns = 0, vel = 0, held = false, lastX = 0, wasFront = true, clipR = '', wordsV = 'a', skyV = 'a', idle = 9, vx = 0, vy = 0, lastY = 0, wasOver = false, ptx = 0, pty = 0, mx = 0, my = 0, dir = 1, moused = false, flips = 0, mat = 1, ax = 0, ay = 0, agentV = 'a', agentIn = 0, entryV = 'zoom', headV = 'say', boxesV = 'first', driveV = 'time', phMax = 0, liftWas = '', lead = -1, nearCap = 1, gTap = -1, flowV = 'run', groundV = 'page', camV = 'still', pills = 0, gateMin = 0, pushV = false, actWas = 0, afterV = 'veil', pushY = -1, scrollV = 0;
   // the film's grain lies over the sky and the handset alike: one small tile of noise, laid over both and moved 24 times a second
   document.body.insertAdjacentHTML('beforeend', '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="smear" x="-5%" y="-25%" width="110%" height="150%"><feGaussianBlur stdDeviation="0 0"/></filter></svg>'); const smear = $('#smear feGaussianBlur'); let smeared = false;
   // the lines of the drawings, less plain (a setting of the look): rough: their edges a little broken; wiggle: drawn by a slow hand; texture: as a soft pencil leaves them, with gaps
@@ -179,7 +180,7 @@ function stage() {
     if (flowV === 'guide') { /* led above */ } else if (driveV === 'scroll') { const b = secA.getBoundingClientRect(), p = clamp(-b.top / Math.max(1, b.height - innerHeight)), M = demo.marks(), K = [[0, 0], [0.12, M.far], [0.3, M.send], [0.62, M.app], [0.86, M.close], [1, M.end]]; let tt = M.end; for (let i = 1; i < K.length; i++) if (p <= K[i][0]) { tt = lerp(K[i - 1][1], K[i][1], (p - K[i - 1][0]) / (K[i][0] - K[i - 1][0])); break; } demo.seek(tt); } else demo.seek(null);
     demo.tick(dt, lead >= 0 || agentIn > 0.3); phone.onScreen = demo.draw; phone.redrawScreen(); phone.sel = w.sel; phone.glare = 0.1; phone.rawScreen(true); phone.press(z.press);
     // where the key is on the page: the two rings of the two presses are set there
-    tapSet(z); };
+    fx(z.t); tapSet(z); };
 
   // the words of an act's chapters: in place while their chapter is read, drifting up and out between
   const words = (A, q) => A.chs.forEach((el, j) => { const d0 = q - j, [hb, ha] = HOLD[A.names[j]] || [0, 0], d = d0 < 0 ? Math.min(0, d0 + hb) : Math.max(0, d0 - ha), o = 1 - smooth((Math.abs(d) - 0.2) / 0.22), mid = !narrow && el.dataset.side;
@@ -230,7 +231,7 @@ function stage() {
           const zz = demo.stage(); if ((entryV === 'focus' || flowV === 'guide') && !w.scan && zz.wake < 0.995) { T.scan = lerp(Ha.scan, 1, smooth(g / 0.22)); T.face = smooth((g - 0.45) / 0.3) * 0.3; T.ry = lerp(Ha.ry, Sa.ry, flowV === 'guide' ? smooth(g / 0.52) : smooth(g / 0.6)); phone.keyTint = smooth((g - 0.2) / 0.35) * (1 - zz.wake); phone.soft = smooth(g / 0.5) * (1 - zz.wake) * (secA.dataset.ground === 'sky' ? 0.35 : 1); } else { phone.keyTint = 0; phone.soft = 0; }
           if (lead >= 0 && !w.scan) { T.scan = 1 - zz.wake; T.face = Math.max(lerp(0.3, 1, zz.wake), zz.lit || 0); T.ry = Sa.ry + (Ha.ry - Sa.ry) * (1 - smooth(g / 0.6)); phone.keyTint = 1 - zz.wake; phone.soft = 1 - zz.wake; }
           if (flowV === 'guide') { const d = secA.dataset; if (g > 0.7) pills = Math.max(pills, 1); if (d.pills !== String(pills)) d.pills = pills; if (d.headOn !== '0') d.headOn = '0'; if (d.sideOn !== '1') d.sideOn = '1'; } else staging(lead >= 0 ? zz.ph : 0); pre(headV === 'before' && lead < 0 ? smooth((g - 0.16) / 0.22) * (1 - smooth((g - 0.62) / 0.22)) : 0); }
-        if (lead >= 0) { const zz = demo.stage(); demo.tick(dt, true); phone.onScreen = demo.draw; phone.redrawScreen(); phone.rawScreen(true); phone.press(zz.press); tapSet(zz); }
+        if (lead >= 0) { const zz = demo.stage(); demo.tick(dt, true); phone.onScreen = demo.draw; phone.redrawScreen(); phone.rawScreen(true); phone.press(zz.press); fx(zz.t); tapSet(zz); }
         else { phone.press(0); if (tapEl && tapWas) { tapWas = ''; tapEl.style.visibility = 'hidden'; } if (g > 0.4) { demo.tick(0, false); phone.onScreen = demo.draw; phone.redrawScreen(); phone.rawScreen(true); } else { phone.onScreen = null; phone.rawScreen(false); } }
         if (first) { first = false; phone.snap(); phone.skipIntro(); } phone.frame(dt); words(acts[0], 1); words(acts[1], 0); return; }
       hold = 1; wasOver = false; pre(0); }

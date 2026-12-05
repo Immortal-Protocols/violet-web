@@ -1207,3 +1207,38 @@ html[data-says='benefits'] #agent[data-flow='guide'][data-gains='0'] .agent-step
 @media (max-width: 389px) { html[data-narrow='new'][data-psteps='foot'] #agent .agent-step .n-l { display: none; } html[data-narrow='new'][data-psteps='foot'] #agent .agent-step .n-s { display: inline; } }
 .agent-step .n-s { display: none; }
 @media (prefers-reduced-motion: reduce) { .agent-pts { transition: none; } .agent-pts > .pts-in { transform: none; } }
+
+/* ── round 63 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
+   The pills open smoothly (a wide page, steps "b"). A pill used to open by a change of its least width, which began at
+   nothing and so stood still for half of its time, and the pill with the points grew taller and pushed the others. Now every
+   pill is laid out once, as wide as the column (and the one with points as tall as it will be); what is seen is a plate of its
+   own under the words, cut to the words' width (--w, measured in agent.js) and opened by moving that cut. The pills under an
+   open one are moved with `translate`. Nothing is laid out again while a pill opens. */
+@media (min-width: 821px) {
+  #agent[data-steps='b'] .agent-step, #agent[data-steps='b'] .agent-step.on { display: grid; width: 100%; min-width: 0; background: none; overflow: visible; isolation: isolate; }
+  #agent[data-steps='b'] .agent-step::before { content: ''; position: absolute; z-index: -1; inset: 0; border-radius: 30px; background: var(--soft); clip-path: inset(0 calc(100% - var(--w, 100%)) var(--shut, 0px) 0 round 30px); transition: clip-path 720ms cubic-bezier(0.32, 0.72, 0, 1), background-color 420ms var(--out); }
+  #agent[data-steps='b'] .agent-step.on::before { background: var(--soft-2); clip-path: inset(0 0 0 0 round 30px); }
+  #agent[data-steps='b'] .agent-step b { justify-self: start; }
+  /* the pill with the points: its figure has its place from the start; shut, the plate is cut above it and the pills under it stand that much higher */
+  #agent[data-steps='b'] .agent-step.has-pts { --shut: var(--pts-h, 0px); }
+  #agent[data-steps='b'] .agent-step.has-pts:is(.on, .was) { --shut: 0px; }
+  #agent[data-steps='b'] .agent-step.has-pts.was::before { clip-path: inset(0 calc(100% - max(var(--w, 100%), 220px)) 0 0 round 30px); }
+  #agent[data-steps='b'] .agent-pts { grid-template-rows: 1fr; transition: opacity 420ms var(--out) 140ms; }
+  #agent[data-steps='b'] .agent-pts > .pts-in { padding: 6px 0 4px; }
+  #agent[data-steps='b'] .agent-steps:has(.has-pts) { translate: 0 calc(var(--pts-h, 0px) / 2); transition: translate 720ms cubic-bezier(0.32, 0.72, 0, 1); }
+  #agent[data-steps='b'] .agent-steps:has(.has-pts:is(.on, .was)) { translate: 0 0; }
+  #agent[data-steps='b'] .agent-steps li:has(.has-pts) ~ li { translate: 0 calc(-1 * var(--pts-h, 0px)); transition: opacity 900ms var(--out), filter 900ms var(--out), transform 900ms var(--out), translate 720ms cubic-bezier(0.32, 0.72, 0, 1); }
+  #agent[data-steps='b'] .agent-steps li:has(.has-pts:is(.on, .was)) ~ li { translate: 0 0; }
+}
+@media (prefers-reduced-motion: reduce) { #agent[data-steps='b'] .agent-step::before, #agent[data-steps='b'] .agent-steps, #agent[data-steps='b'] .agent-steps li { transition: none !important; } }
+
+/* earning points: the dots that fly into the counter (reward.js), the tag that says how many, the figure's knock and swell */
+.agent-fx { position: absolute; z-index: 4; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.pts-plus { align-self: center; margin-left: 12px; padding: 5px 11px; border-radius: 9999px; background: var(--accent); color: var(--on-accent); font-size: 16px; line-height: 1; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; white-space: nowrap; opacity: 0; will-change: transform, opacity; }
+@media (prefers-reduced-motion: no-preference) { .agent-pts > .pts-in { transform: scale(calc(1 + var(--kick, 0))); } }
+#agent .agent-pts > .pts-in { overflow: visible; }
+@media (max-width: 820px) {
+  .pts-plus { display: none; }
+  /* the key to skip is gone: the foot needs no line for it */
+  html:not([data-skip='push'])[data-narrow='new']:is([data-psteps='foot'], [data-psteps='row']) #agent[data-v] .agent-in { padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)); }
+}

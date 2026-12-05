@@ -77,8 +77,8 @@ export const SOURCE = {
 
 // ── what is open to build (name, what it belongs to, the system's dot picture for it)
 export const BUILD = {
-  head: 'Next missions.',
-  body: '',   // (the owner took the sentence out: the headline and the missions say it)
+  head: 'Complete a mission.',   // (round 63; it was "Next missions.")
+  body: `Point your AI at our <a class="link" href="${REPO}" rel="noopener">open source</a> repo and contribute an app, an OS improvement, or better security.`,   // (the owner's sentence)
   // name, what it belongs to, the system's dot picture for it, and one sentence that says what it is
   list: [['Phone Internet on the Moto G Play', 'radio', 'browser', 'The modem, so the phone goes online by itself, without a second phone.'],
     ['Bluetooth on the Moto G Play', 'radio', 'recorder', 'For headphones, keyboards and watches.'],

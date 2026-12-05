@@ -18,7 +18,7 @@ registerLayouts('porder', ['quick', 'price', 'side', 'dock']);
 
 const HAS = ORDER.has, PICS = ORDER.pictures;
 const narrow = matchMedia('(max-width: 720px)');
-const KEYS = '<div class="layouts" data-layouts="order"></div><div class="layouts" data-layouts="porder" data-label="phone"></div>', PIC = '<div class="order-pic"></div>';
+const KEYS = '<div class="layouts" data-layouts="order"></div><div class="layouts named" data-layouts="porder" data-label="phone"></div>', PIC = '<div class="order-pic"></div>';
 const HEAD = `<div class="sec-head keyed rise"><h2>${ORDER.head}</h2>${KEYS}</div>`;
 const QTY = `<div class="order-qty" role="group" aria-label="how many"><button type="button" data-q="-1" aria-label="one fewer"><i></i></button><output>1</output><button type="button" data-q="1" aria-label="one more"><i class="plus"></i></button></div>`;
 // a picture of the phone on a card of the system, its caption a chip lying on it at the lower left
