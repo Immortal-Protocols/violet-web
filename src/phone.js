@@ -38,7 +38,7 @@ void main(){ float zz = (vL.z + .46) / .92; if (zz < uZ0 || zz > uZ1) discard;  
   float x = (vL.y - uBandY) / uBandT, band = exp(-x * x) * uBandAmt;
   float sel = uId < .5 ? 0. : (abs(uId - uSelA) < .5 ? 1. - uSelMix : 0.) + (abs(uId - uSelB) < .5 ? uSelMix : 0.);
   gl_FragColor = vec4(d * (1. + band * 1.6), d * band * 1.3, d * sel * 3., 0.); }`;
-const PF = `uniform sampler2D tD; uniform float uFace, uVeil, uAmt, uPalA, uPalB, uWipe, uDark, uGain, uSpotAmt, uRing, uRingAmt, uSelOn; uniform vec2 uTexel, uSpot; uniform vec3 uInk, uHot; varying vec2 vUv;
+const PF = `uniform sampler2D tD; uniform float uFace, uVeil, uAmt, uPalA, uPalB, uWipe, uDark, uGain, uSpotAmt, uRing, uRingAmt, uSelOn, uMelt; uniform vec2 uTexel, uSpot; uniform vec3 uInk, uHot; varying vec2 vUv;
 vec3 ramp(float t, vec3 a, vec3 b, vec3 c, vec3 d, vec3 e){ t = clamp(t, 0., 1.) * 4.; return t < 1. ? mix(a, b, t) : t < 2. ? mix(b, c, t - 1.) : t < 3. ? mix(c, d, t - 2.) : mix(d, e, t - 3.); }
 vec3 pal(float i, float d, float hot){
   float h = smoothstep(.3, .85, hot);
@@ -47,12 +47,14 @@ vec3 pal(float i, float d, float hot){
   if (i < 2.5) return ramp(d + h * .3, vec3(.02, .08, .55), vec3(.05, .38, .95), vec3(.1, .8, .88), vec3(.36, .92, .5), vec3(.95, .97, .34)); // spectrum
   return mix(uInk * mix(1., d * .85, uDark), mix(uHot, vec3(1., .88, .45), smoothstep(.75, 1., hot)), h); }                      // trace: grey, with what the sheet passes lit hot
 float dens(vec2 uv){ return 1. - exp(-texture2D(tD, uv).r * uGain); }
-void main(){ vec4 t = texture2D(tD, vUv); vec2 px = (vUv - uSpot) / uTexel; float rr = length(px);
+void main(){ float mh = fract(sin(floor(vUv.x / (uTexel.x * 5.)) * 12.9898) * 43758.5453), mh2 = fract(sin(floor(vUv.x / (uTexel.x * 23.)) * 78.233) * 43758.5453);
+  vec2 uv = vec2(vUv.x, vUv.y + uMelt * uMelt * (.03 + .34 * mh + .3 * mh2));                                                     // melting: the picture is taken from higher up, more in some columns than in others, so it runs down
+  vec4 t = texture2D(tD, uv); vec2 px = (vUv - uSpot) / uTexel; float rr = length(px);
   float heat = uSpotAmt * exp(-rr * rr / 5200.);
   float d = 1. - exp(-t.r * uGain * (1. + heat * 2.)), hot = 1. - exp(-(t.g + t.r * heat * 2.2) * uGain * 1.6), sel = 1. - exp(-t.b * uGain * 1.5);
-  vec2 o = uTexel * .55; float e = abs(dens(vUv + vec2(o.x, 0.)) - dens(vUv - vec2(o.x, 0.))) + abs(dens(vUv + vec2(0., o.y)) - dens(vUv - vec2(0., o.y)));
+  vec2 o = uTexel * .55; float e = abs(dens(uv + vec2(o.x, 0.)) - dens(uv - vec2(o.x, 0.))) + abs(dens(uv + vec2(0., o.y)) - dens(uv - vec2(0., o.y)));
   d = max(clamp(d * .8 + e * 1.9, 0., 1.), clamp(t.a, 0., 1.));                                                                   // edges, drawn fine; a plain image (the slice) keeps its own greys
-  float gl = 0.; for (int i = 0; i < 8; i++) { float a = float(i) * .7854; gl += texture2D(tD, vUv + vec2(cos(a), sin(a)) * uTexel * 9.).b; } gl = 1. - exp(-gl * .125 * uGain);
+  float gl = 0.; for (int i = 0; i < 8; i++) { float a = float(i) * .7854; gl += texture2D(tD, uv + vec2(cos(a), sin(a)) * uTexel * 9.).b; } gl = 1. - exp(-gl * .125 * uGain);
   float front = -.06 + uWipe * 1.12, wv = 1. - smoothstep(front - .012, front + .012, 1. - vUv.y); vec3 c = mix(pal(uPalA, d, hot), pal(uPalB, d, hot), wv);
   c = mix(c, uHot, smoothstep(.0035, .0008, abs(1. - vUv.y - front)) * step(.03, d) * step(.001, uWipe) * step(uWipe, .999));  // the line the new colours come in behind, seen only on the handset
   vec3 lit = mix(uHot, vec3(1., .93, .74), smoothstep(.55, 1., sel));                                                             // the parts picked out: the accent, to white where they are dense
@@ -60,7 +62,7 @@ void main(){ vec4 t = texture2D(tD, vUv); vec2 px = (vUv - uSpot) / uTexel; floa
   float ring = smoothstep(2.2, .6, abs(rr - uRing)) * uRingAmt + smoothstep(1.6, .4, abs(rr - uRing * .62)) * uRingAmt * .35;
   c = mix(c, uHot, clamp(ring, 0., 1.));
   float a = mix(mix(clamp(d * 1.2 + hot * .3, 0., 1.), clamp(d * d * 1.7 + hot * .3, 0., 1.), uFace), mix(smoothstep(0., .08, d), clamp(d * d * 1.5, 0., 1.), uFace), uDark) * mix(1., uVeil, step(.002, t.a));   // with the screen on, the dark picture is clear where there is little in the way
-  gl_FragColor = vec4(c, max(max(a, sel), max(gl * .5, ring)) * uAmt); }`;
+  gl_FragColor = vec4(c, max(max(a, sel), max(gl * .5, ring)) * uAmt * (1. - smoothstep(.22, .92, uMelt * (.86 + .34 * mh + .3 * mh2)))); }`;
 const ADD = { transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor };
 // what the defence catches, in turn: where on the handset, and what is said beside it
 export const ALERTS = [
@@ -136,7 +138,7 @@ export function createPhone(canvas, { shadows = true } = {}) {
   const xray = []; I.group.traverse((o) => { if (!o.isMesh) return; const x = o.userData.x || {}; if (x.k === 0) return; o.userData.xm = dens(x); o.layers.enable(1); xray.push(o); });
   const shellScan = new THREE.Group(); { const m = new THREE.Mesh(P.bodyG, dens({ k: 1 })), b = new THREE.Mesh(P.backG, dens({ k: 0.5 })); b.position.z = -D / 2; shellScan.add(m, b); shellScan.traverse((o) => o.layers.set(1)); turn.add(shellScan); }
   const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false, samples: 4 });
-  const PU = { tD: { value: rt.texture }, uAmt: { value: 0 }, uFace: { value: 0 }, uVeil: { value: 1 }, uPalA: { value: 0 }, uPalB: { value: 0 }, uWipe: { value: 1 }, uDark: { value: 1 }, uGain: { value: 5 }, uTexel: { value: new THREE.Vector2(1, 1) }, uInk: { value: new THREE.Color(0xf2f1ec) }, uHot: { value: new THREE.Color(0xff6200) }, uSpot: { value: new THREE.Vector2(0.5, 0.5) }, uSpotAmt: { value: 0 }, uRing: { value: 60 }, uRingAmt: { value: 0 }, uSelOn: { value: 0 } };
+  const PU = { tD: { value: rt.texture }, uAmt: { value: 0 }, uFace: { value: 0 }, uVeil: { value: 1 }, uPalA: { value: 0 }, uPalB: { value: 0 }, uWipe: { value: 1 }, uDark: { value: 1 }, uGain: { value: 5 }, uMelt: { value: 0 }, uTexel: { value: new THREE.Vector2(1, 1) }, uInk: { value: new THREE.Color(0xf2f1ec) }, uHot: { value: new THREE.Color(0xff6200) }, uSpot: { value: new THREE.Vector2(0.5, 0.5) }, uSpotAmt: { value: 0 }, uRing: { value: 60 }, uRingAmt: { value: 0 }, uSelOn: { value: 0 } };
   const post = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)), new THREE.ShaderMaterial({ uniforms: PU, vertexShader: 'varying vec2 vUv; void main(){ vUv = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: PF, transparent: true, depthTest: false, depthWrite: false, toneMapped: false }));
   post.frustumCulled = false; const postScene = new THREE.Scene(); postScene.add(post); const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const swap = (on) => { for (const o of xray) { if (on) { o.userData.lm = o.material; o.material = o.userData.xm; } else o.material = o.userData.lm; } };
@@ -248,6 +250,7 @@ export function createPhone(canvas, { shadows = true } = {}) {
       const hl = Math.max(0, s.hl), ha = Math.floor(hl); DG.uSelA.value = ha; DG.uSelB.value = ha + 1; DG.uSelMix.value = sm(hl - ha); DG.uXr.value = s.xr; PU.uSelOn.value = Math.min(1, hl);
       if (api.sel) { DG.uSelA.value = api.sel[0]; DG.uSelB.value = api.sel[1]; DG.uSelMix.value = sm(api.sel[2]); PU.uSelOn.value = api.sel[3] ?? 1; }
       PU.uGain.value = 5 * (1 - 0.42 * Math.max(0, Math.min(1, api.soft || 0)));   // (api.soft: the drawing fainter, so one thing in it can be pointed at)
+      PU.uMelt.value = Math.max(0, Math.min(1, api.melt || 0));
       PU.uAmt.value = sm(s.scan) * s.a * rise; PU.uFace.value = s.face; { const want = pin >= 0 ? pin : Math.round(target.pal); if (want !== PU.uPalB.value) { if (PU.uWipe.value < 0.5 || PU.uAmt.value < 0.05) { PU.uPalB.value = want; if (PU.uAmt.value < 0.05) { PU.uPalA.value = want; PU.uWipe.value = 1; } } else { PU.uPalA.value = PU.uPalB.value; PU.uPalB.value = want; PU.uWipe.value = 0; } } PU.uWipe.value = Math.min(1, PU.uWipe.value + dt / 1.1); }
       PU.uVeil.value = 1 - api.veil * s.sl * (1 - s.melt); slices.set({ level: s.lv, melt: s.melt, chip: s.chipl, amt: s.sl, t, still });
       const xr = s.xr > 0.004; I.group.visible = xr; shellScan.visible = xr; swap(true);
@@ -267,7 +270,7 @@ export function createPhone(canvas, { shadows = true } = {}) {
   // points at that key while the handset is seen through (api.keyTint 0…1)
   const keyTintM = new THREE.MeshBasicMaterial({ color: 0xff6200, transparent: true, opacity: 0, toneMapped: false, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), keyTint = new THREE.Mesh(P.parts.power.geometry, keyTintM); keyTint.scale.set(1.1, 1.02, 2.4); keyTint.visible = false; P.parts.power.add(keyTint);   // (a little proud of the real key, so it is seen from the front too)
   const api = { target, state: s, frame, resize, pointer, sky, turnBy, orientAmt: 0, front: 1, glare: 1, rawScreen: (v) => P.screen.raw(!!v), press: (v) => { P.parts.power.position.x = KEYX - 0.07 * Math.max(0, Math.min(1, v)); }, setDesign, addDesign, setScreens, replay, film, scrub, setMode, project, designCanvas: (i) => cvs[i], back: P.back, alert, apart, canvas,
-    get design() { return design; }, get designs() { return cvs.length; }, onDesign: null, onScreen: null, veil: 0, sel: null, spot: null, keyTint: 0, soft: 0, toneEach: false, shadow: true, skipIntro() { intro = 1; }, pinPalette(i) { pin = i; }, turnTo(a) { spin = a; },
+    get design() { return design; }, get designs() { return cvs.length; }, onDesign: null, onScreen: null, veil: 0, sel: null, spot: null, keyTint: 0, soft: 0, melt: 0, toneEach: false, shadow: true, skipIntro() { intro = 1; }, pinPalette(i) { pin = i; }, turnTo(a) { spin = a; },
     snap() { for (const n in s) s[n] = target[n]; }, redrawScreen() { sDirty = true; },
     repaint() { DESIGNS.forEach((d, i) => { cvs[i] = drawDesign(d); }); lasered = -1; paint(design); } };
   return api;
