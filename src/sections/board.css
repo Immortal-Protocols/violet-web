@@ -402,3 +402,11 @@ html[data-heading='3'] :is(.board-xd, .board-xe) .board-h, html[data-heading='3'
 #board .board-stage .board-card :is(.board-built, .board-made) { grid-row: 4; }
 #board .board-stage .board-st1 .board-card :is(.board-built, .board-made) { display: none; }
 #board .board-stage .board-st0 .board-card .board-pts b { font-size: clamp(30px, 3vw, 44px); }
+
+/* ── round 69: points are in the accent on every card; s: every place a height of its own (the second and third were one height: "it looks like a
+   pyramid"), smaller corners; t is gone */
+#board .board-card .board-pts, #board .board-card:first-child .board-pts, #board .board-loop .board-card:first-child .board-pts, #board .board-st .board-card:first-child .board-pts { color: var(--accent); }
+#board .board-card.board-yours .board-pts { color: var(--on-accent); }
+#board .board-stage .board-st .board-card { height: calc(var(--bh) - var(--drop, 0px)); border-radius: 26px; }
+#board .board-stage .board-card .board-face { border-radius: 17px; }
+#board .board-stage .board-rank { top: 18px; left: 18px; }

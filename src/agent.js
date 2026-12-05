@@ -67,7 +67,9 @@ const CODE = ['// maze.rs', 'use violet::{App, Canvas, Swipe};', '', 'const MAZE
 // where each line begins when the code is counted in letters (a line's end counts as five: the pause of a return)
 const cumOf = (code) => { const out = []; let n = 0; for (const l of code) { out.push(n); n += l.length + 5; } out.push(n); return out; }, CUM = cumOf(CODE);
 // the shooter's own code, as it is in src/raid.js (the owner: "the actual code of the game, the whole set of lines")
-const RAIDCODE = RAID_SRC.replace(/\s+$/, '').split('\n'), CUMR = cumOf(RAIDCODE);
+// (round 69: the part of the file that draws the game, from its heading to the file's end: all 530 lines in four seconds ran too fast to be anything
+// but a blur. The lines keep the numbers they have in the file.)
+const RAIDALL = RAID_SRC.replace(/\s+$/, '').split('\n'), RAIDFROM = Math.max(0, RAIDALL.findIndex((l) => l.startsWith('// ── drawing'))), RAIDCODE = RAIDALL.slice(RAIDFROM), CUMR = cumOf(RAIDCODE);
 // what the plan says and what the file is called, for each game
 const PLAN = { raid: ['a ship, sixteen raiders, a score', 'src/raid.js'], maze: ['a maze, a player, three chasers', 'src/maze.rs'], snake: ['a line of dots, a field, a score', 'src/maze.rs'], breaker: ['a ball, a bar, six rows of blocks', 'src/maze.rs'], rings: ['five rings, a dot, the way in', 'src/maze.rs'] };
 const TOK = /(\/\/.*$)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|\b(use|const|struct|impl|fn|for|in|of|if|else|let|mut|self|function|return|while|continue|export|import|new|null)\b|\b(\d+(?:\.\d+)?)\b|\b([A-Z][A-Za-z0-9_]*)\b/g;
@@ -167,7 +169,7 @@ function game(c, g0, kind = 'maze') {
     { const [x, y] = here, [x2, y2] = at(GAME.path, Math.min(GAME.path.length - 1.01, s + 0.4)), d = Math.hypot(x2 - x, y2 - y) || 1, ux = (x2 - x) / d, uy = (y2 - y) / d, bob = over > 0 ? 1 : 1 + 0.06 * Math.sin(g * 14);
       dot(c, px(x), py(y), 21 * bob, HOT); dot(c, px(x) + ux * 7 - uy * 7, py(y) + uy * 7 + ux * 7 - 1, 4.4, BG); dot(c, px(x) + ux * 7 + uy * 7, py(y) + uy * 7 - ux * 7 - 1, 4.4, BG); }
   } else if (kind === 'raid') {
-    c.save(); c.translate(FX, FY); score = RAID.draw(c, g, over, { hot: HOT, pale: PALE, shot: NTEXT, tail: NTEXT2 }); c.restore();
+    c.save(); c.translate(FX, FY); c.beginPath(); c.rect(0, 0, FW, FH); c.clip(); score = RAID.draw(c, g, over, { hot: HOT, pale: PALE, shot: NTEXT, tail: NTEXT2 }); c.restore();   // (cut by the field: the burst of the ship went over its frame)
   } else if (kind === 'breaker') {
     const B = BRK, tau = g * (B.over / GAME_OVER), i = Math.min(B.fr.length / 3 - 1, Math.floor(tau / B.DT)) * 3, bx = B.fr[i], by = B.fr[i + 1], pxr = B.fr[i + 2];
     for (let k = 0; k < B.rows * B.cols; k++) { const x = FX + B.left + (k % B.cols) * (B.bw + B.gap), y = FY + B.top + Math.floor(k / B.cols) * (B.bh + B.gap), u = (tau - B.gone[k]) / 0.2, row = Math.floor(k / B.cols);
@@ -267,11 +269,11 @@ function agentScreen(c, t, R) {
   const word = t < T.plan ? 'thinking' : done ? 'built' : 'building', el = Math.min(t, T.built) - T.send, PL = PLAN[R.game] || PLAN.maze, real = R.game === 'raid', LIST = real ? RAIDCODE : CODE, SUM = real ? CUMR : CUM, PH = [['plan', PL[0], T.plan, T.write], ['write', PL[1], T.write, T.wrote], ['build', 'for the phone', T.wrote, T.built1], ['install', 'on Home', T.built1, T.built]];
   const code = (top, high, size, lh) => { const cw = OUT((t - T.write + 0.25) / 0.5); if (cw <= 0) return; c.globalAlpha = k * cw; const y0 = top + (1 - cw) * 40, PANEL = '#1e1e1e'; c.fillStyle = PANEL; box(c, 40, y0, 640, high, 14); c.fill(); c.save(); box(c, 40, y0, 640, high, 14); c.clip();
     /* the shooter's file is 530 lines and is written in the same four seconds: its first lines are seen as they are typed, then it runs (the lines paler the faster they go by, so it does not flicker), and it comes to rest on its last lines */
-    const wu = clamp((t - T.write) / (T.wrote - T.write)), fast = real ? clamp(16 * wu * wu * (1 - wu) * (1 - wu)) : 0, pos = (real ? 0.1 * wu + 0.9 * softer(wu) : wu) * SUM[LIST.length]; let n = 0; while (n < LIST.length - 1 && pos >= SUM[n + 1]) n++; const part = clamp((pos - SUM[n]) / Math.max(1, LIST[n].length)), wrote = n + part, room = Math.floor((high - 70) / lh), slide = Math.max(0, wrote - room + 1) * lh, busy = t < T.wrote;
+    const wu = clamp((t - T.write) / (T.wrote - T.write)), glide = 1 - (1 - wu ** 1.4) ** 3.4, fast = real ? clamp(9 * wu * (1 - wu) ** 2.2) * 0.8 : 0, pos = (real ? 0.08 * wu + 0.92 * glide : wu) * SUM[LIST.length];   /* (it gathers speed over its first third and takes the rest of its time to come to rest) */ let n = 0; while (n < LIST.length - 1 && pos >= SUM[n + 1]) n++; const part = clamp((pos - SUM[n]) / Math.max(1, LIST[n].length)), wrote = n + part, room = Math.floor((high - 70) / lh), slide = Math.max(0, wrote - room + 1) * lh, busy = t < T.wrote;
     font(c, size, 400, MONO); c.textBaseline = 'alphabetic'; const ch = c.measureText('M').width, X = real ? 98 : 104, dim = 1 - 0.6 * fast;
     for (let i = Math.max(0, n - room - 3); i <= n; i++) { const y = y0 + 54 + i * lh - slide; if (y < y0 - 4 || y > y0 + high + lh) continue; const text = LIST[i]; c.globalAlpha = k * cw * (i === n ? 1 : dim); const shown = i === n && busy ? Math.ceil(text.length * part) : text.length;
       if (i === n && busy) { c.fillStyle = 'rgba(255, 255, 255, 0.05)'; c.fillRect(40, y - size - 5, 640, lh); }
-      c.textAlign = 'right'; c.fillStyle = i === n && busy ? NTEXT2 : '#55554f'; c.fillText(String(i + 1), X - 22, y); c.textAlign = 'left';
+      c.textAlign = 'right'; c.fillStyle = i === n && busy ? NTEXT2 : '#55554f'; c.fillText(String(i + 1 + (real ? RAIDFROM : 0)), X - 22, y); c.textAlign = 'left';
       let at = 0; const put = (s, colour) => { const from = at; at += s.length; if (from >= shown || !s.trim()) return; c.fillStyle = colour; c.fillText(s.slice(0, shown - from), X + from * ch, y); };
       TOK.lastIndex = 0; let m, last = 0; while ((m = TOK.exec(text))) { if (m.index > last) put(text.slice(last, m.index), '#c4c3be'); put(m[0], m[1] ? '#74736e' : m[2] ? '#e9e2d2' : m[3] ? KEYW : m[4] ? KEYW : NTEXT); last = m.index + m[0].length; if (!m[0].length) TOK.lastIndex++; } if (last < text.length) put(text.slice(last), '#c4c3be');
       if (i === n && busy) { c.fillStyle = HOT; c.fillRect(X + shown * ch + 2, y - size + 2, ch * 0.8, size + 2); } }
@@ -342,7 +344,7 @@ function bar(c, y, app, k, t, age = 9) {
 const MISSIONS = [['A camera app', 'camera', 450], ['A messages app', 'messages', 400], ['Whatever you want', 'build', 300], ['Phone internet', 'browser', 800], ['All eight cores', 'pixels', 700], ['Verified boot', 'settings', 600], ['Encrypted storage', 'files', 550]];
 // The key is pressed first, to be seen: the finger's mark stands on it for a third of a second and the word gives a little. Then the plate goes
 // over on a spring: its leading edge is quicker than its trailing one, so it is longer on its way and whole again where it lands.
-function kinds(c, t) { const x = t - SH.miss - 0.1, lead = sp(x, 0.8, 0.36), trail = sp(x - 0.05, 0.84, 0.46), press = Math.sin(clamp((t - SH.miss + 0.36) / 0.5) * Math.PI), k = clamp(lead);
+function kinds(c, t) { const x = t - SH.miss - 0.12, lead = sp(x, 1, 0.42), trail = sp(x - 0.02, 1, 0.5), press = Math.sin(clamp((t - SH.miss + 0.36) / 0.5) * Math.PI), k = clamp(lead);
   c.fillStyle = dk('G'); c.fillRect(0, 300, W, 112); c.fillStyle = dk('FIELD'); box(c, 24, 308, 672, 96, 12); c.fill(); c.fillStyle = dk('BOX'); const x0 = 32 + 328 * Math.min(trail, lead), x1 = 360 + 328 * Math.max(trail, lead); box(c, x0, 316, x1 - x0, 80, 8); c.fill();
   font(c, fit(c, 'Games', 90)); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = k < 0.5 ? dk('INK') : dk('INK2'); c.fillText('Apps', 196, 357);
   c.save(); c.translate(524, 357); c.scale(1 - 0.06 * press, 1 - 0.06 * press); c.fillStyle = k < 0.5 ? dk('INK2') : dk('INK'); c.fillText('Missions', 0, 0); c.restore(); c.textAlign = 'left'; c.textBaseline = 'alphabetic';
@@ -353,19 +355,19 @@ function mrow(c, y, [name, pic, pts]) { box(c, 24, y, 672, 128, 12); c.fillStyle
 // the Store: its list, what has arrived in it, and the sheet that takes the address
 function storeScreen(c, t) {
   if (ok(P.store)) c.drawImage(P.store, 0, 0, W, H); else { c.fillStyle = dk('G'); c.fillRect(0, 0, W, H); }
-  const n = arrived(t), mx = t - SH.miss - 0.12, mk = mx > 0 ? 1 : 0, gone = softer(mx / 0.3);   // mx: how long ago the list began to go over to the missions
+  const n = arrived(t), mx = t - SH.miss - 0.12, mk = mx > 0 ? 1 : 0, gone = sp(mx, 1, 0.5);   /* (round 69: the plate, the apps and the missions are on one spring that does not overshoot: one movement) */   // mx: how long ago the list began to go over to the missions
   kinds(c, t);
   if (n > 0 || mk > 0) { c.save(); c.beginPath(); c.rect(0, 430, W, 976); c.clip(); c.fillStyle = dk('G'); c.fillRect(0, 430, W, 976);
-    if (gone < 1) { c.save(); c.globalAlpha = 1 - gone; c.translate(-gone * 420, 0);   /* (the apps leave to the left, all at once, quickly) */
+    if (gone < 0.999) { c.save(); c.globalAlpha = 1 - smooth(gone * 1.25); c.translate(-gone * 720, 0);   /* (the apps leave to the left, all at once, quickly) */
       // a newcomer takes the first place; every row under it goes down one. They do not go as one block: a row starts a moment after the one above it (22 ms,
       // no more than six rows' worth), and each goes softly (no speed at its start or its end), so the list gives way as a wave
-      const give = (m, depth) => { const d = Math.min(6, depth); return 136 * sp(t - ARRIVE[m] - 0.014 * d, 0.8 + 0.01 * d, 0.42 + 0.02 * d); };   /* (the rows nearest the newcomer are the quickest and bounce a hair; the ones further down are softer) */
+      const give = (m, depth) => { const d = Math.min(6, depth); return 136 * sp(t - ARRIVE[m] - 0.005 * d, 0.82 + 0.006 * d, 0.4 + 0.008 * d); };   /* (the rows nearest the newcomer are the quickest and bounce a hair; the ones further down are softer) */
       for (let i = n - 1; i >= 0; i--) { let y = 436; for (let m = i + 1; m < ARRIVE.length; m++) y += give(m, m - i); if (y < 1420) bar(c, y, FEED[i], clamp((t - ARRIVE[i]) / 0.16), t, t - ARRIVE[i]); }
       if (ok(P.store)) for (let j = 0; j < 8; j++) { let y = 436 + 136 * j; for (let m = 0; m < ARRIVE.length; m++) y += give(m, m + 1 + j); if (y < 1420) c.drawImage(P.store, 0, 436 + 136 * j, W, 136, 0, y, W, 136); }
       c.restore(); }
     // the missions come in from the right, where their key is, as one list
     // the missions come in from the right, where their key is: each row on a spring, a row a moment after the one above it (the gaps grow shorter)
-    if (mk > 0) MISSIONS.forEach((m, j) => { const x = mx - 0.05 - 0.2 * (1 - Math.exp(-j * 0.32)), k = sp(x, 0.82, 0.46); if (x <= 0) return; c.save(); c.globalAlpha = clamp(x / 0.12); c.translate((1 - k) * 560, 0); mrow(c, 436 + 136 * j, m); c.restore(); });
+    if (mk > 0) MISSIONS.forEach((m, j) => { const x = mx - 0.01 * j, k = sp(x, 1, 0.5 + 0.012 * j); if (x <= 0) return; c.save(); c.globalAlpha = clamp(x / 0.1); c.translate((1 - k) * 720, 0); mrow(c, 436 + 136 * j, m); c.restore(); });
     c.restore(); }
   const up = OUT((t - SH.sheet) / 0.62) * (1 - INOUT((t - SH.shut) / 0.5));
   if (up > 0.002) { c.globalAlpha = 0.82 * up; c.fillStyle = dk('SCRIM'); c.fillRect(0, 56, W, H - 56); c.globalAlpha = 1; const oy = (1 - up) * 800;
@@ -417,7 +419,8 @@ const GAINS = [
 // (round 63: the points come as dots that fly from the handset into the counter, five points each (reward.js draws them). at: when the first leaves;
 // d: over how long they leave, closer together toward the end; from: where on the screen the thing was done; lands: when each one is in.)
 let PLEAD = 0;   // (round 65: when no dot flies, the count begins this much sooner: there is nothing to wait for)
-const FLY = 0.62, BURSTS = [{ at: SH.pick + 0.2, d: 0.5, v: 40, n: 8, from: [430, 640] }, { at: SH.add + 0.15, d: 0.7, v: 60, n: 12, from: [360, 1031] }, { at: SH.popped, d: 1.05, v: 200, n: 40, from: [628, 500] }];
+// (round 69, the owner: "it shouldn't have multiple stages of points": the 300 come once, when "Add to the Store" is pressed)
+const FLY = 0.62, BURSTS = [{ at: SH.add + 0.12, d: 1.3, v: 300, n: 50, from: [360, 1031] }];
 for (const b of BURSTS) { b.lands = Array.from({ length: b.n }, (_, j) => b.at + FLY + b.d * ((j + 0.5) / b.n) ** 0.7); b.end = b.at + FLY + b.d; }
 const ptsAt = (t) => { let n = 0; for (const b of BURSTS) { if (t <= b.at + FLY) continue; if (t >= b.end) { n += b.v; continue; } const each = b.v / b.n; for (const l of b.lands) if (t >= l) n += each; } return n; };   // what has landed by now
 const ptsBusy = (t) => BURSTS.some((b) => t > b.at + FLY - 0.05 && t < b.end + 0.12);   // dots are landing
@@ -430,7 +433,7 @@ const addPic = () => { const src = P.storeAdd; if (!ok(src)) return src; if (add
     g.fillStyle = '#1c1c1c'; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillText(say, x0, 1046); g.drawImage(src, 508, 1004, 62, 56, x0 + w + 19, 1004, 62, 56); } catch { addCv = null; return src; } } return addCv || src; };
 // the counter: three windows, in each a strip of the figures 0 to 9 and 0 again, moved so that a figure rolls into the next as on a meter
 const BLUR = (() => { if (typeof document === 'undefined') return []; document.body.insertAdjacentHTML('beforeend', `<svg width="0" height="0" style="position:absolute" aria-hidden="true">${[0, 1, 2].map((k) => `<filter id="odo-blur-${k}" x="-10%" y="-60%" width="120%" height="220%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="0 0"/></filter>`).join('')}</svg>`); return [0, 1, 2].map((k) => document.querySelector(`#odo-blur-${k} feGaussianBlur`)); })();
-const PTS = `<em class="agent-pts" aria-hidden="true"><span class="pts-in"><span class="odo">${'<span class="odo-d"><span class="odo-s">0<br>1<br>2<br>3<br>4<br>5<br>6<br>7<br>8<br>9<br>0</span></span>'.repeat(3)}</span><small>pt</small></span><span class="pts-track"><i></i><i></i><i></i></span></em>`;
+const PTS = `<em class="agent-pts" aria-hidden="true"><span class="pts-in"><span class="odo">${'<span class="odo-d"><span class="odo-s">0<br>1<br>2<br>3<br>4<br>5<br>6<br>7<br>8<br>9<br>0</span></span>'.repeat(3)}</span><small>pt</small></span><span class="pts-track">${'<i></i>'.repeat(BURSTS.length)}</span></em>`;
 // which view the stage takes after the app has closed: 5 Home (the new tile, the hold, the menu), 6 the Store, 7 its sheet, 8 the top of its list, 9 the whole handset while others arrive
 const scLate = (t) => (t < SH.store + 0.1 ? 5 : t < SH.sheet - 0.2 ? 6 : t < SH.shut + 0.15 ? 7 : t < SH.others - 0.3 ? 8 : 9);
 

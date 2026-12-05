@@ -111,7 +111,7 @@ export const NARROWS = ['new', 'before']; registerLayouts('narrow', NARROWS);
 export const SAYS = ['benefits', 'steps']; registerLayouts('says', SAYS);
 // round 65: how the points come. ticks: small "+5"s rise from the counter; roll: the counter alone; track: a line of three stretches fills under it;
 // sparks: a few dots leave the figure; fly: the dots through the air of round 63
-export const PTSFX = ['scatter', 'swarm', 'stream', 'roll', 'track']; registerLayouts('ptsfx', PTSFX);   /* (round 67: fly first, drawn anew; sparks is gone) */
+export const PTSFX = ['swarm', 'scatter', 'stream', 'roll', 'track']; registerLayouts('ptsfx', PTSFX);   /* (round 69: swarm first: "I think Swarm looks best") */   /* (round 67: fly first, drawn anew; sparks is gone) */
 export const PSTEPS = ['foot', 'row', 'top'], SKIPS = ['off', 'push'], HEROSUB = ['off', 'on']; registerLayouts('psteps', PSTEPS); registerLayouts('skip', SKIPS); registerLayouts('herosub', HEROSUB);   /* (round 63: the key "skip the demo" is gone, and its places with it) */
 // the opening's ground (it was a setting of the opening itself: here it can be changed from anywhere on the page), and whether it moves
 export const SKIES = ['a', 'f', 'g', 'h', 'j', 'q', 'r', 'k', 'l', 'm', 'o', 'p'], MOVES = ['on', 'off']; registerLayouts('sky', SKIES); registerLayouts('skymove', MOVES);
