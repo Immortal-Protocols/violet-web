@@ -144,10 +144,12 @@ const CAUGHT = (() => { const s = GAME_OVER * PACE, p = at(GAME.path, s); let be
 //   the two edges of the field; the owner: "not really great, so edged on the screen".)
 //   on the way in some of them already drop something at the ship, and the ship already fires at them (the owner: "they should already shoot there")
 //   in place they are a formation that breathes (wider and narrower) and sways, their feet stepping; each one swells a little as it lands
-//   now and then one of the lowest row drops out of its place and dives at the ship, dropping something on the way
-//   the ship moves under what it is after, leads its shots, and gets out of the way of what falls; the last thing dropped it does not get away from
+//   now and then one of the lowest row drops out of its place and swoops at the ship, dropping something on the way, and climbs back
+//   the ship moves under what it is after, leads its shots, and gets out of the way of what falls; the last thing dropped comes down
+//   fast and it does not get away from it: that ends the game, a little before the game's own time is up (the owner: it took too
+//   long to hit, the game can end slightly sooner, and the ship should blast)
 // All of it is worked out once (who is shot when, where the ship is at every moment), so it plays the same at any speed and both ways.
-const RAID = (() => { const DT = 1 / 120, SY = FH - 96, VS = 1900, VB = 760, GX = 88, GY = 76, MX = FW / 2, Y0 = 150, SPEED = 1000, GAP = 0.075, DIVE = 1.9, FINAL = 15, slot = [];
+const RAID = (() => { const DT = 1 / 120, SY = FH - 96, VS = 1900, VB = 760, VF = 1000, GX = 88, GY = 76, MX = FW / 2, Y0 = 150, SPEED = 1000, GAP = 0.075, DIVE = 1.9, FINAL = 15, slot = [];
   for (let i = 0; i < 4; i++) slot.push([i - 1.5, 0]); for (let r = 1; r <= 2; r++) for (let i = 0; i < 6; i++) slot.push([i - 2.5, r]);
   const N = slot.length, side = (i) => (slot[i][0] < 0 ? -1 : 1), rank = slot.map((_, i) => slot.filter((s, j) => side(j) === side(i) && (s[1] < slot[i][1] || (s[1] === slot[i][1] && Math.abs(s[0]) < Math.abs(slot[i][0])))).length), wait = (i) => 0.05 + rank[i] * GAP;
   const home = (i, t) => { const br = 1 + 0.07 * Math.sin(t * 2.1); return [MX + slot[i][0] * GX * br + 30 * Math.sin(t * 1.15), Y0 + slot[i][1] * GY * (0.93 + 0.07 * br)]; };
@@ -161,22 +163,24 @@ const RAID = (() => { const DT = 1 / 120, SY = FH - 96, VS = 1900, VB = 760, GX 
   const LEN = acc[acc.length - 1], T1 = LEN / SPEED, GATE = trunk[trunk.length - 1], along = (l) => { let k = 1; while (k < acc.length - 1 && acc[k] < l) k++; const u = Math.max(0, Math.min(1, (l - acc[k - 1]) / (acc[k] - acc[k - 1]))); return [trunk[k - 1][0] + (trunk[k][0] - trunk[k - 1][0]) * u, trunk[k - 1][1] + (trunk[k][1] - trunk[k - 1][1]) * u]; };
   // from the end of that way each one flies to its own place and slows as it gets there (the farther the place, the longer it takes)
   const far = slot.map((s) => Math.hypot(Math.abs(s[0]) * GX - GATE[0], Y0 + s[1] * GY - GATE[1])), ap = far.map((d) => (1.6 * d) / SPEED), arrive = slot.map((_, i) => wait(i) + T1 + ap[i]);
-  const divers = [{ i: 12, t0: 1.9, tx: null }, { i: 13, t0: 2.5, tx: null }, { i: FINAL, t0: GAME_OVER - 1.55, tx: null }];
+  const divers = [{ i: 12, t0: 1.85, tx: null }, { i: 10, t0: 2.2, tx: null }, { i: FINAL, t0: 2.5, tx: null }];
   // who drops something on the way in, and how far along the way (it is thrown toward where the ship is at that moment)
   const drops = [{ i: 0, l: 300 }, { i: 8, l: 380 }, { i: 11, l: 320 }];
   // where one of them is: on its way in, at home, or diving. flying: 0 at home … 1 on a path (so it can be drawn leaning into its way)
   const pos = (i, t) => { const s = side(i), h = home(i, t), d = divers.find((v) => v.i === i && v.tx != null && t >= v.t0 && t < v.t0 + DIVE);
-    if (d) { const w = (t - d.t0) / DIVE, from = home(i, d.t0); if (w < 0.72) { const u = w / 0.72; return [...bez(from, [from[0] + s * 40, from[1] + 170], [d.tx - s * 170, FH * 0.58], [d.tx + s * 50, FH + 80], u * u * (3 - 2 * u) * 0.25 + u * 0.75), Math.min(1, u * 8)]; }
-      const u = ease((w - 0.72) / 0.28); return [h[0], -70 + (h[1] + 70) * u, 1 - u]; }
+    // a dive is a swoop: down and across toward where the ship stood, round a turn well above it, and up again to its own place
+    // (it never comes down to the ship's row: it used to fly out at the foot, straight through the ship)
+    if (d) { const w = (t - d.t0) / DIVE, from = home(i, d.t0), LOW = SY - 260; if (w < 0.55) { const u = w / 0.55; return [...bez(from, [from[0] + s * 40, from[1] + 170], [d.tx - s * 170, LOW - 190], [d.tx - s * 30, LOW], u * u * 0.35 + u * 0.65), Math.min(1, u * 8)]; }
+      const u = (w - 0.55) / 0.45; return [...bez([d.tx - s * 30, LOW], [d.tx + s * 72, LOW + 141], [h[0] + s * 150, h[1] + 260], h, 1 - Math.pow(1 - u, 1.5)), 1 - u * u]; }
     const tau = t - wait(i); if (t >= arrive[i]) return [h[0], h[1], 0]; if (tau <= 0) return [MX + s * trunk[0][0], trunk[0][1], 1];
     if (tau < T1) { const p = along(tau * SPEED); return [MX + s * p[0], p[1], 1]; }
     const u = (tau - T1) / ap[i], g0 = [MX + s * GATE[0], GATE[1]]; return [...bez(g0, [g0[0], g0[1] - far[i] / 3], [h[0], h[1] + far[i] * 0.3], h, 1 - Math.pow(1 - u, 1.6)), 1 - u * u]; };
-  const dead = new Array(N).fill(1e9), shots = [], bombs = [], ship = []; let t = 0, sx = MX, cool = 0.3, flying = [], fatal = null;
-  while (t < GAME_OVER + 0.05) { t += DT; for (const d of divers) { if (d.tx == null && t >= d.t0 && dead[d.i] > 1e8) d.tx = sx; const w = (t - d.t0) / DIVE; if (d.tx != null && !d.dropped && w >= 0.3 && dead[d.i] > 1e8) { d.dropped = true; const p = pos(d.i, t); if (d.i === FINAL) fatal = { t0: t, x: p[0], y: p[1] + 20 }; else bombs.push({ t0: t, x: p[0], y: p[1] + 20, vx: 0 }); } }
+  const dead = new Array(N).fill(1e9), shots = [], bombs = [], ship = []; let t = 0, sx = MX, cool = 0.3, flying = [], fatal = null, over = GAME_OVER;
+  while (t < over + 0.02) { t += DT; for (const d of divers) { if (d.tx == null && t >= d.t0 && dead[d.i] > 1e8) d.tx = sx; const w = (t - d.t0) / DIVE; if (d.tx != null && !d.dropped && w >= 0.3 && dead[d.i] > 1e8) { d.dropped = true; const p = pos(d.i, t); if (d.i === FINAL) { fatal = { t0: t, x: p[0], y: p[1] + 20 }; over = Math.min(GAME_OVER, t + (SY - 8 - fatal.y) / VF); } else bombs.push({ t0: t, x: p[0], y: p[1] + 20, vx: 0 }); } }
     for (const e of drops) if (!e.done && t >= wait(e.i) + e.l / SPEED) { e.done = true; if (dead[e.i] > 1e8) { const p = pos(e.i, t), fall = (SY - p[1] - 20) / VB; bombs.push({ t0: t, x: p[0], y: p[1] + 20, vx: Math.max(-230, Math.min(230, (sx - p[0]) / fall)) }); } }
-    const end = t > GAME_OVER - 0.75;
-    // what the ship is after: the nearest one in the field, on its way in or in place (never the one that ends the game); it leads its shot
-    let tgt = -1, best = 1e9; for (let i = 0; i < N; i++) if (dead[i] > 1e8 && i !== FINAL && t > wait(i) + 0.12 && !flying.some((f) => f.i === i) && !divers.some((d) => d.i === i && t < d.t0 + 0.5) && !drops.some((e) => e.i === i && !e.done)) { const p = pos(i, t), k = Math.abs(p[0] - sx) - p[1] * 0.25; if (p[1] > 20 && p[1] < SY - 150 && k < best) { best = k; tgt = i; } }
+    const end = fatal != null && t > over - 0.26;   // (too late to get out of the way)
+    // what the ship is after: one that is diving at it, else the nearest one in the field, on its way in or in place (never the one that ends the game); it leads its shot
+    let tgt = -1, best = 1e9; for (let i = 0; i < N; i++) if (dead[i] > 1e8 && i !== FINAL && t > wait(i) + 0.12 && !flying.some((f) => f.i === i) && !divers.some((d) => d.i === i && t < d.t0 + 0.5) && !drops.some((e) => e.i === i && !e.done)) { const p = pos(i, t), k = Math.abs(p[0] - sx) - p[1] * 0.25 - (divers.some((d) => d.i === i && d.tx != null) ? 3000 : 0); if (p[1] > 20 && p[1] < SY - 150 && k < best) { best = k; tgt = i; } }   // (one that dives at it comes first)
     let want = sx; if (tgt >= 0) { let q = pos(tgt, t); for (let n = 0; n < 3; n++) q = pos(tgt, t + (SY - q[1]) / VS); want = q[0]; }
     // it gets out of the way of what falls: where something is about to land it does not stand, and it does not cross under it
     const aim = want, low = []; for (const b of bombs) { const by = b.y + (t - b.t0) * VB; if (by < SY + 30 && SY - by < 250) low.push(b.x + b.vx * ((SY - b.y) / VB)); }
@@ -186,13 +190,13 @@ const RAID = (() => { const DT = 1 / 120, SY = FH - 96, VS = 1900, VB = 760, GX 
       if (tgt >= 0 && cool <= 0 && Math.abs(aim - sx) < 8) { cool = 0.3; const f = { t0: t, x: sx, i: tgt, t1: 1e9 }; shots.push(f); flying.push(f); } }
     flying = flying.filter((f) => { const y = SY - 22 - (t - f.t0) * VS; if (y < -30) { f.t1 = t; return false; } for (let i = 0; i < N; i++) if (dead[i] > 1e8 && i !== FINAL && !divers.some((d) => d.i === i && t < d.t0 + 0.35) && !drops.some((e) => e.i === i && !e.done)) { const p = pos(i, t); if (Math.abs(p[0] - f.x) < 30 && Math.abs(p[1] - y) < 26) { f.t1 = t; dead[i] = t; return false; } } return true; });
     ship.push(sx); }
-  return { N, slot, dead, shots, bombs, fatal, ship, pos, arrive, SY, DT, VS, VB, end: sx }; })();
+  return { N, slot, dead, shots, bombs, fatal, ship, pos, arrive, SY, DT, VS, VB, over, end: sx }; })();
 const FIG = [['.#.#.', '#####', '#.#.#', '.#.#.'], ['#...#', '.###.', '##.##', '#...#'], ['.###.', '#####', '#.#.#', '#.#.#']], FIG2 = ['#.#.#', '.#.#.', '.#.#.'], SHIP = ['..#..', '.###.', '#####', '##.##'];
 const STARS = Array.from({ length: 34 }, (_, k) => { const r = (n) => { const v = Math.sin(k * 127.1 + n * 311.7) * 43758.5453; return v - Math.floor(v); }; return [r(1) * FW, r(2) * FH, 22 + r(3) * 70, 1.6 + r(4) * 1.4]; });
 const figure = (c, rows5, cx, cy, pitch, r, colour, turn = 0) => { c.save(); c.translate(cx, cy); if (turn) c.rotate(turn); c.fillStyle = colour; c.beginPath(); rows5.forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] === '#') { const x = (i - (row.length - 1) / 2) * pitch, y = (j - (rows5.length - 1) / 2) * pitch; c.moveTo(x + r, y); c.arc(x, y, r, 0, 7); } }); c.fill(); c.restore(); };
 
 function game(c, g0, kind = 'maze') {
-  const g = Math.min(Math.max(0, g0), GAME_OVER), over = g0 - GAME_OVER, lit = over < 0 || over > 0.84 || Math.floor(over * 7.2) % 2 === 1, BG = '#0c0c0c', PALE = '#d9d7d1'; let score = 0;
+  const END = kind === 'raid' ? RAID.over : GAME_OVER, g = Math.min(Math.max(0, g0), END), over = g0 - END, lit = kind === 'raid' ? over < 0.62 || over > 1.42 || Math.floor((over - 0.62) * 7.2) % 2 === 1 : over < 0 || over > 0.84 || Math.floor(over * 7.2) % 2 === 1, BG = '#0c0c0c', PALE = '#d9d7d1'; let score = 0;
   c.fillStyle = BG; c.fillRect(0, 0, W, H); c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
   // the field: a fine line round it
   if (kind !== 'maze') { c.strokeStyle = '#3a3936'; c.lineWidth = 3; box(c, FX, FY, FW, FH, 26); c.stroke(); c.beginPath(); c.rect(FX, FY, FW, FH + 80); c.clip(); } if (!lit) c.globalAlpha = 0.22;   // lost: everything blinks
@@ -224,9 +228,14 @@ function game(c, g0, kind = 'maze') {
       const f = FIG[kind2].slice(0, 3).concat(step || p[2] > 0.5 ? FIG[kind2][3] : FIG2[kind2]); const land = (g - Q.arrive[i]) / 0.22, big = land > 0 && land < 1 ? 1 + 0.17 * (1 - land) * (1 - land) : 1; figure(c, f, x, y, 11 * big, 4.3 * big, ['#f3f2ed', '#c9c7c1', '#a9a7a2'][kind2], turn); }
     for (const f of Q.shots) { if (g < f.t0 || g >= f.t1) continue; const y = FY + Q.SY - 22 - (g - f.t0) * Q.VS; dot(c, FX + f.x, y, 4.5, NTEXT); dot(c, FX + f.x, y + 13, 3.6, NTEXT); dot(c, FX + f.x, y + 25, 2.6, NTEXT2); }
     for (const b of Q.bombs) { const y = FY + b.y + (g - b.t0) * Q.VB, x = FX + b.x + b.vx * (g - b.t0); if (g < b.t0 || y > FY + FH + 20) continue; dot(c, x + 4 * Math.sin(g * 26), y, 6, HOT); dot(c, x - b.vx * 0.019, y - 14, 3.6, HOT); }
-    if (Q.fatal && g >= Q.fatal.t0) { const k = clamp((g - Q.fatal.t0) / (GAME_OVER - Q.fatal.t0)), x = FX + lerp(Q.fatal.x, Q.end, k) + 6 * Math.sin(g * 26), y = FY + lerp(Q.fatal.y, Q.SY - 8, k); if (over <= 0) { dot(c, x, y, 7, HOT); dot(c, x, y - 15, 4.5, HOT); } }
-    if (over > 0 && over < 0.5) { const u = over / 0.5; c.globalAlpha = 1 - u; for (let k = 0; k < 14; k++) { const a = (k / 14) * Math.PI * 2; dot(c, sx + Math.cos(a) * 70 * OUT(u), FY + Q.SY + Math.sin(a) * 70 * OUT(u), 6 * (1 - u) + 1, HOT); } c.globalAlpha = A0; }
-    figure(c, SHIP, sx, FY + Q.SY, 12, 4.8, HOT);
+    if (Q.fatal && g >= Q.fatal.t0) { const k = clamp((g - Q.fatal.t0) / (Q.over - Q.fatal.t0)), x = FX + lerp(Q.fatal.x, Q.end, k) + 6 * Math.sin(g * 26), y = FY + lerp(Q.fatal.y, Q.SY - 8, k); if (over <= 0) { dot(c, x, y, 7, HOT); dot(c, x, y - 15, 4.5, HOT); } }
+    // hit: the ship blasts apart. Its own dots fly outward, each its own way and a little upward, and a ring of sparks goes
+    // out past them; all of it slows and fades over three quarters of a second. After that there is no ship.
+    if (over > 0 && over < 0.75) { const u = over / 0.75, e = OUT(u); c.globalAlpha = 1 - u * u;
+      SHIP.forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] === '#') { const ox = (i - 2) * 12, oy = (j - 1.5) * 12, d = Math.hypot(ox, oy) || 1, far = 46 + 70 * (((i * 7 + j * 3) % 5) / 4); dot(c, sx + ox + (ox / d) * far * e, FY + Q.SY + oy + (oy / d) * far * e - 30 * e, 4.8 * (1 - 0.5 * u), HOT); } });
+      for (let k = 0; k < 18; k++) { const a = k * 2.399, far = 64 + 96 * (((k * 5) % 7) / 6); dot(c, sx + Math.cos(a) * far * e, FY + Q.SY - 8 + Math.sin(a) * far * e, 3.4 * (1 - u) + 0.8, k % 3 ? PALE : HOT); }
+      c.globalAlpha = A0; }
+    if (over <= 0) figure(c, SHIP, sx, FY + Q.SY, 12, 4.8, HOT);
   } else if (kind === 'breaker') {
     const B = BRK, tau = g * (B.over / GAME_OVER), i = Math.min(B.fr.length / 3 - 1, Math.floor(tau / B.DT)) * 3, bx = B.fr[i], by = B.fr[i + 1], pxr = B.fr[i + 2];
     for (let k = 0; k < B.rows * B.cols; k++) { const x = FX + B.left + (k % B.cols) * (B.bw + B.gap), y = FY + B.top + Math.floor(k / B.cols) * (B.bh + B.gap), u = (tau - B.gone[k]) / 0.2, row = Math.floor(k / B.cols);
@@ -257,7 +266,7 @@ function game(c, g0, kind = 'maze') {
     S.foods.forEach((f, k) => { const u = (s - S.eat[k]) / 2.2; if (u > 0 && u < 1) { c.globalAlpha = A0 * (1 - u); c.strokeStyle = HOT; c.lineWidth = 3; c.beginPath(); c.arc(FX + (f[0] + 0.5) * 60, FY + (f[1] + 0.5) * 60, 26 + 30 * OUT(u), 0, 7); c.stroke(); c.globalAlpha = A0; } });
   }
   c.restore(); c.globalAlpha = 1;
-  if (over > 0 && over < 0.18) { c.globalAlpha = 0.2 * (1 - over / 0.18); c.fillStyle = '#fff'; c.fillRect(FX, FY, FW, FH); c.globalAlpha = 1; }   // the moment it is lost: a short flash
+  if (over > 0 && over < 0.18 && kind !== 'raid') { c.globalAlpha = 0.2 * (1 - over / 0.18); c.fillStyle = '#fff'; c.fillRect(FX, FY, FW, FH); c.globalAlpha = 1; }   // the moment it is lost: a short flash
   font(c, 24, 400, MONO); c.fillStyle = NTEXT2; c.textBaseline = 'alphabetic'; c.textAlign = 'left'; c.fillText('SCORE', 44, 150); c.textAlign = 'right'; c.fillText('BEST', 676, 150); c.textAlign = 'left';
   font(c, 58, 400, MONO); c.fillStyle = NTEXT; c.fillText(String(score).padStart(4, '0'), 42, 220); c.textAlign = 'right'; c.fillStyle = NTEXT2; c.fillText('2480', 678, 220); c.textAlign = 'center'; font(c, 30, 300); c.fillStyle = NTEXT2; c.fillText(APP.toLowerCase(), 360, 214); c.textAlign = 'left';
   // under the field: the lives, the level
@@ -512,7 +521,7 @@ export function agentDemo(root) {
     // pace(v): how fast the clock goes (1 as it is; more when the reader is ahead of the run and it has to come after them)
     pace(v) { rateTo = v; },
     seek(v) { scrub = v; }, restart() { if (!still) t = 0; }, marks() { return { g0: 0.22, g1: agSteps[1].at + 1.3, g2: T.send - 0.2, g3: T.app - 0.25, home: T.home + 1.4, menu: SH.menu + 0.5, typed: SH.typed, mine: SH.mine + 0.5, others: SH.others, hold: agSteps[1].at + 0.6, far: S.start === 'talk' ? TALK.open + 0.7 : SIDE.far, send: T.send, app: T.app, close: T.close, end: T.len - 1.85 }; },
-    tick(dt, go) { if (xf < 1) xf = Math.min(1, xf + (dt || 0.016) / 0.5); if (scrub != null && !still) t += (scrub - t) * (1 - Math.exp(-(dt || 0.016) / 0.14)); else if (go && !still && !paused && !(holdAt != null && t >= holdAt)) { rate += (rateTo - rate) * (1 - Math.exp(-dt / 0.35)); t += dt * rate * (S.game === 'raid' ? 1 - 0.5 * smooth((t - T.app) / 0.3) * (1 - smooth((t - T.app - GAME_OVER + 0.1) / 0.3)) : 1); if (holdAt != null && t > holdAt) t = holdAt; if (t >= T.len) t = 0; } if (!(t >= 0 && t < T.len)) t = 0;
+    tick(dt, go) { if (xf < 1) xf = Math.min(1, xf + (dt || 0.016) / 0.5); if (scrub != null && !still) t += (scrub - t) * (1 - Math.exp(-(dt || 0.016) / 0.14)); else if (go && !still && !paused && !(holdAt != null && t >= holdAt)) { rate += (rateTo - rate) * (1 - Math.exp(-dt / 0.35)); t += dt * rate * (S.game === 'raid' ? (1 - 0.5 * smooth((t - T.app) / 0.3) * (1 - smooth((t - T.app - RAID.over + 0.04) / 0.25))) * (t - T.app > RAID.over + 1.45 && t < T.close - 0.1 ? 2 : 1) : 1); if (holdAt != null && t > holdAt) t = holdAt; if (t >= T.len) t = 0; } if (!(t >= 0 && t < T.len)) t = 0;
       // the system's own dots and ring follow the run: called, listening (your voice), thinking, still
       const called = S.start === 'talk' ? TALK.press : SIDE.p2, v = voice(t);
       if (t < called || t >= T.app) S.E.set('idle'); else if (t < T.send) S.E.set('listening'); else if (t < T.built) S.E.set('thinking'); else S.E.set('listening');
