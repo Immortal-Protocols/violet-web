@@ -229,13 +229,15 @@ function game(c, g0, kind = 'maze') {
     for (const f of Q.shots) { if (g < f.t0 || g >= f.t1) continue; const y = FY + Q.SY - 22 - (g - f.t0) * Q.VS; dot(c, FX + f.x, y, 4.5, NTEXT); dot(c, FX + f.x, y + 13, 3.6, NTEXT); dot(c, FX + f.x, y + 25, 2.6, NTEXT2); }
     for (const b of Q.bombs) { const y = FY + b.y + (g - b.t0) * Q.VB, x = FX + b.x + b.vx * (g - b.t0); if (g < b.t0 || y > FY + FH + 20) continue; dot(c, x + 4 * Math.sin(g * 26), y, 6, HOT); dot(c, x - b.vx * 0.019, y - 14, 3.6, HOT); }
     if (Q.fatal && g >= Q.fatal.t0) { const k = clamp((g - Q.fatal.t0) / (Q.over - Q.fatal.t0)), x = FX + lerp(Q.fatal.x, Q.end, k) + 6 * Math.sin(g * 26), y = FY + lerp(Q.fatal.y, Q.SY - 8, k); if (over <= 0) { dot(c, x, y, 7, HOT); dot(c, x, y - 15, 4.5, HOT); } }
-    // hit: the ship blasts apart. Its own dots fly outward, each its own way and a little upward, and a ring of sparks goes
-    // out past them; all of it slows and fades over three quarters of a second. After that there is no ship.
-    if (over > 0 && over < 0.75) { const u = over / 0.75, e = OUT(u); c.globalAlpha = 1 - u * u;
-      SHIP.forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] === '#') { const ox = (i - 2) * 12, oy = (j - 1.5) * 12, d = Math.hypot(ox, oy) || 1, far = 46 + 70 * (((i * 7 + j * 3) % 5) / 4); dot(c, sx + ox + (ox / d) * far * e, FY + Q.SY + oy + (oy / d) * far * e - 30 * e, 4.8 * (1 - 0.5 * u), HOT); } });
-      for (let k = 0; k < 18; k++) { const a = k * 2.399, far = 64 + 96 * (((k * 5) % 7) / 6); dot(c, sx + Math.cos(a) * far * e, FY + Q.SY - 8 + Math.sin(a) * far * e, 3.4 * (1 - u) + 0.8, k % 3 ? PALE : HOT); }
+    // hit: the ship blasts as the others do when they are shot, only larger: rings of dots in the two colours going out, here three
+    // of them one after the other. As in such games it goes in steps (sixteen a second) and its dots keep to the ship's own grid;
+    // for the first step the ship itself turns pale, then it is gone. (The first blast, loose dots flying apart smoothly, did not
+    // look like the game's own: the owner, 5 Dec.)
+    if (over > 0 && over < 0.9) { const st = Math.floor(over * 16) / 16;
+      for (let n = 0; n < 3; n++) { const u = (st - n * 0.125) / 0.5; if (u <= 0 || u >= 1) continue; const rad = [56, 96, 136][n] * OUT(u), cnt = [10, 14, 18][n]; c.globalAlpha = A0 * (1 - u);
+        for (let k = 0; k < cnt; k++) { const a = (k / cnt) * Math.PI * 2 + n * 0.4; dot(c, sx + Math.round((Math.cos(a) * rad) / 12) * 12, FY + Q.SY + Math.round((Math.sin(a) * rad) / 12) * 12, 5.4 * (1 - u) + 1.2, (k + n) % 2 ? HOT : PALE); } }
       c.globalAlpha = A0; }
-    if (over <= 0) figure(c, SHIP, sx, FY + Q.SY, 12, 4.8, HOT);
+    if (over <= 0.07) figure(c, SHIP, sx, FY + Q.SY, 12, 4.8, over > 0 ? PALE : HOT);
   } else if (kind === 'breaker') {
     const B = BRK, tau = g * (B.over / GAME_OVER), i = Math.min(B.fr.length / 3 - 1, Math.floor(tau / B.DT)) * 3, bx = B.fr[i], by = B.fr[i + 1], pxr = B.fr[i + 2];
     for (let k = 0; k < B.rows * B.cols; k++) { const x = FX + B.left + (k % B.cols) * (B.bw + B.gap), y = FY + B.top + Math.floor(k / B.cols) * (B.bh + B.gap), u = (tau - B.gone[k]) / 0.2, row = Math.floor(k / B.cols);
