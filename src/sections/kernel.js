@@ -13,6 +13,13 @@
 //   g  one card: the handset at the left, the three layers as a list at the right, all of their words there at once; the row
 //      pointed at (or pressed) lights its layer. Until a row is touched the list goes through the three by itself, slowly
 // (e, f, g: round 55. In a and d two of the three layers wait behind a key; these show all three.)
+//   h  the proof: seL4 in one card and, in the card beside it, the four other machines the same kernel runs (drawn as in the
+//      section "where our kernel is used", which is then not shown under this one); Sentinel and Violet Shield as two halves below
+//   i  three plates side by side: the one pointed at (or pressed) opens wide and gives its sentence; the other two stay as narrow
+//      strips of the same handset with their names. Nothing is resized as they open: each picture is as large as an open plate
+//   j  the sheet: no pictures at all. Three lines of type: the name, its job, how it does it
+// (h, i, j: round 56. Wherever a layout has several pictures of the handset they are all one size, cut by their cards: the one
+// shared handset is resized whenever the next picture has another size, and that costs a frame's worth of work each time.)
 // The handset is the shared scanner's picture (xray.js): each card gives it a pose and says which parts are lit.
 // The other machines are the line drawings of the uses section (ctx.views draws a named one into a canvas).
 import './kernel.css';
@@ -34,12 +41,15 @@ const MARKUP = {
   d: () => `${head}<div class="kernel-one">${layer(LS[0], 0)}</div><div class="kernel-tabs"><div class="kernel-pill">${LS.map((l) => `<button type="button" class="chip">${l.name}</button>`).join('')}</div></div>`,
   e: () => `${head}<div class="media kernel-scroll"><div class="kernel-stick"><div class="kernel-view"><canvas aria-hidden="true"></canvas><div class="kernel-dots" aria-hidden="true">${LS.map(() => '<i></i>').join('')}</div></div></div><div class="kernel-passages">${LS.map((l, i) => `<article class="kernel-passage" data-i="${i}">${words(l)}</article>`).join('')}</div></div>`,
   f: () => `${head}<div class="kernel-stack">${[2, 1, 0].map((i) => `<article class="media kernel-card kernel-band" data-layer="${i}"><div class="kernel-text">${words(LS[i])}</div><div class="kernel-pic"><canvas aria-hidden="true"></canvas></div></article>`).join('')}</div>`,
+  h: () => `${head}<div class="kernel-proof"><article class="media kernel-card kernel-main" data-layer="0"><div class="kernel-pic"><canvas aria-hidden="true"></canvas></div><div class="kernel-text">${words(LS[0])}</div></article><article class="media kernel-same"><h3>${USES.head}</h3><div class="kernel-machines">${OTHER.map((u) => `<figure class="kernel-machine" data-use="${u.spec}"><canvas aria-hidden="true"></canvas><figcaption>${u.name}</figcaption></figure>`).join('')}</div></article>${[1, 2].map((i) => `<article class="media kernel-card kernel-half" data-layer="${i}"><div class="kernel-pic"><canvas aria-hidden="true"></canvas></div><div class="kernel-text">${words(LS[i])}</div></article>`).join('')}</div>`,
+  i: () => `${head}<div class="kernel-plates">${LS.map((l, i) => `<article class="media kernel-card kernel-plate" data-layer="${i}" tabindex="0"><div class="kernel-pic"><canvas aria-hidden="true"></canvas></div><div class="kernel-text">${words(l)}</div></article>`).join('')}</div>`,
+  j: () => `${head}<div class="media kernel-sheet">${LS.map((l) => `<article class="kernel-line"><h3>${l.name}</h3><p class="kernel-job">${l.what}</p><p class="kernel-how">${l.text}</p></article>`).join('')}</div>`,
   g: () => `${head}<div class="media kernel-card kernel-listed"><div class="kernel-pic"><canvas aria-hidden="true"></canvas></div><div class="kernel-list">${LS.map((l, i) => `<button type="button" class="kernel-item" data-i="${i}" aria-pressed="false"><span class="kernel-name"><b>${l.name}</b><span class="chip">${l.what}</span></span><span class="kernel-say">${l.text}</span></button>`).join('')}</div></div>`,
 };
 
 export default {
   id: 'kernel',
-  layouts: ['a', 'b', 'c', 'd', 'e', 'f', 'g'],
+  layouts: ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'],
   mount(el, ctx) {
     let off = [];
     ctx.onLayout((v) => {
@@ -48,9 +58,9 @@ export default {
       // the handset's upper half, near, turning a very little; one layer's parts lit (in d the layer is the chosen one)
       let chosen = 0;
       $$('.kernel-card[data-layer] canvas', el).forEach((cv) => { const i = +cv.closest('[data-layer]').dataset.layer; let view = null;
-        view = xrayView(cv, { pose: (t) => { const L = LS[v === 'd' ? chosen : i]; view.phone.sel = [L.id, L.id, 0, 1]; return { x: 0, y: v === 'f' ? (i === 0 ? -11.6 : -13.6) : v === 'b' ? -7.4 : -6.6, s: v === 'f' ? (i === 0 ? 2.5 : 2.9) : v === 'b' ? 1.9 : 1.74, rx: 0.02, ry: PI + (still ? 0.08 : 0.08 + 0.1 * Math.sin(t * 0.3 + i * 2)), scan: 1, xr: 1, pal: 0, face: 0 }; } });
+        view = xrayView(cv, { pose: (t) => { const L = LS[v === 'd' ? chosen : i]; view.phone.sel = [L.id, L.id, 0, 1]; return { x: 0, y: v === 'f' ? -11.6 : v === 'b' ? -7.4 : -6.6, s: v === 'f' ? 2.5 : v === 'b' ? 1.9 : 1.74, rx: 0.02, ry: PI + (still ? 0.08 : 0.08 + 0.1 * Math.sin(t * 0.3 + i * 2)), scan: 1, xr: 1, pal: 0, face: 0 }; } });
         const real = view.ctx; view.ctx = { clearRect: (...a) => real.clearRect(...a), drawImage: (...a) => { real.drawImage(...a); view.phone.sel = null; } }; off.push(() => view.remove()); });
-      $$('.kernel-use canvas', el).forEach((cv) => { ctx.views.add(cv, cv.closest('[data-use]').dataset.use); off.push(() => ctx.views.remove(cv)); });
+      $$('.kernel-use canvas, .kernel-machine canvas', el).forEach((cv) => { ctx.views.add(cv, cv.closest('[data-use]').dataset.use); off.push(() => ctx.views.remove(cv)); });
       const row = $('.kernel-row', el);
       if (row) {
         // the card in the middle of the view is the one that is read; the others are quieter. The arrows go one card on.
@@ -84,6 +94,11 @@ export default {
           const io = new IntersectionObserver(([e]) => { seenNow = e.isIntersecting; }, { threshold: 0.4 }); io.observe(card); off.push(() => { io.disconnect(); clearInterval(timer); });
           if (!still) timer = setInterval(() => { if (!own && seenNow && !document.hidden) pick((on + 1) % items.length); }, 4000); pick(0);
         }
+      }
+      if (v === 'i') {
+        // the plate that is open: the one the pointer is on, or the one pressed or reached with the keys
+        const plates = $$('.kernel-plate', el); const open = (i) => plates.forEach((p, k) => p.classList.toggle('on', k === i));
+        plates.forEach((p, i) => { p.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') open(i); }); p.addEventListener('focus', () => open(i)); p.addEventListener('click', () => open(i)); }); open(0);
       }
       if (v === 'd') {
         // the pill chooses the layer; the card's words go out and come back as the other layer's
