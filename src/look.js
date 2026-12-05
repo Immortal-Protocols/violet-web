@@ -104,7 +104,10 @@ export const NARROWS = ['new', 'before']; registerLayouts('narrow', NARROWS);
 // round 58. On a phone: where the run's steps stand (foot: one plate on a soft blur at the foot of the window; caption: the same place, type only;
 // top: the row under the bar of round 57; list: all four at the foot). And for every width: the way out of the run (key: a key "skip the demo";
 // push: keep scrolling at its end; end: a key that takes the run to its end; off), and a line over the opening's order key.
-export const PSTEPS = ['foot', 'caption', 'top', 'list'], SKIPS = ['key', 'push', 'end', 'off'], HEROSUB = ['off', 'on']; registerLayouts('psteps', PSTEPS); registerLayouts('skip', SKIPS); registerLayouts('herosub', HEROSUB);
+// round 60: the steps on a phone are pills only (foot: the one that is on; row: it and the marks of the others, at the foot; top: that row under the bar;
+// caption and list were rejected and are gone). Where the key out of the run stands: under the steps, in the middle of the foot with the arrow, the arrow
+// alone, or the corner of round 58.
+export const PSTEPS = ['foot', 'row', 'top'], SKIPS = ['key', 'push', 'end', 'off'], SKIPAT = ['under', 'foot', 'arrow', 'corner'], HEROSUB = ['off', 'on']; registerLayouts('psteps', PSTEPS); registerLayouts('skip', SKIPS); registerLayouts('skipat', SKIPAT); registerLayouts('herosub', HEROSUB);
 // the opening's ground (it was a setting of the opening itself: here it can be changed from anywhere on the page), and whether it moves
 export const SKIES = ['a', 'f', 'g', 'h', 'j', 'q', 'r', 'k', 'l', 'm', 'o', 'p'], MOVES = ['on', 'off']; registerLayouts('sky', SKIES); registerLayouts('skymove', MOVES);
 // the whole-page sky: how dark the veil is that comes over it after the agent's section (per cent), how solid the page's boxes are on it (per cent), and how much they blur what is behind them (px)
@@ -166,7 +169,7 @@ export function lookPanel() {
         <p>accent</p><div class="look-row" data-k="accent">${ACCENTS.map((a) => `<button type="button" data-v="${a.id}" title="${a.name}" aria-label="${a.name}" style="--sw:${a.v};--sw2:${a.v}"></button>`).join('')}</div>
       </details>
       <details><summary>type and shape</summary>
-        <p>type</p>${words('type', TYPES)}<p>lines of the drawings</p>${words('lines', LINES)}<p>corners</p>${words('corners', CORNERS)}<p>phone layout</p>${words('narrow', NARROWS)}<p>phone: the run's steps</p>${words('psteps', PSTEPS)}<p>way out of the run</p>${words('skip', SKIPS)}<p>line in the opening</p>${words('herosub', HEROSUB)}
+        <p>type</p>${words('type', TYPES)}<p>lines of the drawings</p>${words('lines', LINES)}<p>corners</p>${words('corners', CORNERS)}<p>phone layout</p>${words('narrow', NARROWS)}<p>phone: the run's steps</p>${words('psteps', PSTEPS)}<p>way out of the run</p>${words('skip', SKIPS)}<p>the key out: its place</p>${words('skipat', SKIPAT)}<p>line in the opening</p>${words('herosub', HEROSUB)}
       </details>
       <details><summary>grain and scan</summary>
         <p>grain</p>${words('grain', GRAINS)}${slide('cgrain', 'grain in containers', 0, 60)}<p>scan colours</p>${words('scan', SCANS)}
