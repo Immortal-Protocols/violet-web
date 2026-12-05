@@ -376,7 +376,7 @@ export function agentDemo(root) {
       S.E.push(0, v); S.R.set(t < T.say ? 'idle' : t < T.send ? 'listen' : t < T.built ? 'think' : 'idle'); S.R.push(v); S.E.step(dt || 0.016); S.R.step(dt || 0.016);
       // the second act: when the run comes to it, what stands beside the handset goes softly and comes back as its steps
       { const want = t >= SH.t0 ? 1 : 0; if (want !== wantAct) { wantAct = want; root.dataset.act = want; } if (act !== wantAct && !swapping && list) { swapping = true; root.dataset.swap = '1'; setTimeout(() => { fill(wantAct); root.dataset.swap = '0'; swapping = false; }, still ? 0 : 480); }
-        const n = arrived(t); if (n !== feedN) { feedN = n; feed(n); } const oth = t >= SH.typed + 0.2 ? '1' : '0';   // (well before the first card: also when the run is hurried by the scroll) if (root.dataset.others !== oth) root.dataset.others = oth; }
+        const n = arrived(t); if (n !== feedN) { feedN = n; feed(n); } const oth = t >= SH.typed + 0.2 ? '1' : '0';   /* (well before the first card: also when the run is hurried by the scroll) */ if (root.dataset.others !== oth) root.dataset.others = oth; }
       const i = step(), end = i < steps.length - 1 ? steps[i + 1].at : act ? T.len : SH.t0, p = clamp((t - steps[i].at) / (end - steps[i].at));
       if (i !== on) { on = i; keys.forEach((k, j) => { k.classList.toggle('on', j === i); k.classList.toggle('was', j < i); }); dots.forEach((d, j) => { d.classList.toggle('on', j === i); d.classList.toggle('was', j < i); }); }
       const say = steps[i].text(t); if (say !== shown && says[i]) { shown = say; says[i].textContent = say; }
