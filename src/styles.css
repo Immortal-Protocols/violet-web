@@ -952,7 +952,12 @@ html[data-skytone='split'] #agent[data-ground='sky'] { --box: rgba(14, 20, 26, 0
 html[data-skytone='split'] .feed-card { background: rgba(14, 20, 26, 0.5); }
 /* the whole page on the sky (look: "whole page on the sky"): the sky is not let go after the agent's section; over it a dark veil comes as that section ends, so the page's words read; every later part of the page stands over it */
 html[data-wash='sky'] { background: #06090b; }
-html[data-wash='sky'] .hero-media::after { height: 100%; background: #05080a; opacity: calc(var(--fade, 0) * 0.58); }
+html[data-wash='sky'] .hero-media::after { height: 100%; background: #05080a; opacity: calc(var(--fade, 0) * var(--wash-veil, 0.29)); }
 html[data-wash='sky'] main > .sec, html[data-wash='sky'] .tone, html[data-wash='sky'] .foot { position: relative; z-index: 1; }
-html[data-wash='sky'] .tone, html[data-wash='sky'][data-dark='1'] .tone[data-tone='grey'] { background: transparent; --ground: #0a0a0a; --ink: #f2f1ec; --ink-2: rgba(242, 241, 236, 0.74); --ink-3: rgba(242, 241, 236, 0.5); --soft: rgba(242, 241, 236, 0.06); --soft-2: rgba(242, 241, 236, 0.11); --box: rgba(242, 241, 236, 0.08); color: var(--ink); }
+html[data-wash='sky'] .tone, html[data-wash='sky'][data-dark='1'] .tone[data-tone='grey'] { background: transparent; --ground: #0a0a0a; --ink: #f2f1ec; --ink-2: rgba(242, 241, 236, 0.74); --ink-3: rgba(242, 241, 236, 0.5); --soft: inherit; --soft-2: inherit; --box: inherit; color: var(--ink); }
 html[data-wash='sky'] #agent .pin::after { display: none; }
+
+/* round 51: the whole-page sky. The page's boxes are dark and as solid as the look says (--soft and --box are set by the look);
+   they can blur what is behind them (the look's "boxes, blur"; none at 0) */
+html[data-wash='sky'][data-washblur='1'] :is(.cbox, .media, .order-one, .order-bar, .chip, .set-pop) { -webkit-backdrop-filter: blur(var(--wash-blur, 14px)); backdrop-filter: blur(var(--wash-blur, 14px)); }
+html[data-wash='sky'] #order { --soft: inherit; --soft-2: inherit; }

@@ -201,3 +201,7 @@
 .order-liq button::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: 0.4; transition: opacity 220ms var(--out); }
 .order-liq button.liq-on::before { opacity: 1; }
 .order-liq.liquid .liq { top: 9px; bottom: 9px; }
+
+/* round 51: the slider's keys and its pill of dots stand in the middle of the card's foot; a picture in the slider has no caption */
+.order-slide .order-nav { right: auto; left: 50%; transform: translateX(-50%); }
+.order-slide .order-card .chip { display: none; }

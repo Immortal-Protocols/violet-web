@@ -103,12 +103,47 @@ function icon(c, name, x, y, cell, colour) { let h = 2166136261; for (const ch o
 const toast = (c, text, k) => { if (k <= 0.003) return; font(c, 26); const w = c.measureText(text).width + 64; c.globalAlpha = k; c.fillStyle = INK; box(c, 360 - w / 2, 96 - (1 - k) * 26, w, 60, 30); c.fill(); c.fillStyle = CARD; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, 360, 127 - (1 - k) * 26); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.globalAlpha = 1; };
 const mixc = (a, b, k) => { const hx = (s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16)), x = hx(a), y = hx(b); return `rgb(${x.map((v, i) => Math.round(lerp(v, y[i], clamp(k)))).join(', ')})`; };
 
+// ── the game's creatures, three sets (the owner: "let's just not make it a Pac-Man symbol … maybe spiders or something, or a different
+// animal crawling"). Each is drawn from the same few strokes and discs as everything else on this screen.
+//   bug   a beetle that scuttles (six legs, two feelers), chased by spiders (eight legs that walk)
+//   ship  a dart with a flickering flame, chased by mines whose spikes turn
+//   fish  a fish that wags its tail, chased by jellyfish with trailing arms
+function player(c, kind, X, Y, A, g, caught, BG) {
+  c.save(); c.translate(X, Y); c.rotate(A); c.lineCap = 'round'; c.lineJoin = 'round';
+  if (kind === 'ship') {
+    if (!caught) { c.globalAlpha *= 0.55 + 0.45 * Math.abs(Math.sin(g * 31)); c.fillStyle = '#f3f2ed'; c.beginPath(); c.moveTo(-12, -6); c.lineTo(-24 - 6 * Math.abs(Math.sin(g * 23)), 0); c.lineTo(-12, 6); c.closePath(); c.fill(); c.globalAlpha = 1; }
+    c.fillStyle = HOT; c.beginPath(); c.moveTo(23, 0); c.lineTo(-15, -15); c.lineTo(-8, 0); c.lineTo(-15, 15); c.closePath(); c.fill(); dot(c, 4, 0, 3.4, BG);
+  } else if (kind === 'fish') {
+    const wag = caught ? 0 : Math.sin(g * 15) * 6; c.fillStyle = HOT; c.beginPath(); c.moveTo(-13, 0); c.lineTo(-30, -11 + wag); c.lineTo(-26, wag * 0.6); c.lineTo(-30, 11 + wag); c.closePath(); c.fill();
+    c.beginPath(); c.ellipse(1, 0, 20, 12.5, 0, 0, 7); c.fill(); c.beginPath(); c.moveTo(-2, -11); c.lineTo(-10, -19); c.lineTo(6, -11); c.closePath(); c.fill(); dot(c, 11, -3.5, 3, BG);
+  } else {
+    c.strokeStyle = HOT; c.lineWidth = 3.2; for (const i of [-1, 0, 1]) for (const sd of [-1, 1]) { const sw = caught ? 0 : Math.sin(g * 24 + i * 2.1 + (sd > 0 ? Math.PI : 0)) * 5; c.beginPath(); c.moveTo(i * 9 - 2, sd * 11); c.lineTo(i * 12 - 2 + sw, sd * 25); c.stroke(); }
+    c.lineWidth = 2.4; for (const sd of [-1, 1]) { c.beginPath(); c.moveTo(22, sd * 4); c.lineTo(31, sd * (9 + (caught ? 0 : 2 * Math.sin(g * 9)))); c.stroke(); }
+    c.fillStyle = HOT; c.beginPath(); c.ellipse(-3, 0, 19, 15.5, 0, 0, 7); c.fill(); dot(c, 16, 0, 9, HOT);
+    c.strokeStyle = BG; c.lineWidth = 2.2; c.beginPath(); c.moveTo(-21, 0); c.lineTo(8, 0); c.stroke(); dot(c, -8, -7.5, 3, BG); dot(c, -8, 7.5, 3, BG); dot(c, 3, -8, 2.2, BG); dot(c, 3, 8, 2.2, BG);
+  }
+  c.restore();
+}
+function chaser(c, kind, n, cx, cy, g, ex, ey, col, BG) {
+  c.lineCap = 'round'; c.lineJoin = 'round'; c.fillStyle = col; c.strokeStyle = col;
+  if (kind === 'ship') {
+    const turn = g * 1.6 + n * 1.3; c.lineWidth = 4; for (let k = 0; k < 8; k++) { const a = turn + (k * Math.PI) / 4; c.beginPath(); c.moveTo(cx + Math.cos(a) * 11, cy + Math.sin(a) * 11); c.lineTo(cx + Math.cos(a) * (k % 2 ? 19 : 23), cy + Math.sin(a) * (k % 2 ? 19 : 23)); c.stroke(); }
+    dot(c, cx, cy, 14, col); dot(c, cx + ex * 4, cy + ey * 4, 5, BG);
+  } else if (kind === 'fish') {
+    const beat = 1 + 0.07 * Math.sin(g * 7 + n * 2); c.lineWidth = 3; for (let k = 0; k < 4; k++) { const x0 = cx - 12 + k * 8; c.beginPath(); c.moveTo(x0, cy + 4); for (let q = 1; q <= 4; q++) c.lineTo(x0 + Math.sin(g * 8 + k * 1.4 + q * 1.1 + n) * 3.2, cy + 4 + q * 6); c.stroke(); }
+    c.beginPath(); c.ellipse(cx, cy + 4, 18 * beat, 20 / beat, 0, Math.PI, 0); c.closePath(); c.fill(); dot(c, cx - 6 + ex * 2.6, cy - 4 + ey * 2.6, 3.4, BG); dot(c, cx + 6 + ex * 2.6, cy - 4 + ey * 2.6, 3.4, BG);
+  } else {
+    c.lineWidth = 2.8; for (const sd of [-1, 1]) for (let k = 0; k < 4; k++) { const ph = Math.sin(g * 14 + k * 1.7 + n + (sd > 0 ? 1.6 : 0)) * 3.6; c.beginPath(); c.moveTo(cx + sd * 7, cy - 3 + k * 3); c.lineTo(cx + sd * (18 + (k % 2) * 3), cy - 15 + k * 7 + ph); c.lineTo(cx + sd * 27, cy - 8 + k * 9 + ph * 1.5); c.stroke(); }
+    dot(c, cx, cy + 4, 12.5, col); dot(c, cx, cy - 9, 8.5, col); dot(c, cx - 3.6 + ex * 1.6, cy - 10 + ey * 1.6, 2.5, BG); dot(c, cx + 3.6 + ex * 1.6, cy - 10 + ey * 1.6, 2.5, BG);
+  }
+}
+
 // the game: an arcade screen. The maze as hollow rounded walls (a light line round each block of wall), small dots to
 // collect, the player a round creature in the accent that looks where it goes, three chasers with antennae; the score
 // and the best above, the lives and the level under it
 // (GAME_OVER: how long it is played, in seconds, before a chaser has caught the player; then everything blinks and the app closes)
 const GAME_OVER = 3.3, CAUGHT = (() => { const s = GAME_OVER * PACE, p = at(GAME.path, s); let best = 0, d = 1e9; GAME.chasers.forEach((l, n) => { const q = glide(l, s, LAGS[n]), k = Math.hypot(q[0] - p[0], q[1] - p[1]); if (k < d) { d = k; best = n; } }); return best; })();
-function game(c, g0) {
+function game(c, g0, kind = 'bug') {
   const g = Math.min(g0, GAME_OVER), over = g0 - GAME_OVER, lit = over < 0 || over > 0.84 || Math.floor(over * 7.2) % 2 === 1, s = Math.min(GAME.path.length - 1.01, Math.max(0, g) * PACE), C = 60, X = 30, Y = 276, px = (x) => X + (x + 0.5) * C, py = (y) => Y + (y + 0.5) * C, score = GAME.dots.filter((d) => d[2] <= s).length, BG = '#0c0c0c';
   c.fillStyle = BG; c.fillRect(0, 0, W, H);
   font(c, 24, 400, MONO); c.fillStyle = NTEXT2; c.textBaseline = 'alphabetic'; c.fillText('SCORE', 44, 150); c.textAlign = 'right'; c.fillText('BEST', 676, 150); c.textAlign = 'left';
@@ -120,14 +155,10 @@ function game(c, g0) {
   // the dots: one that is eaten goes out as a small ring in the accent
   for (const [x, y, when] of GAME.dots) { const u = (s - when + 0.3) * 2.4; if (u <= 0) dot(c, px(x), py(y), 5, '#d9d7d1'); else if (u < 1) { const A = c.globalAlpha; c.globalAlpha = A * (1 - u); c.strokeStyle = HOT; c.lineWidth = 3; c.beginPath(); c.arc(px(x), py(y), 6 + 15 * OUT(u), 0, 7); c.stroke(); c.globalAlpha = A; } }
   const A0 = c.globalAlpha, here = at(GAME.path, s), near = smooth((g - (GAME_OVER - 0.75)) / 0.75);
-  // the chasers: they glide, their three feet ripple, and their eyes follow the player
+  // the creatures (setting "game"): who is chased and by whom is drawn by kind; the chasers glide and look at the player
   GAME.chasers.forEach((list, n) => { let [x, y] = glide(list, s, LAGS[n]); if (n === CAUGHT) { x = lerp(x, here[0], near); y = lerp(y, here[1], near); }
-    const cx = px(x), cy = py(y) + 1.5 * Math.sin(g * 5 + n * 2), col = ['#f3f2ed', '#a9a7a2', '#6f6d69'][n], d = Math.hypot(here[0] - x, here[1] - y) || 1, ex = ((here[0] - x) / d) * 3.4, ey = ((here[1] - y) / d) * 3.4;
-    c.fillStyle = col; c.beginPath(); c.arc(cx, cy - 3, 19, Math.PI, 0); c.lineTo(cx + 19, cy + 12); c.lineTo(cx - 19, cy + 12); c.closePath(); c.fill(); for (let k = 0; k < 3; k++) dot(c, cx - 12.6 + k * 12.6, cy + 12 + 2.2 * Math.sin(g * 12 + k * 2.1 + n), 6.4, col);
-    dot(c, cx - 7 + ex, cy - 3 + ey, 4.4, BG); dot(c, cx + 7 + ex, cy - 3 + ey, 4.4, BG); });
-  // the player: it opens and shuts its mouth as it goes, and turns to where it is going
-  { const [x, y] = here, [x2, y2] = at(GAME.path, Math.min(GAME.path.length - 1.01, s + 0.4)), way2 = Math.hypot(x2 - x, y2 - y) > 0.01 ? Math.atan2(y2 - y, x2 - x) : 0, open = over > 0 ? 0.05 : 0.08 + 0.4 * Math.abs(Math.sin(g * 14)), R = 22;
-    c.fillStyle = HOT; c.beginPath(); c.moveTo(px(x), py(y)); c.arc(px(x), py(y), R, way2 + open, way2 - open + Math.PI * 2); c.closePath(); c.fill(); dot(c, px(x) + Math.cos(way2 - 1.15) * 11, py(y) + Math.sin(way2 - 1.15) * 11, 3.3, BG); }
+    const d = Math.hypot(here[0] - x, here[1] - y) || 1; chaser(c, kind, n, px(x), py(y), g, (here[0] - x) / d, (here[1] - y) / d, ['#f3f2ed', '#a9a7a2', '#6f6d69'][n], BG); });
+  { const [x, y] = here, [x2, y2] = at(GAME.path, Math.min(GAME.path.length - 1.01, s + 0.4)), way2 = Math.hypot(x2 - x, y2 - y) > 0.01 ? Math.atan2(y2 - y, x2 - x) : 0; player(c, kind, px(x), py(y), way2, g, over > 0, BG); }
   if (over > 0 && over < 0.18) { c.globalAlpha = 0.2 * (1 - over / 0.18); c.fillStyle = '#fff'; c.fillRect(0, 250, W, 1180); }   // the moment it is caught: a short flash
   // under the maze: the lives, the level
   c.globalAlpha = 1; for (let i = 0; i < 3; i++) dot(c, 60 + i * 44, 1484, 14, i < (over > 0 ? 1 : 2) ? HOT : '#3a3a3a');
@@ -317,7 +348,7 @@ function run(c, t, S) {
   const { start, E, R } = S, talk = start === 'talk', open0 = talk ? TALK.open : SIDE.open, p = opened((t - open0) * (talk ? 400 : 430)), app = smooth((t - T.app) / 1.0), close = smooth((t - T.close) / 0.95), held = OUT((t - SH.touch) / 0.25) * (1 - OUT((t - SH.lift) / 0.3));
   // the app goes into its tile as one shape: the whole screen draws together to the tile's place, the game going pale in it as it becomes the tile
   const morph = close > 0 && close < 1 ? () => { const k = close, rx = 24 * k, ry = 80 * k, rw = W - 48 * k, rh = lerp(H, 164, k), rr = 12 + 40 * Math.sin(Math.PI * Math.min(1, k * 1.3));
-    c.save(); box(c, rx, ry, rw, rh, rr); c.clip(); c.fillStyle = dk('BOX'); c.fillRect(rx, ry, rw, rh); c.globalAlpha = 1 - smooth((k - 0.4) / 0.42); c.translate(rx, ry); c.scale(rw / W, rw / W); game(c, t - T.app); c.restore(); c.globalAlpha = 1; } : null;
+    c.save(); box(c, rx, ry, rw, rh, rr); c.clip(); c.fillStyle = dk('BOX'); c.fillRect(rx, ry, rw, rh); c.globalAlpha = 1 - smooth((k - 0.4) / 0.42); c.translate(rx, ry); c.scale(rw / W, rw / W); game(c, t - T.app, S.game); c.restore(); c.globalAlpha = 1; } : null;
   if (close > 0) { if (t < SH.store + 0.9) home2(c, clamp((t - T.close) / 0.95), t, P.dark, !talk, held, morph); }
   // S.clear: the handset is seen through when the key is pressed. Then no Home is drawn (the screen is left empty, so the
   // handset's inside shows), nothing stands at the edge before the press, and the agent's screen comes out of that edge and
@@ -333,7 +364,7 @@ function run(c, t, S) {
     c.restore(); c.globalAlpha = 1;
     // the dots in the upper corners, over whatever is under them
     if (!clear || p > 0.06) { c.save(); c.scale(2, 2); E.draw(c, p > 0.9 || clear ? NTEXT : INK, HOT); c.restore(); } }
-  if (app > 0 && close <= 0) { c.save(); const sc = 0.965 + 0.035 * app; c.translate(360, 800); c.scale(sc, sc); c.translate(-360, -800); c.globalAlpha = app; game(c, t - T.app); c.restore(); c.globalAlpha = 1; }
+  if (app > 0 && close <= 0) { c.save(); const sc = 0.965 + 0.035 * app; c.translate(360, 800); c.scale(sc, sc); c.translate(-360, -800); c.globalAlpha = app; game(c, t - T.app, S.game); c.restore(); c.globalAlpha = 1; }
 
   // (with the screen left empty at the start, Home goes out softly before the round begins again)
   if (close > 0) { note(c, `${APP} is on Home`, OUT((t - T.home) / 0.5) * (1 - OUT((t - SH.t0 + 0.3) / 0.5))); share(c, t);
@@ -373,7 +404,7 @@ export function agentDemo(root) {
     onStep: null,   // the page hears which step was asked for
     layout() {},
     // what the page's settings say: where the ring stands while it listens
-    opt(o) { if (o.talk) S.R.talk = o.talk; if ('clear' in o) S.clear = !!o.clear; },
+    opt(o) { if (o.talk) S.R.talk = o.talk; if ('clear' in o) S.clear = !!o.clear; if (o.game) S.game = o.game; },
     // seek(v): the page leads the run (v the moment it should stand at; null gives it back to the clock). marks(): where the run's parts begin
     // hold(v): the run goes no further than the moment v (the agent open and listening) until it is let go with hold(null):
     // so nothing is said or built while the handset is still on its way
@@ -402,14 +433,14 @@ export function agentDemo(root) {
     stage() { const called = t >= (S.start === 'talk' ? TALK.press : SIDE.p2) + 0.25, a1 = agSteps[1].at, late = { act: wantAct, pills: SHARE.reduce((n, p) => n + (t >= p.at ? 1 : 0), 0) }, ph = still ? 4 : t < a1 ? 0 : t < a1 + 1.1 ? 1 : t < T.send ? 2 : t < T.app ? 3 : 4;   // ph: 0 before the agent is there, 1 it has been called, 2 you speak, 3 it builds, 4 the app
       if (S.start === 'talk' || still) return { near: 0, press: 0, r1: 1, r2: 1, hint: 0, finger: 0, zoom: 1, wake: 1, called, ph, tapped: true, t, ...late, sc: t < T.say - 0.4 ? 1 : t < T.send ? 2 : t < T.app ? 3 : t < T.close ? 4 : scLate(t) };
       const dip = (a) => { const u = Math.sin(clamp((t - a) / 0.44) * Math.PI); return u * u; }, tap = (a) => OUT(clamp((t - a) / 0.95)), back = INOUT((t - (T.len - 1.7)) / 1.7), settle = (x) => { if (x <= 0) return 0; const g = (tau) => 1 - (1 + x / tau) * Math.exp(-x / tau); return 0.7 * g(0.36) + 0.3 * g(1.2); };
-      return { near: Math.max(1 - settle(t - SIDE.far), back), zoom: zm === 'wide' ? 0.55 : zm === 'close' ? 1.24 : 1, ph, tapped: t >= SIDE.far, t, ...late, sc: t < SIDE.far ? 0 : t < T.say - 0.4 ? 1 : t < T.send ? 2 : t < T.app ? 3 : t < T.close ? 4 : scLate(t), wake: Math.min(S.clear ? smooth((t - SIDE.p2 - 0.12) / 1.7) : OUT((t - SIDE.p1 + 0.04) / 0.8), 1 - back), lit: S.clear ? OUT((t - SIDE.p1 + 0.1) / 0.3) : 0, called, press: Math.max(dip(SIDE.p1), dip(SIDE.p2)), r1: tap(SIDE.p1), r2: tap(SIDE.p2), hint: t < SIDE.far ? 1 : 0, finger: OUT((t - SIDE.p1 + 1.05) / 0.8) * (1 - OUT((t - SIDE.p2 - 0.45) / 0.6)) }; },
+      return { near: Math.max(1 - settle(t - SIDE.far), back), zoom: zm === 'wide' ? 0.55 : zm === 'close' ? 1.24 : 1, ph, tapped: t >= SIDE.far, t, ...late, sc: t < SIDE.far ? 0 : t < T.say - 0.4 ? 1 : t < T.send ? 2 : t < T.app ? 3 : t < T.close ? 4 : scLate(t), wake: Math.min(S.clear ? smooth((t - SIDE.p2 - 0.05) / 0.9) : OUT((t - SIDE.p1 + 0.04) / 0.8), 1 - back), lit: S.clear ? OUT((t - SIDE.p1 + 0.1) / 0.3) : 0, called, press: Math.max(dip(SIDE.p1), dip(SIDE.p2)), r1: tap(SIDE.p1), r2: tap(SIDE.p2), hint: t < SIDE.far ? 1 : 0, finger: OUT((t - SIDE.p1 + 1.05) / 0.8) * (1 - OUT((t - SIDE.p2 - 0.45) / 0.6)) }; },
   };
   return api;
 }
 
 // for checking by eye: one moment of the run on a canvas of its own (the dots and the ring stand still in it)
-export function frameAt(t, start = 'side', view = 'list', talk = 'left') {
-  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d'), S = { start, E: edge(33), R: ring(90) }; S.R.view = view; S.R.bars = { h: Array.from({ length: WAVE }, (_, i) => (i < 5 ? 0 : 0.5 + 0.45 * Math.sin(i * 1.7) * Math.sin(i * 0.6))), l: 0.34, acc: 0 }; S.R.talk = talk;
+export function frameAt(t, start = 'side', view = 'list', talk = 'left', game = 'bug') {
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d'), S = { start, E: edge(33), R: ring(90) }; S.R.view = view; S.R.bars = { h: Array.from({ length: WAVE }, (_, i) => (i < 5 ? 0 : 0.5 + 0.45 * Math.sin(i * 1.7) * Math.sin(i * 0.6))), l: 0.34, acc: 0 }; S.R.talk = talk; S.game = game;
   S.E.set(t < T.send ? 'listening' : 'thinking'); S.R.set(t < T.say ? 'idle' : t < T.send ? 'listen' : 'think'); for (let i = 0; i < 30; i++) { S.E.push(0, 0.4); S.R.push(0.4); S.E.step(0.016); S.R.step(0.016); }
   c.textAlign = 'left'; c.textBaseline = 'alphabetic'; run(c, t, S); return cv;
 }
