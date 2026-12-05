@@ -75,6 +75,9 @@ const state = { mode: th ? th.mode : pick('mode', MODES.map((m) => m.id), 'stone
 const FIRST = { hero: 'd', words: 'e', security: 'd', can: 'b', build: 'f', board: 'd', source: 'h', type: 'favorit', steps: 'd', agent: 'b', entry: 'focus', ground: 'sky', flow: 'guide' };
 // grain in the containers: 0 none … 60 strong; a tile of specks made once for each strength
 state.cgrain = Math.max(0, Math.min(60, +(q.get('cgrain') ?? saved.cgrain ?? 0) || 0)); let tileOf = -1;
+// the opening's ground: its hue turned (degrees), the strength of its colour and its lightness (per cent), a blur (px)
+const num = (k, d, lo, hi) => { const v = +(q.get(k.toLowerCase()) ?? saved[k] ?? d); return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d; };
+state.skyHue = num('skyHue', 0, -180, 180); state.skySat = num('skySat', 100, 0, 220); state.skyLight = num('skyLight', 100, 50, 150); state.skyBlur = num('skyBlur', 0, 0, 30);
 function containerGrain(v) { const d = document.documentElement; d.dataset.cgrain = v > 0 ? '1' : '0'; if (v === tileOf || v <= 0) return; tileOf = v;
   const n = 200, cv = document.createElement('canvas'); cv.width = cv.height = n; const c = cv.getContext('2d'), im = c.createImageData(n, n), a = im.data;
   for (let i = 0; i < a.length; i += 4) { const l = Math.random() < 0.5 ? 0 : 255, r = (Math.random() + Math.random()) / 2; a[i] = a[i + 1] = a[i + 2] = l; a[i + 3] = Math.round(r * r * v * 2.4); } c.putImageData(im, 0, 0); d.style.setProperty('--cgrain', `url(${cv.toDataURL('image/png')})`); }
@@ -98,7 +101,7 @@ function apply() {
   for (const [k, val] of Object.entries({ ...L.v, ground: L.ground, accent: L.accent, onAccent: L.onAccent })) s.setProperty('--' + k.replace(/[A-Z0-9]/g, (c) => '-' + c.toLowerCase()), val);
   // the soft fills as plain rgba (not color-mix): a colour made by color-mix is carried from one state to the next through another colour space, and between a warm ink and the accent that way passes through an olive green
   { const m = /^#([0-9a-f]{6})$/i.exec(L.v.ink || ''); if (m) { const n = parseInt(m[1], 16), c = `${n >> 16}, ${(n >> 8) & 255}, ${n & 255}`; s.setProperty('--soft', `rgba(${c}, 0.05)`); s.setProperty('--soft-2', `rgba(${c}, 0.09)`); } }
-  face(state.type); containerGrain(state.cgrain); d.mode = L.id; d.dark = L.dark ? '1' : '0'; d.corners = L.corners; for (const k in LAYOUTS) document.querySelectorAll(`[data-layout="${k}"]`).forEach((el) => { el.dataset.v = state[k]; });
+  face(state.type); { const f = [state.skyHue ? `hue-rotate(${state.skyHue}deg)` : '', state.skySat !== 100 ? `saturate(${state.skySat / 100})` : '', state.skyLight !== 100 ? `brightness(${state.skyLight / 100})` : '', state.skyBlur ? `blur(${state.skyBlur}px)` : ''].filter(Boolean).join(' '); s.setProperty('--sky-filter', f || 'none'); s.setProperty('--sky-zoom', state.skyBlur ? (1 + state.skyBlur / 240).toFixed(3) : '1'); } containerGrain(state.cgrain); d.mode = L.id; d.dark = L.dark ? '1' : '0'; d.corners = L.corners; for (const k in LAYOUTS) document.querySelectorAll(`[data-layout="${k}"]`).forEach((el) => { el.dataset.v = state[k]; });
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', L.ground);
   for (const fn of listeners) fn(L);
 }
@@ -124,12 +127,17 @@ export function lookPanel() {
       <p>lines of the drawings</p>${words('lines', LINES)}
       <p>corners</p>${words('corners', CORNERS)}
       <p>grain</p>${words('grain', GRAINS)}
+      <p>sky: colour feel</p><input class="look-slide" id="skyHue" type="range" min="-180" max="180" step="1" value="${state.skyHue}" aria-label="Hue of the sky">
+      <p>sky: saturation</p><input class="look-slide" id="skySat" type="range" min="0" max="220" step="1" value="${state.skySat}" aria-label="Saturation of the sky">
+      <p>sky: light</p><input class="look-slide" id="skyLight" type="range" min="50" max="150" step="1" value="${state.skyLight}" aria-label="Lightness of the sky">
+      <p>sky: blur</p><input class="look-slide" id="skyBlur" type="range" min="0" max="30" step="1" value="${state.skyBlur}" aria-label="Blur of the sky">
       <p>grain in containers</p><input class="look-slide" id="cgrain" type="range" min="0" max="60" step="1" value="${state.cgrain}" aria-label="Grain in containers">
       <p>scan colours</p>${words('scan', SCANS)}
     </div>`;
   const bar = document.querySelector('.bar'); (bar ? bar.querySelector('.key') : null)?.before(el); if (!el.parentElement) document.body.append(el);
   const key = el.querySelector('.look-key'), sheet = el.querySelector('.look-sheet');
   el.querySelector('#cgrain').addEventListener('input', (e) => setLook({ cgrain: +e.target.value }));
+  for (const k of ['skyHue', 'skySat', 'skyLight', 'skyBlur']) { const sl = el.querySelector('#' + k); sl.addEventListener('input', (e) => setLook({ [k]: +e.target.value })); sl.addEventListener('dblclick', () => { const d = k === 'skyHue' || k === 'skyBlur' ? 0 : 100; sl.value = d; setLook({ [k]: d }); }); }
   key.addEventListener('click', () => { const open = sheet.hidden; sheet.hidden = !open; key.setAttribute('aria-expanded', open); });
   el.addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (!b) return; const k = b.parentElement.dataset.k; if (k === 'theme') { const t = THEMES.find((x) => x.id === b.dataset.v); setLook({ mode: t.mode, accent: t.accent }); } else setLook({ [k]: b.dataset.v }); });
   onLook((L) => document.querySelectorAll('.look [data-v], [data-layouts] [data-v]').forEach((b) => { const k = b.parentElement.dataset.k, v = k === 'mode' ? L.id : k === 'accent' ? L.accentId : k === 'theme' ? (THEMES.find((t) => t.mode === L.id && t.accent === L.accentId) || {}).id : k in L.layouts ? L.layouts[k] : L[k]; b.setAttribute('aria-pressed', b.dataset.v === v); }));

@@ -214,18 +214,23 @@ function agentScreen(c, t, R) {
 function run(c, t, S) {
   const { start, E, R } = S, talk = start === 'talk', open0 = talk ? TALK.open : SIDE.open, p = opened((t - open0) * (talk ? 400 : 430)), app = smooth((t - T.app) / 1.0), close = t >= T.close ? 1 - Math.exp(-(t - T.close) / 0.16) : 0;
   if (close > 0) home2(c, clamp((t - T.close - 0.1) / 1.2), t, talk ? P.talk : P.side, !talk);
-  else if (app < 1) { home(c, t, start);
+  // S.clear: the handset is seen through when the key is pressed. Then no Home is drawn (the screen is left empty, so the
+  // handset's inside shows), nothing stands at the edge before the press, and the agent's screen comes out of that edge and
+  // over the whole handset
+  else if (app < 1) { const clear = S.clear && !talk; if (clear) c.clearRect(0, 0, W, H); else home(c, t, start);
     c.save();
     if (talk) { if (p > 0) { box(c, lerp(24, 0, p), lerp(1432, 0, p), lerp(672, W, p), lerp(128, H, p), lerp(14, 66, p)); c.fillStyle = mixc(HOT, NIGHT, (p - 0.1) / 0.16); c.fill(); } }
-    else { const s1 = spring((t - SIDE.p1) / 0.7, 0.26) * (1 - OUT((t - SIDE.p1 - 0.22) / 0.6)), s2 = spring((t - SIDE.p2) / 0.7, 0.26), swell = Math.max(0, Math.min(1.15, Math.max(s1, s2))), out = 10.4 + 12 * swell;
-      c.scale(2, 2); bump(c, { out: lerp(out, 374, p), half: lerp(24 + 3 * swell, 440, p), shoulder: 27 + 8 * swell + 130 * Math.sin(Math.PI * p), cy: lerp(298, 400, p) }); c.scale(0.5, 0.5); c.fillStyle = p > 0 ? mixc('#000000', NIGHT, p * 1.5) : '#000'; c.fill();
-      if (p < 0.2) { c.globalAlpha = 1 - p * 5; for (let i = -1; i <= 1; i++) dot(c, 2 * (360 - out * 0.56), 2 * (298 + i * 7), 2.7, HOT); c.globalAlpha = 1; } }
+    else { const s1 = spring((t - SIDE.p1) / 0.7, 0.26) * (1 - OUT((t - SIDE.p1 - 0.22) / 0.6)), s2 = spring((t - SIDE.p2) / 0.7, 0.26), swell = Math.max(0, Math.min(1.15, Math.max(s1, s2))), out = clear ? 26 * swell : 10.4 + 12 * swell;
+      c.scale(2, 2); bump(c, { out: lerp(out, 374, p), half: lerp(24 + 3 * swell, 440, p), shoulder: 27 + 8 * swell + 130 * Math.sin(Math.PI * p), cy: lerp(298, 400, p) }); c.scale(0.5, 0.5); c.fillStyle = p > 0 ? mixc('#000000', NIGHT, p * 1.5) : '#000'; if (!clear || out > 0.6 || p > 0) c.fill();
+      if (p < 0.2 && (!clear || swell > 0.25)) { c.globalAlpha = 1 - p * 5; for (let i = -1; i <= 1; i++) dot(c, 2 * (360 - out * 0.56), 2 * (298 + i * 7), 2.7, HOT); c.globalAlpha = 1; } }
     // what is on the agent's screen is seen only near the end of the way, and comes a very little larger as it does
     const seen = OUT((p - 0.8) / 0.2); if (p > 0 && seen > 0) { c.clip(); const sc = 0.955 + 0.045 * seen; c.translate(360, 800); c.scale(sc, sc); c.translate(-360, -800); c.globalAlpha = seen; agentScreen(c, t, R); const sink = INOUT((t - T.app + 0.55) / 0.6); if (sink > 0) { c.globalAlpha = sink; c.fillStyle = NIGHT; c.fillRect(0, 0, W, H); } }
     c.restore(); c.globalAlpha = 1;
     // the dots in the upper corners, over whatever is under them
-    c.save(); c.scale(2, 2); E.draw(c, p > 0.9 ? NTEXT : INK, HOT); c.restore(); }
+    if (!clear || p > 0.06) { c.save(); c.scale(2, 2); E.draw(c, p > 0.9 || clear ? NTEXT : INK, HOT); c.restore(); } }
   if (app > 0 && close < 1) { c.save(); const sc = (0.965 + 0.035 * app) * (1 - 0.12 * close); c.translate(360, 800 - close * H * 1.04); c.scale(sc, sc); c.translate(-360, -800); c.globalAlpha = app; box(c, 0, 0, W, H, 66 * close); c.clip(); game(c, t - T.app); c.restore(); c.globalAlpha = 1; }
+  // (with the screen left empty at the start, Home goes out softly before the round begins again)
+  if (S.clear && !talk && t > T.len - 1.7) { c.save(); c.globalCompositeOperation = 'destination-in'; c.fillStyle = `rgba(0, 0, 0, ${(1 - INOUT((t - (T.len - 1.7)) / 1.5)).toFixed(3)})`; c.fillRect(0, 0, W, H); c.restore(); }
   toast(c, `${APP} is on Home`, OUT((t - T.home) / 0.5) * (1 - OUT((t - T.len + 0.8) / 0.5)));
 }
 
@@ -244,7 +249,7 @@ export function agentDemo(root) {
   return {
     layout() {},
     // what the page's settings say: where the ring stands while it listens
-    opt(o) { if (o.talk) S.R.talk = o.talk; },
+    opt(o) { if (o.talk) S.R.talk = o.talk; if ('clear' in o) S.clear = !!o.clear; },
     // seek(v): the page leads the run (v the moment it should stand at; null gives it back to the clock). marks(): where the run's parts begin
     // hold(v): the run goes no further than the moment v (the agent open and listening) until it is let go with hold(null):
     // so nothing is said or built while the handset is still on its way
@@ -269,7 +274,7 @@ export function agentDemo(root) {
     stage() { const called = t >= (S.start === 'talk' ? TALK.press : SIDE.p2) + 0.25, a1 = steps[1].at, ph = still ? 4 : t < a1 ? 0 : t < a1 + 1.1 ? 1 : t < T.send ? 2 : t < T.app ? 3 : 4;   // ph: 0 before the agent is there, 1 it has been called, 2 you speak, 3 it builds, 4 the app
       if (S.start === 'talk' || still) return { near: 0, press: 0, r1: 1, r2: 1, hint: 0, finger: 0, zoom: 1, wake: 1, called, ph, tapped: true, t, sc: t < T.say - 0.4 ? 1 : t < T.send ? 2 : t < T.app ? 3 : t < T.close ? 4 : 5 };
       const dip = (a) => Math.sin(clamp((t - a) / 0.3) * Math.PI), tap = (a) => OUT(clamp((t - a) / 0.95)), back = INOUT((t - (T.len - 1.7)) / 1.7), settle = (x) => { if (x <= 0) return 0; const g = (tau) => 1 - (1 + x / tau) * Math.exp(-x / tau); return 0.8 * g(0.26) + 0.2 * g(1.0); };
-      return { near: Math.max(1 - settle(t - SIDE.far), back), zoom: zm === 'wide' ? 0.55 : zm === 'close' ? 1.24 : 1, ph, tapped: t >= SIDE.far, t, sc: t < SIDE.far ? 0 : t < T.say - 0.4 ? 1 : t < T.send ? 2 : t < T.app ? 3 : t < T.close ? 4 : 5, wake: Math.min(OUT((t - SIDE.p1 + 0.04) / 0.8), 1 - back), called, press: Math.max(dip(SIDE.p1), dip(SIDE.p2)), r1: tap(SIDE.p1), r2: tap(SIDE.p2), hint: t < SIDE.far ? 1 : 0, finger: OUT((t - SIDE.p1 + 1.05) / 0.8) * (1 - OUT((t - SIDE.p2 - 0.45) / 0.6)) }; },
+      return { near: Math.max(1 - settle(t - SIDE.far), back), zoom: zm === 'wide' ? 0.55 : zm === 'close' ? 1.24 : 1, ph, tapped: t >= SIDE.far, t, sc: t < SIDE.far ? 0 : t < T.say - 0.4 ? 1 : t < T.send ? 2 : t < T.app ? 3 : t < T.close ? 4 : 5, wake: Math.min(S.clear ? OUT((t - SIDE.open - 0.55) / 0.75) : OUT((t - SIDE.p1 + 0.04) / 0.8), 1 - back), lit: S.clear ? OUT((t - SIDE.p1 + 0.1) / 0.3) : 0, called, press: Math.max(dip(SIDE.p1), dip(SIDE.p2)), r1: tap(SIDE.p1), r2: tap(SIDE.p2), hint: t < SIDE.far ? 1 : 0, finger: OUT((t - SIDE.p1 + 1.05) / 0.8) * (1 - OUT((t - SIDE.p2 - 0.45) / 0.6)) }; },
   };
 }
 
