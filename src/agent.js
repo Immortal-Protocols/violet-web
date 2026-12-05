@@ -48,13 +48,13 @@ const stamp = (t) => t.toFixed(2).padStart(5, '0');
 const ASK = 'Build me a game', APP = 'Dot maze', WORDS = ASK.split(' ');
 
 // ── the script, in seconds. How the agent is called differs; from the first word on the two ways are one.
-const SIDE = { p1: 0.95, p2: 1.25, open: 1.48, far: 1.6 }, TALK = { tiles: 0.1, key: 0.5, press: 1.15, open: 1.55 };
-const T = { say: 2.8, said: 4.7, send: 5.4, plan: 5.8, write: 6.4, wrote: 9.9, built1: 10.7, built: 11.3, app: 12.4, close: 16.2, home: 17.3, len: 19.9 };
+const SIDE = { p1: 1.35, p2: 1.85, open: 2.3, far: 2.6 }, TALK = { tiles: 0.1, key: 0.6, press: 1.6, open: 2.3 };
+const T = { say: 4.8, said: 7.0, send: 7.9, plan: 8.4, write: 9.1, wrote: 13.1, built1: 14.0, built: 14.7, app: 16.0, close: 20.2, home: 21.4, len: 24.4 };
 const heard = (t) => (t < T.say ? 0 : Math.min(WORDS.length, Math.floor(((t - T.say) / (T.said - T.say)) * WORDS.length + 0.999)));
 const voice = (t) => { if (t < T.say || t > T.said + 0.15) return 0; const u = ((t - T.say) / (T.said - T.say)) * WORDS.length, w = u - Math.floor(u), syll = Math.sin(Math.min(1, w * 1.3) * Math.PI); return Math.min(1, 0.16 + 0.84 * syll * (0.6 + 0.4 * Math.abs(Math.sin(t * 13.7)))); };
 const STEPS = (start) => [
   { at: 0, name: 'Activate the agent', text: () => (start === 'talk' ? 'Press Talk to build on Home.' : 'Press the side key twice.') },
-  { at: (start === 'talk' ? TALK.open : SIDE.open) + 0.3, name: 'Say what you want', text: (t) => { const n = heard(t); return n ? `“${WORDS.slice(0, n).join(' ')}${n < WORDS.length ? ' …' : ''}”` : 'It is listening.'; } },
+  { at: (start === 'talk' ? TALK.open : SIDE.open) + 1.0, name: 'Say what you want', text: (t) => { const n = heard(t); return n ? `“${WORDS.slice(0, n).join(' ')}${n < WORDS.length ? ' …' : ''}”` : 'It is listening.'; } },
   { at: T.send, name: 'The agent builds it', text: (t) => (t < T.plan ? 'thinking' : t < T.write ? 'planning' : t < T.wrote ? 'writing the code' : t < T.built1 ? 'building it for the phone' : 'installing') },
   { at: T.app, name: 'It is on your Home', text: (t) => (t < T.close ? `${APP} opens.` : `${APP} stands at the top of your Home.`) },
 ];
@@ -212,12 +212,12 @@ function agentScreen(c, t, R) {
 // 27 long) and is drawn here from the first moment, so that nothing changes shape when it begins to move. A press makes it
 // swell on a spring and come back; after the second it stays out and, as ONE outline, grows into the whole screen.
 function run(c, t, S) {
-  const { start, E, R } = S, talk = start === 'talk', open0 = talk ? TALK.open : SIDE.open, p = opened((t - open0) * (talk ? 700 : 760)), app = smooth((t - T.app) / 1.0), close = t >= T.close ? 1 - Math.exp(-(t - T.close) / 0.16) : 0;
+  const { start, E, R } = S, talk = start === 'talk', open0 = talk ? TALK.open : SIDE.open, p = opened((t - open0) * (talk ? 400 : 430)), app = smooth((t - T.app) / 1.0), close = t >= T.close ? 1 - Math.exp(-(t - T.close) / 0.16) : 0;
   if (close > 0) home2(c, clamp((t - T.close - 0.1) / 1.2), t, talk ? P.talk : P.side, !talk);
   else if (app < 1) { home(c, t, start);
     c.save();
     if (talk) { if (p > 0) { box(c, lerp(24, 0, p), lerp(1432, 0, p), lerp(672, W, p), lerp(128, H, p), lerp(14, 66, p)); c.fillStyle = mixc(HOT, NIGHT, (p - 0.1) / 0.16); c.fill(); } }
-    else { const s1 = spring((t - SIDE.p1) / 0.5, 0.26) * (1 - OUT((t - SIDE.p1 - 0.16) / 0.5)), s2 = spring((t - SIDE.p2) / 0.5, 0.26), swell = Math.max(0, Math.min(1.15, Math.max(s1, s2))), out = 10.4 + 12 * swell;
+    else { const s1 = spring((t - SIDE.p1) / 0.7, 0.26) * (1 - OUT((t - SIDE.p1 - 0.22) / 0.6)), s2 = spring((t - SIDE.p2) / 0.7, 0.26), swell = Math.max(0, Math.min(1.15, Math.max(s1, s2))), out = 10.4 + 12 * swell;
       c.scale(2, 2); bump(c, { out: lerp(out, 374, p), half: lerp(24 + 3 * swell, 440, p), shoulder: 27 + 8 * swell + 130 * Math.sin(Math.PI * p), cy: lerp(298, 400, p) }); c.scale(0.5, 0.5); c.fillStyle = p > 0 ? mixc('#000000', NIGHT, p * 1.5) : '#000'; c.fill();
       if (p < 0.2) { c.globalAlpha = 1 - p * 5; for (let i = -1; i <= 1; i++) dot(c, 2 * (360 - out * 0.56), 2 * (298 + i * 7), 2.7, HOT); c.globalAlpha = 1; } }
     // what is on the agent's screen is seen only near the end of the way, and comes a very little larger as it does
@@ -249,7 +249,7 @@ export function agentDemo(root) {
     // hold(v): the run goes no further than the moment v (the agent open and listening) until it is let go with hold(null):
     // so nothing is said or built while the handset is still on its way
     hold(v) { holdAt = v; },
-    seek(v) { scrub = v; }, restart() { t = 0; }, marks() { return { hold: (S.start === 'talk' ? TALK.open + 0.9 : SIDE.far) + 0.55, far: S.start === 'talk' ? TALK.open + 0.7 : SIDE.far, send: T.send, app: T.app, close: T.close, end: T.len - 1.85 }; },
+    seek(v) { scrub = v; }, restart() { t = 0; }, marks() { return { hold: steps[1].at + 0.6, far: S.start === 'talk' ? TALK.open + 0.7 : SIDE.far, send: T.send, app: T.app, close: T.close, end: T.len - 1.85 }; },
     tick(dt, go) { if (scrub != null && !still) t += (scrub - t) * (1 - Math.exp(-(dt || 0.016) / 0.14)); else if (go && !still && !paused && !(holdAt != null && t >= holdAt)) { t += dt; if (holdAt != null && t > holdAt) t = holdAt; if (t >= T.len) t = 0; } if (!(t >= 0 && t < T.len)) t = 0;
       // the system's own dots and ring follow the run: called, listening (your voice), thinking, still
       const called = S.start === 'talk' ? TALK.press : SIDE.p2, v = voice(t);
@@ -264,10 +264,10 @@ export function agentDemo(root) {
     // built, or seen through: seen through, the call sends light to the main chip and on, and the screen comes up with it
     view() { if (!xr) return { scan: 0, face: 0, sel: null }; const a = S.start === 'talk' ? TALK.press : SIDE.p1, lit = OUT((t - a) / 0.6) * (1 - OUT((t - a - 2.6) / 1.0)); return { scan: 1, face: 0.22 + 0.78 * OUT((t - a - 0.3) / 1.4), sel: lit > 0.01 ? [4, 1, INOUT((t - a - 0.5) / 1.0), lit] : null }; },
     // for the stage: how near it is to the side key (1 near, 0 the whole handset), how far the key is in, and the two rings of the two presses
-    stage() { const called = t >= (S.start === 'talk' ? TALK.press : SIDE.p2) + 0.25, a1 = steps[1].at, ph = still ? 4 : t < a1 ? 0 : t < a1 + 0.75 ? 1 : t < T.send ? 2 : t < T.app ? 3 : 4;   // ph: 0 before the agent is there, 1 it has been called, 2 you speak, 3 it builds, 4 the app
+    stage() { const called = t >= (S.start === 'talk' ? TALK.press : SIDE.p2) + 0.25, a1 = steps[1].at, ph = still ? 4 : t < a1 ? 0 : t < a1 + 1.1 ? 1 : t < T.send ? 2 : t < T.app ? 3 : 4;   // ph: 0 before the agent is there, 1 it has been called, 2 you speak, 3 it builds, 4 the app
       if (S.start === 'talk' || still) return { near: 0, press: 0, r1: 1, r2: 1, hint: 0, finger: 0, zoom: 1, wake: 1, called, ph, tapped: true };
-      const dip = (a) => Math.sin(clamp((t - a) / 0.2) * Math.PI), tap = (a) => OUT(clamp((t - a) / 0.7)), back = INOUT((t - (T.len - 1.7)) / 1.7), settle = (x) => { if (x <= 0) return 0; const g = (tau) => 1 - (1 + x / tau) * Math.exp(-x / tau); return 0.8 * g(0.26) + 0.2 * g(1.0); };
-      return { near: Math.max(1 - settle(t - SIDE.far), back), zoom: zm === 'wide' ? 0.55 : zm === 'close' ? 1.24 : 1, ph, tapped: t >= SIDE.far, wake: Math.min(OUT((t - SIDE.p1 + 0.04) / 0.5), 1 - back), called, press: Math.max(dip(SIDE.p1), dip(SIDE.p2)), r1: tap(SIDE.p1), r2: tap(SIDE.p2), hint: t < SIDE.far ? 1 : 0, finger: OUT((t - SIDE.p1 + 0.75) / 0.6) * (1 - OUT((t - SIDE.p2 - 0.3) / 0.45)) }; },
+      const dip = (a) => Math.sin(clamp((t - a) / 0.3) * Math.PI), tap = (a) => OUT(clamp((t - a) / 0.95)), back = INOUT((t - (T.len - 1.7)) / 1.7), settle = (x) => { if (x <= 0) return 0; const g = (tau) => 1 - (1 + x / tau) * Math.exp(-x / tau); return 0.8 * g(0.26) + 0.2 * g(1.0); };
+      return { near: Math.max(1 - settle(t - SIDE.far), back), zoom: zm === 'wide' ? 0.55 : zm === 'close' ? 1.24 : 1, ph, tapped: t >= SIDE.far, wake: Math.min(OUT((t - SIDE.p1 + 0.04) / 0.8), 1 - back), called, press: Math.max(dip(SIDE.p1), dip(SIDE.p2)), r1: tap(SIDE.p1), r2: tap(SIDE.p2), hint: t < SIDE.far ? 1 : 0, finger: OUT((t - SIDE.p1 + 1.05) / 0.8) * (1 - OUT((t - SIDE.p2 - 0.45) / 0.6)) }; },
   };
 }
 
