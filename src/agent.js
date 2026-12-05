@@ -134,13 +134,53 @@ const RNG = (() => { const R = [310, 250, 190, 130, 70], W = [0.9, -1.25, 1.5, -
   const P = R.map((_, i) => -Math.PI / 2 - W[i] * hops[i] + (i === 4 ? Math.PI * 0.9 : 0)), rest = [344, 280, 220, 160, 100];   // where the dot waits: outside the first ring, then between each two
   return { R, W, P, hops, rest }; })();
 
-function game(c, g0, kind = 'snake') {
+// the maze: which chaser reaches the player at the end
+const CAUGHT = (() => { const s = GAME_OVER * PACE, p = at(GAME.path, s); let best = 0, d = 1e9; GAME.chasers.forEach((l, n) => { const q = glide(l, s, LAGS[n]), k = Math.hypot(q[0] - p[0], q[1] - p[1]); if (k < d) { d = k; best = n; } }); return best; })();
+// raid: a fixed shooter of our own (rows of small figures of dots that march and come down; a ship at the foot that moves under them and
+// fires; one of them drops something the ship does not get away from). Every figure is a few dots, as the system draws its pictures.
+const RAID = (() => { const cols = 6, rows = 4, GX = 92, GY = 80, x0 = (FW - (cols - 1) * GX) / 2, y0 = 120, SY = FH - 96, DT = 1 / 120, VS = 1900, dead = new Array(cols * rows).fill(1e9), shots = [], ship = [];
+  const ex = (i, t) => x0 + (i % cols) * GX + 50 * Math.sin(t * 1.7), ey = (i, t) => y0 + Math.floor(i / cols) * GY + 16 * t, order = [2, 3, 1, 4, 0, 5, 3, 2, 4, 1, 5, 0, 2, 3, 1, 4, 0, 5, 2, 3, 4, 1]; let t = 0, sx = FW / 2, cool = 0.35, oi = 0, flying = [];
+  const lowest = (col) => { for (let r = rows - 1; r >= 0; r--) { const i = r * cols + col; if (dead[i] > 1e8 && !flying.some((f) => f.i === i)) return i; } return -1; };
+  const stop = GAME_OVER - 0.8; let bomb = null;
+  while (t < GAME_OVER + 0.05) { t += DT; let tgt = -1; for (let k = 0; k < order.length && tgt < 0; k++) tgt = lowest(order[(oi + k) % order.length]);
+    if (t < stop && tgt >= 0) { const lead = (SY - ey(tgt, t)) / VS, want = ex(tgt, t + lead); sx += Math.max(-1000 * DT, Math.min(1000 * DT, want - sx)); cool -= DT;
+      if (cool <= 0 && Math.abs(want - sx) < 6) { cool = 0.24; const f = { t0: t, x: sx, i: tgt, t1: 1e9 }; shots.push(f); flying.push(f); oi++; } }
+    flying = flying.filter((f) => { const y = SY - 20 - (t - f.t0) * VS; if (y <= ey(f.i, t) + 18) { f.t1 = t; dead[f.i] = t; return false; } return true; });
+    if (!bomb && t >= stop) { let b = -1, d = 1e9; for (let i = 0; i < cols * rows; i++) if (dead[i] > 1e8) { const k = Math.abs(ex(i, t) - sx) - Math.floor(i / cols) * 40; if (k < d) { d = k; b = i; } } if (b >= 0) bomb = { t0: t, x: ex(b, t), y: ey(b, t) + 24 }; }
+    ship.push(sx); }
+  return { cols, rows, dead, shots, ship, bomb, ex, ey, SY, DT, VS, end: sx }; })();
+const FIG = [['.#.#.', '#####', '#.#.#', '.#.#.'], ['#...#', '.###.', '##.##', '#...#'], ['.###.', '#####', '#.#.#', '#.#.#'], ['.###.', '#####', '##.##', '.#.#.']], FIG2 = ['#.#.#', '#...#', '.#.#.', '#...#'], SHIP = ['..#..', '.###.', '#####', '##.##'];
+const figure = (c, rows5, cx, cy, pitch, r, colour) => { c.fillStyle = colour; c.beginPath(); rows5.forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] === '#') { const x = cx + (i - (row.length - 1) / 2) * pitch, y = cy + (j - (rows5.length - 1) / 2) * pitch; c.moveTo(x + r, y); c.arc(x, y, r, 0, 7); } }); c.fill(); };
+
+function game(c, g0, kind = 'maze') {
   const g = Math.min(Math.max(0, g0), GAME_OVER), over = g0 - GAME_OVER, lit = over < 0 || over > 0.84 || Math.floor(over * 7.2) % 2 === 1, BG = '#0c0c0c', PALE = '#d9d7d1'; let score = 0;
   c.fillStyle = BG; c.fillRect(0, 0, W, H); c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
   // the field: a fine line round it
-  c.strokeStyle = '#3a3936'; c.lineWidth = 3; box(c, FX, FY, FW, FH, 26); c.stroke(); c.beginPath(); c.rect(FX, FY, FW, FH + 80); c.clip(); if (!lit) c.globalAlpha = 0.22;   // lost: everything blinks
+  if (kind !== 'maze') { c.strokeStyle = '#3a3936'; c.lineWidth = 3; box(c, FX, FY, FW, FH, 26); c.stroke(); c.beginPath(); c.rect(FX, FY, FW, FH + 80); c.clip(); } if (!lit) c.globalAlpha = 0.22;   // lost: everything blinks
   const A0 = c.globalAlpha;
-  if (kind === 'breaker') {
+  if (kind === 'maze') {
+    // the maze (the game the owner liked): hollow rounded walls, dots to collect, a round creature in the accent that looks where it goes,
+    // three chasers with feelers. Everything moves evenly; a dot that is eaten goes out as a ring; in the end a chaser reaches the creature
+    const s = Math.min(GAME.path.length - 1.01, g * PACE), C = 60, px = (x) => FX + (x + 0.5) * C, py = (y) => FY + (y + 0.5) * C; score = GAME.dots.filter((d) => d[2] <= s).length * 10;
+    const walls = () => { c.beginPath(); MAZE.forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== '#') return; const r = wall(x + 1, y), d = wall(x, y + 1); if (r) { c.moveTo(px(x), py(y)); c.lineTo(px(x + 1), py(y)); } if (d) { c.moveTo(px(x), py(y)); c.lineTo(px(x), py(y + 1)); } if (!r && !d && !wall(x - 1, y) && !wall(x, y - 1)) { c.moveTo(px(x), py(y)); c.lineTo(px(x) + 0.1, py(y)); } })); };
+    c.globalAlpha = 1; walls(); c.strokeStyle = '#8d8b86'; c.lineWidth = 24; c.stroke(); walls(); c.strokeStyle = BG; c.lineWidth = 17; c.stroke(); c.globalAlpha = A0;
+    for (const [x, y, when] of GAME.dots) { const u = (s - when + 0.3) * 2.4; if (u <= 0) dot(c, px(x), py(y), 5, PALE); else if (u < 1) { c.globalAlpha = A0 * (1 - u); c.strokeStyle = HOT; c.lineWidth = 3; c.beginPath(); c.arc(px(x), py(y), 6 + 15 * OUT(u), 0, 7); c.stroke(); c.globalAlpha = A0; } }
+    const here = at(GAME.path, s), near = smooth((g - (GAME_OVER - 0.75)) / 0.75);
+    GAME.chasers.forEach((list, n) => { let [x, y] = glide(list, s, LAGS[n]); if (n === CAUGHT) { x = lerp(x, here[0], near); y = lerp(y, here[1], near); }
+      const cx = px(x), cy = py(y) + 2 * Math.sin(g * 6 + n * 2), col = ['#f3f2ed', '#a9a7a2', '#6f6d69'][n], d = Math.hypot(here[0] - x, here[1] - y) || 1, ex = ((here[0] - x) / d) * 2.6, ey = ((here[1] - y) / d) * 2.6, sway = 2 * Math.sin(g * 9 + n);
+      c.strokeStyle = col; c.lineWidth = 3; c.beginPath(); c.moveTo(cx - 7, cy - 14); c.lineTo(cx - 11 + sway, cy - 24); c.moveTo(cx + 7, cy - 14); c.lineTo(cx + 11 + sway, cy - 24); c.stroke();
+      c.fillStyle = col; box(c, cx - 18, cy - 16, 36, 34, [16, 16, 8, 8]); c.fill(); dot(c, cx - 7 + ex, cy - 2 + ey, 4, BG); dot(c, cx + 7 + ex, cy - 2 + ey, 4, BG); });
+    { const [x, y] = here, [x2, y2] = at(GAME.path, Math.min(GAME.path.length - 1.01, s + 0.4)), d = Math.hypot(x2 - x, y2 - y) || 1, ux = (x2 - x) / d, uy = (y2 - y) / d, bob = over > 0 ? 1 : 1 + 0.06 * Math.sin(g * 14);
+      dot(c, px(x), py(y), 21 * bob, HOT); dot(c, px(x) + ux * 7 - uy * 7, py(y) + uy * 7 + ux * 7 - 1, 4.4, BG); dot(c, px(x) + ux * 7 + uy * 7, py(y) + uy * 7 - ux * 7 - 1, 4.4, BG); }
+  } else if (kind === 'raid') {
+    const Q = RAID, i0 = Math.min(Q.ship.length - 1, Math.floor(g / Q.DT)), sx = FX + Q.ship[i0], step = Math.floor(g * 3.2) % 2;
+    for (let i = 0; i < Q.cols * Q.rows; i++) { const row = Math.floor(i / Q.cols), x = FX + Q.ex(i, g), y = FY + Q.ey(i, g), u = (g - Q.dead[i]) / 0.3;
+      if (u >= 1) { score += 20; continue; } if (u > 0) { score += 20; c.globalAlpha = A0 * (1 - u); for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2; dot(c, x + Math.cos(a) * 34 * OUT(u), y + Math.sin(a) * 34 * OUT(u), 4.5 * (1 - u) + 1, HOT); } c.globalAlpha = A0; continue; }
+      const f = FIG[row].slice(0, 3).concat(step ? FIG[row][3] : FIG2[row]); figure(c, f, x, y, 11, 4.3, ['#f3f2ed', '#c9c7c1', '#a9a7a2', '#86847f'][row]); }
+    for (const f of Q.shots) { if (g < f.t0 || g >= f.t1) continue; const y = FY + Q.SY - 20 - (g - f.t0) * Q.VS; dot(c, FX + f.x, y, 4.5, NTEXT); dot(c, FX + f.x, y + 13, 3.6, NTEXT); dot(c, FX + f.x, y + 25, 2.6, NTEXT2); }
+    if (Q.bomb && g >= Q.bomb.t0) { const k = clamp((g - Q.bomb.t0) / (GAME_OVER - Q.bomb.t0)), x = FX + lerp(Q.bomb.x, Q.end, k) + 9 * Math.sin(g * 24), y = FY + lerp(Q.bomb.y, Q.SY - 8, k); if (over <= 0) { dot(c, x, y, 7, HOT); dot(c, x, y - 15, 4.5, HOT); } }
+    figure(c, SHIP, sx, FY + Q.SY, 12, 4.8, HOT);
+  } else if (kind === 'breaker') {
     const B = BRK, tau = g * (B.over / GAME_OVER), i = Math.min(B.fr.length / 3 - 1, Math.floor(tau / B.DT)) * 3, bx = B.fr[i], by = B.fr[i + 1], pxr = B.fr[i + 2];
     for (let k = 0; k < B.rows * B.cols; k++) { const x = FX + B.left + (k % B.cols) * (B.bw + B.gap), y = FY + B.top + Math.floor(k / B.cols) * (B.bh + B.gap), u = (tau - B.gone[k]) / 0.2, row = Math.floor(k / B.cols);
       if (u >= 1) { score += 10; continue; } if (u > 0) { score += 10; c.globalAlpha = A0 * (1 - u); c.fillStyle = HOT; box(c, x - 6 * u, y - 5 * u, B.bw + 12 * u, B.bh + 10 * u, 10); c.fill(); c.globalAlpha = A0; continue; }
@@ -159,12 +199,15 @@ function game(c, g0, kind = 'snake') {
     { const from = G.rest[Math.min(4, at)], to = at >= 4 ? G.R[4] + 14 : G.rest[at + 1], e = hopK * hopK * (3 - 2 * hopK), r = at >= 5 ? G.R[4] + 14 : lerp(from, to, e), y = cy - r;
       for (let k = 3; k >= 1; k--) { const rr = lerp(from, to, Math.max(0, e - k * 0.14)); if (hopK > 0) { c.globalAlpha = A0 * (0.3 - k * 0.07); dot(c, cx, cy - rr, 15 - k * 2.5, HOT); } } c.globalAlpha = A0; dot(c, cx, y, 15 + (hopK > 0 ? 2 * Math.sin(hopK * Math.PI) : Math.sin(g * 6)), HOT); }
   } else {
-    const S = SNK, C = 60, cell = (p) => [FX + (p[0] + 0.5) * C, FY + (p[1] + 0.5) * C], s = Math.min(S.path.length - 1, g * S.speed), eaten = S.eat.filter((e) => e <= s).length, len = 4 + eaten; score = eaten * 10;
-    // the dot it is after (one at a time), and the ring the last one went out as
-    S.foods.forEach((f, k) => { const [x, y] = cell(f), u = (s - S.eat[k]) / 2.2; if (k === eaten) { const born = k ? clamp((s - S.eat[k - 1]) / 2) : 1; dot(c, x, y, (9 + 1.5 * Math.sin(g * 7)) * spring(born, 0.3), HOT); } else if (u > 0 && u < 1) { c.globalAlpha = A0 * (1 - u); c.strokeStyle = HOT; c.lineWidth = 3; c.beginPath(); c.arc(x, y, 10 + 22 * OUT(u), 0, 7); c.stroke(); c.globalAlpha = A0; } });
-    // the line: every dot of it is the head's own way, a little later; the head looks where it goes
-    for (let k = len - 1; k >= 0; k--) { const [x, y] = cell(at(S.path, Math.max(0, s - k * 0.86))); dot(c, x, y, k ? 19 - Math.min(7, k * 0.7) : 22, k ? mixc('#f3f2ed', '#6f6d69', k / len) : HOT); }
-    { const h = at(S.path, s), a = at(S.path, Math.max(0, s - 0.5)), d = Math.hypot(h[0] - a[0], h[1] - a[1]) || 1, ux = (h[0] - a[0]) / d, uy = (h[1] - a[1]) / d, [x, y] = cell(h); dot(c, x + ux * 8 - uy * 8, y + uy * 8 + ux * 8, 3.6, BG); dot(c, x + ux * 8 + uy * 8, y + uy * 8 - ux * 8, 3.6, BG); }
+    // the snake as the system would show it: the field is a matrix of fine dots, and whatever is there is dots of it lit (two by two for a square of the
+    // field): the line in the light ink, its head and the dot it is after in the accent. It goes on evenly: a square's dots come up as the head
+    // enters it and go down as the end leaves it.
+    const S = SNK, P = 30, s = Math.min(S.path.length - 1, g * S.speed), eaten = S.eat.filter((e) => e <= s).length, len = 4 + eaten, on = new Map(); score = eaten * 10;
+    for (let i = Math.max(0, Math.floor(s - len) - 1); i <= Math.min(S.path.length - 1, Math.ceil(s)); i++) { const b = clamp(s - i + 1) * clamp(i - (s - len)); if (b > 0) on.set(S.path[i][1] * 11 + S.path[i][0], [b, s - i < 1.2 ? 1 : 0]); }
+    const food = S.foods[eaten], fk = food ? food[1] * 11 + food[0] : -1, born = eaten ? clamp((s - S.eat[eaten - 1]) / 1.6) : 1;
+    for (let gy = 0; gy < 34; gy++) for (let gx = 0; gx < 22; gx++) { const id = (gy >> 1) * 11 + (gx >> 1), x = FX + (gx + 0.5) * P, y = FY + (gy + 0.5) * P, v = on.get(id);
+      if (v) dot(c, x, y, 4 + 7.5 * v[0], v[1] ? HOT : mixc('#3a3936', '#f3f2ed', v[0])); else if (id === fk) dot(c, x, y, 4 + 6 * born * (0.75 + 0.25 * Math.sin(g * 8)), HOT); else dot(c, x, y, 3.2, '#262624'); }
+    S.foods.forEach((f, k) => { const u = (s - S.eat[k]) / 2.2; if (u > 0 && u < 1) { c.globalAlpha = A0 * (1 - u); c.strokeStyle = HOT; c.lineWidth = 3; c.beginPath(); c.arc(FX + (f[0] + 0.5) * 60, FY + (f[1] + 0.5) * 60, 26 + 30 * OUT(u), 0, 7); c.stroke(); c.globalAlpha = A0; } });
   }
   c.restore(); c.globalAlpha = 1;
   if (over > 0 && over < 0.18) { c.globalAlpha = 0.2 * (1 - over / 0.18); c.fillStyle = '#fff'; c.fillRect(FX, FY, FW, FH); c.globalAlpha = 1; }   // the moment it is lost: a short flash
@@ -449,7 +492,7 @@ export function agentDemo(root) {
 }
 
 // for checking by eye: one moment of the run on a canvas of its own (the dots and the ring stand still in it)
-export function frameAt(t, start = 'side', view = 'list', talk = 'left', game = 'snake') {
+export function frameAt(t, start = 'side', view = 'list', talk = 'left', game = 'maze') {
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d'), S = { start, E: edge(33), R: ring(90) }; S.R.view = view; S.R.bars = { h: Array.from({ length: WAVE }, (_, i) => (i < 5 ? 0 : 0.5 + 0.45 * Math.sin(i * 1.7) * Math.sin(i * 0.6))), l: 0.34, acc: 0 }; S.R.talk = talk; S.game = game;
   S.E.set(t < T.send ? 'listening' : 'thinking'); S.R.set(t < T.say ? 'idle' : t < T.send ? 'listen' : 'think'); for (let i = 0; i < 30; i++) { S.E.push(0, 0.4); S.R.push(0.4); S.E.step(0.016); S.R.step(0.016); }
   c.textAlign = 'left'; c.textBaseline = 'alphabetic'; run(c, t, S); return cv;

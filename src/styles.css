@@ -974,3 +974,24 @@ html[data-wash='sky'] #order { --soft: inherit; --soft-2: inherit; }
 /* other people's apps: a card comes in softly and almost in place; the column makes room without hurry */
 .feed-card { transform: translate3d(0, 7px, 0); transition: opacity 1100ms cubic-bezier(0.33, 0, 0.2, 1), filter 1100ms cubic-bezier(0.33, 0, 0.2, 1), transform 1100ms cubic-bezier(0.33, 0, 0.2, 1); }
 .agent-feed { transition: transform 1250ms cubic-bezier(0.45, 0, 0.2, 1); }
+
+/* round 53: the look's panel in groups that open and shut; presets */
+.look-sheet details { margin: 0 0 6px; padding: 0 0 2px; }
+.look-sheet summary { display: flex; align-items: center; justify-content: space-between; height: 30px; margin: 0 -4px 6px; padding: 0 8px; border-radius: 8px; background: color-mix(in srgb, var(--ground) 9%, transparent); cursor: pointer; list-style: none; user-select: none; -webkit-user-select: none; }
+.look-sheet summary::-webkit-details-marker { display: none; }
+.look-sheet summary::after { content: ''; width: 7px; height: 7px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: translateY(-2px) rotate(45deg); opacity: 0.6; transition: transform 200ms var(--out); }
+.look-sheet details[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
+.look-sheet details > p:first-of-type { margin-top: 4px; }
+.look-presets { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0 8px; }
+.look-preset { display: inline-flex; align-items: stretch; border-radius: 6px; overflow: hidden; background: color-mix(in srgb, var(--ground) 14%, transparent); }
+.look-preset button { height: 28px; padding: 0 9px; color: var(--ground); }
+.look-preset .look-del { position: relative; width: 24px; padding: 0; opacity: 0.6; }
+.look-preset .look-del::before, .look-preset .look-del::after { content: ''; position: absolute; left: 50%; top: 50%; width: 9px; height: 1.5px; margin: -0.75px 0 0 -4.5px; background: var(--ground); transform: rotate(45deg); }
+.look-preset .look-del::after { transform: rotate(-45deg); }
+.look-none { margin: 0 !important; }
+.look-save { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px; margin-bottom: 8px; }
+.look-save input { height: 30px; min-width: 0; padding: 0 8px; border: 0; border-radius: 6px; background: color-mix(in srgb, var(--ground) 12%, transparent); color: var(--ground); font: inherit; outline-offset: 1px; }
+.look-save input::placeholder { color: color-mix(in srgb, var(--ground) 50%, transparent); }
+.look-save button { height: 30px; padding: 0 10px; border-radius: 6px; background: var(--ground); color: var(--ink); }
+/* cards that are light on the whole-page ground: what is written in them is dark */
+html[data-wash='sky'][data-washbox='light'] :is(.cbox, .media, .order-one, .order-bar, .chip) { --ink: #14181c; --ink-2: rgba(20, 24, 28, 0.76); --ink-3: rgba(20, 24, 28, 0.54); color: var(--ink); }

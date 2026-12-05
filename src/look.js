@@ -97,8 +97,11 @@ export const LINES = ['plain', 'rough', 'wiggle', 'texture']; registerLayouts('l
 // the whole page on the opening's sky (off: the sky ends with the agent's section, as it was; sky: it stays in the window all the way down, and the page takes the dark look's tones so its words read on it)
 export const WASH = ['off', 'sky']; registerLayouts('wash', WASH);
 // the opening's ground (it was a setting of the opening itself: here it can be changed from anywhere on the page), and whether it moves
-export const SKIES = ['a', 'f', 'g', 'h', 'j', 'k', 'l', 'm', 'o', 'p'], MOVES = ['on', 'off']; registerLayouts('sky', SKIES); registerLayouts('skymove', MOVES);
+export const SKIES = ['a', 'f', 'g', 'h', 'j', 'q', 'r', 'k', 'l', 'm', 'o', 'p'], MOVES = ['on', 'off']; registerLayouts('sky', SKIES); registerLayouts('skymove', MOVES);
 // the whole-page sky: how dark the veil is that comes over it after the agent's section (per cent), how solid the page's boxes are on it (per cent), and how much they blur what is behind them (px)
+// the ground's curve (a globe seen from very near), and what the whole-page ground does after the handset's part: veil (it stays and goes darker), flat (the dark upper part goes up and out, the foot's tones are left), return (flat, and whole again at the order), flip (flat, and the other way up at the order)
+export const CURVES = ['off', 'on'], AFTERS = ['veil', 'flat', 'return', 'flip']; registerLayouts('curve', CURVES); registerLayouts('washAfter', AFTERS);
+state.washTone = num('washTone', 0, 0, 100);   // how light the cards are on the whole-page ground: 0 the dark ink, 100 the light one
 state.washVeil = num('washVeil', 29, 0, 80); state.washBox = num('washBox', 42, 0, 95); state.washBlur = num('washBlur', 14, 0, 40);
 
 export function look() {
@@ -111,8 +114,8 @@ function apply() {
   for (const [k, val] of Object.entries({ ...L.v, ground: L.ground, accent: L.accent, onAccent: L.onAccent })) s.setProperty('--' + k.replace(/[A-Z0-9]/g, (c) => '-' + c.toLowerCase()), val);
   // the soft fills as plain rgba (not color-mix): a colour made by color-mix is carried from one state to the next through another colour space, and between a warm ink and the accent that way passes through an olive green
   { const m = /^#([0-9a-f]{6})$/i.exec(L.v.ink || ''); if (m) { const n = parseInt(m[1], 16), c = `${n >> 16}, ${(n >> 8) & 255}, ${n & 255}`; s.setProperty('--soft', `rgba(${c}, 0.05)`); s.setProperty('--soft-2', `rgba(${c}, 0.09)`); } }
-  if (state.wash === 'sky') { const b = state.washBox / 100; s.setProperty('--soft', `rgba(10, 14, 18, ${b.toFixed(3)})`); s.setProperty('--soft-2', `rgba(10, 14, 18, ${Math.min(0.97, b + 0.16).toFixed(3)})`); s.setProperty('--box', `rgba(10, 14, 18, ${b.toFixed(3)})`); s.setProperty('--wash-veil', (state.washVeil / 100).toFixed(3)); s.setProperty('--wash-blur', `${state.washBlur}px`); } else s.removeProperty('--box-wash');
-  d.washblur = state.wash === 'sky' && state.washBlur > 0 ? '1' : '0';
+  if (state.wash === 'sky') { const b = state.washBox / 100, tn = state.washTone / 100, mx = (lo, hi) => Math.round(lo + (hi - lo) * tn), rgb = `${mx(10, 242)}, ${mx(14, 241)}, ${mx(18, 236)}`; s.setProperty('--soft', `rgba(${rgb}, ${b.toFixed(3)})`); s.setProperty('--soft-2', `rgba(${rgb}, ${Math.min(0.97, b + 0.16).toFixed(3)})`); s.setProperty('--box', `rgba(${rgb}, ${b.toFixed(3)})`); s.setProperty('--wash-veil', (state.washVeil / 100).toFixed(3)); s.setProperty('--wash-blur', `${state.washBlur}px`); } else s.removeProperty('--box-wash');
+  d.washblur = state.wash === 'sky' && state.washBlur > 0 ? '1' : '0'; d.washbox = state.wash === 'sky' && state.washTone > 52 ? 'light' : 'dark';
   face(state.type); { const f = [state.skyHue ? `hue-rotate(${state.skyHue}deg)` : '', state.skySat !== 100 ? `saturate(${state.skySat / 100})` : '', state.skyLight !== 100 ? `brightness(${state.skyLight / 100})` : '', state.skyBlur ? `blur(${state.skyBlur}px)` : ''].filter(Boolean).join(' '); s.setProperty('--sky-filter', f || 'none'); s.setProperty('--sky-zoom', state.skyBlur ? (1 + state.skyBlur / 240).toFixed(3) : '1'); } containerGrain(state.cgrain); d.mode = L.id; d.wash = state.wash || 'off'; d.dark = L.dark ? '1' : '0'; d.corners = L.corners; for (const k in LAYOUTS) document.querySelectorAll(`[data-layout="${k}"]`).forEach((el) => { el.dataset.v = state[k]; });
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', L.ground);
   for (const fn of listeners) fn(L);
@@ -130,40 +133,51 @@ export function layoutKeys(root = document) {
 export function lookPanel() {
   const el = document.createElement('div'); el.className = 'look';
   const words = (k, list) => `<div class="look-words" data-k="${k}">${list.map((n) => `<button type="button" data-v="${n}">${n}</button>`).join('')}</div>`;
+  const slide = (id, label, min, max) => `<p>${label}</p><input class="look-slide" id="${id}" type="range" min="${min}" max="${max}" step="1" value="${state[id]}" aria-label="${label}">`;
   el.innerHTML = `<button type="button" class="look-key" aria-expanded="false" aria-controls="look-sheet"><i></i>look</button>
     <div class="look-sheet" id="look-sheet" hidden>
       <button type="button" class="look-shut" aria-label="Close the look settings"></button>
-      <p>background</p>${words('sky', SKIES)}
-      <p>background: motion</p>${words('skymove', MOVES)}
-      <p>background behind the whole page</p>${words('wash', WASH)}
-      <div class="look-wash"><p>cards on the background: how solid</p><input class="look-slide" id="washBox" type="range" min="0" max="95" step="1" value="${state.washBox}" aria-label="How solid the cards are">
-      <p>cards on the background: blur</p><input class="look-slide" id="washBlur" type="range" min="0" max="40" step="1" value="${state.washBlur}" aria-label="How much the cards blur what is behind them">
-      <p>background: how much darker after the agent</p><input class="look-slide" id="washVeil" type="range" min="0" max="80" step="1" value="${state.washVeil}" aria-label="How dark the veil over the background is"></div>
-      <p>look</p><div class="look-words" data-k="theme">${THEMES.map((t) => `<button type="button" data-v="${t.id}">${t.name}</button>`).join('')}</div>
-      <p>ground</p><div class="look-row" data-k="mode">${MODES.map((m) => `<button type="button" data-v="${m.id}" title="${m.name}" aria-label="${m.name}" style="--sw:${m.v.ground};--sw2:${m.v.ink}"></button>`).join('')}</div>
-      <p>accent</p><div class="look-row" data-k="accent">${ACCENTS.map((a) => `<button type="button" data-v="${a.id}" title="${a.name}" aria-label="${a.name}" style="--sw:${a.v};--sw2:${a.v}"></button>`).join('')}</div>
-      <p>type</p>${words('type', TYPES)}
-      <p>lines of the drawings</p>${words('lines', LINES)}
-      <p>corners</p>${words('corners', CORNERS)}
-
-      <p>grain</p>${words('grain', GRAINS)}
-      <p>sky: colour feel</p><input class="look-slide" id="skyHue" type="range" min="-180" max="180" step="1" value="${state.skyHue}" aria-label="Hue of the sky">
-      <p>sky: saturation</p><input class="look-slide" id="skySat" type="range" min="0" max="220" step="1" value="${state.skySat}" aria-label="Saturation of the sky">
-      <p>sky: light</p><input class="look-slide" id="skyLight" type="range" min="50" max="150" step="1" value="${state.skyLight}" aria-label="Lightness of the sky">
-      <p>sky: blur</p><input class="look-slide" id="skyBlur" type="range" min="0" max="30" step="1" value="${state.skyBlur}" aria-label="Blur of the sky">
-      <p>grain in containers</p><input class="look-slide" id="cgrain" type="range" min="0" max="60" step="1" value="${state.cgrain}" aria-label="Grain in containers">
-      <p>scan colours</p>${words('scan', SCANS)}
+      <details open><summary>presets</summary>
+        <div class="look-presets" id="look-presets"></div>
+        <div class="look-save"><input type="text" id="presetName" maxlength="18" placeholder="name it" aria-label="Name of the preset"><button type="button" id="presetSave">save this look</button></div>
+      </details>
+      <details open><summary>background</summary>
+        <p>picture</p>${words('sky', SKIES)}<p>motion</p>${words('skymove', MOVES)}<p>curve of a globe</p>${words('curve', CURVES)}
+        ${slide('skyHue', 'colour feel', -180, 180)}${slide('skySat', 'saturation', 0, 220)}${slide('skyLight', 'light', 50, 150)}${slide('skyBlur', 'blur', 0, 30)}
+      </details>
+      <details open><summary>background behind the whole page</summary>
+        ${words('wash', WASH)}
+        <div class="look-wash"><p>after the phone's part</p>${words('washAfter', AFTERS)}
+          ${slide('washVeil', 'how much darker after the phone', 0, 80)}${slide('washBox', 'cards: how solid', 0, 95)}${slide('washTone', 'cards: how light', 0, 100)}${slide('washBlur', 'cards: blur', 0, 40)}</div>
+      </details>
+      <details><summary>colours</summary>
+        <p>look</p><div class="look-words" data-k="theme">${THEMES.map((t) => `<button type="button" data-v="${t.id}">${t.name}</button>`).join('')}</div>
+        <p>ground</p><div class="look-row" data-k="mode">${MODES.map((m) => `<button type="button" data-v="${m.id}" title="${m.name}" aria-label="${m.name}" style="--sw:${m.v.ground};--sw2:${m.v.ink}"></button>`).join('')}</div>
+        <p>accent</p><div class="look-row" data-k="accent">${ACCENTS.map((a) => `<button type="button" data-v="${a.id}" title="${a.name}" aria-label="${a.name}" style="--sw:${a.v};--sw2:${a.v}"></button>`).join('')}</div>
+      </details>
+      <details><summary>type and shape</summary>
+        <p>type</p>${words('type', TYPES)}<p>lines of the drawings</p>${words('lines', LINES)}<p>corners</p>${words('corners', CORNERS)}
+      </details>
+      <details><summary>grain and scan</summary>
+        <p>grain</p>${words('grain', GRAINS)}${slide('cgrain', 'grain in containers', 0, 60)}<p>scan colours</p>${words('scan', SCANS)}
+      </details>
     </div>`;
   const bar = document.querySelector('.bar'); (bar ? bar.querySelector('.key') : null)?.before(el); if (!el.parentElement) document.body.append(el);
   const key = el.querySelector('.look-key'), sheet = el.querySelector('.look-sheet');
-  el.querySelector('#cgrain').addEventListener('input', (e) => setLook({ cgrain: +e.target.value }));
-  for (const k of ['skyHue', 'skySat', 'skyLight', 'skyBlur', 'washVeil', 'washBox', 'washBlur']) { const sl = el.querySelector('#' + k); sl.addEventListener('input', (e) => setLook({ [k]: +e.target.value })); sl.addEventListener('dblclick', () => { const d = { skyHue: 0, skyBlur: 0, washVeil: 29, washBox: 42, washBlur: 14 }[k] ?? 100; sl.value = d; setLook({ [k]: d }); }); }
+  const SLIDES = ['skyHue', 'skySat', 'skyLight', 'skyBlur', 'washVeil', 'washBox', 'washTone', 'washBlur', 'cgrain'];
+  for (const k of SLIDES) { const sl = el.querySelector('#' + k); sl.addEventListener('input', (e) => setLook({ [k]: +e.target.value })); sl.addEventListener('dblclick', () => { const d = { skyHue: 0, skyBlur: 0, washVeil: 29, washBox: 42, washTone: 0, washBlur: 14, cgrain: 0 }[k] ?? 100; sl.value = d; setLook({ [k]: d }); }); }
+  // presets: the whole look as it is now, kept under a name (in this browser); pressed, it comes back; the small key beside it takes it away
+  const PKEY = 'violet-presets', box = el.querySelector('#look-presets'), esc = (v) => String(v).replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`); let presets = []; try { presets = JSON.parse(localStorage.getItem(PKEY) || '[]'); } catch { /* none kept */ } if (!Array.isArray(presets)) presets = [];
+  const keep = () => { try { localStorage.setItem(PKEY, JSON.stringify(presets)); } catch { /* private window */ } }, show = () => { box.innerHTML = presets.length ? presets.map((p, n) => `<span class="look-preset"><button type="button" data-preset="${n}">${esc(p.name)}</button><button type="button" class="look-del" data-del="${n}" aria-label="Delete the preset ${esc(p.name)}"></button></span>`).join('') : '<p class="look-none">none yet: set the look, name it, save it</p>'; };
+  el.querySelector('#presetSave').addEventListener('click', () => { const inp = el.querySelector('#presetName'), name = inp.value.trim() || `preset ${presets.length + 1}`; presets = presets.filter((p) => p.name !== name); presets.push({ name, state: JSON.parse(JSON.stringify(state)) }); inp.value = ''; keep(); show(); });
+  box.addEventListener('click', (e) => { const a = e.target.closest('[data-preset]'), x = e.target.closest('[data-del]'); if (x) { presets.splice(+x.dataset.del, 1); keep(); show(); } else if (a) { const p = presets[+a.dataset.preset]; if (p) { setLook(JSON.parse(JSON.stringify(p.state))); for (const k of SLIDES) el.querySelector('#' + k).value = state[k]; } } e.stopPropagation(); });
+  show();
   const shut = () => { sheet.hidden = true; key.setAttribute('aria-expanded', 'false'); };
   key.addEventListener('click', () => { const open = sheet.hidden; sheet.hidden = !open; key.setAttribute('aria-expanded', open); });
   el.querySelector('.look-shut').addEventListener('click', shut); addEventListener('keydown', (e) => { if (e.key === 'Escape' && !sheet.hidden) shut(); });
   addEventListener('pointerdown', (e) => { if (!sheet.hidden && !el.contains(e.target)) shut(); });   // a touch anywhere else shuts it
   onLook(() => el.querySelector('.look-wash').toggleAttribute('data-off', state.wash !== 'sky'));
-  el.addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (!b) return; const k = b.parentElement.dataset.k; if (k === 'theme') { const t = THEMES.find((x) => x.id === b.dataset.v); setLook({ mode: t.mode, accent: t.accent }); } else setLook({ [k]: b.dataset.v }); });
+  el.addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (!b || !b.parentElement.dataset.k) return; const k = b.parentElement.dataset.k; if (k === 'theme') { const t = THEMES.find((x) => x.id === b.dataset.v); setLook({ mode: t.mode, accent: t.accent }); } else setLook({ [k]: b.dataset.v }); });
   onLook((L) => document.querySelectorAll('.look [data-v], [data-layouts] [data-v]').forEach((b) => { const k = b.parentElement.dataset.k, v = k === 'mode' ? L.id : k === 'accent' ? L.accentId : k === 'theme' ? (THEMES.find((t) => t.mode === L.id && t.accent === L.accentId) || {}).id : k in L.layouts ? L.layouts[k] : L[k]; b.setAttribute('aria-pressed', b.dataset.v === v); }));
 }
 apply();
