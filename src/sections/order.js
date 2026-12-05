@@ -27,10 +27,10 @@ const GET = ['Violet phone', 'Your laser engraving', 'Violet Agent', 'Violet OS 
 const PAY = '<form class="order-pay"><div class="order-foldslot"></div><button type="button" class="key big hot order-go"><span>checkout</span></button><button type="submit" class="key big hot order-place" hidden><span>place order · <span data-sum></span></span></button><p class="print order-note" role="status"></p></form>';
 // a: the cart as one container in three zones
 const ONE = `<div class="order-cart order-one">
-    <div class="order-zone rise soft"><p class="order-zt">your cart</p><div class="order-item"><div class="order-tile">${PIC}</div>
+    <div class="order-zone rise soft"><div class="order-item"><div class="order-tile">${PIC}</div>
       <div class="order-what"><p class="order-name">${ORDER.head}</p><p class="order-state">lasered to order</p><div class="order-buy">${QTY}<p class="order-price" data-sum></p></div></div></div></div>
     <div class="order-zone rise soft" style="--d:90ms"><p class="order-zt">what you get</p><ul class="order-get">${GET.map((n, i) => `<li class="rise soft" style="--d:${160 + i * 70}ms"><b>${n}</b><i></i></li>`).join('')}</ul><p class="order-all">All of it is in the price.</p></div>
-    <div class="order-zone rise soft" style="--d:180ms"><p class="order-zt">to pay</p><dl class="order-sum"><div><dt>subtotal</dt><dd data-sub></dd></div><div><dt>shipping</dt><dd>at checkout</dd></div></dl><p class="order-total"><span>cart total:</span><b data-sum></b></p>${PAY}</div>
+    <div class="order-zone rise soft" style="--d:180ms"><p class="order-zt">to pay</p><dl class="order-sum"><div><dt>subtotal</dt><dd data-sub></dd></div><div><dt>shipping</dt><dd>at checkout</dd></div></dl><p class="order-total"><span>total</span><b data-sum></b></p>${PAY}</div>
   </div>`;
 // b: the cart as four containers; the key opens the form, and the key that takes its place places the order
 const CART = (one) => one ? ONE : `<div class="order-cart">
@@ -38,14 +38,29 @@ const CART = (one) => one ? ONE : `<div class="order-cart">
       <div class="order-what"><p class="order-name">${ORDER.head}</p><p class="order-state">lasered to order</p><div class="order-buy">${QTY}<p class="order-price" data-sum></p></div></div>
     </div>
     <ul class="cbox order-has">${HAS.map(([n, t]) => `<li><b>${n}</b><span>${t}</span><i></i></li>`).join('')}</ul>
-    <div class="cbox order-sums"><dl class="order-sum"><div><dt>subtotal</dt><dd data-sub></dd></div><div><dt>shipping</dt><dd>at checkout</dd></div></dl><p class="order-total"><span>cart total:</span><b data-sum></b></p></div>
-    <form class="order-pay"><div class="order-foldslot"></div><button type="button" class="key big hot order-go"><span>checkout</span></button><button type="submit" class="key big hot order-place" hidden><span>place order · <span data-sum></span></span></button><p class="print order-note" role="status"></p></form>
+    <div class="cbox order-sums"><dl class="order-sum"><div><dt>subtotal</dt><dd data-sub></dd></div><div><dt>shipping</dt><dd>at checkout</dd></div></dl><p class="order-total"><span>total</span><b data-sum></b></p>
+    <form class="order-pay"><div class="order-foldslot"></div><button type="button" class="key big hot order-go"><span>checkout</span></button><button type="submit" class="key big hot order-place" hidden><span>place order · <span data-sum></span></span></button><p class="print order-note" role="status"></p></form></div>
   </div>`;
+// c  "open": no cart at all. At the left, on the bare ground: the price very large, one sentence, what you get as four plates (two by two),
+//    then how many and the key in one line; at the right the pictures. It holds while the pictures pass.
+const OPEN = () => `${HEAD}<div class="order-c"><div class="order-cart order-open">
+    <p class="order-big rise soft" data-sum></p><p class="order-lead rise soft" style="--d:70ms">One phone, lasered to order. Everything here is in the price.</p>
+    <ul class="order-plates">${HAS.map(([n, t], i) => `<li class="rise soft" style="--d:${140 + i * 60}ms"><b>${n}</b><span>${t}</span></li>`).join('')}</ul>
+    <form class="order-pay rise soft" style="--d:380ms"><div class="order-foldslot"></div><div class="order-line">${QTY}<button type="button" class="key big hot order-go"><span>checkout</span></button><button type="submit" class="key big hot order-place" hidden><span>place order · <span data-sum></span></span></button></div><p class="print order-note" role="status"></p></form>
+    <p class="order-fine rise soft" style="--d:440ms">Shipping is worked out at checkout.</p>
+  </div><div class="order-pics">${card(0)}${card(1)}${card(2, 'order-swap')}<div class="order-more" role="group" aria-label="more pictures of the phone">${[3, 4, 5, 6, 7].map((i) => `<button type="button" class="order-thumb" data-pic="${PICS[i][0]}" aria-label="show ${PICS[i][1]}">${img(i)}</button>`).join('')}</div></div></div>`;
+// d  "dock": three pictures across the page, and one bar that stays at the foot of the window while they are in view: the thing, what you
+//    get as chips, how many, the price, the key. The form opens in the bar.
+const DOCK = () => `${HEAD}<div class="order-d"><div class="order-strip">${card(0)}${card(1)}${card(2)}</div>
+    <div class="order-cart order-dock rise soft"><form class="order-pay order-bar"><div class="order-bar-what"><div class="order-tile">${PIC}</div><div><p class="order-name">${ORDER.head}</p><p class="order-state">lasered to order</p></div></div>
+      <ul class="order-chips">${HAS.map(([n]) => `<li class="chip">${n}</li>`).join('')}</ul>${QTY}<p class="order-price" data-sum></p>
+      <button type="button" class="key big hot order-go"><span>checkout</span></button><button type="submit" class="key big hot order-place" hidden><span>place order</span></button>
+      <div class="order-foldslot"></div><p class="print order-note" role="status"></p></form></div></div>`;
 // on a wide screen one column of large cards, the last five waiting as small squares that change places with the third; on a phone every picture in one row to swipe
-const PAGE = (one) => narrow.matches
+const PAGE = (v) => { const one = v !== 'b'; return narrow.matches
   ? `${HEAD}<div class="order-a order-a-m"><div class="order-row" tabindex="0" role="group" aria-label="pictures of the phone">${PICS.map((_, i) => card(i)).join('')}</div>${CART(one)}</div>`
-  : `${HEAD}<div class="order-a"><div class="order-pics">${card(0)}${card(1)}${card(2, 'order-swap')}
-      <div class="order-more" role="group" aria-label="more pictures of the phone">${[3, 4, 5, 6, 7].map((i) => `<button type="button" class="order-thumb" data-pic="${PICS[i][0]}" aria-label="show ${PICS[i][1]}">${img(i)}</button>`).join('')}</div></div>${CART(one)}</div>`;
+  : v === 'c' ? OPEN() : v === 'd' ? DOCK() : `${HEAD}<div class="order-a"><div class="order-pics">${card(0)}${card(1)}${card(2, 'order-swap')}
+      <div class="order-more" role="group" aria-label="more pictures of the phone">${[3, 4, 5, 6, 7].map((i) => `<button type="button" class="order-thumb" data-pic="${PICS[i][0]}" aria-label="show ${PICS[i][1]}">${img(i)}</button>`).join('')}</div></div>${CART(one)}</div>`; };
 
 // the form that opens on the key: made once and carried from layout to layout, so what was typed stays
 function makeFold() {
@@ -60,7 +75,7 @@ function makeFold() {
 
 export default {
   id: 'order',
-  layouts: ['a', 'b'],
+  layouts: ['a', 'b', 'c', 'd'],
   mount(el, ctx) {
     const state = { n: 1, open: false }, fold = makeFold(); let keys = null, kept = '', v = 'a', cart = null, note = null;
     const read = () => { try { return localStorage.getItem('violet-back') || ''; } catch { return ''; } };
@@ -93,7 +108,7 @@ export default {
     }
 
     function build() {
-      el.innerHTML = PAGE(v !== 'b');
+      el.innerHTML = PAGE(v);
       const slot = $('.layouts', el); if (keys) slot.replaceWith(keys); else keys = slot;      // the loader fills these keys once; they are kept
       $('.order-foldslot', el).replaceWith(fold); picture(); swap();
       watch.disconnect(); cart = $('.order-cart', el); note = $('.order-note', el); watch.observe(cart); hold();

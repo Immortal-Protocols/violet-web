@@ -325,3 +325,23 @@ a.cbox:focus-visible { border-radius: var(--r); outline-offset: 2px; }
 .board-lb p { font-size: 15px; line-height: 1.4; color: var(--ink-2); }
 #board[data-lead='title'][data-v='f'] .board-lb { flex-direction: column; align-items: center; text-align: center; gap: 10px; }
 #board[data-lead='title']:is([data-v='e'], [data-v='f']) .board-say { margin-bottom: clamp(28px, 3.4vw, 52px); }
+
+/* round 48: layouts e and f. The place plate stands concentric with the photograph's corner, whatever the corners are (it stood too
+   near the edge on round corners); the first three say "1st", "2nd", "3rd" on a wider plate: the first in the accent, the second in ink,
+   the third in a middle grey. */
+#board:is([data-v='e'], [data-v='f']) .board-rank { top: max(20px, calc(var(--r-media) - 18px)); left: max(20px, calc(var(--r-media) - 18px)); width: auto; min-width: 36px; padding: 0 2px; }
+#board:is([data-v='e'], [data-v='f']) .board-top3 { height: 40px; padding: 0 16px; border-radius: 20px; font-size: 16px; top: max(18px, calc(var(--r-media) - 20px)); left: max(18px, calc(var(--r-media) - 20px)); }
+#board:is([data-v='e'], [data-v='f']) .board-rank2 { background: var(--ink); color: var(--ground); }
+#board:is([data-v='e'], [data-v='f']) .board-rank3 { background: color-mix(in srgb, var(--ink) 46%, var(--ground)); color: var(--ground); }
+#board[data-v='f'] .board-rank { width: auto; height: 42px; } #board[data-v='f'] .board-top3 { height: 44px; padding: 0 18px; border-radius: 22px; }
+/* layout e: who stands higher is seen at once: the row is a flight of steps, the first card the widest and tallest, the second and third
+   each a step down, everyone after them on one lower step; the first three figures of points are larger too */
+#board[data-v='e'] .board-many { align-items: flex-end; }
+#board[data-v='e'] .board-many .board-card { --bh: clamp(380px, 32vw, 460px); --bw: clamp(240px, 22vw, 320px); flex-basis: calc(var(--bw) * 0.9); height: calc(var(--bh) - 84px); }
+#board[data-v='e'] .board-many .board-card:nth-child(1) { flex-basis: calc(var(--bw) * 1.2); height: calc(var(--bh) + 36px); }
+#board[data-v='e'] .board-many .board-card:nth-child(2) { flex-basis: calc(var(--bw) * 1.08); height: calc(var(--bh) - 4px); }
+#board[data-v='e'] .board-many .board-card:nth-child(3) { flex-basis: var(--bw); height: calc(var(--bh) - 44px); }
+#board[data-v='e'] .board-many .board-card:nth-child(1) .board-pts b { font-size: clamp(38px, 3.6vw, 54px); }
+#board[data-v='e'] .board-many .board-card:nth-child(1) h3 { font-size: clamp(26px, 2.4vw, 34px); }
+#board[data-v='e'] .board-many .board-card:nth-child(n + 4) .board-pts b { font-size: clamp(24px, 2.2vw, 32px); }
+@media (max-width: 820px) { #board[data-v='e'] .board-many .board-card { --bh: 400px; --bw: 66vw; } }

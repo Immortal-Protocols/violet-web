@@ -2,7 +2,7 @@
 // darker toward the corners, and the film's own grain over all of it, changing 24 times a second. Drawn by one shader
 // into a canvas that fills the opening; it only runs while the opening is on screen and the sky is the chosen setting.
 const VERT = 'attribute vec2 p; void main(){ gl_Position = vec4(p, 0., 1.); }';
-const FRAG = `precision highp float; uniform vec2 uRes; uniform float uT, uF, uMode;
+const FRAG = `precision highp float; uniform vec2 uRes; uniform float uT, uF, uMode, uPar;
 float h21(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h21(i), h21(i + vec2(1., 0.)), f.x), mix(h21(i + vec2(0., 1.)), h21(i + vec2(1., 1.)), f.x), f.y); }
 float fbm(vec2 p){ float a = 0., w = .5; for (int i = 0; i < 5; i++) { a += vn(p) * w; p = p * 2.03 + 7.1; w *= .5; } return a; }
@@ -12,7 +12,8 @@ float haze(vec2 p){ float a = 0., w = .55; for (int i = 0; i < 4; i++) { a += vn
 float puff(vec2 p, float cover, float soft){ vec2 w = vec2(haze(p * .7 + 1.7), haze(p * .7 + 9.2)); float d = haze(p + (w - .5) * 1.3) + .35 * vn(p * 3.1 + 2.); return smoothstep(cover, cover + soft, d * .78); }
 vec3 layer(vec3 col, vec2 p, float cover, float soft, float amt, vec3 lit, vec3 shade){ float d = puff(p, cover, soft), up = puff(p + vec2(-.05, .09), cover, soft); return mix(col, mix(shade, lit, clamp(.55 + (d - up) * 1.5, 0., 1.)), d * amt); }
 void main(){
-  vec2 g = gl_FragCoord.xy, uv = g / uRes, c = uv - .5; c.x *= uRes.x / uRes.y;
+  vec2 g = gl_FragCoord.xy, uv = g / uRes; uv.y -= uPar;   // (the ground goes up a little with the page as it is scrolled, slower than what stands on it)
+  vec2 c = uv - .5; c.x *= uRes.x / uRes.y;
   // how the camera goes up after the thing thrown: a and b fast at first, then a drift; c a long sweep that carries the picture (the handset is held in frame); d a steady climb that does not end
   float pan = uMode < 1.5 ? uT * .03 + 1.4 * (1. - exp(-uT * .8)) : uMode < 2.5 ? uT * .05 + 3.4 * (1. - exp(-uT * .5)) : uT * .13 + 1.2 * (1. - exp(-uT * .8));
   // the colours of the frame it is made after: a slate blue, a little lighter in the upper middle, darker to the corners
@@ -64,17 +65,18 @@ void main(){
 
 export function sky(host) {
   const cv = document.createElement('canvas'); cv.className = 'sky'; cv.setAttribute('aria-hidden', 'true'); host.append(cv);
-  const gl = cv.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'low-power' }); if (!gl) return { el: cv, mode() {}, set() {}, move() {} };
+  const gl = cv.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'low-power' }); if (!gl) return { el: cv, mode() {}, set() {}, move() {}, scroll() {} };
   const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; };
   const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VERT)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FRAG)); gl.linkProgram(pr); gl.useProgram(pr);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   const loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-  const uRes = gl.getUniformLocation(pr, 'uRes'), uT = gl.getUniformLocation(pr, 'uT'), uF = gl.getUniformLocation(pr, 'uF'), uMode = gl.getUniformLocation(pr, 'uMode'); let mode = 0;
+  const uRes = gl.getUniformLocation(pr, 'uRes'), uT = gl.getUniformLocation(pr, 'uT'), uF = gl.getUniformLocation(pr, 'uF'), uMode = gl.getUniformLocation(pr, 'uMode'), uPar = gl.getUniformLocation(pr, 'uPar'); let mode = 0, par = 0, parTo = 0;
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches; let on = false, seen = true, frame = 0, t0 = performance.now(), moving = true;
   const draw = () => { const w = Math.round(cv.clientWidth), h = Math.round(cv.clientHeight); if (!w || !h) return; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; gl.viewport(0, 0, w, h); }
-    gl.uniform2f(uRes, w, h); gl.uniform1f(uT, still || !moving ? 30 : (performance.now() - t0) / 1000); gl.uniform1f(uF, frame); gl.uniform1f(uMode, mode); gl.drawArrays(gl.TRIANGLES, 0, 3); };
+    gl.uniform2f(uRes, w, h); gl.uniform1f(uT, still || !moving ? 30 : (performance.now() - t0) / 1000); gl.uniform1f(uF, frame); par += (parTo - par) * 0.12; gl.uniform1f(uPar, still ? 0 : par); gl.uniform1f(uMode, mode); gl.drawArrays(gl.TRIANGLES, 0, 3); };
   new IntersectionObserver(([e]) => { seen = e.isIntersecting; }).observe(host);
   const loop = () => { requestAnimationFrame(loop); if (on && seen && !document.hidden && !still && moving) { frame = (frame + 1) % 997; draw(); } }; requestAnimationFrame(loop);
   // move(v): whether the ground moves at all (off: one still picture)
-  return { el: cv, move(v) { moving = !!v; if (on) draw(); }, mode(m) { mode = m; if (on && !moving) draw(); }, set(v) { on = v; cv.style.display = v ? 'block' : 'none'; if (v) { t0 = performance.now(); draw(); } } };
+  // scroll(v): how far the page has been scrolled, in screens: the ground follows by a small part of it (eased), up to a point
+  return { el: cv, scroll(v) { const to = Math.min(3.2, Math.max(0, v)) * 0.05; if (Math.abs(to - parTo) > 0.0004) { parTo = to; if (on && !moving) draw(); } }, move(v) { moving = !!v; if (on) draw(); }, mode(m) { mode = m; if (on && !moving) draw(); }, set(v) { on = v; cv.style.display = v ? 'block' : 'none'; if (v) { t0 = performance.now(); draw(); } } };
 }

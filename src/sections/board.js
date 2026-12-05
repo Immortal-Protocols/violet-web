@@ -71,7 +71,7 @@ const made = (p) => MADE[p.name] || [`${fmt(p.n)} ${commits(p.n)}`], built = (p)
 const points = (p) => p.n * 25;
 // a person as a card: the mark of dots large (in place of a photograph), the name, what they built, the points
 // (layouts e and f say that it is a leaderboard: each card carries its place, on a small round plate at its upper left; the first one's is in the accent)
-const person = (p, i) => wrap(p, 'media board-card', `${typeof i === 'number' ? `<span class="board-rank${i ? '' : ' board-rank1'}" aria-label="place ${i + 1}">${i + 1}</span>` : ''}${pic(p)}<div class="board-txt"><h3>${esc(p.name)}</h3>${built(p)}<span class="board-pts"><b>${fmt(points(p))}</b> pt</span></div>`);
+const person = (p, i) => wrap(p, 'media board-card', `${typeof i === 'number' ? `<span class="board-rank${i < 3 ? ` board-rank${i + 1} board-top3` : ''}" aria-label="place ${i + 1}">${i < 3 ? ['1st', '2nd', '3rd'][i] : i + 1}</span>` : ''}${pic(p)}<div class="board-txt"><h3>${esc(p.name)}</h3>${built(p)}<span class="board-pts"><b>${fmt(points(p))}</b> pt</span></div>`);
 const yours = () => `<a class="media board-card board-yours" href="#build"><i class="board-face board-plus" aria-hidden="true"></i><div class="board-txt"><h3>you?</h3><span class="board-made">Take a mission and your card stands here.</span><span class="board-pts"><b>0</b> pt</span></div></a>`;
 const liq = (n) => `<div class="board-liq" role="group" aria-label="Choose a person">${Array.from({ length: n }, (_, i) => `<button type="button" aria-label="${i + 1}"></button>`).join('')}</div>`;
 const pad = (d) => `<button type="button" class="paddle${d < 0 ? ' back' : ''}" aria-label="${d < 0 ? 'the one before' : 'the next one'}" data-d="${d}"></button>`;
@@ -101,7 +101,7 @@ const body = {
     return `<ol class="board-lines">${all.map(row).join('')}</ol><div class="board-end rise">${you('board-line')}</div>`; },
 };
 const HEAD = `<header class="board-say rise"><h2 class="board-h">Top contributors.</h2><p class="body">Everyone who builds a part of Violet earns points for it.</p>
-  <div class="board-mode"><button type="button" class="chip board-demo"></button><span class="board-note">an example of how it could look</span></div><div class="layouts" data-layouts="board"></div><div class="layouts" data-layouts="card" data-label="card"></div><div class="layouts" data-layouts="faces" data-label="faces"></div><div class="layouts" data-layouts="lead" data-label="leaderboard"></div></header>`;
+  <div class="board-mode"><button type="button" class="chip board-demo"></button><span class="board-note">an example of how it could look</span></div><div class="layouts" data-layouts="board"></div><div class="layouts" data-layouts="card" data-label="card"></div><div class="layouts" data-layouts="faces" data-label="faces"></div><div class="layouts" data-layouts="lead" data-label="lead"></div></header>`;
 
 export default {
   id: 'board',

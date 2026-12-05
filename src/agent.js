@@ -50,14 +50,14 @@ const ASK = 'Build me a game', APP = 'Dot maze', WORDS = ASK.split(' ');
 
 // ── the script, in seconds. How the agent is called differs; from the first word on the two ways are one.
 const SIDE = { p1: 1.35, p2: 1.85, open: 2.3, far: 2.6 }, TALK = { tiles: 0.1, key: 0.6, press: 1.6, open: 2.3 };
-const T = { say: 5.4, said: 7.6, send: 8.5, plan: 9.0, write: 9.7, wrote: 13.7, built1: 14.6, built: 15.3, app: 16.6, close: 20.8, home: 22.0, len: 50.6 };   // (len: the whole round, with the share act that follows Home; that act's own moments are SH, further down)
+const T = { say: 5.4, said: 7.6, send: 8.5, plan: 9.0, write: 9.7, wrote: 13.7, built1: 14.6, built: 15.3, app: 16.6, close: 20.8, home: 22.0, len: 52.6 };   // (len: the whole round, with the share act that follows Home; that act's own moments are SH, further down)
 const heard = (t) => (t < T.say ? 0 : Math.min(WORDS.length, Math.floor(((t - T.say) / (T.said - T.say)) * WORDS.length + 0.999)));
 const voice = (t) => { if (t < T.say || t > T.said + 0.15) return 0; const u = ((t - T.say) / (T.said - T.say)) * WORDS.length, w = u - Math.floor(u), syll = Math.sin(Math.min(1, w * 1.3) * Math.PI); return Math.min(1, 0.16 + 0.84 * syll * (0.6 + 0.4 * Math.abs(Math.sin(t * 13.7)))); };
 const STEPS = (start) => [
   { at: 0, name: 'Activate the agent', text: () => (start === 'talk' ? 'Press Talk to build on Home.' : 'Press the side key twice.') },
-  { at: (start === 'talk' ? TALK.open : SIDE.open) + 1.0, name: 'Say what you want', text: (t) => { const n = heard(t); return n ? `“${WORDS.slice(0, n).join(' ')}${n < WORDS.length ? ' …' : ''}”` : 'It is listening.'; } },
+  { at: (start === 'talk' ? TALK.open : SIDE.open) + 1.0, name: 'Say what you want to build', text: (t) => { const n = heard(t); return n ? `“${WORDS.slice(0, n).join(' ')}${n < WORDS.length ? ' …' : ''}”` : 'It is listening.'; } },
   { at: T.send, name: 'The agent builds it', text: (t) => (t < T.plan ? 'thinking' : t < T.write ? 'planning' : t < T.wrote ? 'writing the code' : t < T.built1 ? 'building it for the phone' : 'installing') },
-  { at: T.app, name: 'It is on your Home', text: (t) => (t < T.close ? `${APP} opens.` : `${APP} stands at the top of your Home.`) },
+  { at: T.app, name: 'The app is on your Home', text: (t) => (t < T.close ? `${APP} opens.` : `${APP} stands at the top of your Home.`) },
 ];
 
 // ── the code that is written (an example of what such an app's code looks like)
@@ -103,35 +103,39 @@ const mixc = (a, b, k) => { const hx = (s) => [1, 3, 5].map((i) => parseInt(s.sl
 // the game: an arcade screen. The maze as hollow rounded walls (a light line round each block of wall), small dots to
 // collect, the player a round creature in the accent that looks where it goes, three chasers with antennae; the score
 // and the best above, the lives and the level under it
-function game(c, g) {
-  const s = Math.min(GAME.path.length - 1.01, Math.max(0, g) * PACE), C = 60, X = 30, Y = 276, px = (x) => X + (x + 0.5) * C, py = (y) => Y + (y + 0.5) * C, score = GAME.dots.filter((d) => d[2] <= s).length, BG = '#0c0c0c';
+// (GAME_OVER: how long it is played, in seconds, before a chaser has caught the player; then everything blinks and the app closes)
+const GAME_OVER = 3.3, CAUGHT = (() => { const s = GAME_OVER * PACE, p = at(GAME.path, s); let best = 0, d = 1e9; GAME.chasers.forEach((l, n) => { const q = at(l, s), k = Math.hypot(q[0] - p[0], q[1] - p[1]); if (k < d) { d = k; best = n; } }); return best; })();
+function game(c, g0) {
+  const g = Math.min(g0, GAME_OVER), over = g0 - GAME_OVER, lit = over < 0 || over > 0.84 || Math.floor(over * 7.2) % 2 === 1, s = Math.min(GAME.path.length - 1.01, Math.max(0, g) * PACE), C = 60, X = 30, Y = 276, px = (x) => X + (x + 0.5) * C, py = (y) => Y + (y + 0.5) * C, score = GAME.dots.filter((d) => d[2] <= s).length, BG = '#0c0c0c';
   c.fillStyle = BG; c.fillRect(0, 0, W, H);
   font(c, 24, 400, MONO); c.fillStyle = NTEXT2; c.textBaseline = 'alphabetic'; c.fillText('SCORE', 44, 150); c.textAlign = 'right'; c.fillText('BEST', 676, 150); c.textAlign = 'left';
   font(c, 58, 400, MONO); c.fillStyle = NTEXT; c.fillText(String(score * 10).padStart(4, '0'), 42, 220); c.textAlign = 'right'; c.fillStyle = NTEXT2; c.fillText('2480', 678, 220); c.textAlign = 'center'; font(c, 30, 300); c.fillStyle = NTEXT2; c.fillText(APP.toLowerCase(), 360, 214); c.textAlign = 'left';
   // the walls: every run of wall is one thick light line with a dark one inside it, so what is seen is its outline
   const walls = () => { c.beginPath(); MAZE.forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== '#') return; const r = wall(x + 1, y), d = wall(x, y + 1); if (r) { c.moveTo(px(x), py(y)); c.lineTo(px(x + 1), py(y)); } if (d) { c.moveTo(px(x), py(y)); c.lineTo(px(x), py(y + 1)); } if (!r && !d && !wall(x - 1, y) && !wall(x, y - 1)) { c.moveTo(px(x), py(y)); c.lineTo(px(x) + 0.1, py(y)); } })); };
   c.lineCap = 'round'; c.lineJoin = 'round'; walls(); c.strokeStyle = '#8d8b86'; c.lineWidth = 24; c.stroke(); walls(); c.strokeStyle = BG; c.lineWidth = 17; c.stroke();
+  if (!lit) c.globalAlpha = 0.22;   // caught: everything blinks
   for (const [x, y, when] of GAME.dots) { const gone = clamp((s - when + 0.5) * 3); if (gone < 1) dot(c, px(x), py(y), 5 * (1 - gone), '#d9d7d1'); }
-  GAME.chasers.forEach((list, n) => { const [x, y] = at(list, s), cx = px(x), cy = py(y) + 2 * Math.sin(g * 6 + n * 2), col = ['#f3f2ed', '#a9a7a2', '#6f6d69'][n]; c.strokeStyle = col; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.moveTo(cx - 7, cy - 14); c.lineTo(cx - 11, cy - 24); c.moveTo(cx + 7, cy - 14); c.lineTo(cx + 11, cy - 24); c.stroke();
+  const A0 = c.globalAlpha, here = at(GAME.path, s), near = smooth((g - (GAME_OVER - 0.75)) / 0.75);
+  GAME.chasers.forEach((list, n) => { let [x, y] = at(list, s); if (n === CAUGHT) { x = lerp(x, here[0], near); y = lerp(y, here[1], near); } const cx = px(x), cy = py(y) + 2 * Math.sin(g * 6 + n * 2), col = ['#f3f2ed', '#a9a7a2', '#6f6d69'][n]; c.strokeStyle = col; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.moveTo(cx - 7, cy - 14); c.lineTo(cx - 11, cy - 24); c.moveTo(cx + 7, cy - 14); c.lineTo(cx + 11, cy - 24); c.stroke();
     c.fillStyle = col; box(c, cx - 18, cy - 16, 36, 34, [16, 16, 8, 8]); c.fill(); dot(c, cx - 7, cy - 2, 4, BG); dot(c, cx + 7, cy - 2, 4, BG); });
-  for (let i = 3; i >= 1; i--) { const [x, y] = at(GAME.path, Math.max(0, s - i * 0.42)); c.globalAlpha = 0.3 - i * 0.07; dot(c, px(x), py(y), 20 - i * 4, HOT); } c.globalAlpha = 1;
+  for (let i = 3; i >= 1; i--) { const [x, y] = at(GAME.path, Math.max(0, s - i * 0.42)); c.globalAlpha = A0 * (0.3 - i * 0.07); dot(c, px(x), py(y), 20 - i * 4, HOT); } c.globalAlpha = A0;
   { const [x, y] = at(GAME.path, s), [x2, y2] = at(GAME.path, Math.min(GAME.path.length - 1.01, s + 0.4)), dx = Math.sign(Math.round((x2 - x) * 10)), dy = Math.sign(Math.round((y2 - y) * 10)), bob = 1 + 0.06 * Math.sin(g * 14); dot(c, px(x), py(y), 21 * bob, HOT); const ex = px(x) + dx * 7, ey = py(y) + dy * 7 - 2, sx = dy ? 7 : 0, sy = dx ? 7 : 0; dot(c, ex - sx - (dx ? 0 : 0), ey - sy, 4.4, BG); dot(c, ex + sx, ey + sy, 4.4, BG); }
   // under the maze: the lives, the level
-  for (let i = 0; i < 3; i++) dot(c, 60 + i * 44, 1484, 14, i < 2 ? HOT : '#3a3a3a');
+  c.globalAlpha = 1; for (let i = 0; i < 3; i++) dot(c, 60 + i * 44, 1484, 14, i < (over > 0 ? 1 : 2) ? HOT : '#3a3a3a');
   font(c, 24, 400, MONO); c.fillStyle = NTEXT2; c.textAlign = 'right'; c.fillText('LEVEL 1', 676, 1493); c.textAlign = 'left';
 }
 
 // Home after the app was made: the new tile at the top, everything else a row lower
-function home2(c, k, t, base, liquid) {
+function home2(c, k, t, base, liquid, held = 0) {
   c.fillStyle = dk('G'); c.fillRect(0, 0, W, H); const shift = 176 * OUT(k);
   if (ok(base)) { c.drawImage(base, 0, 0, 720, 80, 0, 0, 720, 80); c.drawImage(base, 0, 80, 720, 1340, 0, 80 + shift, 720, 1340); c.drawImage(base, 0, 1420, 720, 180, 0, 1420, 720, 180); }
   // the liquid at the side key is the edge's, not Home's: Home's tiles move down under it and it stays where it is
   // (the picture's own, which would go down with the tiles, is painted out; the same one is drawn in its place)
   if (liquid) { c.fillStyle = dk('G'); c.fillRect(697, 80, 23, 1340); c.scale(2, 2); bump(c, { out: 10.4, half: 24, shoulder: 27, cy: 298 }); c.scale(0.5, 0.5); c.fillStyle = '#000'; c.fill(); for (let i = -1; i <= 1; i++) dot(c, 2 * (360 - 10.4 * 0.56), 2 * (298 + i * 7), 2.7, HOT); }
-  const a = spring((k - 0.2) / 0.8, 0.18); if (a <= 0) return; c.save(); c.translate(360, 162); c.scale(0.9 + 0.1 * a, 0.9 + 0.1 * a); c.translate(-360, -162); c.globalAlpha = clamp(a * 1.6);
-  c.fillStyle = dk('BOX'); box(c, 24, 80, 672, 164, 12); c.fill(); font(c, 34); c.fillStyle = dk('INK2'); c.textBaseline = 'alphabetic'; c.fillText(APP, 56, 134); icon(c, APP, 56, 164, 11, dk('INK2'));
+  const a = spring((k - 0.34) / 0.66, 0.26); if (a <= 0) return; const sc = (0.82 + 0.18 * a) * (1 - 0.045 * held), glow = clamp(1 - (t - T.close - 1.0) / 2.6); c.save(); c.translate(360, 162); c.scale(sc, sc); c.translate(-360, -162); c.globalAlpha = clamp(a * 1.6);
+  c.fillStyle = dk('BOX'); box(c, 24, 80, 672, 164, 12); c.fill(); if (glow > 0 || held > 0) { c.globalAlpha = clamp(a * 1.6) * Math.max(0.5 * smooth(glow), 0.4 * held); c.fillStyle = dk('FILL'); box(c, 24, 80, 672, 164, 12); c.fill(); c.globalAlpha = clamp(a * 1.6); } font(c, 34); c.fillStyle = dk('INK2'); c.textBaseline = 'alphabetic'; c.fillText(APP, 56, 134); icon(c, APP, 56, 164, 11, dk('INK2'));
   dot(c, 656, 122, 9 + 2 * Math.sin(t * 4), HOT); font(c, 24); c.fillStyle = dk('INK3'); c.textAlign = 'right'; c.fillText('new', 636, 130); c.textAlign = 'left'; c.restore();
-  const r = clamp((k - 0.45) / 0.55); if (r > 0 && r < 1) { c.globalAlpha = (1 - r) * 0.8; c.strokeStyle = HOT; c.lineWidth = 5; box(c, 24 - OUT(r) * 18, 80 - OUT(r) * 18, 672 + OUT(r) * 36, 164 + OUT(r) * 36, 12 + OUT(r) * 18); c.stroke(); c.globalAlpha = 1; }
+  for (const d of [0, 0.42]) { const r = clamp((t - T.close - 0.62 - d) / 0.95); if (r > 0 && r < 1) { c.globalAlpha = (1 - r) * 0.85; c.strokeStyle = HOT; c.lineWidth = 5; box(c, 24 - OUT(r) * 22, 80 - OUT(r) * 22, 672 + OUT(r) * 44, 164 + OUT(r) * 44, 12 + OUT(r) * 22); c.stroke(); c.globalAlpha = 1; } }
 }
 
 // Home as the run begins. With the side key: as it is, the liquid at its edge answering the presses. With the talk key:
@@ -216,7 +220,7 @@ function agentScreen(c, t, R) {
 // line "Share to the Store" (on the phone, holding a tile begins edit mode; the Store's own way is its key "Add an app").
 const DK = { G: '#1f1d1c', BOX: '#353431', INK: '#f3f2ed', INK2: '#bebdb4', INK3: '#a5a49b', FIELD: '#2a2826', FILL: '#4b4a46', SCRIM: '#141312', MENU: '#d3d2ca', MENUP: '#bebdb4', MENUINK: '#1f1d1c', FAULT: '#b8402f', NOTE: '#131211' };
 const tonedHex = new Map(), dk = (n) => { const k = n + TONE.join(); let v = tonedHex.get(k); if (!v) { const h = DK[n]; v = toned([1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))); tonedHex.set(k, v); } return v; };
-const SH = { t0: 24.4, touch: 25.5, menu: 26.5, lift: 27.0, pick: 28.3, store: 28.7, sheet: 29.9, type: 30.9, typed: 33.6, add: 34.4, shut: 34.75, mine: 35.5, listed: 36.9, others: 38.3, end: 47.6 };
+const SH = { t0: 24.4, touch: 25.5, menu: 26.5, lift: 27.0, pick: 28.3, store: 28.7, sheet: 29.9, type: 30.9, typed: 33.6, add: 34.4, shut: 34.75, mine: 35.5, popped: 38.1, listed: 38.5, others: 40.2, end: 49.6 };
 const REPO = 'github.com/you/dot-maze';
 // other people's apps (made up, as the leaderboard's names are; the pictures of dots are the system's own)
 const OTHERS = [['Tide clock', 'maya-r', 'clock'], ['Trail log', 'emre.k', 'trail'], ['Field notes', 'anika.s', 'notes-quill'], ['Star globe', 'tobi-w', 'globe'], ['Pocket files', 'kenji-o', 'files'], ['Rain radar', 'sam.ade', 'weather'], ['Chess clock', 'ines-p', 'chess'], ['Pulse', 'hao.l', 'health'], ['Postcard', 'nora-v', 'camera'], ['Day planner', 'lucia.m', 'calendar']];
@@ -232,16 +236,18 @@ const note = (c, text, k) => { if (k <= 0.003) return; font(c, 26); const w = c.
 
 // one bar of the Store's list, as the list "All" sets it: the picture of dots, the name, under it who made it, the key
 function bar(c, y, app, k, t) {
-  const a = clamp(k * 1.5), fillK = app.mine ? clamp((t - SH.mine - 0.25) / 0.95) : 1, busy = app.mine && fillK < 1;
-  c.save(); c.globalAlpha = a; c.translate(0, -(1 - OUT(k)) * 44); box(c, 24, y, 672, 128, 12); c.fillStyle = dk('BOX'); c.fill();
-  if (busy && fillK > 0) { c.save(); box(c, 24, y, 672, 128, 12); c.clip(); c.fillStyle = dk('FILL'); c.fillRect(24, y, 672 * OUT(fillK), 128); c.restore(); }
+  const a = clamp(k * 1.5), fillK = app.mine ? clamp((t - SH.mine - 0.3) / (SH.popped - SH.mine - 0.3)) : 1, busy = app.mine && fillK < 1, since = t - SH.popped, pop = app.mine && since > 0 ? Math.sin(clamp(since / 0.5) * Math.PI) * 0.055 : 0;
+  c.save(); c.globalAlpha = a; c.translate(0, -(1 - OUT(k)) * 44); if (pop > 0) { c.translate(360, y + 64); c.scale(1 + pop, 1 + pop); c.translate(-360, -(y + 64)); } box(c, 24, y, 672, 128, 12); c.fillStyle = dk('BOX'); c.fill();
+  if (app.mine && since > 0 && since < 1.4) { c.globalAlpha = a * 0.55 * (1 - smooth(since / 1.4)); c.fillStyle = dk('FILL'); box(c, 24, y, 672, 128, 12); c.fill(); c.globalAlpha = a; }
+  if (busy && fillK > 0) { c.save(); box(c, 24, y, 672, 128, 12); c.clip(); c.fillStyle = dk('FILL'); c.fillRect(24, y, 672 * (0.12 * OUT(fillK * 4) + 0.88 * INOUT(fillK)), 128); c.restore(); }
   const ink = app.mine ? dk('INK') : dk('INK3'); if (app.icon) dots16(c, app.icon, 56, y + 32, 4, 1.55, ink); else icon(c, app.name, 58, y + 34, 12, ink);
   font(c, fit(c, 'Weather', 131.5)); c.fillStyle = dk('INK'); c.textBaseline = 'alphabetic'; c.fillText(app.name, 153, y + 63);
   font(c, fit(c, 'by the agent', 127.5)); c.fillStyle = dk('INK2'); c.fillText(`by ${app.by}`, 153, y + 91);
   c.fillStyle = dk('FIELD'); box(c, 593, y + 26, 78, 76, 10); c.fill();
   if (busy) { c.strokeStyle = dk('INK2'); c.lineWidth = 3.5; c.lineCap = 'round'; c.beginPath(); c.arc(632, y + 64, 12, t * 7, t * 7 + 4.4); c.stroke(); }
+  else if (app.mine && since < 1.5) { c.globalAlpha = a * clamp(since / 0.14); dot(c, 632, y + 64, 22 * (0.5 + 0.5 * spring(since / 0.55, 0.24)), HOT); c.globalAlpha = a; tick(c, 632, y + 64, OUT((since - 0.12) / 0.36), NIGHT, 1.2); }   // it has arrived: the system's check, as when something has been fetched
   else { const g = GLYPHS[app.mine ? 'open' : 'download']; if (g) dots16(c, g, 632 - 16.2, y + 64 - 16.2, 3.6, 1.45, dk('INK')); }
-  if (app.mine && !busy) { const r = clamp((t - SH.mine - 1.2) / 0.9); if (r > 0 && r < 1) { c.globalAlpha = a * (1 - r) * 0.8; c.strokeStyle = HOT; c.lineWidth = 5; box(c, 24 - OUT(r) * 14, y - OUT(r) * 14, 672 + OUT(r) * 28, 128 + OUT(r) * 28, 12 + OUT(r) * 14); c.stroke(); } }
+  if (app.mine && !busy) for (const d of [0, 0.36]) { const r = clamp((since - d) / 0.9); if (r > 0 && r < 1) { c.globalAlpha = a * (1 - r) * 0.85; c.strokeStyle = HOT; c.lineWidth = 5; box(c, 24 - OUT(r) * 16, y - OUT(r) * 16, 672 + OUT(r) * 32, 128 + OUT(r) * 32, 12 + OUT(r) * 16); c.stroke(); } }
   c.restore(); c.globalAlpha = 1;
 }
 
@@ -254,7 +260,7 @@ function storeScreen(c, t) {
     let above = S; const ys = E.map((e) => { above -= e * 136; return 436 + above; });
     for (let i = n - 1; i >= 0; i--) if (ys[i] < 1420) bar(c, ys[i], FEED[i], E[i], t);
     if (ok(P.store)) c.drawImage(P.store, 0, 436, W, 970, 0, 436 + S, W, 970); c.restore(); }
-  const up = OUT((t - SH.sheet) / 0.5) * (1 - INOUT((t - SH.shut) / 0.45));
+  const up = OUT((t - SH.sheet) / 0.62) * (1 - INOUT((t - SH.shut) / 0.5));
   if (up > 0.002) { c.globalAlpha = 0.82 * up; c.fillStyle = dk('SCRIM'); c.fillRect(0, 56, W, H - 56); c.globalAlpha = 1; const oy = (1 - up) * 800;
     if (ok(P.storeAdd)) c.drawImage(P.storeAdd, 0, 808, W, 792, 0, 808 + oy, W, 792);
     // the address, as it is typed
@@ -262,16 +268,16 @@ function storeScreen(c, t) {
     if (shown > 0) { c.fillStyle = dk('BOX'); c.fillRect(40, 882 + oy, 640, 46); font(c, fit(c, REPO, 371.5)); c.fillStyle = dk('INK'); c.textBaseline = 'alphabetic'; const s = REPO.slice(0, shown); c.fillText(s, 50, 911 + oy);
       if (t < SH.add && Math.sin(t * 9) > -0.3) { c.fillStyle = HOT; c.fillRect(52 + c.measureText(s).width, 886 + oy, 3, 32); } }
     const press = Math.sin(clamp((t - SH.add) / 0.3) * Math.PI); if (press > 0) { c.globalAlpha = 0.16 * press; c.fillStyle = '#000'; box(c, 24, 950 + oy, 672, 162, 12); c.fill(); c.globalAlpha = 1; touchAt(c, 430, 1031 + oy, press); } }
-  note(c, `${APP} is in the Store`, OUT((t - SH.listed) / 0.5) * (1 - OUT((t - SH.others + 0.5) / 0.5)));
+  note(c, `${APP} is in the Store`, OUT((t - SH.popped - 0.15) / 0.5) * (1 - OUT((t - SH.others + 0.5) / 0.5)));
 }
 
 // the act on Home: the new tile is held, a menu opens at the finger, "Share to the Store" is chosen, the Store comes from the right
 function share(c, t) {
-  if (t < SH.touch - 0.2) return; const tx = 236, ty = 166, held = OUT((t - SH.touch) / 0.25) * (1 - OUT((t - SH.lift) / 0.3)), sk = OUT((t - SH.store) / 0.55);
+  if (t < SH.touch - 0.2) return; const tx = 236, ty = 166, held = OUT((t - SH.touch) / 0.25) * (1 - OUT((t - SH.lift) / 0.3)), sk = OUT((t - SH.store) / 0.72);
   if (sk < 1) {
-    if (held > 0) { c.globalAlpha = 0.07 * held; c.fillStyle = '#fff'; box(c, 24, 80, 672, 164, 12); c.fill(); c.globalAlpha = 1; touchAt(c, tx, ty, held);
+    if (held > 0) { touchAt(c, tx, ty, held);
       const ring = clamp((t - SH.touch) / (SH.menu - SH.touch)); if (ring < 1) { c.globalAlpha = 0.6 * held; c.strokeStyle = '#ffffff'; c.lineWidth = 4; c.lineCap = 'round'; c.beginPath(); c.arc(tx, ty, 58, -Math.PI / 2, -Math.PI / 2 + ring * Math.PI * 2); c.stroke(); c.globalAlpha = 1; } }
-    const mk = OUT((t - SH.menu) / 0.34) * (1 - OUT((t - SH.store + 0.05) / 0.3));
+    const mk = OUT((t - SH.menu) / 0.42) * (1 - OUT((t - SH.store + 0.05) / 0.36));
     if (mk > 0.003) { const MX = tx + 8, MY = ty + 8, MW = 436, IH = 88, items = [['Open', 'open'], ['Share to the Store', 'share'], ['Remove', null]], pressed = t >= SH.pick - 0.02 && t < SH.store + 0.4;
       c.save(); c.translate(MX, MY); c.scale(0.9 + 0.1 * mk, 0.9 + 0.1 * mk); c.translate(-MX, -MY); c.globalAlpha = clamp(mk * 1.4); box(c, MX, MY, MW, IH * items.length, 12); c.fillStyle = DK.MENU; c.fill();
       if (pressed) { c.save(); box(c, MX, MY, MW, IH * items.length, 12); c.clip(); c.fillStyle = DK.MENUP; c.fillRect(MX, MY + IH, MW, IH); c.restore(); }
@@ -283,10 +289,10 @@ function share(c, t) {
 }
 // what stands beside the handset during the share act (when it is told in steps)
 const SHARE = [
-  { at: SH.t0, name: 'Hold your app', text: (t) => (t < SH.menu ? `Press and hold ${APP} on Home.` : 'A menu opens.') },
-  { at: SH.menu + 0.7, name: 'Send it to the Store', text: () => 'Choose Share to the Store.' },
+  { at: SH.t0, name: 'Share it to the Store', text: (t) => (t < SH.menu ? `Hold ${APP} on Home.` : 'Choose Share to the Store.') },
   { at: SH.sheet, name: 'Add your GitHub', text: (t) => { const n = t < SH.type ? 0 : Math.min(REPO.length, Math.ceil(clamp((t - SH.type) / (SH.typed - SH.type)) * REPO.length)); return t >= SH.add ? 'The agent takes it from there.' : n ? REPO.slice(0, n) : 'Type where its code lives.'; } },
-  { at: SH.mine, name: 'Everyone can get it', text: (t) => (t < SH.others ? `${APP} is in the Store.` : 'New apps arrive all the time.') },
+  { at: SH.mine, name: 'It is in the Store', text: (t) => (t < SH.popped ? 'Adding it …' : 'Anyone with a Violet phone can get it.') },
+  { at: SH.others, name: 'See what others build', text: () => 'New apps arrive all the time.' },
 ];
 // which view the stage takes after the app has closed: 5 Home (the new tile, the hold, the menu), 6 the Store, 7 its sheet, 8 the top of its list, 9 the whole handset while others arrive
 const scLate = (t) => (t < SH.store + 0.1 ? 5 : t < SH.sheet - 0.2 ? 6 : t < SH.shut + 0.15 ? 7 : t < SH.others - 0.3 ? 8 : 9);
@@ -296,8 +302,8 @@ const scLate = (t) => (t < SH.store + 0.1 ? 5 : t < SH.sheet - 0.2 ? 6 : t < SH.
 // 27 long) and is drawn here from the first moment, so that nothing changes shape when it begins to move. A press makes it
 // swell on a spring and come back; after the second it stays out and, as ONE outline, grows into the whole screen.
 function run(c, t, S) {
-  const { start, E, R } = S, talk = start === 'talk', open0 = talk ? TALK.open : SIDE.open, p = opened((t - open0) * (talk ? 400 : 430)), app = smooth((t - T.app) / 1.0), close = t >= T.close ? 1 - Math.exp(-(t - T.close) / 0.16) : 0;
-  if (close > 0) { if (t < SH.store + 0.7) home2(c, clamp((t - T.close - 0.1) / 1.2), t, P.dark, !talk); }
+  const { start, E, R } = S, talk = start === 'talk', open0 = talk ? TALK.open : SIDE.open, p = opened((t - open0) * (talk ? 400 : 430)), app = smooth((t - T.app) / 1.0), close = INOUT((t - T.close) / 0.62), held = OUT((t - SH.touch) / 0.25) * (1 - OUT((t - SH.lift) / 0.3));
+  if (close > 0) { if (t < SH.store + 0.9) home2(c, clamp((t - T.close) / 1.0), t, P.dark, !talk, held); }
   // S.clear: the handset is seen through when the key is pressed. Then no Home is drawn (the screen is left empty, so the
   // handset's inside shows), nothing stands at the edge before the press, and the agent's screen comes out of that edge and
   // over the whole handset
@@ -312,7 +318,7 @@ function run(c, t, S) {
     c.restore(); c.globalAlpha = 1;
     // the dots in the upper corners, over whatever is under them
     if (!clear || p > 0.06) { c.save(); c.scale(2, 2); E.draw(c, p > 0.9 || clear ? NTEXT : INK, HOT); c.restore(); } }
-  if (app > 0 && close < 1) { c.save(); const sc = (0.965 + 0.035 * app) * (1 - 0.12 * close); c.translate(360, 800 - close * H * 1.04); c.scale(sc, sc); c.translate(-360, -800); c.globalAlpha = app; box(c, 0, 0, W, H, 66 * close); c.clip(); game(c, t - T.app); c.restore(); c.globalAlpha = 1; }
+  if (app > 0 && close < 1) { c.save(); const sc = (0.965 + 0.035 * app) * lerp(1, 0.2, close); c.translate(360, lerp(800, 162, close)); c.scale(sc, sc); c.translate(-360, -800); c.globalAlpha = app * (1 - OUT((close - 0.62) / 0.38)); box(c, 0, 0, W, H, 66 * Math.min(1, close * 3)); c.clip(); game(c, t - T.app); c.restore(); c.globalAlpha = 1; }
   // (with the screen left empty at the start, Home goes out softly before the round begins again)
   if (close > 0) { note(c, `${APP} is on Home`, OUT((t - T.home) / 0.5) * (1 - OUT((t - SH.t0 + 0.3) / 0.5))); share(c, t);
     if (S.clear && !talk && t > T.len - 1.7) { c.save(); c.globalCompositeOperation = 'destination-in'; c.fillStyle = `rgba(0, 0, 0, ${(1 - INOUT((t - (T.len - 1.7)) / 1.5)).toFixed(3)})`; c.fillRect(0, 0, W, H); c.restore(); } }
@@ -341,8 +347,9 @@ export function agentDemo(root) {
   const svgDots = (rows) => `<svg viewBox="0 0 ${rows[0].length} ${rows.length}" aria-hidden="true">${rows.map((row, j) => [...row].map((ch, i) => (ch === '#' ? `<circle cx="${i + 0.5}" cy="${j + 0.5}" r="0.38"/>` : '')).join('')).join('')}</svg>`;
   const markRows = (name) => { let h = 2166136261; for (const ch of name) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } h >>>= 0; return Array.from({ length: 5 }, (_, j) => Array.from({ length: 5 }, (_, x) => { const i = x < 3 ? x : 4 - x; return (h >> (j * 3 + i)) & 1 || (i === 2 && j === 2) ? '#' : '.'; }).join('')); };
   const esc = (v) => String(v).replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
+  const TODAY = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });   // (they arrive as you watch: the day is today)
   const buildFeed = () => { if (!feedEl) return; feedEl.innerHTML = FEED.map((a, i) => { const f = FACES[EXN.indexOf(a.by)], face = a.mine ? '<i class="feed-face feed-you"></i>' : f ? `<i class="feed-face"><img src="${esc(f.src)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" style="object-position:${esc(f.pos || '50% 24%')}" onerror="this.remove()"></i>` : `<i class="feed-face feed-mark">${svgDots(markRows(a.by))}</i>`;
-      return `<div class="feed-card${a.mine ? ' mine' : ''}" style="--i:${i}"><i class="feed-icon">${svgDots(a.icon || markRows(a.name))}</i><span class="feed-txt"><b>${esc(a.name)}</b><span>by ${esc(a.by)}</span></span>${face}</div>`; }).join(''); cards = $$('.feed-card', feedEl); feedN = -1; };
+      return `<div class="feed-card${a.mine ? ' mine' : ''}" style="--i:${i}"><i class="feed-icon">${svgDots(a.icon || markRows(a.name))}</i><span class="feed-txt"><b>${esc(a.name)}</b><span>${TODAY}</span></span><span class="feed-by">${face}<span>${esc(a.by)}</span></span></div>`; }).join(''); cards = $$('.feed-card', feedEl); feedN = -1; };
   const feed = (n) => { if (!feedEl) return; cards.forEach((el, i) => { el.classList.toggle('in', i < n); el.style.setProperty('--age', Math.max(0, n - 1 - i)); }); feedEl.style.setProperty('--n', n); };
   buildFeed(); fetch('/people/list.json').then((r) => (r.ok ? r.json() : [])).then((l) => { if (Array.isArray(l) && l.length) { FACES = l; buildFeed(); } }).catch(() => {});
   const step = () => { let i = 0; for (let k = 0; k < steps.length; k++) if (t >= steps[k].at) i = k; return i; };
@@ -366,7 +373,7 @@ export function agentDemo(root) {
       S.E.push(0, v); S.R.set(t < T.say ? 'idle' : t < T.send ? 'listen' : t < T.built ? 'think' : 'idle'); S.R.push(v); S.E.step(dt || 0.016); S.R.step(dt || 0.016);
       // the second act: when the run comes to it, what stands beside the handset goes softly and comes back as its steps
       { const want = t >= SH.t0 ? 1 : 0; if (want !== wantAct) { wantAct = want; root.dataset.act = want; } if (act !== wantAct && !swapping && list) { swapping = true; root.dataset.swap = '1'; setTimeout(() => { fill(wantAct); root.dataset.swap = '0'; swapping = false; }, still ? 0 : 480); }
-        const n = arrived(t); if (n !== feedN) { feedN = n; feed(n); } }
+        const n = arrived(t); if (n !== feedN) { feedN = n; feed(n); } const oth = t >= SH.others - 0.9 ? '1' : '0'; if (root.dataset.others !== oth) root.dataset.others = oth; }
       const i = step(), end = i < steps.length - 1 ? steps[i + 1].at : act ? T.len : SH.t0, p = clamp((t - steps[i].at) / (end - steps[i].at));
       if (i !== on) { on = i; keys.forEach((k, j) => { k.classList.toggle('on', j === i); k.classList.toggle('was', j < i); }); dots.forEach((d, j) => { d.classList.toggle('on', j === i); d.classList.toggle('was', j < i); }); }
       const say = steps[i].text(t); if (say !== shown && says[i]) { shown = say; says[i].textContent = say; }
@@ -378,7 +385,7 @@ export function agentDemo(root) {
     // for the stage: how near it is to the side key (1 near, 0 the whole handset), how far the key is in, and the two rings of the two presses
     stage() { const called = t >= (S.start === 'talk' ? TALK.press : SIDE.p2) + 0.25, a1 = agSteps[1].at, late = { act: wantAct, pills: SHARE.reduce((n, p) => n + (t >= p.at ? 1 : 0), 0) }, ph = still ? 4 : t < a1 ? 0 : t < a1 + 1.1 ? 1 : t < T.send ? 2 : t < T.app ? 3 : 4;   // ph: 0 before the agent is there, 1 it has been called, 2 you speak, 3 it builds, 4 the app
       if (S.start === 'talk' || still) return { near: 0, press: 0, r1: 1, r2: 1, hint: 0, finger: 0, zoom: 1, wake: 1, called, ph, tapped: true, t, ...late, sc: t < T.say - 0.4 ? 1 : t < T.send ? 2 : t < T.app ? 3 : t < T.close ? 4 : scLate(t) };
-      const dip = (a) => Math.sin(clamp((t - a) / 0.3) * Math.PI), tap = (a) => OUT(clamp((t - a) / 0.95)), back = INOUT((t - (T.len - 1.7)) / 1.7), settle = (x) => { if (x <= 0) return 0; const g = (tau) => 1 - (1 + x / tau) * Math.exp(-x / tau); return 0.8 * g(0.26) + 0.2 * g(1.0); };
+      const dip = (a) => { const u = Math.sin(clamp((t - a) / 0.44) * Math.PI); return u * u; }, tap = (a) => OUT(clamp((t - a) / 0.95)), back = INOUT((t - (T.len - 1.7)) / 1.7), settle = (x) => { if (x <= 0) return 0; const g = (tau) => 1 - (1 + x / tau) * Math.exp(-x / tau); return 0.7 * g(0.36) + 0.3 * g(1.2); };
       return { near: Math.max(1 - settle(t - SIDE.far), back), zoom: zm === 'wide' ? 0.55 : zm === 'close' ? 1.24 : 1, ph, tapped: t >= SIDE.far, t, ...late, sc: t < SIDE.far ? 0 : t < T.say - 0.4 ? 1 : t < T.send ? 2 : t < T.app ? 3 : t < T.close ? 4 : scLate(t), wake: Math.min(S.clear ? OUT((t - SIDE.open - 0.55) / 0.75) : OUT((t - SIDE.p1 + 0.04) / 0.8), 1 - back), lit: S.clear ? OUT((t - SIDE.p1 + 0.1) / 0.3) : 0, called, press: Math.max(dip(SIDE.p1), dip(SIDE.p2)), r1: tap(SIDE.p1), r2: tap(SIDE.p2), hint: t < SIDE.far ? 1 : 0, finger: OUT((t - SIDE.p1 + 1.05) / 0.8) * (1 - OUT((t - SIDE.p2 - 0.45) / 0.6)) }; },
   };
   return api;
