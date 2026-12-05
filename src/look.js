@@ -71,13 +71,14 @@ if (!saved.t2) delete saved.type;   // the face chosen before Favorit became the
 if (!saved.s2) delete saved.sky;    // the ground chosen before j became the first is forgotten once (round 44)
 if (!saved.d5) for (const k of ['cam', 'talk', 'boxes', 'share', 'makers', 'steps', 'flow', 'clock', 'drive']) delete saved[k];   // what the owner named as the first choices in round 48: what was kept before is forgotten once
 if (!saved.d6) for (const k of ['share', 'boxes', 'board', 'build', 'order', 'hero', 'words', 'sky', 'steps', 'flow', 'talk', 'cam', 'makers', 'drive']) delete saved[k];   // round 49: the owner named his first choices again
+if (!saved.d8) delete saved.sky;   // and its ground is r (the greyer j): the ground kept before is forgotten once
 if (!saved.d7) for (const k of ['wash', 'washAfter', 'curve']) delete saved[k];   // round 54: the owner's "set 2" became the first look
 if (!saved.f2) delete saved.flow;   // and the flow chosen before "push" became the first (round 46)
 const pick = (k, list, d) => { const v = q.get(k) || saved[k] || d; return list.includes(v) ? v : d; };
 const th = THEMES.find((t) => t.id === q.get('theme'));
 const state = { mode: th ? th.mode : pick('mode', MODES.map((m) => m.id), 'plan3'), accent: th ? th.accent : pick('accent', ACCENTS.map((a) => a.id), 'brick'),   /* (the owner's look of 5 Dec: the ground of plan 3, the accent Oxide light) */ scan: pick('scan', SCANS, 'auto'), grain: pick('grain', GRAINS, 'fine'), corners: pick('corners', CORNERS, 'round') };
 // the layouts the owner chose (round twelve); any other section starts on its first
-const FIRST = { hero: 'd', words: 'e', security: 'd', can: 'b', build: 'g', board: 'e', order: 'a', source: 'h', type: 'favorit', steps: 'b', flow: 'push', sky: 'j', makers: 'both', cam: 'moves', talk: 'centre', boxes: 'ahead', share: 'pills', drive: 'time', wash: 'sky', washAfter: 'return', curve: 'on' };
+const FIRST = { hero: 'd', words: 'e', security: 'd', can: 'b', build: 'g', board: 'e', order: 'a', source: 'h', type: 'favorit', steps: 'b', flow: 'push', sky: 'r', makers: 'both', cam: 'moves', talk: 'centre', boxes: 'ahead', share: 'pills', drive: 'time', wash: 'sky', washAfter: 'return', curve: 'on' };
 // grain in the containers: 0 none … 60 strong; a tile of specks made once for each strength
 state.cgrain = Math.max(0, Math.min(60, +(q.get('cgrain') ?? saved.cgrain ?? 0) || 0)); let tileOf = -1;
 // the opening's ground: its hue turned (degrees), the strength of its colour and its lightness (per cent), a blur (px)
@@ -86,7 +87,7 @@ state.skyHue = num('skyHue', 0, -180, 180); state.skySat = num('skySat', 100, 0,
 function containerGrain(v) { const d = document.documentElement; d.dataset.cgrain = v > 0 ? '1' : '0'; if (v === tileOf || v <= 0) return; tileOf = v;
   const n = 200, cv = document.createElement('canvas'); cv.width = cv.height = n; const c = cv.getContext('2d'), im = c.createImageData(n, n), a = im.data;
   for (let i = 0; i < a.length; i += 4) { const l = Math.random() < 0.5 ? 0 : 255, r = (Math.random() + Math.random()) / 2; a[i] = a[i + 1] = a[i + 2] = l; a[i + 3] = Math.round(r * r * v * 2.4); } c.putImageData(im, 0, 0); d.style.setProperty('--cgrain', `url(${cv.toDataURL('image/png')})`); }
-state.t2 = 1; state.s2 = 1; state.f2 = 1; state.d5 = 1; state.d6 = 1; state.d7 = 1;
+state.t2 = 1; state.s2 = 1; state.f2 = 1; state.d5 = 1; state.d6 = 1; state.d7 = 1; state.d8 = 1;
 export function registerLayouts(key, list) { LAYOUTS[key] = list; state[key] = pick(key, list, FIRST[key] || list[0]); }
 
 // the faces to try the page in (those installed on this Mac; none is shipped): chosen in the look menu
@@ -172,7 +173,7 @@ export function lookPanel() {
   const PKEY = 'violet-presets', box = el.querySelector('#look-presets'), esc = (v) => String(v).replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`); let presets = []; try { presets = JSON.parse(localStorage.getItem(PKEY) || '[]'); } catch { /* none kept */ } if (!Array.isArray(presets)) presets = [];
   const SLIDE0 = { skyHue: 0, skySat: 100, skyLight: 100, skyBlur: 0, washVeil: 29, washBox: 42, washTone: 0, washBlur: 14, cgrain: 0 };
   // two looks that are always there: set 1, the look before round 54 (the ground in the opening only); set 2, the first look now. One the reader saved under the same name stands in its place.
-  const BUILT = [{ name: 'set 1', state: { ...SLIDE0, sky: 'j', skymove: 'on', wash: 'off', washAfter: 'veil', curve: 'off' } }, { name: 'set 2', state: { ...SLIDE0, sky: 'j', skymove: 'on', wash: 'sky', washAfter: 'return', curve: 'on' } }];
+  const BUILT = [{ name: 'set 1', state: { ...SLIDE0, sky: 'j', skymove: 'on', wash: 'off', washAfter: 'veil', curve: 'off' } }, { name: 'set 2', state: { ...SLIDE0, sky: 'r', skymove: 'on', wash: 'sky', washAfter: 'return', curve: 'on' } }];
   const keep = () => { try { localStorage.setItem(PKEY, JSON.stringify(presets)); } catch { /* private window */ } }, show = () => { const mine = new Set(presets.map((p) => p.name)), built = BUILT.map((p, n) => (mine.has(p.name) ? '' : `<span class="look-preset"><button type="button" data-built="${n}">${p.name}</button></span>`)).join(''); box.innerHTML = built + presets.map((p, n) => `<span class="look-preset"><button type="button" data-preset="${n}">${esc(p.name)}</button><button type="button" class="look-del" data-del="${n}" aria-label="Delete the preset ${esc(p.name)}"></button></span>`).join(''); };
   el.querySelector('#presetSave').addEventListener('click', () => { const inp = el.querySelector('#presetName'), name = inp.value.trim() || `preset ${presets.length + 1}`; presets = presets.filter((p) => p.name !== name); presets.push({ name, state: JSON.parse(JSON.stringify(state)) }); inp.value = ''; keep(); show(); });
   box.addEventListener('click', (e) => { const a = e.target.closest('[data-preset]'), b0 = e.target.closest('[data-built]'), x = e.target.closest('[data-del]'); if (x) { presets.splice(+x.dataset.del, 1); keep(); show(); } else if (a || b0) { const p = a ? presets[+a.dataset.preset] : BUILT[+b0.dataset.built]; if (p) { setLook(JSON.parse(JSON.stringify(p.state))); for (const k of SLIDES) el.querySelector('#' + k).value = state[k]; } } e.stopPropagation(); });
