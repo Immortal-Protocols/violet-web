@@ -995,3 +995,12 @@ html[data-wash='sky'] #order { --soft: inherit; --soft-2: inherit; }
 .look-save button { height: 30px; padding: 0 10px; border-radius: 6px; background: var(--ground); color: var(--ink); }
 /* cards that are light on the whole-page ground: what is written in them is dark */
 html[data-wash='sky'][data-washbox='light'] :is(.cbox, .media, .order-one, .order-bar, .chip) { --ink: #14181c; --ink-2: rgba(20, 24, 28, 0.76); --ink-3: rgba(20, 24, 28, 0.54); color: var(--ink); }
+
+/* round 54: the film grain is a sheet larger than the window that jumps to a new place 24 times a second. The jump is a stepped
+   animation of its transform, so the compositor runs it: it goes on while the page is scrolled (a timer on the page's own thread did not). */
+.hero-grain { overflow: hidden; }
+.hero-grain::before { content: ''; position: absolute; inset: -256px; background: var(--grain-img) 0 0 / 256px 256px; animation: grain-step 0.5s steps(1, end) infinite; will-change: transform; }
+.hero-grain:not(.on)::before { animation-play-state: paused; }
+@keyframes grain-step { 0% { transform: translate3d(0, 0, 0); } 8.33% { transform: translate3d(-97px, 143px, 0); } 16.67% { transform: translate3d(181px, -62px, 0); } 25% { transform: translate3d(-214px, -171px, 0); } 33.33% { transform: translate3d(58px, 229px, 0); } 41.67% { transform: translate3d(-139px, 37px, 0); } 50% { transform: translate3d(233px, 118px, 0); } 58.33% { transform: translate3d(-31px, -203px, 0); } 66.67% { transform: translate3d(124px, -119px, 0); } 75% { transform: translate3d(-246px, 84px, 0); } 83.33% { transform: translate3d(79px, -17px, 0); } 91.67% { transform: translate3d(-168px, 197px, 0); } }
+@media (prefers-reduced-motion: reduce) { .hero-grain::before { animation: none; } }
+.look-copy { height: 28px; padding: 0 9px; margin-bottom: 8px; border-radius: 6px; background: color-mix(in srgb, var(--ground) 14%, transparent); color: var(--ground); }

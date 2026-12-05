@@ -50,7 +50,7 @@ const ASK = 'Build me a game', APP = 'Dots', WORDS = ASK.split(' ');
 
 // ── the script, in seconds. How the agent is called differs; from the first word on the two ways are one.
 const SIDE = { p1: 1.35, p2: 1.85, open: 2.3, far: 2.6 }, TALK = { tiles: 0.1, key: 0.6, press: 1.6, open: 2.3 };
-const T = { say: 5.4, said: 7.6, send: 8.5, plan: 9.0, write: 9.7, wrote: 13.7, built1: 14.6, built: 15.3, app: 16.6, close: 20.8, home: 22.0, len: 52.6 };   // (len: the whole round, with the share act that follows Home; that act's own moments are SH, further down)
+const T = { say: 5.4, said: 7.6, send: 8.5, plan: 9.0, write: 9.7, wrote: 13.7, built1: 14.6, built: 15.3, app: 16.6, close: 21.9, home: 23.1, len: 53.7 };   // (len: the whole round, with the share act that follows Home; that act's own moments are SH, further down)
 const heard = (t) => (t < T.say ? 0 : Math.min(WORDS.length, Math.floor(((t - T.say) / (T.said - T.say)) * WORDS.length + 0.999)));
 const voice = (t) => { if (t < T.say || t > T.said + 0.15) return 0; const u = ((t - T.say) / (T.said - T.say)) * WORDS.length, w = u - Math.floor(u), syll = Math.sin(Math.min(1, w * 1.3) * Math.PI); return Math.min(1, 0.16 + 0.84 * syll * (0.6 + 0.4 * Math.abs(Math.sin(t * 13.7)))); };
 const STEPS = (start) => [
@@ -109,7 +109,7 @@ const mixc = (a, b, k) => { const hx = (s) => [1, 3, 5].map((i) => parseInt(s.sl
 //   breaker  a ball, a bar and five rows of blocks; the ball takes blocks away; it ends when the bar is too late
 //   rings    five rings of dots that turn, each with one gap; a dot at the top hops inward through the gaps; it ends on a ring
 // Every one is worked out once (where everything is at every moment), so it plays the same at any speed and both ways.
-const GAME_OVER = 3.3, FX = 30, FY = 276, FW = 660, FH = 1020;
+const GAME_OVER = 4.4, FX = 30, FY = 276, FW = 660, FH = 1020;
 const SNK = (() => { const foods = [[7, 8], [8, 3], [3, 4], [2, 11]], path = [[1, 8], [2, 8]], eat = [];
   for (const f of foods) { let [x, y] = path[path.length - 1]; const [ax, ay] = path[path.length - 2], dx = x - ax, dy = y - ay;
     const goX = () => { while (x !== f[0]) { x += Math.sign(f[0] - x); path.push([x, y]); } }, goY = () => { while (y !== f[1]) { y += Math.sign(f[1] - y); path.push([x, y]); } };
@@ -129,28 +129,48 @@ const BRK = (() => { const cols = 7, rows = 6, bw = 84, bh = 34, gap = 8, left =
     if (vy > 0 && y > PY - R && y < PY + 14 && Math.abs(x - px) < PW / 2 + R) { y = PY - R; met++; run = 0; const a = -Math.PI / 2 + ((x - px) / (PW / 2)) * 0.95 + (met % 2 ? 0.35 : -0.3); vx = Math.cos(a) * V; vy = Math.sin(a) * V; }
     if (y > FH + 60) over = t; fr.push(x, y, px); }
   return { cols, rows, bw, bh, gap, left, top, R, PW, PY, DT, gone, fr, over: over || t }; })();
-const RNG = (() => { const R = [310, 250, 190, 130, 70], W = [0.9, -1.25, 1.5, -1.1, 1.7], hops = [0.5, 1.15, 1.8, 2.45, GAME_OVER - 0.2];
+const RNG = (() => { const R = [310, 250, 190, 130, 70], W = [0.9, -1.25, 1.5, -1.1, 1.7], hops = [0.6, 1.5, 2.4, 3.3, GAME_OVER - 0.2];
   // each ring's gap stands at the top at the moment the dot hops through it; the last one's does not
   const P = R.map((_, i) => -Math.PI / 2 - W[i] * hops[i] + (i === 4 ? Math.PI * 0.9 : 0)), rest = [344, 280, 220, 160, 100];   // where the dot waits: outside the first ring, then between each two
   return { R, W, P, hops, rest }; })();
 
 // the maze: which chaser reaches the player at the end
 const CAUGHT = (() => { const s = GAME_OVER * PACE, p = at(GAME.path, s); let best = 0, d = 1e9; GAME.chasers.forEach((l, n) => { const q = glide(l, s, LAGS[n]), k = Math.hypot(q[0] - p[0], q[1] - p[1]); if (k < d) { d = k; best = n; } }); return best; })();
-// raid: a fixed shooter of our own (rows of small figures of dots that march and come down; a ship at the foot that moves under them and
-// fires; one of them drops something the ship does not get away from). Every figure is a few dots, as the system draws its pictures.
-const RAID = (() => { const cols = 6, rows = 4, GX = 92, GY = 80, x0 = (FW - (cols - 1) * GX) / 2, y0 = 120, SY = FH - 96, DT = 1 / 120, VS = 1900, dead = new Array(cols * rows).fill(1e9), shots = [], ship = [];
-  const ex = (i, t) => x0 + (i % cols) * GX + 50 * Math.sin(t * 1.7), ey = (i, t) => y0 + Math.floor(i / cols) * GY + 16 * t, order = [2, 3, 1, 4, 0, 5, 3, 2, 4, 1, 5, 0, 2, 3, 1, 4, 0, 5, 2, 3, 4, 1]; let t = 0, sx = FW / 2, cool = 0.35, oi = 0, flying = [];
-  const lowest = (col) => { for (let r = rows - 1; r >= 0; r--) { const i = r * cols + col; if (dead[i] > 1e8 && !flying.some((f) => f.i === i)) return i; } return -1; };
-  const stop = GAME_OVER - 0.8; let bomb = null;
-  while (t < GAME_OVER + 0.05) { t += DT; let tgt = -1; for (let k = 0; k < order.length && tgt < 0; k++) tgt = lowest(order[(oi + k) % order.length]);
-    if (t < stop && tgt >= 0) { const lead = (SY - ey(tgt, t)) / VS, want = ex(tgt, t + lead); sx += Math.max(-1000 * DT, Math.min(1000 * DT, want - sx)); cool -= DT;
-      if (cool <= 0 && Math.abs(want - sx) < 6) { cool = 0.24; const f = { t0: t, x: sx, i: tgt, t1: 1e9 }; shots.push(f); flying.push(f); oi++; } }
-    flying = flying.filter((f) => { const y = SY - 20 - (t - f.t0) * VS; if (y <= ey(f.i, t) + 18) { f.t1 = t; dead[f.i] = t; return false; } return true; });
-    if (!bomb && t >= stop) { let b = -1, d = 1e9; for (let i = 0; i < cols * rows; i++) if (dead[i] > 1e8) { const k = Math.abs(ex(i, t) - sx) - Math.floor(i / cols) * 40; if (k < d) { d = k; b = i; } } if (b >= 0) bomb = { t0: t, x: ex(b, t), y: ey(b, t) + 24 }; }
+// raid: a fixed shooter of our own, set in the system's dots. What makes this kind of game feel like one is rebuilt here from how such
+// games work (nothing of any one game is taken: the figures, the paths and the numbers are ours):
+//   they come in as two streams, one from each upper corner, a line of eight that sweeps down across the field, turns and climbs to its place
+//   in place they are a formation that breathes (wider and narrower) and sways, their feet stepping
+//   now and then one leaves its place, loops out and dives at the ship, dropping something on the way; it goes out at the foot and comes back from the top
+//   the ship moves under what it is after, leads its shots, and gets out of the way of what falls; the last thing dropped it does not get away from
+// All of it is worked out once (who is shot when, where the ship is at every moment), so it plays the same at any speed and both ways.
+const RAID = (() => { const DT = 1 / 120, SY = FH - 96, VS = 1900, GX = 88, GY = 76, MX = FW / 2, Y0 = 150, ENTER = 1.3, DIVE = 1.9, FINAL = 15, slot = [];
+  for (let i = 0; i < 4; i++) slot.push([i - 1.5, 0]); for (let r = 1; r <= 2; r++) for (let i = 0; i < 6; i++) slot.push([i - 2.5, r]);
+  const N = slot.length, side = (i) => (slot[i][0] < 0 ? -1 : 1), rank = slot.map((_, i) => slot.filter((s, j) => side(j) === side(i) && (s[1] > slot[i][1] || (s[1] === slot[i][1] && Math.abs(s[0]) < Math.abs(slot[i][0])))).length), wait = (i) => 0.05 + rank[i] * 0.075;
+  const home = (i, t) => { const br = 1 + 0.07 * Math.sin(t * 2.1); return [MX + slot[i][0] * GX * br + 30 * Math.sin(t * 1.15), Y0 + slot[i][1] * GY * (0.93 + 0.07 * br)]; };
+  const bez = (a, b, c2, d, u) => { const v = 1 - u; return [v * v * v * a[0] + 3 * v * v * u * b[0] + 3 * v * u * u * c2[0] + u * u * u * d[0], v * v * v * a[1] + 3 * v * v * u * b[1] + 3 * v * u * u * c2[1] + u * u * u * d[1]]; };
+  const ease = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+  const divers = [{ i: 12, t0: 1.75, tx: null }, { i: 7, t0: 2.5, tx: null }, { i: FINAL, t0: GAME_OVER - 1.55, tx: null }];
+  // where one of them is: on its way in, at home, or diving. flying: 0 at home … 1 on a path (so it can be drawn leaning into its way)
+  const pos = (i, t) => { const s = side(i), h = home(i, t), d = divers.find((v) => v.i === i && v.tx != null && t >= v.t0 && t < v.t0 + DIVE);
+    if (d) { const w = (t - d.t0) / DIVE, from = home(i, d.t0); if (w < 0.72) { const u = w / 0.72; return [...bez(from, [from[0] + s * 150, from[1] - 90], [d.tx - s * 150, FH * 0.6], [d.tx + s * 50, FH + 80], u * u * (3 - 2 * u) * 0.25 + u * 0.75), 1]; }
+      const u = ease((w - 0.72) / 0.28); return [h[0], -70 + (h[1] + 70) * u, 1 - u]; }
+    const u = (t - wait(i)) / ENTER; if (u >= 1) return [h[0], h[1], 0]; if (u <= 0) return [MX + s * (FW / 2 + 90), 40, 1];
+    return [...bez([MX + s * (FW / 2 + 90), 40], [MX + s * 30, FH * 0.56], [MX - s * 250, FH * 0.4], h, ease(u) * 0.35 + u * 0.65), Math.min(1, (1 - u) * 3)]; };
+  const dead = new Array(N).fill(1e9), shots = [], bombs = [], ship = []; let t = 0, sx = MX, cool = 0.5, flying = [], fatal = null;
+  while (t < GAME_OVER + 0.05) { t += DT; for (const d of divers) { if (d.tx == null && t >= d.t0 && dead[d.i] > 1e8) d.tx = sx; const w = (t - d.t0) / DIVE; if (d.tx != null && !d.dropped && w >= 0.3 && dead[d.i] > 1e8) { d.dropped = true; const p = pos(d.i, t); if (d.i === FINAL) fatal = { t0: t, x: p[0], y: p[1] + 20 }; else bombs.push({ t0: t, x: p[0], y: p[1] + 20 }); } }
+    const end = t > GAME_OVER - 0.75;
+    // what the ship is after: the nearest one that has arrived (never the one that ends the game); it leads its shot
+    let tgt = -1, best = 1e9; for (let i = 0; i < N; i++) if (dead[i] > 1e8 && i !== FINAL && t > wait(i) + ENTER * 0.5 && !flying.some((f) => f.i === i) && !divers.some((d) => d.i === i && t < d.t0 + 0.5)) { const p = pos(i, t), k = Math.abs(p[0] - sx) - p[1] * 0.25; if (p[1] > 0 && p[1] < SY - 150 && k < best) { best = k; tgt = i; } }
+    let want = sx; if (tgt >= 0) { const p = pos(tgt, t), lead = (SY - p[1]) / VS; want = pos(tgt, t + lead)[0]; }
+    for (const b of bombs) { const by = b.y + (t - b.t0) * 760; if (by < SY + 10 && SY - by < 300 && Math.abs(b.x - sx) < 52) want = sx + (sx >= b.x ? 1 : -1) * 120; }   // it gets out of the way of what falls
+    if (!end) { sx += Math.max(-980 * DT, Math.min(980 * DT, want - sx)); sx = Math.max(40, Math.min(FW - 40, sx)); cool -= DT;
+      if (tgt >= 0 && cool <= 0 && Math.abs(want - sx) < 8) { cool = 0.3; const f = { t0: t, x: sx, i: tgt, t1: 1e9 }; shots.push(f); flying.push(f); } }
+    flying = flying.filter((f) => { const y = SY - 22 - (t - f.t0) * VS; if (y < -30) { f.t1 = t; return false; } for (let i = 0; i < N; i++) if (dead[i] > 1e8 && i !== FINAL && !divers.some((d) => d.i === i && t < d.t0 + 0.35)) { const p = pos(i, t); if (Math.abs(p[0] - f.x) < 30 && Math.abs(p[1] - y) < 26) { f.t1 = t; dead[i] = t; return false; } } return true; });
     ship.push(sx); }
-  return { cols, rows, dead, shots, ship, bomb, ex, ey, SY, DT, VS, end: sx }; })();
-const FIG = [['.#.#.', '#####', '#.#.#', '.#.#.'], ['#...#', '.###.', '##.##', '#...#'], ['.###.', '#####', '#.#.#', '#.#.#'], ['.###.', '#####', '##.##', '.#.#.']], FIG2 = ['#.#.#', '#...#', '.#.#.', '#...#'], SHIP = ['..#..', '.###.', '#####', '##.##'];
-const figure = (c, rows5, cx, cy, pitch, r, colour) => { c.fillStyle = colour; c.beginPath(); rows5.forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] === '#') { const x = cx + (i - (row.length - 1) / 2) * pitch, y = cy + (j - (rows5.length - 1) / 2) * pitch; c.moveTo(x + r, y); c.arc(x, y, r, 0, 7); } }); c.fill(); };
+  return { N, slot, dead, shots, bombs, fatal, ship, pos, SY, DT, VS, end: sx }; })();
+const FIG = [['.#.#.', '#####', '#.#.#', '.#.#.'], ['#...#', '.###.', '##.##', '#...#'], ['.###.', '#####', '#.#.#', '#.#.#']], FIG2 = ['#.#.#', '.#.#.', '.#.#.'], SHIP = ['..#..', '.###.', '#####', '##.##'];
+const STARS = Array.from({ length: 34 }, (_, k) => { const r = (n) => { const v = Math.sin(k * 127.1 + n * 311.7) * 43758.5453; return v - Math.floor(v); }; return [r(1) * FW, r(2) * FH, 22 + r(3) * 70, 1.6 + r(4) * 1.4]; });
+const figure = (c, rows5, cx, cy, pitch, r, colour, turn = 0) => { c.save(); c.translate(cx, cy); if (turn) c.rotate(turn); c.fillStyle = colour; c.beginPath(); rows5.forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] === '#') { const x = (i - (row.length - 1) / 2) * pitch, y = (j - (rows5.length - 1) / 2) * pitch; c.moveTo(x + r, y); c.arc(x, y, r, 0, 7); } }); c.fill(); c.restore(); };
 
 function game(c, g0, kind = 'maze') {
   const g = Math.min(Math.max(0, g0), GAME_OVER), over = g0 - GAME_OVER, lit = over < 0 || over > 0.84 || Math.floor(over * 7.2) % 2 === 1, BG = '#0c0c0c', PALE = '#d9d7d1'; let score = 0;
@@ -173,12 +193,20 @@ function game(c, g0, kind = 'maze') {
     { const [x, y] = here, [x2, y2] = at(GAME.path, Math.min(GAME.path.length - 1.01, s + 0.4)), d = Math.hypot(x2 - x, y2 - y) || 1, ux = (x2 - x) / d, uy = (y2 - y) / d, bob = over > 0 ? 1 : 1 + 0.06 * Math.sin(g * 14);
       dot(c, px(x), py(y), 21 * bob, HOT); dot(c, px(x) + ux * 7 - uy * 7, py(y) + uy * 7 + ux * 7 - 1, 4.4, BG); dot(c, px(x) + ux * 7 + uy * 7, py(y) + uy * 7 - ux * 7 - 1, 4.4, BG); }
   } else if (kind === 'raid') {
-    const Q = RAID, i0 = Math.min(Q.ship.length - 1, Math.floor(g / Q.DT)), sx = FX + Q.ship[i0], step = Math.floor(g * 3.2) % 2;
-    for (let i = 0; i < Q.cols * Q.rows; i++) { const row = Math.floor(i / Q.cols), x = FX + Q.ex(i, g), y = FY + Q.ey(i, g), u = (g - Q.dead[i]) / 0.3;
-      if (u >= 1) { score += 20; continue; } if (u > 0) { score += 20; c.globalAlpha = A0 * (1 - u); for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2; dot(c, x + Math.cos(a) * 34 * OUT(u), y + Math.sin(a) * 34 * OUT(u), 4.5 * (1 - u) + 1, HOT); } c.globalAlpha = A0; continue; }
-      const f = FIG[row].slice(0, 3).concat(step ? FIG[row][3] : FIG2[row]); figure(c, f, x, y, 11, 4.3, ['#f3f2ed', '#c9c7c1', '#a9a7a2', '#86847f'][row]); }
-    for (const f of Q.shots) { if (g < f.t0 || g >= f.t1) continue; const y = FY + Q.SY - 20 - (g - f.t0) * Q.VS; dot(c, FX + f.x, y, 4.5, NTEXT); dot(c, FX + f.x, y + 13, 3.6, NTEXT); dot(c, FX + f.x, y + 25, 2.6, NTEXT2); }
-    if (Q.bomb && g >= Q.bomb.t0) { const k = clamp((g - Q.bomb.t0) / (GAME_OVER - Q.bomb.t0)), x = FX + lerp(Q.bomb.x, Q.end, k) + 9 * Math.sin(g * 24), y = FY + lerp(Q.bomb.y, Q.SY - 8, k); if (over <= 0) { dot(c, x, y, 7, HOT); dot(c, x, y - 15, 4.5, HOT); } }
+    const Q = RAID, i0 = Math.min(Q.ship.length - 1, Math.floor(g / Q.DT)), sx = FX + Q.ship[i0], step = Math.floor(g * 3.4) % 2;
+    // far dots that drift down, slower the farther they are
+    for (const [x, y, v, r] of STARS) dot(c, FX + x, FY + ((y + v * g) % FH), r, '#34332f');
+    for (let i = 0; i < Q.N; i++) { const kind2 = Q.slot[i][1], p = Q.pos(i, g), x = FX + p[0], y = FY + p[1], u = (g - Q.dead[i]) / 0.36;
+      if (u >= 1) { score += 30; continue; }
+      if (u > 0) { score += 30; const at2 = Q.pos(i, Q.dead[i]); c.globalAlpha = A0 * (1 - u); for (let k = 0; k < 10; k++) { const a = (k / 10) * Math.PI * 2 + i; dot(c, FX + at2[0] + Math.cos(a) * 40 * OUT(u), FY + at2[1] + Math.sin(a) * 40 * OUT(u), 5 * (1 - u) + 1, k % 2 ? HOT : PALE); } c.globalAlpha = A0; continue; }
+      if (y < FY - 40 || y > FY + FH + 60) continue;
+      // on a path it leans into its way; at home it stands upright and steps
+      let turn = 0; if (p[2] > 0.02) { const q = Q.pos(i, g + 0.02); turn = -Math.atan2(q[0] - p[0], q[1] - p[1]) * Math.min(1, p[2]); }   // (its foot points where it is going)
+      const f = FIG[kind2].slice(0, 3).concat(step || p[2] > 0.5 ? FIG[kind2][3] : FIG2[kind2]); figure(c, f, x, y, 11, 4.3, ['#f3f2ed', '#c9c7c1', '#a9a7a2'][kind2], turn); }
+    for (const f of Q.shots) { if (g < f.t0 || g >= f.t1) continue; const y = FY + Q.SY - 22 - (g - f.t0) * Q.VS; dot(c, FX + f.x, y, 4.5, NTEXT); dot(c, FX + f.x, y + 13, 3.6, NTEXT); dot(c, FX + f.x, y + 25, 2.6, NTEXT2); }
+    for (const b of Q.bombs) { const y = FY + b.y + (g - b.t0) * 760; if (g < b.t0 || y > FY + FH + 20) continue; dot(c, FX + b.x + 5 * Math.sin(g * 26), y, 6, HOT); dot(c, FX + b.x, y - 14, 3.6, HOT); }
+    if (Q.fatal && g >= Q.fatal.t0) { const k = clamp((g - Q.fatal.t0) / (GAME_OVER - Q.fatal.t0)), x = FX + lerp(Q.fatal.x, Q.end, k) + 6 * Math.sin(g * 26), y = FY + lerp(Q.fatal.y, Q.SY - 8, k); if (over <= 0) { dot(c, x, y, 7, HOT); dot(c, x, y - 15, 4.5, HOT); } }
+    if (over > 0 && over < 0.5) { const u = over / 0.5; c.globalAlpha = 1 - u; for (let k = 0; k < 14; k++) { const a = (k / 14) * Math.PI * 2; dot(c, sx + Math.cos(a) * 70 * OUT(u), FY + Q.SY + Math.sin(a) * 70 * OUT(u), 6 * (1 - u) + 1, HOT); } c.globalAlpha = A0; }
     figure(c, SHIP, sx, FY + Q.SY, 12, 4.8, HOT);
   } else if (kind === 'breaker') {
     const B = BRK, tau = g * (B.over / GAME_OVER), i = Math.min(B.fr.length / 3 - 1, Math.floor(tau / B.DT)) * 3, bx = B.fr[i], by = B.fr[i + 1], pxr = B.fr[i + 2];
@@ -314,7 +342,7 @@ function agentScreen(c, t, R) {
 // line "Open source it" (the owner's wording; it first said "Share to the Store") (on the phone, holding a tile begins edit mode; the Store's own way is its key "Add an app").
 const DK = { G: '#1f1d1c', BOX: '#353431', INK: '#f3f2ed', INK2: '#bebdb4', INK3: '#a5a49b', FIELD: '#2a2826', FILL: '#4b4a46', SCRIM: '#141312', GAP: '#161413', MENU: '#d3d2ca', MENUP: '#bebdb4', MENUINK: '#1f1d1c', FAULT: '#b8402f', NOTE: '#131211' };
 const tonedHex = new Map(), dk = (n) => { const k = n + TONE.join(); let v = tonedHex.get(k); if (!v) { const h = DK[n]; v = toned([1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))); tonedHex.set(k, v); } return v; };
-const SH = { t0: 24.4, touch: 25.5, menu: 26.5, lift: 27.0, pick: 28.3, store: 28.7, sheet: 29.9, type: 30.9, typed: 33.6, add: 34.4, shut: 34.75, mine: 35.5, popped: 38.1, listed: 38.5, others: 40.2, end: 49.6 };
+const SH = { t0: 25.5, touch: 26.6, menu: 27.6, lift: 28.1, pick: 29.4, store: 29.8, sheet: 31, type: 32, typed: 34.7, add: 35.5, shut: 35.85, mine: 36.6, popped: 39.2, listed: 39.6, others: 41.3, end: 50.7 };   // (round 54: all 1.1 later, the game being played longer)
 const REPO = 'github.com/you/dots';
 // other people's apps (made up, as the leaderboard's names are; the pictures of dots are the system's own)
 const OTHERS = [['Tide clock', 'maya-r', 'clock'], ['Trail log', 'emre.k', 'trail'], ['Field notes', 'anika.s', 'notes-quill'], ['Star globe', 'tobi-w', 'globe'], ['Pocket files', 'kenji-o', 'files'], ['Rain radar', 'sam.ade', 'weather'], ['Chess clock', 'ines-p', 'chess'], ['Pulse', 'hao.l', 'health'], ['Postcard', 'nora-v', 'camera'], ['Day planner', 'lucia.m', 'calendar']];

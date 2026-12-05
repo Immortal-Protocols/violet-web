@@ -71,12 +71,13 @@ if (!saved.t2) delete saved.type;   // the face chosen before Favorit became the
 if (!saved.s2) delete saved.sky;    // the ground chosen before j became the first is forgotten once (round 44)
 if (!saved.d5) for (const k of ['cam', 'talk', 'boxes', 'share', 'makers', 'steps', 'flow', 'clock', 'drive']) delete saved[k];   // what the owner named as the first choices in round 48: what was kept before is forgotten once
 if (!saved.d6) for (const k of ['share', 'boxes', 'board', 'build', 'order', 'hero', 'words', 'sky', 'steps', 'flow', 'talk', 'cam', 'makers', 'drive']) delete saved[k];   // round 49: the owner named his first choices again
+if (!saved.d7) for (const k of ['wash', 'washAfter', 'curve']) delete saved[k];   // round 54: the owner's "set 2" became the first look
 if (!saved.f2) delete saved.flow;   // and the flow chosen before "push" became the first (round 46)
 const pick = (k, list, d) => { const v = q.get(k) || saved[k] || d; return list.includes(v) ? v : d; };
 const th = THEMES.find((t) => t.id === q.get('theme'));
 const state = { mode: th ? th.mode : pick('mode', MODES.map((m) => m.id), 'plan3'), accent: th ? th.accent : pick('accent', ACCENTS.map((a) => a.id), 'brick'),   /* (the owner's look of 5 Dec: the ground of plan 3, the accent Oxide light) */ scan: pick('scan', SCANS, 'auto'), grain: pick('grain', GRAINS, 'fine'), corners: pick('corners', CORNERS, 'round') };
 // the layouts the owner chose (round twelve); any other section starts on its first
-const FIRST = { hero: 'd', words: 'e', security: 'd', can: 'b', build: 'g', board: 'e', order: 'a', source: 'h', type: 'favorit', steps: 'b', flow: 'push', sky: 'j', makers: 'both', cam: 'moves', talk: 'centre', boxes: 'ahead', share: 'pills', drive: 'time' };
+const FIRST = { hero: 'd', words: 'e', security: 'd', can: 'b', build: 'g', board: 'e', order: 'a', source: 'h', type: 'favorit', steps: 'b', flow: 'push', sky: 'j', makers: 'both', cam: 'moves', talk: 'centre', boxes: 'ahead', share: 'pills', drive: 'time', wash: 'sky', washAfter: 'return', curve: 'on' };
 // grain in the containers: 0 none … 60 strong; a tile of specks made once for each strength
 state.cgrain = Math.max(0, Math.min(60, +(q.get('cgrain') ?? saved.cgrain ?? 0) || 0)); let tileOf = -1;
 // the opening's ground: its hue turned (degrees), the strength of its colour and its lightness (per cent), a blur (px)
@@ -85,7 +86,7 @@ state.skyHue = num('skyHue', 0, -180, 180); state.skySat = num('skySat', 100, 0,
 function containerGrain(v) { const d = document.documentElement; d.dataset.cgrain = v > 0 ? '1' : '0'; if (v === tileOf || v <= 0) return; tileOf = v;
   const n = 200, cv = document.createElement('canvas'); cv.width = cv.height = n; const c = cv.getContext('2d'), im = c.createImageData(n, n), a = im.data;
   for (let i = 0; i < a.length; i += 4) { const l = Math.random() < 0.5 ? 0 : 255, r = (Math.random() + Math.random()) / 2; a[i] = a[i + 1] = a[i + 2] = l; a[i + 3] = Math.round(r * r * v * 2.4); } c.putImageData(im, 0, 0); d.style.setProperty('--cgrain', `url(${cv.toDataURL('image/png')})`); }
-state.t2 = 1; state.s2 = 1; state.f2 = 1; state.d5 = 1; state.d6 = 1;
+state.t2 = 1; state.s2 = 1; state.f2 = 1; state.d5 = 1; state.d6 = 1; state.d7 = 1;
 export function registerLayouts(key, list) { LAYOUTS[key] = list; state[key] = pick(key, list, FIRST[key] || list[0]); }
 
 // the faces to try the page in (those installed on this Mac; none is shipped): chosen in the look menu
@@ -140,6 +141,7 @@ export function lookPanel() {
       <details open><summary>presets</summary>
         <div class="look-presets" id="look-presets"></div>
         <div class="look-save"><input type="text" id="presetName" maxlength="18" placeholder="name it" aria-label="Name of the preset"><button type="button" id="presetSave">save this look</button></div>
+        <button type="button" class="look-copy" id="lookCopy">copy this look as text</button>
       </details>
       <details open><summary>background</summary>
         <p>picture</p>${words('sky', SKIES)}<p>motion</p>${words('skymove', MOVES)}<p>curve of a globe</p>${words('curve', CURVES)}
@@ -168,10 +170,15 @@ export function lookPanel() {
   for (const k of SLIDES) { const sl = el.querySelector('#' + k); sl.addEventListener('input', (e) => setLook({ [k]: +e.target.value })); sl.addEventListener('dblclick', () => { const d = { skyHue: 0, skyBlur: 0, washVeil: 29, washBox: 42, washTone: 0, washBlur: 14, cgrain: 0 }[k] ?? 100; sl.value = d; setLook({ [k]: d }); }); }
   // presets: the whole look as it is now, kept under a name (in this browser); pressed, it comes back; the small key beside it takes it away
   const PKEY = 'violet-presets', box = el.querySelector('#look-presets'), esc = (v) => String(v).replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`); let presets = []; try { presets = JSON.parse(localStorage.getItem(PKEY) || '[]'); } catch { /* none kept */ } if (!Array.isArray(presets)) presets = [];
-  const keep = () => { try { localStorage.setItem(PKEY, JSON.stringify(presets)); } catch { /* private window */ } }, show = () => { box.innerHTML = presets.length ? presets.map((p, n) => `<span class="look-preset"><button type="button" data-preset="${n}">${esc(p.name)}</button><button type="button" class="look-del" data-del="${n}" aria-label="Delete the preset ${esc(p.name)}"></button></span>`).join('') : '<p class="look-none">none yet: set the look, name it, save it</p>'; };
+  const SLIDE0 = { skyHue: 0, skySat: 100, skyLight: 100, skyBlur: 0, washVeil: 29, washBox: 42, washTone: 0, washBlur: 14, cgrain: 0 };
+  // two looks that are always there: set 1, the look before round 54 (the ground in the opening only); set 2, the first look now. One the reader saved under the same name stands in its place.
+  const BUILT = [{ name: 'set 1', state: { ...SLIDE0, sky: 'j', skymove: 'on', wash: 'off', washAfter: 'veil', curve: 'off' } }, { name: 'set 2', state: { ...SLIDE0, sky: 'j', skymove: 'on', wash: 'sky', washAfter: 'return', curve: 'on' } }];
+  const keep = () => { try { localStorage.setItem(PKEY, JSON.stringify(presets)); } catch { /* private window */ } }, show = () => { const mine = new Set(presets.map((p) => p.name)), built = BUILT.map((p, n) => (mine.has(p.name) ? '' : `<span class="look-preset"><button type="button" data-built="${n}">${p.name}</button></span>`)).join(''); box.innerHTML = built + presets.map((p, n) => `<span class="look-preset"><button type="button" data-preset="${n}">${esc(p.name)}</button><button type="button" class="look-del" data-del="${n}" aria-label="Delete the preset ${esc(p.name)}"></button></span>`).join(''); };
   el.querySelector('#presetSave').addEventListener('click', () => { const inp = el.querySelector('#presetName'), name = inp.value.trim() || `preset ${presets.length + 1}`; presets = presets.filter((p) => p.name !== name); presets.push({ name, state: JSON.parse(JSON.stringify(state)) }); inp.value = ''; keep(); show(); });
-  box.addEventListener('click', (e) => { const a = e.target.closest('[data-preset]'), x = e.target.closest('[data-del]'); if (x) { presets.splice(+x.dataset.del, 1); keep(); show(); } else if (a) { const p = presets[+a.dataset.preset]; if (p) { setLook(JSON.parse(JSON.stringify(p.state))); for (const k of SLIDES) el.querySelector('#' + k).value = state[k]; } } e.stopPropagation(); });
+  box.addEventListener('click', (e) => { const a = e.target.closest('[data-preset]'), b0 = e.target.closest('[data-built]'), x = e.target.closest('[data-del]'); if (x) { presets.splice(+x.dataset.del, 1); keep(); show(); } else if (a || b0) { const p = a ? presets[+a.dataset.preset] : BUILT[+b0.dataset.built]; if (p) { setLook(JSON.parse(JSON.stringify(p.state))); for (const k of SLIDES) el.querySelector('#' + k).value = state[k]; } } e.stopPropagation(); });
   show();
+  // the look as it is now, as text on the clipboard (so it can be sent and made the first look for everyone)
+  el.querySelector('#lookCopy').addEventListener('click', (e) => { const b = e.currentTarget, text = JSON.stringify(state); const done = (w) => { b.textContent = w; setTimeout(() => { b.textContent = 'copy this look as text'; }, 1400); }; (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(() => done('copied'), () => { prompt('The look, as text:', text); }); e.stopPropagation(); });
   const shut = () => { sheet.hidden = true; key.setAttribute('aria-expanded', 'false'); };
   key.addEventListener('click', () => { const open = sheet.hidden; sheet.hidden = !open; key.setAttribute('aria-expanded', open); });
   el.querySelector('.look-shut').addEventListener('click', shut); addEventListener('keydown', (e) => { if (e.key === 'Escape' && !sheet.hidden) shut(); });
