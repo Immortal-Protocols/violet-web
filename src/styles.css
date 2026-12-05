@@ -1258,3 +1258,7 @@ html[data-ptsfx='ticks'] .pts-plus { display: none; }
 .pts-track i { position: relative; border-radius: 2px; background: var(--soft-2); overflow: hidden; }
 .pts-track i::after { content: ''; position: absolute; inset: 0; border-radius: 2px; background: var(--accent); transform: scaleX(var(--f, 0)); transform-origin: 0 50%; }
 @media (min-width: 821px) { html[data-ptsfx='track'] .pts-track { display: grid; } }
+
+/* ── round 67: the figure of the points is scaled by the run itself (one slow breath), not by a variable; its strips may be blurred along their way */
+@media (prefers-reduced-motion: no-preference) { .agent-pts > .pts-in { transform: none; will-change: transform; } }
+.odo-s { backface-visibility: hidden; }

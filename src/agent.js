@@ -302,12 +302,12 @@ function agentScreen(c, t, R) {
 // line "Open source it" (the owner's wording; it first said "Share to the Store") (on the phone, holding a tile begins edit mode; the Store's own way is its key "Add an app").
 const DK = { G: '#1f1d1c', BOX: '#353431', INK: '#f3f2ed', INK2: '#bebdb4', INK3: '#a5a49b', FIELD: '#2a2826', FILL: '#4b4a46', SCRIM: '#141312', GAP: '#161413', MENU: '#d3d2ca', MENUP: '#bebdb4', MENUINK: '#1f1d1c', FAULT: '#b8402f', NOTE: '#131211' };
 const tonedHex = new Map(), dk = (n) => { const k = n + TONE.join(); let v = tonedHex.get(k); if (!v) { const h = DK[n]; v = toned([1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))); tonedHex.set(k, v); } return v; };
-const SH = { t0: 25.0, touch: 26.1, menu: 27.1, lift: 27.6, pick: 28.9, store: 29.3, sheet: 30.5, type: 31.5, typed: 34.2, add: 35.0, shut: 35.35, mine: 36.1, popped: 38.7, listed: 39.1, others: 40.8, end: 50.2 };   // (round 58: all half a second sooner, the game being shorter)   // (round 54: all 1.1 later, the game being played longer)
+const SH = { t0: 25.0, touch: 26.1, menu: 27.1, lift: 27.6, pick: 28.9, store: 29.3, sheet: 30.5, type: 31.5, typed: 34.2, add: 35.0, shut: 35.35, mine: 36.1, popped: 38.7, listed: 39.1, others: 40.8, miss: 47.3, end: 50.2 };   // (miss, round 67: Missions is pressed in the Store's switch)   // (round 58: all half a second sooner, the game being shorter)   // (round 54: all 1.1 later, the game being played longer)
 const REPO = 'github.com/you/dots';
 // other people's apps (made up, as the leaderboard's names are; the pictures of dots are the system's own)
 const OTHERS = [['Tide clock', 'maya-r', 'clock'], ['Trail log', 'emre.k', 'trail'], ['Field notes', 'anika.s', 'notes-quill'], ['Star globe', 'tobi-w', 'globe'], ['Pocket files', 'kenji-o', 'files'], ['Rain radar', 'sam.ade', 'weather'], ['Chess clock', 'ines-p', 'chess'], ['Pulse', 'hao.l', 'health'], ['Postcard', 'nora-v', 'camera'], ['Day planner', 'lucia.m', 'calendar']];
-const ARRIVE = (() => { const out = [SH.mine]; let at = SH.others; for (const gap of [0, 1.3, 1.15, 1.0, 0.9, 0.8, 0.75, 0.7, 0.7, 0.7]) { at += gap; out.push(at); } return out; })();   // when each bar comes into the list: yours, then the others, a little faster each time
-export const FEED = [{ name: APP, by: 'you', icon: null, mine: true }, ...OTHERS.map(([name, by, icon]) => ({ name, by, icon: DOTS[icon] || null }))];
+const ARRIVE = (() => { const out = [SH.mine]; let at = SH.others; for (const gap of [0, 1.3, 1.15, 1.0, 0.9, 0.8]) { at += gap; out.push(at); } return out; })();   // when each bar comes into the list: yours, then the others, a little faster each time
+export const FEED = [{ name: APP, by: 'you', icon: null, mine: true }, ...OTHERS.slice(0, 6).map(([name, by, icon]) => ({ name, by, icon: DOTS[icon] || null }))];
 const arrived = (t) => { let n = 0; for (const a of ARRIVE) if (t >= a) n++; return n; };
 // a letter size that makes a text as wide as it is in the reference picture (so what is drawn here stands where the system sets it)
 let fontsVer = 0; if (typeof document !== 'undefined' && document.fonts) { document.fonts.ready.then(() => { fontsVer++; }); document.fonts.addEventListener?.('loadingdone', () => { fontsVer++; }); }
@@ -317,11 +317,13 @@ const touchAt = (c, x, y, k, r = 44) => { if (k <= 0.003) return; c.globalAlpha 
 const note = (c, text, k) => { if (k <= 0.003) return; font(c, 26); const w = c.measureText(text).width + 64; c.globalAlpha = k; c.fillStyle = dk('NOTE'); box(c, 360 - w / 2, 96 - (1 - k) * 26, w, 60, 30); c.fill(); c.fillStyle = dk('INK'); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, 360, 127 - (1 - k) * 26); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.globalAlpha = 1; };
 
 // one bar of the Store's list, as the list "All" sets it: the picture of dots, the name, under it who made it, the key
-function bar(c, y, app, k, t) {
+function bar(c, y, app, k, t, age = 9) {
   const a = clamp(k * 1.5), fillK = app.mine ? clamp((t - SH.mine - 0.3) / (SH.popped - SH.mine - 0.3)) : 1, busy = app.mine && fillK < 1, since = t - SH.popped, pop = app.mine && since > 0 ? Math.sin(clamp(since / 0.5) * Math.PI) * 0.04 : 0;
-  c.save(); c.globalAlpha = a; c.translate(0, -(1 - OUT(k)) * 44); if (pop > 0) { c.translate(360, y + 64); c.scale(1 + pop, 1 + pop); c.translate(-360, -(y + 64)); } box(c, 24, y, 672, 128, 12); c.fillStyle = dk('BOX'); c.fill();
+  c.save(); c.globalAlpha = a; c.translate(0, -(1 - OUT(k)) * 30); if (k < 1) { const z = 0.93 + 0.07 * OUT(k); c.translate(360, y + 64); c.scale(z, z); c.translate(-360, -(y + 64)); } if (pop > 0) { c.translate(360, y + 64); c.scale(1 + pop, 1 + pop); c.translate(-360, -(y + 64)); } box(c, 24, y, 672, 128, 12); c.fillStyle = dk('BOX'); c.fill();
   if (app.mine && since > 0 && since < 1.4) { c.globalAlpha = a * 0.55 * (1 - smooth(since / 1.4)); c.fillStyle = dk('FILL'); box(c, 24, y, 672, 128, 12); c.fill(); c.globalAlpha = a; }
   if (busy && fillK > 0) { c.save(); box(c, 24, y, 672, 128, 12); c.clip(); c.fillStyle = dk('FILL'); c.fillRect(24, y, 672 * (0.12 * OUT(fillK * 4) + 0.88 * INOUT(fillK)), 128); c.restore(); }
+  if (!app.mine && age < 1.5) { c.globalAlpha = a * 0.5 * (1 - smooth(age / 1.5)); c.fillStyle = dk('FILL'); box(c, 24, y, 672, 128, 12); c.fill(); c.globalAlpha = a; }
+  if (!app.mine && age < 2.8) { const al = clamp(age / 0.3) * (1 - smooth((age - 2.2) / 0.6)); c.globalAlpha = a * al; font(c, 24); c.fillStyle = dk('INK2'); c.textAlign = 'right'; c.textBaseline = 'alphabetic'; c.fillText('new', 548, y + 72); c.textAlign = 'left'; dot(c, 568, y + 64, 8, HOT); c.globalAlpha = a; }
   const ink = app.mine ? dk('INK') : dk('INK3'); if (app.icon) dots16(c, app.icon, 56, y + 32, 4, 1.55, ink); else icon(c, app.name, 58, y + 34, 12, ink);
   font(c, fit(c, 'Weather', 131.5)); c.fillStyle = dk('INK'); c.textBaseline = 'alphabetic'; c.fillText(app.name, 153, y + 63);
   font(c, fit(c, 'by the agent', 127.5)); c.fillStyle = dk('INK2'); c.fillText(`by ${app.by}`, 153, y + 91);
@@ -333,15 +335,32 @@ function bar(c, y, app, k, t) {
   c.restore(); c.globalAlpha = 1;
 }
 
+// round 67 (the owner): the Store's row of kinds is a switch with two keys of one width, Apps and Missions. It is drawn over the system's own row
+// ("Top Games Tools Media All") in that row's colours and letters. When the others' apps have come, Missions is pressed: the plate goes over, and the list
+// goes over with it. The missions and their points are the page's own (sections/build.js), with short names.
+const MISSIONS = [['A camera app', 'camera', 450], ['A messages app', 'messages', 400], ['Whatever you want', 'build', 300], ['Phone internet', 'browser', 800], ['All eight cores', 'pixels', 700], ['Verified boot', 'settings', 600], ['Encrypted storage', 'files', 550]];
+function kinds(c, t) { const k = softer((t - SH.miss - 0.1) / 0.5); c.fillStyle = dk('G'); c.fillRect(0, 300, W, 112); c.fillStyle = dk('FIELD'); box(c, 24, 308, 672, 96, 12); c.fill(); c.fillStyle = dk('BOX'); box(c, 32 + 328 * k, 316, 328, 80, 8); c.fill();
+  font(c, fit(c, 'Games', 90)); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = k < 0.5 ? dk('INK') : dk('INK2'); c.fillText('Apps', 196, 357); c.fillStyle = k < 0.5 ? dk('INK2') : dk('INK'); c.fillText('Missions', 524, 357); c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+  touchAt(c, 524, 356, Math.sin(clamp((t - SH.miss + 0.14) / 0.4) * Math.PI)); }
+function mrow(c, y, [name, pic, pts]) { box(c, 24, y, 672, 128, 12); c.fillStyle = dk('BOX'); c.fill(); const g = DOTS[pic]; if (g) dots16(c, g, 56, y + 32, 4, 1.55, dk('INK3')); else icon(c, name, 58, y + 34, 12, dk('INK3'));
+  font(c, fit(c, 'Weather', 131.5)); c.fillStyle = dk('INK'); c.textBaseline = 'alphabetic'; c.fillText(name, 153, y + 63); font(c, fit(c, 'by the agent', 127.5)); c.fillStyle = dk('INK2'); c.fillText(`${pts} pt`, 153, y + 91);
+  c.fillStyle = dk('FIELD'); box(c, 593, y + 26, 78, 76, 10); c.fill(); const o = GLYPHS.open; if (o) dots16(c, o, 632 - 16.2, y + 64 - 16.2, 3.6, 1.45, dk('INK')); }
 // the Store: its list, what has arrived in it, and the sheet that takes the address
 function storeScreen(c, t) {
   if (ok(P.store)) c.drawImage(P.store, 0, 0, W, H); else { c.fillStyle = dk('G'); c.fillRect(0, 0, W, H); }
-  const n = arrived(t);
-  if (n > 0) { const E = ARRIVE.map((a) => OUT((t - a) / 0.62)), S = E.reduce((s, e) => s + e * 136, 0); c.save(); c.beginPath(); c.rect(0, 430, W, 976); c.clip(); c.fillStyle = dk('G'); c.fillRect(0, 430, W, 976);
-    // the newest lies lowest: each one is uncovered as the ones before it go down a place
-    let above = S; const ys = E.map((e) => { above -= e * 136; return 436 + above; });
-    for (let i = n - 1; i >= 0; i--) if (ys[i] < 1420) bar(c, ys[i], FEED[i], E[i], t);
-    if (ok(P.store)) c.drawImage(P.store, 0, 436, W, 970, 0, 436 + S, W, 970); c.restore(); }
+  const n = arrived(t), mk = softer((t - SH.miss - 0.16) / 0.6);   // mk: how far the list has gone over to the missions
+  kinds(c, t);
+  if (n > 0 || mk > 0) { c.save(); c.beginPath(); c.rect(0, 430, W, 976); c.clip(); c.fillStyle = dk('G'); c.fillRect(0, 430, W, 976);
+    if (mk < 1) { c.save(); c.globalAlpha = 1 - mk; c.translate(-mk * 200, 0);
+      // a newcomer takes the first place; every row under it goes down one. They do not go as one block: a row starts a moment after the one above it (22 ms,
+      // no more than six rows' worth), and each goes softly (no speed at its start or its end), so the list gives way as a wave
+      const give = (m, depth) => 136 * softer((t - ARRIVE[m] - 0.022 * Math.min(6, depth)) / 0.72);
+      for (let i = n - 1; i >= 0; i--) { let y = 436; for (let m = i + 1; m < ARRIVE.length; m++) y += give(m, m - i); if (y < 1420) bar(c, y, FEED[i], OUT((t - ARRIVE[i]) / 0.62), t, t - ARRIVE[i]); }
+      if (ok(P.store)) for (let j = 0; j < 8; j++) { let y = 436 + 136 * j; for (let m = 0; m < ARRIVE.length; m++) y += give(m, m + 1 + j); if (y < 1420) c.drawImage(P.store, 0, 436 + 136 * j, W, 136, 0, y, W, 136); }
+      c.restore(); }
+    // the missions come in from the right, where their key is, as one list
+    if (mk > 0) { c.save(); c.globalAlpha = mk; c.translate((1 - mk) * 200, 0); MISSIONS.forEach((m, j) => mrow(c, 436 + 136 * j, m)); c.restore(); }
+    c.restore(); }
   const up = OUT((t - SH.sheet) / 0.62) * (1 - INOUT((t - SH.shut) / 0.5));
   if (up > 0.002) { c.globalAlpha = 0.82 * up; c.fillStyle = dk('SCRIM'); c.fillRect(0, 56, W, H - 56); c.globalAlpha = 1; const oy = (1 - up) * 800;
     if (ok(P.storeAdd)) c.drawImage(addPic(), 0, 808, W, 792, 0, 808 + oy, W, 792);
@@ -393,7 +412,8 @@ const GAINS = [
 let PLEAD = 0;   // (round 65: when no dot flies, the count begins this much sooner: there is nothing to wait for)
 const FLY = 0.62, BURSTS = [{ at: SH.pick + 0.2, d: 0.5, v: 40, n: 8, from: [430, 640] }, { at: SH.add + 0.15, d: 0.7, v: 60, n: 12, from: [360, 1031] }, { at: SH.popped, d: 1.05, v: 200, n: 40, from: [628, 500] }];
 for (const b of BURSTS) { b.lands = Array.from({ length: b.n }, (_, j) => b.at + FLY + b.d * ((j + 0.5) / b.n) ** 0.7); b.end = b.at + FLY + b.d; }
-const ptsAt = (t) => { let n = 0; for (const b of BURSTS) { if (t <= b.at + FLY) continue; if (t >= b.end + 0.1) { n += b.v; continue; } const each = b.v / b.n; for (const l of b.lands) n += each * smooth((t - l) / 0.1); } return n; };
+const ptsAt = (t) => { let n = 0; for (const b of BURSTS) { if (t <= b.at + FLY) continue; if (t >= b.end) { n += b.v; continue; } const each = b.v / b.n; for (const l of b.lands) if (t >= l) n += each; } return n; };   // what has landed by now
+const ptsBusy = (t) => BURSTS.some((b) => t > b.at + FLY - 0.05 && t < b.end + 0.12);   // dots are landing
 // how much larger the figure stands right now: a knock for every dot that lands, and when the last one is in a swell that settles (the more points, the more)
 const ptsKick = (t) => { let k = 0, pop = 0; for (const b of BURSTS) { if (t < b.at + FLY || t > b.end + 1.3) continue; for (const l of b.lands) { const x = t - l; if (x >= 0 && x < 0.6) k += Math.exp(-x / 0.1); } const x = (t - b.end) / 0.9; if (x > 0 && x < 1.4) pop += Math.sqrt(b.v / 200) * Math.exp(-x * 3.4) * Math.sin(x * 8.5); } return 0.05 * Math.min(k, 2.4) + 0.2 * pop; };
 // the Store's sheet is the system's own picture, and its key says "Hand to the agent". The owner: simpler. The words are drawn over, in the key's own colour and letters.
@@ -402,7 +422,8 @@ const addPic = () => { const src = P.storeAdd; if (!ok(src)) return src; if (add
     const key = g.getImageData(60, 1031, 1, 1).data; g.fillStyle = `rgb(${key[0]}, ${key[1]}, ${key[2]})`; g.fillRect(120, 990, 480, 84); font(g, fit(g, 'Hand to the agent', 337)); const say = 'Add to the Store', w = g.measureText(say).width, x0 = 360 - (w + 73) / 2;
     g.fillStyle = '#1c1c1c'; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillText(say, x0, 1046); g.drawImage(src, 508, 1004, 62, 56, x0 + w + 19, 1004, 62, 56); } catch { addCv = null; return src; } } return addCv || src; };
 // the counter: three windows, in each a strip of the figures 0 to 9 and 0 again, moved so that a figure rolls into the next as on a meter
-const PTS = `<em class="agent-pts" aria-hidden="true"><span class="pts-in"><span class="odo">${'<span class="odo-d"><span class="odo-s">0<br>1<br>2<br>3<br>4<br>5<br>6<br>7<br>8<br>9<br>0</span></span>'.repeat(3)}</span><small>pt</small><span class="pts-plus"></span></span><span class="pts-track"><i></i><i></i><i></i></span></em>`;
+const BLUR = (() => { if (typeof document === 'undefined') return []; document.body.insertAdjacentHTML('beforeend', `<svg width="0" height="0" style="position:absolute" aria-hidden="true">${[0, 1, 2].map((k) => `<filter id="odo-blur-${k}" x="-10%" y="-60%" width="120%" height="220%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="0 0"/></filter>`).join('')}</svg>`); return [0, 1, 2].map((k) => document.querySelector(`#odo-blur-${k} feGaussianBlur`)); })();
+const PTS = `<em class="agent-pts" aria-hidden="true"><span class="pts-in"><span class="odo">${'<span class="odo-d"><span class="odo-s">0<br>1<br>2<br>3<br>4<br>5<br>6<br>7<br>8<br>9<br>0</span></span>'.repeat(3)}</span><small>pt</small></span><span class="pts-track"><i></i><i></i><i></i></span></em>`;
 // which view the stage takes after the app has closed: 5 Home (the new tile, the hold, the menu), 6 the Store, 7 its sheet, 8 the top of its list, 9 the whole handset while others arrive
 const scLate = (t) => (t < SH.store + 0.1 ? 5 : t < SH.sheet - 0.2 ? 6 : t < SH.shut + 0.15 ? 7 : t < SH.others - 0.3 ? 8 : 9);
 
@@ -438,14 +459,14 @@ function run(c, t, S) {
 }
 
 export function agentDemo(root) {
-  const S = { start: 'side', E: edge(33), R: ring(90) }; S.R.view = 'list'; S.R.bars = { h: new Array(WAVE).fill(0), l: 0, acc: 0 }; S.R.talk = 'left'; let t = still ? T.app + 3.4 : 0, xr = false, zm = 'wide', scrub = null, holdAt = null, rate = 1, rateTo = 1, on = -1, shown = '', steps = STEPS(S.start), gains = false, odo = [], ptsEl = null, plusEl = null, plusWas = '', track = [], trackWas = [], ptsWas = -1, kickWas = -1, act = 0, wantAct = 0, swapping = false, feedN = -1; const agSteps = STEPS(S.start);
+  const S = { start: 'side', E: edge(33), R: ring(90) }; S.R.view = 'list'; S.R.bars = { h: new Array(WAVE).fill(0), l: 0, acc: 0 }; S.R.talk = 'left'; let t = still ? T.app + 3.4 : 0, xr = false, zm = 'wide', scrub = null, holdAt = null, rate = 1, rateTo = 1, on = -1, shown = '', steps = STEPS(S.start), gains = false, odo = [], ptsEl = null, plusEl = null, plusWas = '', track = [], trackWas = [], ptsWas = -1, kickWas = -1, ptsNow = 0, swell = 0, ptsIn = null, ptsSize = 0, blurWas = ['', '', ''], posWas = [0, 0, 0], spd = [0, 0, 0], act = 0, wantAct = 0, swapping = false, feedN = -1; const agSteps = STEPS(S.start);
   try { const q = new URLSearchParams(location.search), v = null, s = null, b = null; {   /* (settled: called with the side key, the build as a list, the built phone; what was once chosen for them is no longer read) */ const z0 = q.get('agent-zoom') || localStorage.getItem('violet-agent-zoom2'); if (['near', 'wide', 'close'].includes(z0)) zm = z0; } if (s === 'talk' || s === 'side') S.start = s; if (b === 'code' || b === 'list') S.R.view = b; } catch { /* no store */ }
   const list = $('#agent-steps', root), sets = $$('.agent-set', root); let keys = [], says = [], rail = null; const time = $('#agent-time', root), clockEl = time && $('.agent-clock span', time), dotsEl = time && $('.agent-dots', time), pauseEl = time && $('.agent-pause', time); let dots = [], paused = false;
   if (pauseEl) pauseEl.addEventListener('click', () => { paused = !paused; pauseEl.setAttribute('aria-pressed', String(paused)); pauseEl.setAttribute('aria-label', paused ? 'Play the run' : 'Pause the run'); });
   const measure = () => { if (!list) return; for (const k of keys) { const b = k.querySelector('b'); if (b && b.offsetWidth) k.style.setProperty('--w', `${Math.ceil(b.offsetLeft + b.offsetWidth + (parseFloat(getComputedStyle(k).paddingRight) || 0))}px`); } if (ptsEl && ptsEl.offsetHeight) list.style.setProperty('--pts-h', `${ptsEl.offsetHeight}px`); };
   if (list) { new ResizeObserver(measure).observe(list); document.fonts.ready.then(measure); }
   const fill = (a = act) => { act = a; steps = gains ? GAINS : a ? SHARE : STEPS(S.start); if (!list) return; list.innerHTML = steps.map((p, i) => `<li><button type="button" class="agent-step${p.pts ? ' has-pts' : ''}" data-i="${i}"><i aria-hidden="true">${i + 1 + (a && !gains ? 4 : 0)}</i><b>${p.short ? `<span class="n-l">${p.name}</span><span class="n-s">${p.short}</span>` : p.name}</b>${p.pts ? PTS : ''}<p><span></span></p></button></li>`).join('');
-    ptsEl = $('.agent-pts', list); plusEl = $('.pts-plus', list); plusWas = ''; track = $$('.pts-track i', list); trackWas = []; odo = $$('.odo-s', list); ptsWas = -1; kickWas = -1;
+    ptsEl = $('.agent-pts', list); plusEl = null; ptsIn = $('.pts-in', list); ptsNow = ptsAt(t + PLEAD); ptsSize = 0; blurWas = ['', '', '']; track = $$('.pts-track i', list); trackWas = []; odo = $$('.odo-s', list); ptsWas = -1; kickWas = -1;
     keys = $$('.agent-step', list); says = $$('.agent-step p span', list); if (time) { $('.agent-bar', time).innerHTML = `<b></b>${steps.slice(1).map((p) => `<i style="left:${((p.at / T.len) * 100).toFixed(2)}%"></i>`).join('')}`; rail = $('.agent-bar b', time); if (dotsEl) { dotsEl.innerHTML = steps.map(() => '<i><u></u></i>').join(''); dots = $$('i', dotsEl); } } says.forEach((el, i) => { el.textContent = steps[i].text(steps[i].at); }); on = -1; shown = ''; measure(); };
   // a step's plate takes the run to that step: the picture on the screen passes softly from where it was to where it is now
   // (the old picture is kept for a moment and fades as the new one comes; the handset itself goes to its new place by its own ease)
@@ -497,12 +518,16 @@ export function agentDemo(root) {
       if (i !== on) { on = i; keys.forEach((k, j) => { k.classList.toggle('on', j === i); k.classList.toggle('was', j < i); }); dots.forEach((d, j) => { d.classList.toggle('on', j === i); d.classList.toggle('was', j < i); }); }
       const say = steps[i].text(t); if (say !== shown && says[i]) { shown = say; says[i].textContent = say; }
       // the points: each window's strip stands at its figure; the last one runs with the count, and one before it turns only while the one after it passes from 9 to 0
-      if (ptsEl) { const v = ptsAt(t + PLEAD); if (track.length) { let acc = 0; BURSTS.forEach((b, k) => { const f = clamp((v - acc) / b.v).toFixed(3); acc += b.v; if (f !== trackWas[k]) { trackWas[k] = f; track[k].style.setProperty('--f', f); } }); } if (v !== ptsWas) { ptsWas = v; const p0 = v % 10, f0 = p0 > 9 ? p0 - 9 : 0, d1 = Math.floor(v / 10) % 10, f1 = d1 === 9 ? f0 : 0, pos = [Math.floor(v / 100) % 10 + f1, d1 + f0, p0];
-          odo.forEach((s, k) => { s.style.transform = `translate3d(0, ${(-pos[k] / 11 * 100).toFixed(3)}%, 0)`; const off = k === 0 ? v < 99 : k === 1 ? v < 9 : false; if (s.parentNode.hidden !== off) s.parentNode.hidden = off; }); }
-        const kick = ptsKick(t + PLEAD); if (kick !== kickWas) { kickWas = kick; ptsEl.style.setProperty('--kick', kick.toFixed(4)); }
-        // the tag that says how many this was: it comes when the first dot leaves and goes up and away when the last is in
-        if (plusEl) { let o = 0, y = 0, txt = ''; for (const b of BURSTS) if (t >= b.at && t < b.end + 0.9) { const i = smooth((t - b.at) / 0.22), away = smooth((t - b.end - 0.2) / 0.5); o = i * (1 - away); y = (1 - i) * 10 - away * 12; txt = `+${b.v}`; }
-          const sig = `${txt}|${o.toFixed(2)}|${y.toFixed(1)}`; if (sig !== plusWas) { plusWas = sig; if (txt && plusEl.textContent !== txt) plusEl.textContent = txt; plusEl.style.opacity = o.toFixed(3); plusEl.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0)`; } }
+      // the points. The figure follows what has landed in one soft movement (its distance falls by the same share in every moment), so it runs fast
+      // while dots land and comes to rest by itself. A window's strip stands at its figure; the tens and the hundreds turn over while the place under
+      // them goes through its last third, not in its last instant. While a strip runs it is blurred along its way, the more the faster (an SVG filter
+      // that blurs downward only); at rest no filter is on it. The swell is one slow breath: 4 % while dots land, back when they have.
+      if (ptsEl) { const want = ptsAt(t + PLEAD), step = dt || 0.016; let v = want < ptsNow - 0.5 || still ? want : ptsNow + (want - ptsNow) * (1 - Math.exp(-step / 0.17)); if (Math.abs(want - v) < 0.02) v = want; const speed = Math.abs(v - ptsNow) / step; ptsNow = v;
+        if (track.length) { let acc = 0; BURSTS.forEach((b, k) => { const f = clamp((v - acc) / b.v).toFixed(3); acc += b.v; if (f !== trackWas[k]) { trackWas[k] = f; track[k].style.setProperty('--f', f); } }); }
+        if (v !== ptsWas) { ptsWas = v; const turn = (x, from) => softer((x - from) / (1 - from)), u = v % 10, ten = (v / 10) % 10, hun = (v / 100) % 10, pos = [Math.floor(hun) + turn(hun % 1, 0.7), Math.floor(ten) + turn(ten % 1, 0.62), u];
+          odo.forEach((s, k) => { const d = Math.abs(pos[k] - posWas[k]); spd[k] = Math.min(d, 10 - d) / step; posWas[k] = pos[k]; s.style.transform = `translate3d(0, ${(-pos[k] / 11 * 100).toFixed(3)}%, 0)`; const off = k === 0 ? v < 70 : k === 1 ? v < 6.2 : false; if (s.parentNode.hidden !== off) s.parentNode.hidden = off; }); } else spd[0] = spd[1] = spd[2] = 0;
+        { const size = ptsSize || (ptsSize = (odo[2] && odo[2].parentNode.offsetHeight) || 56); odo.forEach((s, k) => { const sd = Math.min(6, (spd[k] * size) / 60 / 3.2), key = sd < 0.35 || speed < 1 ? '' : sd.toFixed(1); if (key !== blurWas[k]) { blurWas[k] = key; if (key) BLUR[k].setAttribute('stdDeviation', `0 ${key}`); s.style.filter = key ? `url(#odo-blur-${k})` : ''; s.style.opacity = key ? (1 - 0.07 * sd).toFixed(2) : ''; } }); }   /* (a strip that runs is also a little paler, so it reads as a streak, not as a bar) */
+        swell += ((ptsBusy(t + PLEAD) ? 0.04 : 0) - swell) * (1 - Math.exp(-step / 0.24)); const kick = Math.round(swell * 2000) / 2000; if (kick !== kickWas && ptsIn) { kickWas = kick; ptsIn.style.transform = kick ? `scale(${1 + kick})` : ''; }
         const gn = root.dataset.pills === '0' ? 0 : t >= SH.others + 0.3 ? 3 : t >= SH.t0 ? 2 : 1; if (root.dataset.gains !== String(gn)) root.dataset.gains = gn; }
       if (rail) rail.style.transform = `scaleX(${(t / T.len).toFixed(4)})`; if (dots[i]) dots[i].firstChild.style.transform = `scaleX(${p.toFixed(3)})`; const sec = stamp(t); if (clockEl && clockEl.textContent !== sec) clockEl.textContent = sec; },
     draw(c) { lastC = c; c.globalAlpha = 1; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; run(c, t, S); c.globalAlpha = 1;
