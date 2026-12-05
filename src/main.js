@@ -153,12 +153,12 @@ function stage() {
         // entry "focus": the run does not wait for the section to arrive. As soon as the marked key is seen (halfway down) the
         // clock leads: the key is pressed twice in that view, the page is brought the rest of the way by itself, and the
         // handset goes to its place by the clock, not by the scroll
-        if (entryV === 'focus' && driveV !== 'scroll' && lead < 0 && phMax === 0 && g > 0.5 && !demo.view().scan) { lead = 0; demo.restart(); if (!matchMedia('(pointer: coarse)').matches) scrollTo({ top: scrollY + sr.top + 2, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
-        if (lead >= 0) lead += dt; const gg = lead >= 0 ? Math.max(g, smooth(lead / 0.75)) : g;
+        if (entryV === 'focus' && driveV !== 'scroll' && lead < 0 && phMax === 0 && g > 0.5 && !demo.view().scan) { lead = 0; demo.restart(); }   // (the page is never moved for the reader: that, and the handset rushing to its place, read as everything suddenly speeding up)
+        if (lead >= 0) lead += dt; const gg = lead >= 0 ? Math.max(g, 0.5 + 0.5 * smooth((lead - 0.9) / 2.4)) : g;   // after the two presses the handset goes on to its place by itself, slowly; the scroll can always take it there sooner
         { const w = demo.view(); mix(T, Ha, Sa, gg); T.scan = lerp(Ha.scan, 1, smooth(g / 0.22)) * (w.scan ? 1 : 1 - 0.7 * smooth((g - 0.5) / 0.5)); T.face = smooth((g - 0.45) / 0.3) * (w.scan ? w.face : 1); T.a = heroV === 'a' && media.dataset.src ? g : 1; phone.glare = lerp(1, 0.1, g); agentIn = 0;
           // entry "focus": seen through all the way; it has turned its key to the reader well before it arrives, and the key is lit
           const zz = demo.stage(); if (entryV === 'focus' && !w.scan && zz.wake < 0.995) { T.scan = lerp(Ha.scan, 1, smooth(g / 0.22)); T.face = smooth((g - 0.45) / 0.3) * 0.3; T.ry = lerp(Ha.ry, Sa.ry, smooth(g / 0.6)); phone.keyTint = smooth((g - 0.2) / 0.35) * (1 - zz.wake); phone.soft = smooth(g / 0.5) * (1 - zz.wake); } else { phone.keyTint = 0; phone.soft = 0; }
-          if (lead >= 0 && !w.scan) { T.scan = 1 - zz.wake; T.face = lerp(0.3, 1, zz.wake); T.ry = Sa.ry + (Ha.ry - Sa.ry) * (1 - Math.max(smooth(g / 0.6), smooth(lead / 0.5))); phone.keyTint = 1 - zz.wake; phone.soft = 1 - zz.wake; }
+          if (lead >= 0 && !w.scan) { T.scan = 1 - zz.wake; T.face = lerp(0.3, 1, zz.wake); T.ry = Sa.ry + (Ha.ry - Sa.ry) * (1 - smooth(g / 0.6)); phone.keyTint = 1 - zz.wake; phone.soft = 1 - zz.wake; }
           staging(lead >= 0 ? zz.ph : 0); pre(headV === 'before' && lead < 0 ? smooth((g - 0.16) / 0.22) * (1 - smooth((g - 0.62) / 0.22)) : 0); }
         if (lead >= 0) { const zz = demo.stage(); demo.tick(dt, true); phone.onScreen = demo.draw; phone.redrawScreen(); phone.rawScreen(true); phone.press(zz.press); tapSet(zz); }
         else { phone.press(0); if (tapEl && tapWas) { tapWas = ''; tapEl.style.visibility = 'hidden'; } if (g > 0.4) { demo.tick(0, false); phone.onScreen = demo.draw; phone.redrawScreen(); phone.rawScreen(true); } else { phone.onScreen = null; phone.rawScreen(false); } }

@@ -167,9 +167,7 @@ function hearing(c, R) {
 // the agent's screen: listening (the voice shown as the system shows it), then at work
 function agentScreen(c, t, R) {
   const go = INOUT((t - T.said - 0.25) / 0.85), k = OUT((t - T.send) / 0.6);
-  img(c, P.agent, NIGHT);
-  c.fillStyle = NIGHT; c.fillRect(0, 0, W, 124); c.fillRect(50, 500, 230, 250);   // (the picture's own dots and ring: drawn live instead)
-  c.fillRect(14, 790, 692, 560);                                                                 // no "Ask, or say what to build" and no suggestions: it is listening as it opens (the owner: "just start with the already talking screen")
+  c.fillStyle = NIGHT; c.fillRect(0, 0, W, H);   // the agent's screen is drawn whole here (nothing of the reference picture is left on it: its heading and suggestions used to show through for a moment as the screen opened)
   hearing(c, R);
   if (k > 0) { c.globalAlpha = k; c.fillRect(0, 124, W, H - 124); c.globalAlpha = 1; }           // … and the whole page to the work
   // the ring: it moves with your voice; when you have spoken it goes up to where the state stands, and a comet runs round it
@@ -265,7 +263,7 @@ export function agentDemo(root) {
     // for the stage: how near it is to the side key (1 near, 0 the whole handset), how far the key is in, and the two rings of the two presses
     stage() { const called = t >= (S.start === 'talk' ? TALK.press : SIDE.p2) + 0.25, a1 = steps[1].at, ph = still ? 4 : t < a1 ? 0 : t < a1 + 0.75 ? 1 : t < T.send ? 2 : t < T.app ? 3 : 4;   // ph: 0 before the agent is there, 1 it has been called, 2 you speak, 3 it builds, 4 the app
       if (S.start === 'talk' || still) return { near: 0, press: 0, r1: 1, r2: 1, hint: 0, finger: 0, zoom: 1, wake: 1, called, ph };
-      const dip = (a) => Math.sin(clamp((t - a) / 0.14) * Math.PI), tap = (a) => OUT(clamp((t - a) / 0.7)), back = INOUT((t - (T.len - 1.7)) / 1.7), settle = (x) => { if (x <= 0) return 0; const g = (tau) => 1 - (1 + x / tau) * Math.exp(-x / tau); return 0.88 * g(0.15) + 0.12 * g(0.7); };
+      const dip = (a) => Math.sin(clamp((t - a) / 0.14) * Math.PI), tap = (a) => OUT(clamp((t - a) / 0.7)), back = INOUT((t - (T.len - 1.7)) / 1.7), settle = (x) => { if (x <= 0) return 0; const g = (tau) => 1 - (1 + x / tau) * Math.exp(-x / tau); return 0.82 * g(0.2) + 0.18 * g(0.9); };
       return { near: Math.max(1 - settle(t - SIDE.far), back), zoom: zm === 'wide' ? 0.55 : zm === 'close' ? 1.24 : 1, ph, wake: Math.min(OUT((t - SIDE.p1 + 0.04) / 0.5), 1 - back), called, press: Math.max(dip(SIDE.p1), dip(SIDE.p2)), r1: tap(SIDE.p1), r2: tap(SIDE.p2), hint: t < SIDE.far ? 1 : 0, finger: OUT((t - SIDE.p1 + 0.75) / 0.6) * (1 - OUT((t - SIDE.p2 - 0.3) / 0.45)) }; },
   };
 }
