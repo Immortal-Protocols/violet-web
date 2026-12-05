@@ -48,8 +48,8 @@ const stamp = (t) => t.toFixed(2).padStart(5, '0');
 const ASK = 'Build me a game', APP = 'Dot maze', WORDS = ASK.split(' ');
 
 // ── the script, in seconds. How the agent is called differs; from the first word on the two ways are one.
-const SIDE = { p1: 0.62, p2: 0.86, open: 1.04, far: 1.14 }, TALK = { tiles: 0.1, key: 0.4, press: 0.9, open: 1.2 };
-const T = { say: 1.9, said: 3.7, send: 4.3, plan: 4.7, write: 5.3, wrote: 8.5, built1: 9.2, built: 9.8, app: 10.8, close: 14.4, home: 15.5, len: 17.9 };
+const SIDE = { p1: 0.95, p2: 1.25, open: 1.48, far: 1.6 }, TALK = { tiles: 0.1, key: 0.5, press: 1.15, open: 1.55 };
+const T = { say: 2.8, said: 4.7, send: 5.4, plan: 5.8, write: 6.4, wrote: 9.9, built1: 10.7, built: 11.3, app: 12.4, close: 16.2, home: 17.3, len: 19.9 };
 const heard = (t) => (t < T.say ? 0 : Math.min(WORDS.length, Math.floor(((t - T.say) / (T.said - T.say)) * WORDS.length + 0.999)));
 const voice = (t) => { if (t < T.say || t > T.said + 0.15) return 0; const u = ((t - T.say) / (T.said - T.say)) * WORDS.length, w = u - Math.floor(u), syll = Math.sin(Math.min(1, w * 1.3) * Math.PI); return Math.min(1, 0.16 + 0.84 * syll * (0.6 + 0.4 * Math.abs(Math.sin(t * 13.7)))); };
 const STEPS = (start) => [
@@ -230,7 +230,7 @@ function run(c, t, S) {
 }
 
 export function agentDemo(root) {
-  const S = { start: 'side', E: edge(33), R: ring(90) }; S.R.view = 'list'; S.R.bars = { h: new Array(WAVE).fill(0), l: 0, acc: 0 }; S.R.talk = 'left'; let t = still ? T.app + 3.4 : 0, xr = false, zm = 'near', scrub = null, on = -1, shown = '', steps = STEPS(S.start);
+  const S = { start: 'side', E: edge(33), R: ring(90) }; S.R.view = 'list'; S.R.bars = { h: new Array(WAVE).fill(0), l: 0, acc: 0 }; S.R.talk = 'left'; let t = still ? T.app + 3.4 : 0, xr = false, zm = 'near', scrub = null, holdAt = null, on = -1, shown = '', steps = STEPS(S.start);
   try { const q = new URLSearchParams(location.search), v = q.get('agent-phone') || localStorage.getItem('violet-agent-phone'), s = q.get('agent-start') || localStorage.getItem('violet-agent-start'), b = q.get('agent-build') || localStorage.getItem('violet-agent-build'); xr = v === 'x-ray'; { const z0 = q.get('agent-zoom') || localStorage.getItem('violet-agent-zoom'); if (['near', 'wide', 'close'].includes(z0)) zm = z0; } if (s === 'talk' || s === 'side') S.start = s; if (b === 'code' || b === 'list') S.R.view = b; } catch { /* no store */ }
   const list = $('#agent-steps', root), sets = $$('.agent-set', root); let keys = [], says = [], rail = null; const time = $('#agent-time', root), clockEl = time && $('.agent-clock span', time), dotsEl = time && $('.agent-dots', time), pauseEl = time && $('.agent-pause', time); let dots = [], paused = false;
   if (pauseEl) pauseEl.addEventListener('click', () => { paused = !paused; pauseEl.setAttribute('aria-pressed', String(paused)); pauseEl.setAttribute('aria-label', paused ? 'Play the run' : 'Pause the run'); });
@@ -246,8 +246,11 @@ export function agentDemo(root) {
     // what the page's settings say: where the ring stands while it listens
     opt(o) { if (o.talk) S.R.talk = o.talk; },
     // seek(v): the page leads the run (v the moment it should stand at; null gives it back to the clock). marks(): where the run's parts begin
-    seek(v) { scrub = v; }, restart() { t = 0; }, marks() { return { far: S.start === 'talk' ? TALK.open + 0.7 : SIDE.far, send: T.send, app: T.app, close: T.close, end: T.len - 1.85 }; },
-    tick(dt, go) { if (scrub != null && !still) t += (scrub - t) * (1 - Math.exp(-(dt || 0.016) / 0.14)); else if (go && !still && !paused) { t += dt; if (t >= T.len) t = 0; } if (!(t >= 0 && t < T.len)) t = 0;
+    // hold(v): the run goes no further than the moment v (the agent open and listening) until it is let go with hold(null):
+    // so nothing is said or built while the handset is still on its way
+    hold(v) { holdAt = v; },
+    seek(v) { scrub = v; }, restart() { t = 0; }, marks() { return { hold: (S.start === 'talk' ? TALK.open + 0.9 : SIDE.far) + 0.55, far: S.start === 'talk' ? TALK.open + 0.7 : SIDE.far, send: T.send, app: T.app, close: T.close, end: T.len - 1.85 }; },
+    tick(dt, go) { if (scrub != null && !still) t += (scrub - t) * (1 - Math.exp(-(dt || 0.016) / 0.14)); else if (go && !still && !paused && !(holdAt != null && t >= holdAt)) { t += dt; if (holdAt != null && t > holdAt) t = holdAt; if (t >= T.len) t = 0; } if (!(t >= 0 && t < T.len)) t = 0;
       // the system's own dots and ring follow the run: called, listening (your voice), thinking, still
       const called = S.start === 'talk' ? TALK.press : SIDE.p2, v = voice(t);
       if (t < called || t >= T.app) S.E.set('idle'); else if (t < T.send) S.E.set('listening'); else if (t < T.built) S.E.set('thinking'); else S.E.set('listening');
@@ -262,9 +265,9 @@ export function agentDemo(root) {
     view() { if (!xr) return { scan: 0, face: 0, sel: null }; const a = S.start === 'talk' ? TALK.press : SIDE.p1, lit = OUT((t - a) / 0.6) * (1 - OUT((t - a - 2.6) / 1.0)); return { scan: 1, face: 0.22 + 0.78 * OUT((t - a - 0.3) / 1.4), sel: lit > 0.01 ? [4, 1, INOUT((t - a - 0.5) / 1.0), lit] : null }; },
     // for the stage: how near it is to the side key (1 near, 0 the whole handset), how far the key is in, and the two rings of the two presses
     stage() { const called = t >= (S.start === 'talk' ? TALK.press : SIDE.p2) + 0.25, a1 = steps[1].at, ph = still ? 4 : t < a1 ? 0 : t < a1 + 0.75 ? 1 : t < T.send ? 2 : t < T.app ? 3 : 4;   // ph: 0 before the agent is there, 1 it has been called, 2 you speak, 3 it builds, 4 the app
-      if (S.start === 'talk' || still) return { near: 0, press: 0, r1: 1, r2: 1, hint: 0, finger: 0, zoom: 1, wake: 1, called, ph };
-      const dip = (a) => Math.sin(clamp((t - a) / 0.14) * Math.PI), tap = (a) => OUT(clamp((t - a) / 0.7)), back = INOUT((t - (T.len - 1.7)) / 1.7), settle = (x) => { if (x <= 0) return 0; const g = (tau) => 1 - (1 + x / tau) * Math.exp(-x / tau); return 0.82 * g(0.2) + 0.18 * g(0.9); };
-      return { near: Math.max(1 - settle(t - SIDE.far), back), zoom: zm === 'wide' ? 0.55 : zm === 'close' ? 1.24 : 1, ph, wake: Math.min(OUT((t - SIDE.p1 + 0.04) / 0.5), 1 - back), called, press: Math.max(dip(SIDE.p1), dip(SIDE.p2)), r1: tap(SIDE.p1), r2: tap(SIDE.p2), hint: t < SIDE.far ? 1 : 0, finger: OUT((t - SIDE.p1 + 0.75) / 0.6) * (1 - OUT((t - SIDE.p2 - 0.3) / 0.45)) }; },
+      if (S.start === 'talk' || still) return { near: 0, press: 0, r1: 1, r2: 1, hint: 0, finger: 0, zoom: 1, wake: 1, called, ph, tapped: true };
+      const dip = (a) => Math.sin(clamp((t - a) / 0.2) * Math.PI), tap = (a) => OUT(clamp((t - a) / 0.7)), back = INOUT((t - (T.len - 1.7)) / 1.7), settle = (x) => { if (x <= 0) return 0; const g = (tau) => 1 - (1 + x / tau) * Math.exp(-x / tau); return 0.8 * g(0.26) + 0.2 * g(1.0); };
+      return { near: Math.max(1 - settle(t - SIDE.far), back), zoom: zm === 'wide' ? 0.55 : zm === 'close' ? 1.24 : 1, ph, tapped: t >= SIDE.far, wake: Math.min(OUT((t - SIDE.p1 + 0.04) / 0.5), 1 - back), called, press: Math.max(dip(SIDE.p1), dip(SIDE.p2)), r1: tap(SIDE.p1), r2: tap(SIDE.p2), hint: t < SIDE.far ? 1 : 0, finger: OUT((t - SIDE.p1 + 0.75) / 0.6) * (1 - OUT((t - SIDE.p2 - 0.3) / 0.45)) }; },
   };
 }
 

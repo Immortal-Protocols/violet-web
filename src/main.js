@@ -41,7 +41,7 @@ const HOLD = { layers: [0, 3.2] };   // how long a chapter's words stay before a
 function stage() {
   const canvas = $('#stage'), phone = createPhone(canvas); onLook((L) => { phone.setMode(L); phone.pinPalette(SCANS.indexOf(L.scan) - 1); });
   registerLayouts('hero', ['a', 'b', 'c', 'd']); registerLayouts('sky', ['a', 'b', 'c', 'd']); registerLayouts('words', ['a', 'b', 'c', 'd', 'e']); registerLayouts('agent', ['a', 'b']); registerLayouts('steps', ['a', 'b', 'c', 'd']); registerLayouts('line', ['plain', 'boxed']); registerLayouts('clock', ['right', 'left']); registerLayouts('entry', ['zoom', 'focus']); registerLayouts('head', ['say', 'before', 'start', 'call', 'build']); registerLayouts('boxes', ['first', 'start', 'call', 'say', 'each']); registerLayouts('drive', ['time', 'scroll']); registerLayouts('finger', ['glass', 'accent']); registerLayouts('talk', ['left', 'centre']); registerLayouts('security', ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']); layoutKeys();
-  const hero = $('#hero'), secA = $('#agent'), demo = agentDemo(secA), media = $('#hero-media'), air = sky(media); let secV = 'a', heroV = 'a', spin = 0, born = performance.now(), hold = 1, turns = 0, vel = 0, held = false, lastX = 0, wasFront = true, clipR = '', wordsV = 'a', skyV = 'a', idle = 9, vx = 0, vy = 0, lastY = 0, wasOver = false, ptx = 0, pty = 0, mx = 0, my = 0, dir = 1, moused = false, flips = 0, mat = 1, ax = 0, ay = 0, agentV = 'a', agentIn = 0, entryV = 'zoom', headV = 'say', boxesV = 'first', driveV = 'time', phMax = 0, lead = -1;
+  const hero = $('#hero'), secA = $('#agent'), demo = agentDemo(secA), media = $('#hero-media'), air = sky(media); let secV = 'a', heroV = 'a', spin = 0, born = performance.now(), hold = 1, turns = 0, vel = 0, held = false, lastX = 0, wasFront = true, clipR = '', wordsV = 'a', skyV = 'a', idle = 9, vx = 0, vy = 0, lastY = 0, wasOver = false, ptx = 0, pty = 0, mx = 0, my = 0, dir = 1, moused = false, flips = 0, mat = 1, ax = 0, ay = 0, agentV = 'a', agentIn = 0, entryV = 'zoom', headV = 'say', boxesV = 'first', driveV = 'time', phMax = 0, lead = -1, nearCap = 1, gTap = -1;
   // the film's grain lies over the sky and the handset alike: one small tile of noise, laid over both and moved 24 times a second
   document.body.insertAdjacentHTML('beforeend', '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="smear" x="-5%" y="-25%" width="110%" height="150%"><feGaussianBlur stdDeviation="0 0"/></filter></svg>'); const smear = $('#smear feGaussianBlur'); let smeared = false;
   // the lines of the drawings, less plain (a setting of the look): rough: their edges a little broken; wiggle: drawn by a slow hand; texture: as a soft pencil leaves them, with gaps
@@ -105,14 +105,14 @@ function stage() {
   acts[1].onTick = (q, T, dt, now) => { if (q < 0) return; const S = poseOf('agent'), w = demo.view(), z = demo.stage(); for (const k of KEYS) T[k] = S[k]; T.scan = w.scan; T.face = w.face;
     // for the two presses the stage comes near the side key: the handset larger, turned so its right edge shows, the key in the middle of the view
     // (how large, and where the key comes to stand, is chosen so that the handset does not lie over the words beside it)
-    if (z.near > 0.001 && (narrow || agentV !== 'd')) { const HWn = (VH / 2) * (W / H), zs = lerp(S.s, narrow ? 1.9 : agentV === 'a' ? 2.0 : agentV === 'd' ? 2.2 : 1.7, z.zoom), keyX = narrow ? 3.0 : agentV === 'a' ? HWn * 0.3 : 4, n = z.near; T.s = lerp(S.s, zs, n); T.ry = lerp(S.ry, -0.62, n); T.x = lerp(S.x, keyX - 3.05 * zs, n); T.y = lerp(S.y, (narrow ? 2.6 : agentV === 'd' ? 1.0 : 0) - 1.25 * zs, n); }
+    if (z.near > 0.001 && (narrow || agentV !== 'd')) { const HWn = (VH / 2) * (W / H), zs = lerp(S.s, narrow ? 1.9 : agentV === 'a' ? 2.0 : agentV === 'd' ? 2.2 : 1.7, z.zoom), keyX = narrow ? 3.0 : agentV === 'a' ? HWn * 0.3 : 4, n = Math.min(z.near, nearCap); T.s = lerp(S.s, zs, n); T.ry = lerp(S.ry, -0.62, n); T.x = lerp(S.x, keyX - 3.05 * zs, n); T.y = lerp(S.y, (narrow ? 2.6 : agentV === 'd' ? 1.0 : 0) - 1.25 * zs, n); }
     if (T !== phone.target) return; const k = 1 - Math.exp(-dt / 0.2); ax += ((moused ? ptx : 0) - ax) * k; ay += ((moused ? pty : 0) - ay) * k; T.ry = S.ry + ax * 0.14; T.rx = S.rx + ay * 0.07;
     // it comes seen through and is the built phone only once it stands in its place; the run begins when it is
     agentIn += dt; if (!w.scan) { const land = smooth(agentIn / 0.4); T.scan = 0.3 * (1 - land); T.face = 1; }
     // entry "focus": it stays seen through, its side key lit, until that key is pressed: the first press wakes it
     { const focus = entryV === 'focus' && !w.scan && z.wake < 0.995; if (focus) { T.scan = Math.max(T.scan, 1 - z.wake); T.face = lerp(0.3, 1, z.wake); } phone.keyTint = focus ? 1 - z.wake : 0; phone.soft = focus ? 1 - z.wake : 0; }
     // the words beside it can wait until the agent has been called (a setting); once they are there they stay
-    staging(z.ph);
+    staging(z.ph); demo.hold(null); if (nearCap < 1 && z.near < 0.02) nearCap = 1;   // (in its place the run goes on; and once the clock's own drawing-away is over, the clock leads the view again, for the rounds that follow)
     // drive "scroll": the section is tall and the reader's scroll leads the run through its parts; "time": the clock does
     if (driveV === 'scroll') { const b = secA.getBoundingClientRect(), p = clamp(-b.top / Math.max(1, b.height - innerHeight)), M = demo.marks(), K = [[0, 0], [0.12, M.far], [0.3, M.send], [0.62, M.app], [0.86, M.close], [1, M.end]]; let tt = M.end; for (let i = 1; i < K.length; i++) if (p <= K[i][0]) { tt = lerp(K[i - 1][1], K[i][1], (p - K[i - 1][0]) / (K[i][0] - K[i - 1][0])); break; } demo.seek(tt); } else demo.seek(null);
     demo.tick(dt, lead >= 0 || agentIn > 0.3); phone.onScreen = demo.draw; phone.redrawScreen(); phone.sel = w.sel; phone.glare = 0.1; phone.rawScreen(true); phone.press(z.press);
@@ -154,7 +154,10 @@ function stage() {
         // clock leads: the key is pressed twice in that view, the page is brought the rest of the way by itself, and the
         // handset goes to its place by the clock, not by the scroll
         if (entryV === 'focus' && driveV !== 'scroll' && lead < 0 && phMax === 0 && g > 0.5 && !demo.view().scan) { lead = 0; demo.restart(); }   // (the page is never moved for the reader: that, and the handset rushing to its place, read as everything suddenly speeding up)
-        if (lead >= 0) lead += dt; const gg = lead >= 0 ? Math.max(g, 0.5 + 0.5 * smooth((lead - 0.9) / 2.4)) : g;   // after the two presses the handset goes on to its place by itself, slowly; the scroll can always take it there sooner
+        // After the two presses the handset's way back (turning to the reader, drawing away from the key, coming to its place) is
+        // the reader's again: it follows the scroll from where the key was pressed (gTap) to where the section stands. And the
+        // run waits, the agent open and listening, until the handset is there: nothing is said while it is still travelling.
+        if (lead >= 0) { lead += dt; if (gTap < 0 && demo.stage().tapped) gTap = g; nearCap = gTap < 0 ? 1 : 1 - smooth((g - gTap) / Math.max(0.06, 0.985 - gTap)); demo.hold(demo.marks().hold); } const gg = g;   // after the two presses the handset goes on to its place by itself, slowly; the scroll can always take it there sooner
         { const w = demo.view(); mix(T, Ha, Sa, gg); T.scan = lerp(Ha.scan, 1, smooth(g / 0.22)) * (w.scan ? 1 : 1 - 0.7 * smooth((g - 0.5) / 0.5)); T.face = smooth((g - 0.45) / 0.3) * (w.scan ? w.face : 1); T.a = heroV === 'a' && media.dataset.src ? g : 1; phone.glare = lerp(1, 0.1, g); agentIn = 0;
           // entry "focus": seen through all the way; it has turned its key to the reader well before it arrives, and the key is lit
           const zz = demo.stage(); if (entryV === 'focus' && !w.scan && zz.wake < 0.995) { T.scan = lerp(Ha.scan, 1, smooth(g / 0.22)); T.face = smooth((g - 0.45) / 0.3) * 0.3; T.ry = lerp(Ha.ry, Sa.ry, smooth(g / 0.6)); phone.keyTint = smooth((g - 0.2) / 0.35) * (1 - zz.wake); phone.soft = smooth(g / 0.5) * (1 - zz.wake); } else { phone.keyTint = 0; phone.soft = 0; }
@@ -170,7 +173,7 @@ function stage() {
     const N = A.N, q = N > 1 ? clamp(-r.top / (r.height - innerHeight)) * (N - 1) : 0;
     // the stage comes and goes with the act: up as its view arrives, out as it leaves
     T.a = smooth(1 - r.top / (innerHeight * 0.7)) * (1 - smooth((innerHeight - r.bottom) / (innerHeight * 0.5)));
-    if (A === acts[0]) { phone.onScreen = null; phone.glare = 1; phone.rawScreen(false); phone.press(0); agentIn = 0; phone.keyTint = 0; phone.soft = 0; phMax = 0; lead = -1; } if (A !== acts[1] && tapEl && tapWas) { tapWas = ''; tapEl.style.visibility = 'hidden'; }
+    if (A === acts[0]) { phone.onScreen = null; phone.glare = 1; phone.rawScreen(false); phone.press(0); agentIn = 0; phone.keyTint = 0; phone.soft = 0; phMax = 0; lead = -1; nearCap = 1; gTap = -1; demo.hold(null); } if (A !== acts[1] && tapEl && tapWas) { tapWas = ''; tapEl.style.visibility = 'hidden'; }
     phone.sel = null; A.onTick(q, T, dt, now);
     if (first) { first = false; phone.snap(); phone.skipIntro(); }
     phone.frame(dt); words(A, q);
