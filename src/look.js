@@ -99,6 +99,8 @@ function face(id) { if (!WEB[id] || fetched.has(id)) return; fetched.add(id); co
 export const LINES = ['plain', 'rough', 'wiggle', 'texture']; registerLayouts('lines', LINES);
 // the whole page on the opening's sky (off: the sky ends with the agent's section, as it was; sky: it stays in the window all the way down, and the page takes the dark look's tones so its words read on it)
 export const WASH = ['off', 'sky']; registerLayouts('wash', WASH);
+// how the page is laid out on a phone: new (round 57), or as it was before
+export const NARROWS = ['new', 'before']; registerLayouts('narrow', NARROWS);
 // the opening's ground (it was a setting of the opening itself: here it can be changed from anywhere on the page), and whether it moves
 export const SKIES = ['a', 'f', 'g', 'h', 'j', 'q', 'r', 'k', 'l', 'm', 'o', 'p'], MOVES = ['on', 'off']; registerLayouts('sky', SKIES); registerLayouts('skymove', MOVES);
 // the whole-page sky: how dark the veil is that comes over it after the agent's section (per cent), how solid the page's boxes are on it (per cent), and how much they blur what is behind them (px)
@@ -160,7 +162,7 @@ export function lookPanel() {
         <p>accent</p><div class="look-row" data-k="accent">${ACCENTS.map((a) => `<button type="button" data-v="${a.id}" title="${a.name}" aria-label="${a.name}" style="--sw:${a.v};--sw2:${a.v}"></button>`).join('')}</div>
       </details>
       <details><summary>type and shape</summary>
-        <p>type</p>${words('type', TYPES)}<p>lines of the drawings</p>${words('lines', LINES)}<p>corners</p>${words('corners', CORNERS)}
+        <p>type</p>${words('type', TYPES)}<p>lines of the drawings</p>${words('lines', LINES)}<p>corners</p>${words('corners', CORNERS)}<p>phone layout</p>${words('narrow', NARROWS)}
       </details>
       <details><summary>grain and scan</summary>
         <p>grain</p>${words('grain', GRAINS)}${slide('cgrain', 'grain in containers', 0, 60)}<p>scan colours</p>${words('scan', SCANS)}
