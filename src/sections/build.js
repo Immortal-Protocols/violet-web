@@ -16,7 +16,7 @@ import { BUILD } from '../content.js';
 import { $, $$, css, dotPicture, dotFrames, liquid, REPO } from '../kit.js';
 
 const LIST = BUILD.list, DONE = BUILD.done || [], LAST = LIST.length - 1;
-const say = (count = false) => `<header class="build-say rise"><h2 class="build-h">${BUILD.head}</h2><p class="body">${BUILD.body}</p>${DONE.length && count ? `<span class="chip build-count">${DONE.length} built · ${LIST.length} open</span>` : ''}<div class="layouts" data-layouts="build"></div></header>`;
+const say = (count = false) => `<header class="build-say rise"><h2 class="build-h">${BUILD.head}</h2>${BUILD.body ? `<p class="body">${BUILD.body}</p>` : ''}${DONE.length && count ? `<span class="chip build-count">${DONE.length} built · ${LIST.length} open</span>` : ''}<div class="layouts" data-layouts="build"></div></header>`;
 const hot = (i) => (i === LAST ? ' build-hot' : ''), ink = (i) => (i === LAST ? '--on-accent' : '--ink');
 
 // how far a picture's dots stand in from the edges of its 16 × 16 field (as a part of its width), so that a picture

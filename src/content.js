@@ -78,7 +78,7 @@ export const SOURCE = {
 // ── what is open to build (name, what it belongs to, the system's dot picture for it)
 export const BUILD = {
   head: 'Next missions.',
-  body: 'These missions are open today. Take one, build it, and its points are yours.',
+  body: '',   // (the owner took the sentence out: the headline and the missions say it)
   // name, what it belongs to, the system's dot picture for it, and one sentence that says what it is
   list: [['Phone Internet on the Moto G Play', 'radio', 'browser', 'The modem, so the phone goes online by itself, without a second phone.'],
     ['Bluetooth on the Moto G Play', 'radio', 'recorder', 'For headphones, keyboards and watches.'],

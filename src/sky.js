@@ -31,7 +31,7 @@ void main(){
   }
   // Studio grounds, each made after a picture the owner gave (modes 4 to 11). y runs from 0 at the top to 1 at the foot;
   // w is a slow, wide unevenness that drifts, so the light on them is never quite still.
-  if (uMode > 3.5) { float y = 1. - uv.y, x = uv.x, w = haze(vec2(c.x * .55 + uT * .012, uv.y * .55 - uT * .008)) - .5, w2 = haze(vec2(c.x * .9 - uT * .009 + 5., uv.y * .9 + uT * .006 + 3.)) - .5; y += w * .07; x += w2 * .07;
+  if (uMode > 3.5) { float y = 1. - uv.y, x = uv.x, w = haze(vec2(c.x * .55 + uT * .034, uv.y * .55 - uT * .022)) - .5, w2 = haze(vec2(c.x * .9 - uT * .026 + 5., uv.y * .9 + uT * .018 + 3.)) - .5; y += w * .15 + .018 * sin(uT * .21); x += w2 * .15 + .02 * sin(uT * .17 + 1.3);   // the light on them drifts: slowly, but so that it is seen
     if (uMode < 4.5) {          // e: a sheet of blue paper: teal at the left, a grey violet through the middle, light at the upper right and the lower left
       col = mix(vec3(.165, .290, .345), vec3(.265, .370, .455), smoothstep(-.05, .32, x));
       col = mix(col, vec3(.430, .440, .520), smoothstep(.22, .62, x + w * .35));
@@ -56,7 +56,7 @@ void main(){
     } else {                    // l: almost black, a little lighter and warmer toward the foot
       col = mix(vec3(.030, .030, .038), vec3(.060, .060, .068), smoothstep(.2, .6, y)); col = mix(col, vec3(.140, .138, .150), smoothstep(.55, 1.05, y));
     }
-    col *= 1. + w2 * .05;
+    col *= 1. + w2 * .09 + w * .05;
   } else
   col *= 1. - dot(c, c) * .42;                                                                                            // the lens: darker toward the corners
   col *= 1. + (h21(vec2(uF, 3.7)) - .5) * .012;                                                                            // the lamp is never quite steady
@@ -64,16 +64,17 @@ void main(){
 
 export function sky(host) {
   const cv = document.createElement('canvas'); cv.className = 'sky'; cv.setAttribute('aria-hidden', 'true'); host.append(cv);
-  const gl = cv.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'low-power' }); if (!gl) return { el: cv, mode() {}, set() {} };
+  const gl = cv.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'low-power' }); if (!gl) return { el: cv, mode() {}, set() {}, move() {} };
   const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; };
   const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VERT)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FRAG)); gl.linkProgram(pr); gl.useProgram(pr);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   const loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
   const uRes = gl.getUniformLocation(pr, 'uRes'), uT = gl.getUniformLocation(pr, 'uT'), uF = gl.getUniformLocation(pr, 'uF'), uMode = gl.getUniformLocation(pr, 'uMode'); let mode = 0;
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches; let on = false, seen = true, frame = 0, t0 = performance.now();
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches; let on = false, seen = true, frame = 0, t0 = performance.now(), moving = true;
   const draw = () => { const w = Math.round(cv.clientWidth), h = Math.round(cv.clientHeight); if (!w || !h) return; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; gl.viewport(0, 0, w, h); }
-    gl.uniform2f(uRes, w, h); gl.uniform1f(uT, still ? 30 : (performance.now() - t0) / 1000); gl.uniform1f(uF, frame); gl.uniform1f(uMode, mode); gl.drawArrays(gl.TRIANGLES, 0, 3); };
+    gl.uniform2f(uRes, w, h); gl.uniform1f(uT, still || !moving ? 30 : (performance.now() - t0) / 1000); gl.uniform1f(uF, frame); gl.uniform1f(uMode, mode); gl.drawArrays(gl.TRIANGLES, 0, 3); };
   new IntersectionObserver(([e]) => { seen = e.isIntersecting; }).observe(host);
-  const loop = () => { requestAnimationFrame(loop); if (on && seen && !document.hidden && !still) { frame = (frame + 1) % 997; draw(); } }; requestAnimationFrame(loop);
-  return { el: cv, mode(m) { mode = m; }, set(v) { on = v; cv.style.display = v ? 'block' : 'none'; if (v) { t0 = performance.now(); draw(); } } };
+  const loop = () => { requestAnimationFrame(loop); if (on && seen && !document.hidden && !still && moving) { frame = (frame + 1) % 997; draw(); } }; requestAnimationFrame(loop);
+  // move(v): whether the ground moves at all (off: one still picture)
+  return { el: cv, move(v) { moving = !!v; if (on) draw(); }, mode(m) { mode = m; if (on && !moving) draw(); }, set(v) { on = v; cv.style.display = v ? 'block' : 'none'; if (v) { t0 = performance.now(); draw(); } } };
 }
