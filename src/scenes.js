@@ -33,7 +33,7 @@ export function scenes(onLook) {
     const P = buildPhone({ anisotropy: aniso }); for (const m of [...P.solid, ...P.shell]) { if (m.depthWrite === false) continue; m.transparent = false; m.depthWrite = true; } let src = null, own = null;
     const back = () => { P.back.ctx.drawImage(own || backs[design % backs.length], 0, 0); P.back.touch(); }; back(); onBacks.push(back);
     if (lookNow) P.screen.look(lookNow); const hs = { P, group: P.group, over: null, show(el) { src = el; }, setBack(cv) { own = cv; back(); }, design(i) { design = i; own = null; back(); },
-      paint() { if (!src) return; const ok = src.videoWidth !== undefined ? src.readyState > 1 : src.complete && src.naturalWidth > 0; if (ok && (src.videoWidth !== undefined || !src._drawn)) { P.screen.ctx.drawImage(src, 0, 0, 720, 1600); hs.over?.(P.screen.ctx, src); P.screen.tex.needsUpdate = true; src._drawn = true; P.screen.tone(); } } }; handsets.push(hs); return hs;
+      paint() { if (!src) return; const ok = src.videoWidth !== undefined ? src.readyState > 1 : src.complete && src.naturalWidth > 0; if (ok && (src.videoWidth !== undefined || !src._drawn)) { P.screen.ctx.drawImage(src, 0, 0, 720, 1600); hs.over?.(P.screen.ctx, src); P.screen.tex.needsUpdate = true; src._drawn = true; P.screen.tone?.();   /* (since round 44 the tone is worked out on the GPU by the stage's own handset; the screen object has no tone() of its own any more, and this call threw) */ } } }; handsets.push(hs); return hs;
   }
   const still_ = (name) => Object.assign(new Image(), { src: `/screens/${name}.png` });
   // light that travels: small bright grains along a curve, there and back

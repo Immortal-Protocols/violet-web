@@ -44,11 +44,65 @@
 .kernel-pill { display: inline-flex; gap: 4px; padding: 5px; border-radius: var(--r-pill); background: var(--soft); }
 .kernel-pill .chip { height: 40px; padding: 0 18px; font-size: 15px; cursor: pointer; }
 
+/* e: one handset that stays, three passages that go by (round 55). The handset's card holds its place in the window while the
+   passages beside it are scrolled; the one being read is full, the others quieter. */
+/* (the whole of it is one card: the words need its darker ground to be read. overflow: clip, not hidden, so that the handset can hold its place) */
+.kernel-scroll.media { --kh: min(66vh, 680px); --kp: min(56vh, 560px); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr); gap: clamp(20px, 3vw, 56px); align-items: start; overflow: clip; max-width: 1280px; margin-inline: auto; }
+#kernel[data-v='e'] > .sec-head { max-width: 1280px; margin-inline: auto; }
+.kernel-stick { position: sticky; top: max(84px, calc(50vh - var(--kh) / 2)); }
+.kernel-view { height: var(--kh); }
+.kernel-view canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 72%, transparent 100%); mask-image: linear-gradient(to bottom, #000 0, #000 72%, transparent 100%); }
+.kernel-view .kernel-dots { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); }
+.kernel-passages { padding: calc((var(--kh) - var(--kp)) / 2) clamp(22px, 3vw, 52px) calc((var(--kh) - var(--kp)) / 2) 0; }
+.kernel-passage { display: grid; gap: 16px; align-content: center; min-height: var(--kp); opacity: 0.5; transition: opacity 420ms var(--out); }
+.kernel-passage.on { opacity: 1; }
+.kernel-passage .kernel-name h3 { font-size: clamp(44px, 5vw, 80px); }
+.kernel-passage p { max-width: 22em; font-size: clamp(18px, 1.5vw, 23px); line-height: 1.38; color: var(--ink-2); text-wrap: pretty; }
+
+/* f: the stack (round 55). Three bands, the upper two narrower and lower, the kernel at the base the widest and tallest:
+   each stands on the one under it. Words at the left, the handset's board near at the right. */
+.kernel-stack { display: grid; gap: 8px; justify-items: center; max-width: 1280px; margin-inline: auto; }
+.kernel-band { width: 100%; grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr); height: clamp(360px, 31vw, 470px); }
+.kernel-band[data-layer='1'] { width: 82%; height: clamp(210px, 17vw, 260px); }
+.kernel-band[data-layer='2'] { width: 64%; height: clamp(190px, 15vw, 230px); }
+.kernel-band .kernel-text { align-content: center; }
+.kernel-band .kernel-pic { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 26%), linear-gradient(to bottom, #000 0, #000 62%, transparent 100%); mask-image: linear-gradient(to right, transparent 0, #000 26%), linear-gradient(to bottom, #000 0, #000 62%, transparent 100%); -webkit-mask-composite: source-in; mask-composite: intersect; }
+.kernel-band[data-layer='0'] .kernel-name h3 { font-size: clamp(48px, 5.6vw, 92px); }
+.kernel-band:not([data-layer='0']) .kernel-name h3 { font-size: clamp(26px, 2.5vw, 38px); }
+.kernel-band:not([data-layer='0']) .kernel-text { gap: 8px; padding-block: 0; }
+.kernel-band:not([data-layer='0']) .kernel-text p { font-size: clamp(15px, 1.1vw, 17px); }
+
+/* g: one card, the handset at the left and the three layers as a list at the right (round 55). All the words are there at once;
+   the row that is on is full, the others quieter. */
+#kernel[data-v='g'] > * { max-width: 1280px; margin-inline: auto; }
+.kernel-listed { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); height: clamp(540px, 44vw, 680px); }
+.kernel-listed .kernel-pic { -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 72%, transparent 100%); mask-image: linear-gradient(to bottom, #000 0, #000 72%, transparent 100%); }
+.kernel-list { display: grid; align-content: center; padding: clamp(18px, 2.4vw, 40px) clamp(22px, 3vw, 52px) clamp(18px, 2.4vw, 40px) 0; }
+.kernel-item { display: grid; gap: 10px; padding: clamp(18px, 1.9vw, 30px) 0; text-align: left; color: var(--ink); opacity: 0.6; cursor: pointer; transition: opacity 320ms var(--out); }
+.kernel-item + .kernel-item { border-top: 1px solid color-mix(in srgb, var(--ink) 14%, transparent); }
+.kernel-item.on { opacity: 1; }
+.kernel-item .kernel-name b { font-size: clamp(28px, 3vw, 48px); font-weight: 300; letter-spacing: -0.04em; line-height: 1.04; }
+.kernel-say { max-width: 27em; font-size: clamp(16px, 1.25vw, 19px); line-height: 1.42; color: var(--ink-2); text-wrap: pretty; }
+.kernel-item:focus-visible { outline: 2px solid var(--ink); outline-offset: 6px; border-radius: 6px; }
+
 @media (max-width: 820px) {
+  /* e: the handset stays at the top of the window; under it one passage at a time */
+  .kernel-scroll.media { --kh: 42svh; --kp: 40svh; grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .kernel-passages { padding: 0 22px 8px; }
+  .kernel-stick { top: 68px; z-index: 1; }
+  .kernel-passage { position: sticky; top: calc(68px + var(--kh)); align-content: start; padding-top: 14px; opacity: 0; transition-duration: 240ms; }
+  .kernel-passage .kernel-name h3 { font-size: 40px; } .kernel-passage p { font-size: 18px; }
+  /* f: the bands are as wide as the page; the picture stands above the words */
+  .kernel-band, .kernel-band[data-layer='1'], .kernel-band[data-layer='2'] { width: 100%; height: auto; grid-template-columns: minmax(0, 1fr); }
+  .kernel-band .kernel-pic { order: -1; height: 170px; -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 60%, transparent 100%); mask-image: linear-gradient(to bottom, #000 0, #000 60%, transparent 100%); } .kernel-band[data-layer='0'] .kernel-pic { height: 250px; }
+  .kernel-band .kernel-text, .kernel-band:not([data-layer='0']) .kernel-text { padding: 0 22px 24px; } .kernel-band[data-layer='0'] .kernel-name h3 { font-size: 44px; }
+  /* g: the handset above, the list under it */
+  .kernel-listed { grid-template-columns: minmax(0, 1fr); grid-template-rows: 280px auto; height: auto; }
+  .kernel-list { padding: 0 22px 12px; } .kernel-item .kernel-name b { font-size: 28px; }
   .kernel-row { --kw: 84vw; }
   .kernel-row .kernel-card, .kernel-one .kernel-card { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; height: 540px; }
   .kernel-three { grid-template-columns: minmax(0, 1fr); } .kernel-three .kernel-card { height: 480px; }
   .kernel-text { padding-top: 0; } .kernel-name h3 { font-size: 28px; }
   .kernel-pill .chip { padding: 0 12px; font-size: 14px; }
 }
-@media (prefers-reduced-motion: reduce) { .kernel-dots i, .kernel-row .kernel-card, .kernel-text { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .kernel-dots i, .kernel-row .kernel-card, .kernel-text, .kernel-passage, .kernel-item { transition: none; } }

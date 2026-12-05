@@ -6,6 +6,13 @@
 //   c  as a, and after the three the four other places the kernel is used, as cards of the same row (the section
 //      "where our kernel is used" under it is then not shown)
 //   d  one narrow card, and under it a pill of the three names: the card changes
+//   e  one handset that stays in the window while three passages go by beside it (the page scrolls as it always does); the
+//      passage in the middle of the window is the one read, and its layer is the one lit in the handset
+//   f  the stack: Violet Shield stands on Sentinel, Sentinel on seL4. Three bands, each wider and taller than the one above,
+//      the kernel at the base the largest: what the sentence "under the others is seL4" says, shown
+//   g  one card: the handset at the left, the three layers as a list at the right, all of their words there at once; the row
+//      pointed at (or pressed) lights its layer. Until a row is touched the list goes through the three by itself, slowly
+// (e, f, g: round 55. In a and d two of the three layers wait behind a key; these show all three.)
 // The handset is the shared scanner's picture (xray.js): each card gives it a pose and says which parts are lit.
 // The other machines are the line drawings of the uses section (ctx.views draws a named one into a canvas).
 import './kernel.css';
@@ -18,17 +25,21 @@ const pad = (d) => `<button type="button" class="paddle${d < 0 ? ' back' : ''}" 
 const head = `<header class="sec-head keyed rise"><h2>${SECURITY.head}</h2><div class="layouts" data-layouts="kernel"></div></header>`;
 const layer = (l, i) => `<article class="media kernel-card" data-layer="${i}"><div class="kernel-pic"><canvas aria-hidden="true"></canvas></div><div class="kernel-text"><div class="kernel-name"><h3>${l.name}</h3><span class="chip">${l.what}</span></div><p>${l.text}</p></div></article>`;
 const use = (u) => `<article class="media kernel-card kernel-use" data-use="${u.spec}"><div class="kernel-pic"><canvas aria-hidden="true"></canvas></div><div class="kernel-text"><div class="kernel-name"><h3>${u.name}</h3><span class="chip">runs on seL4</span></div><p>${u.text}</p></div></article>`;
+const words = (l) => `<div class="kernel-name"><h3>${l.name}</h3><span class="chip">${l.what}</span></div><p>${l.text}</p>`;
 const nav = (n) => `<div class="kernel-nav"><div class="kernel-dots" aria-hidden="true">${Array.from({ length: n }, () => '<i></i>').join('')}</div><div class="kernel-pads">${pad(-1)}${pad(1)}</div></div>`;
 const MARKUP = {
   a: () => `${head}<div class="kernel-row">${LS.map(layer).join('')}</div>${nav(LS.length)}`,
   b: () => `${head}<div class="kernel-three">${LS.map(layer).join('')}</div>`,
   c: () => `${head}<div class="kernel-row">${LS.map(layer).join('')}${OTHER.map(use).join('')}</div>${nav(LS.length + OTHER.length)}`,
   d: () => `${head}<div class="kernel-one">${layer(LS[0], 0)}</div><div class="kernel-tabs"><div class="kernel-pill">${LS.map((l) => `<button type="button" class="chip">${l.name}</button>`).join('')}</div></div>`,
+  e: () => `${head}<div class="media kernel-scroll"><div class="kernel-stick"><div class="kernel-view"><canvas aria-hidden="true"></canvas><div class="kernel-dots" aria-hidden="true">${LS.map(() => '<i></i>').join('')}</div></div></div><div class="kernel-passages">${LS.map((l, i) => `<article class="kernel-passage" data-i="${i}">${words(l)}</article>`).join('')}</div></div>`,
+  f: () => `${head}<div class="kernel-stack">${[2, 1, 0].map((i) => `<article class="media kernel-card kernel-band" data-layer="${i}"><div class="kernel-text">${words(LS[i])}</div><div class="kernel-pic"><canvas aria-hidden="true"></canvas></div></article>`).join('')}</div>`,
+  g: () => `${head}<div class="media kernel-card kernel-listed"><div class="kernel-pic"><canvas aria-hidden="true"></canvas></div><div class="kernel-list">${LS.map((l, i) => `<button type="button" class="kernel-item" data-i="${i}" aria-pressed="false"><span class="kernel-name"><b>${l.name}</b><span class="chip">${l.what}</span></span><span class="kernel-say">${l.text}</span></button>`).join('')}</div></div>`,
 };
 
 export default {
   id: 'kernel',
-  layouts: ['a', 'b', 'c', 'd'],
+  layouts: ['a', 'b', 'c', 'd', 'e', 'f', 'g'],
   mount(el, ctx) {
     let off = [];
     ctx.onLayout((v) => {
@@ -37,7 +48,7 @@ export default {
       // the handset's upper half, near, turning a very little; one layer's parts lit (in d the layer is the chosen one)
       let chosen = 0;
       $$('.kernel-card[data-layer] canvas', el).forEach((cv) => { const i = +cv.closest('[data-layer]').dataset.layer; let view = null;
-        view = xrayView(cv, { pose: (t) => { const L = LS[v === 'd' ? chosen : i]; view.phone.sel = [L.id, L.id, 0, 1]; return { x: 0, y: v === 'b' ? -7.4 : -6.6, s: v === 'b' ? 1.9 : 1.74, rx: 0.02, ry: PI + (still ? 0.08 : 0.08 + 0.1 * Math.sin(t * 0.3 + i * 2)), scan: 1, xr: 1, pal: 0, face: 0 }; } });
+        view = xrayView(cv, { pose: (t) => { const L = LS[v === 'd' ? chosen : i]; view.phone.sel = [L.id, L.id, 0, 1]; return { x: 0, y: v === 'f' ? (i === 0 ? -11.6 : -13.6) : v === 'b' ? -7.4 : -6.6, s: v === 'f' ? (i === 0 ? 2.5 : 2.9) : v === 'b' ? 1.9 : 1.74, rx: 0.02, ry: PI + (still ? 0.08 : 0.08 + 0.1 * Math.sin(t * 0.3 + i * 2)), scan: 1, xr: 1, pal: 0, face: 0 }; } });
         const real = view.ctx; view.ctx = { clearRect: (...a) => real.clearRect(...a), drawImage: (...a) => { real.drawImage(...a); view.phone.sel = null; } }; off.push(() => view.remove()); });
       $$('.kernel-use canvas', el).forEach((cv) => { ctx.views.add(cv, cv.closest('[data-use]').dataset.use); off.push(() => ctx.views.remove(cv)); });
       const row = $('.kernel-row', el);
@@ -49,6 +60,30 @@ export default {
         const to = (i) => { const c = cards[Math.max(0, Math.min(cards.length - 1, i))]; row.scrollTo({ left: c.offsetLeft + c.offsetWidth / 2 - row.clientWidth / 2, behavior: still ? 'auto' : 'smooth' }); };
         row.addEventListener('scroll', mark, { passive: true }); const ro = new ResizeObserver(mark); ro.observe(row); off.push(() => ro.disconnect()); mark();
         pads.forEach((b) => b.addEventListener('click', () => to(on + +b.dataset.d))); cards.forEach((c, i) => c.addEventListener('click', () => { if (i !== on) to(i); }));
+      }
+      if (v === 'e' || v === 'g') {
+        // one picture of the handset for all three layers: the lit layer goes over to the next softly (0.45 s)
+        const cv = $('canvas', el); let from = 0, to = 0, mix = 1, view = null;
+        view = xrayView(cv, { pose: (t, dt) => { if (mix < 1) mix = Math.min(1, mix + (dt || 0.016) / 0.45); view.phone.sel = [LS[from].id, LS[to].id, mix, 1]; return { x: 0, y: v === 'e' ? -7.0 : -6.2, s: v === 'e' ? 1.85 : 1.7, rx: 0.02, ry: PI + (still ? 0.08 : 0.08 + 0.1 * Math.sin(t * 0.3)), scan: 1, xr: 1, pal: 0, face: 0 }; } });
+        const real = view.ctx; view.ctx = { clearRect: (...a) => real.clearRect(...a), drawImage: (...a) => { real.drawImage(...a); view.phone.sel = null; } }; off.push(() => view.remove());
+        const light = (i) => { if (i === to) return false; if (mix >= 0.5) { from = to; mix = 1 - mix; } to = i; return true; };
+        if (v === 'e') {
+          // the passage that is read: on a wide page the one nearest the middle of the window; on a narrow one (the handset stays at
+          // the top there, and each passage stops right under it) the last one that has come up to the handset. The others are quieter (narrow: not there at all).
+          const ps = $$('.kernel-passage', el), dots = $$('.kernel-dots i', el), card = $('.kernel-view', el); let on = -1, asked = false;
+          const read = () => { asked = false; let best = 0; if (innerWidth <= 820) { const edge = card.getBoundingClientRect().bottom + 12; for (let k = 0; k < ps.length; k++) if (ps[k].getBoundingClientRect().top <= edge) best = k; }
+            else { let d = 1e9; ps.forEach((p, k) => { const r = p.getBoundingClientRect(), x = Math.abs(r.top + r.height / 2 - innerHeight / 2); if (x < d) { d = x; best = k; } }); }
+            if (best !== on) { on = best; light(best); ps.forEach((p, k) => p.classList.toggle('on', k === best)); dots.forEach((d, k) => d.classList.toggle('on', k === best)); } };
+          const ask = () => { if (!asked) { asked = true; requestAnimationFrame(read); } }; addEventListener('scroll', ask, { passive: true }); addEventListener('resize', ask); off.push(() => { removeEventListener('scroll', ask); removeEventListener('resize', ask); }); read();
+        } else {
+          // the list: pointing at a row or pressing it lights its layer. Until then it goes through the three by itself (4 s each),
+          // and only while the card is on screen; with reduced motion it stays on the first.
+          const items = $$('.kernel-item', el), card = $('.kernel-listed', el); let on = -1, own = false, seenNow = false, timer = 0;
+          const pick = (i) => { if (i === on) return; on = i; light(i); items.forEach((b, k) => { b.classList.toggle('on', k === i); b.setAttribute('aria-pressed', k === i); }); };
+          items.forEach((b, i) => { const take = () => { own = true; pick(i); }; b.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') take(); }); b.addEventListener('focus', take); b.addEventListener('click', take); });
+          const io = new IntersectionObserver(([e]) => { seenNow = e.isIntersecting; }, { threshold: 0.4 }); io.observe(card); off.push(() => { io.disconnect(); clearInterval(timer); });
+          if (!still) timer = setInterval(() => { if (!own && seenNow && !document.hidden) pick((on + 1) % items.length); }, 4000); pick(0);
+        }
       }
       if (v === 'd') {
         // the pill chooses the layer; the card's words go out and come back as the other layer's
