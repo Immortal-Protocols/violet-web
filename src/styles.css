@@ -819,7 +819,9 @@ html:is([data-hero='c'], [data-hero='d']) :is(.hero-media, .hero-grain) { -webki
 #agent[data-reveal='each'] .agent-steps li:not(:has(.on, .was)) { opacity: 0; filter: blur(10px); transform: translate3d(0, 8px, 0); pointer-events: none; }
 /* the soft appearing, for the heads of the sections as they come into view: a little out of focus, a little lower, then there. Only the heads; the rest rises as before */
 :is(header, .sec-head, .faq-side).rise, .rise.soft { filter: blur(9px); transform: translateY(14px); transition: opacity 900ms var(--out), transform 1000ms var(--out), filter 1000ms var(--out); transition-delay: var(--d, 0ms); }
-:is(header, .sec-head, .faq-side).rise.in, .rise.soft.in { filter: none; }
+/* (round 59: and no shift. These two entrances are as strong as ".rise.in" and come later, so what had risen kept its 14 px and stood that much too low for good:
+   every section headline, and the rows inside the order's cart) */
+:is(header, .sec-head, .faq-side).rise.in, .rise.soft.in { filter: none; transform: none; }
 @media (prefers-reduced-motion: reduce) { :is(header, .sec-head, .faq-side).rise, .rise.soft { filter: none; } #agent .agent-in > *, #agent .agent-steps li { filter: none !important; transform: none !important; } }
 
 /* round 35: what stands beside the handset comes in stages (the page sets these as the run goes): nothing while the handset
@@ -1067,8 +1069,6 @@ html[data-herosub='on'] .hero-sub { display: block; }
 @media (max-width: 820px) {
   /* a headline and what it is the headline of: one distance, everywhere (it was between 8 and 32 px) */
   html[data-narrow='new'] :is(#board, #build, #order, #kernel, #uses, #duo, #laser, #faq) :is(.sec-head, .faq-side, .board-say, .build-say) { margin-bottom: 32px !important; }
-  /* (why headlines sat so close to their content: a head that has risen kept the 14 px it rises by, so it stood that much lower for good. Here it ends where it belongs.) */
-  html[data-narrow='new'] :is(header, .sec-head, .faq-side).rise.in { transform: none; }
   /* and above a headline: the same air before every section (two had half of it) */
   html[data-narrow='new'] :is(#build, #uses) { padding-top: 104px !important; } html[data-narrow='new'] #board { padding-top: 76px !important; }
   html[data-narrow='new'] #build .build-tabs { margin-bottom: 14px; }
