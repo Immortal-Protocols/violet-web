@@ -1,0 +1,135 @@
+[
+ {
+  "who": "Geoffrey Hinton",
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/82/Geoffrey_Hinton_in_2026.jpg/500px-Geoffrey_Hinton_in_2026.jpg",
+  "pos": "50% 24%"
+ },
+ {
+  "who": "Fei-Fei Li",
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c7/Fei-Fei_Li_at_AI_for_Good_2017.jpg/500px-Fei-Fei_Li_at_AI_for_Good_2017.jpg",
+  "pos": "55% 14%",
+  "zoom": 1.5
+ },
+ {
+  "who": "Yann LeCun",
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8e/Laura_Chaubard_%26_Yann_Le_Cun_-_2024_%2853814052697%29_%28cropped%29.jpg/500px-Laura_Chaubard_%26_Yann_Le_Cun_-_2024_%2853814052697%29_%28cropped%29.jpg",
+  "pos": "50% 24%"
+ },
+ {
+  "who": "Jeff Dean",
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1f/Jeff_Dean_in_2025_x.jpg/500px-Jeff_Dean_in_2025_x.jpg",
+  "pos": "50% 24%"
+ },
+ {
+  "who": "Yoshua Bengio",
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/11/ICLR_2025_-_Yoshua_Bengio_02.jpg/500px-ICLR_2025_-_Yoshua_Bengio_02.jpg",
+  "pos": "50% 24%"
+ },
+ {
+  "who": "Andrej Karpathy",
+  "src": "https://upload.wikimedia.org/wikipedia/commons/c/c0/Andrej_Karpathy%2C_OpenAI.png",
+  "pos": "56% 14%",
+  "zoom": 1.55
+ },
+ {
+  "who": "Andrew Ng",
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/20/Andrew_Ng_at_TechCrunch_Disrupt_SF_2017.jpg/500px-Andrew_Ng_at_TechCrunch_Disrupt_SF_2017.jpg",
+  "pos": "52% 16%",
+  "zoom": 1.35
+ },
+ {
+  "who": "François Chollet",
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/71/Fchollet.jpg/500px-Fchollet.jpg",
+  "pos": "50% 24%"
+ },
+ {
+  "who": "Daphne Koller",
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/44/Daphne_Koller_2019.jpg/500px-Daphne_Koller_2019.jpg",
+  "pos": "50% 24%"
+ },
+ {
+  "who": "Jürgen Schmidhuber",
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b8/J%C3%BCrgen_Schmidhuber%2C_2017_%28cropped%29.jpg/500px-J%C3%BCrgen_Schmidhuber%2C_2017_%28cropped%29.jpg",
+  "pos": "50% 24%"
+ },
+ {
+  "who": "Richard Sutton",
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4b/SD_2025_-_Richard_Sutton_01_%28cropped%29.jpg/500px-SD_2025_-_Richard_Sutton_01_%28cropped%29.jpg",
+  "pos": "50% 24%"
+ },
+ {
+  "who": "Timnit Gebru",
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6d/Timnit_Gebru_crop.jpg/500px-Timnit_Gebru_crop.jpg",
+  "pos": "50% 24%"
+ },
+ {
+  "who": "Ilya Sutskever",
+  "src": "https://upload.wikimedia.org/wikipedia/commons/d/d4/Ilya_Sutskever_and_Sam_Altman_in_TAU_%28cropped%29.jpg",
+  "pos": "50% 24%"
+ },
+ {
+  "who": "Chris Lattner",
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/31/Chris_Lattner_at_FOSDEM_2011_%28colorized%29.jpg/500px-Chris_Lattner_at_FOSDEM_2011_%28colorized%29.jpg",
+  "pos": "50% 24%"
+ },
+ {
+  "who": "Jeremy Howard",
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/52/Jeremy_Howard.jpg/500px-Jeremy_Howard.jpg",
+  "pos": "50% 24%"
+ },
+ {
+  "who": "George Hotz",
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6c/George_Hotz_at_TechCrunch_Disrupt.jpg/500px-George_Hotz_at_TechCrunch_Disrupt.jpg",
+  "pos": "50% 24%"
+ },
+ {
+  "who": "Ian Goodfellow",
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fe/Ian_Goodfellow.jpg/500px-Ian_Goodfellow.jpg",
+  "pos": "50% 24%"
+ },
+ {
+  "who": "Pieter Abbeel",
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6d/Pieter_Abbeel_pictured_at_CovariantHQ_in_November_2017.jpg/500px-Pieter_Abbeel_pictured_at_CovariantHQ_in_November_2017.jpg",
+  "pos": "50% 24%"
+ },
+ {
+  "who": "John Carmack",
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2d/John_Carmack_2025.jpg/500px-John_Carmack_2025.jpg",
+  "pos": "50% 24%"
+ },
+ {
+  "who": "Linus Torvalds",
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/01/LinuxCon_Europe_Linus_Torvalds_03_%28cropped%29.jpg/500px-LinuxCon_Europe_Linus_Torvalds_03_%28cropped%29.jpg",
+  "pos": "50% 24%"
+ },
+ {
+  "who": "Margaret Hamilton",
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/68/Margaret_Hamilton_1995.jpg/500px-Margaret_Hamilton_1995.jpg",
+  "pos": "50% 24%"
+ },
+ {
+  "who": "Dennis Ritchie",
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/23/Dennis_Ritchie_2011.jpg/500px-Dennis_Ritchie_2011.jpg",
+  "pos": "50% 24%"
+ },
+ {
+  "who": "Grace Hopper",
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/98/Commodore_Grace_M._Hopper%2C_USN_%28covered%29_head_and_shoulders_crop.jpg/500px-Commodore_Grace_M._Hopper%2C_USN_%28covered%29_head_and_shoulders_crop.jpg",
+  "pos": "50% 24%"
+ },
+ {
+  "who": "Ken Thompson",
+  "src": "https://upload.wikimedia.org/wikipedia/commons/d/dd/Ken_Thompson%2C_2019.jpg",
+  "pos": "50% 24%"
+ },
+ {
+  "who": "Steve Wozniak",
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6e/Steve_Wozniak_by_Gage_Skidmore_3_%28cropped%29.jpg/500px-Steve_Wozniak_by_Gage_Skidmore_3_%28cropped%29.jpg",
+  "pos": "50% 24%"
+ },
+ {
+  "who": "Guido van Rossum",
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6b/Guido_van_Rossum_in_PyConUS24_%28cropped%29.jpg/500px-Guido_van_Rossum_in_PyConUS24_%28cropped%29.jpg",
+  "pos": "50% 24%"
+ }
+]
