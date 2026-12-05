@@ -143,3 +143,13 @@
 
 /* round 25: the order in the middle of the page, not across all of it */
 #order > *, #faq > * { max-width: 1180px; margin-inline: auto; }
+
+/* round 47: the cart's parts stand closer together (the owner: "all these things should slightly scoop up together")
+   and come in softly one after another; the key that checks out is in the accent */
+.order-one { --op: 24px; }
+.order-one .order-zone { gap: 16px; }
+.order-one .order-get { gap: 4px; }
+.order-one .order-all { margin-top: 8px; }
+.order-one .order-sum { gap: 4px; }
+.order-one .order-total { margin-top: 0; }
+.order-one .order-pay { margin-top: 8px; }

@@ -116,5 +116,11 @@ export default {
       else el.replaceChildren(kept[v]);
     });
     ctx.onLook(() => requestAnimationFrame(() => rests.forEach((draw) => draw())));
+    // a mission under the pointer (or reached with the keyboard): what it brings is counted up from nothing, so the points are felt as something to win
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, ROW = '.build-tr, .build-lc, .build-mi, .build-mc, .build-bc', runs = new WeakMap();
+    const count = (row) => { const b = row.querySelector('.build-mi-p b'); if (!b || calm) return; const n = +(b.dataset.n || (b.dataset.n = b.textContent.replace(/[^0-9]/g, ''))); if (!n) return; cancelAnimationFrame(runs.get(b) || 0); const t0 = performance.now();
+      const step = (now) => { const k = Math.min(1, (now - t0) / 520), e = 1 - Math.pow(1 - k, 3); b.textContent = Math.round(n * e).toLocaleString('en-US'); if (k < 1) runs.set(b, requestAnimationFrame(step)); }; runs.set(b, requestAnimationFrame(step)); };
+    el.addEventListener('pointerover', (e) => { if (e.pointerType !== 'mouse') return; const row = e.target.closest(ROW); if (row && !row.contains(e.relatedTarget)) count(row); });
+    el.addEventListener('focusin', (e) => { const row = e.target.closest(ROW); if (row && row.matches(':focus-visible')) count(row); });
   },
 };

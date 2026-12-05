@@ -11,12 +11,12 @@
 import './order.css';
 import { ORDER } from '../content.js';
 import { TW, TH, PLATE, RINGS, mark, wordmark } from '../model.js';
-import { $, $$, clamp, still, css } from '../kit.js';
+import { $, $$, clamp, still, css, rise } from '../kit.js';
 
 const HAS = ORDER.has, PICS = ORDER.pictures;
 const narrow = matchMedia('(max-width: 720px)');
 const KEYS = '<div class="layouts" data-layouts="order"></div>', PIC = '<div class="order-pic"></div>';
-const HEAD = `<div class="sec-head keyed"><h2>${ORDER.head}</h2>${KEYS}</div>`;
+const HEAD = `<div class="sec-head keyed rise"><h2>${ORDER.head}</h2>${KEYS}</div>`;
 const QTY = `<div class="order-qty" role="group" aria-label="how many"><button type="button" data-q="-1" aria-label="one fewer"><i></i></button><output>1</output><button type="button" data-q="1" aria-label="one more"><i class="plus"></i></button></div>`;
 // a picture of the phone on a card of the system, its caption a chip lying on it at the lower left
 const img = (i) => `<img src="/shots/${PICS[i][0]}.webp" alt="" width="1400" height="1750" decoding="async" draggable="false">`;
@@ -24,13 +24,13 @@ const card = (i, cls = '') => `<figure class="media order-card${cls ? ' ' + cls 
 // everything that comes with the purchase, a row each: a short name and one plain clause (ORDER's facts and the owner's list)
 // what the price buys, as the owner names it: a list and nothing more (one short line says it is all included)
 const GET = ['Violet phone', 'Your laser engraving', 'Violet Agent', 'Violet OS to mold'];
-const PAY = '<form class="order-pay"><div class="order-foldslot"></div><button type="button" class="key big order-go"><span>checkout</span></button><button type="submit" class="key big hot order-place" hidden><span>place order · <span data-sum></span></span></button><p class="print order-note" role="status"></p></form>';
+const PAY = '<form class="order-pay"><div class="order-foldslot"></div><button type="button" class="key big hot order-go"><span>checkout</span></button><button type="submit" class="key big hot order-place" hidden><span>place order · <span data-sum></span></span></button><p class="print order-note" role="status"></p></form>';
 // a: the cart as one container in three zones
 const ONE = `<div class="order-cart order-one">
-    <div class="order-zone"><p class="order-zt">your cart</p><div class="order-item"><div class="order-tile">${PIC}</div>
+    <div class="order-zone rise soft"><p class="order-zt">your cart</p><div class="order-item"><div class="order-tile">${PIC}</div>
       <div class="order-what"><p class="order-name">${ORDER.head}</p><p class="order-state">lasered to order</p><div class="order-buy">${QTY}<p class="order-price" data-sum></p></div></div></div></div>
-    <div class="order-zone"><p class="order-zt">what you get</p><ul class="order-get">${GET.map((n) => `<li><b>${n}</b><i></i></li>`).join('')}</ul><p class="order-all">All of it is in the price.</p></div>
-    <div class="order-zone"><p class="order-zt">to pay</p><dl class="order-sum"><div><dt>subtotal</dt><dd data-sub></dd></div><div><dt>shipping</dt><dd>at checkout</dd></div></dl><p class="order-total"><span>cart total:</span><b data-sum></b></p>${PAY}</div>
+    <div class="order-zone rise soft" style="--d:90ms"><p class="order-zt">what you get</p><ul class="order-get">${GET.map((n, i) => `<li class="rise soft" style="--d:${160 + i * 70}ms"><b>${n}</b><i></i></li>`).join('')}</ul><p class="order-all">All of it is in the price.</p></div>
+    <div class="order-zone rise soft" style="--d:180ms"><p class="order-zt">to pay</p><dl class="order-sum"><div><dt>subtotal</dt><dd data-sub></dd></div><div><dt>shipping</dt><dd>at checkout</dd></div></dl><p class="order-total"><span>cart total:</span><b data-sum></b></p>${PAY}</div>
   </div>`;
 // b: the cart as four containers; the key opens the form, and the key that takes its place places the order
 const CART = (one) => one ? ONE : `<div class="order-cart">
@@ -39,7 +39,7 @@ const CART = (one) => one ? ONE : `<div class="order-cart">
     </div>
     <ul class="cbox order-has">${HAS.map(([n, t]) => `<li><b>${n}</b><span>${t}</span><i></i></li>`).join('')}</ul>
     <div class="cbox order-sums"><dl class="order-sum"><div><dt>subtotal</dt><dd data-sub></dd></div><div><dt>shipping</dt><dd>at checkout</dd></div></dl><p class="order-total"><span>cart total:</span><b data-sum></b></p></div>
-    <form class="order-pay"><div class="order-foldslot"></div><button type="button" class="key big order-go"><span>checkout</span></button><button type="submit" class="key big hot order-place" hidden><span>place order · <span data-sum></span></span></button><p class="print order-note" role="status"></p></form>
+    <form class="order-pay"><div class="order-foldslot"></div><button type="button" class="key big hot order-go"><span>checkout</span></button><button type="submit" class="key big hot order-place" hidden><span>place order · <span data-sum></span></span></button><p class="print order-note" role="status"></p></form>
   </div>`;
 // on a wide screen one column of large cards, the last five waiting as small squares that change places with the third; on a phone every picture in one row to swipe
 const PAGE = (one) => narrow.matches
@@ -107,6 +107,6 @@ export default {
       show();
     }
     ctx.onLayout((nv) => { v = nv; build(); });
-    narrow.addEventListener('change', build);      // the keys were filled by the loader once and are carried over
+    narrow.addEventListener('change', () => { build(); rise(el); });      // the keys were filled by the loader once and are carried over
   },
 };

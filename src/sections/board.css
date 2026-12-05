@@ -315,3 +315,13 @@ a.cbox:focus-visible { border-radius: var(--r); outline-offset: 2px; }
 #board:is([data-v='e'], [data-v='f']) .board-rank1 { background: var(--accent); color: var(--on-accent); }
 #board:is([data-v='e'], [data-v='f']) .board-lead { max-width: 30em; margin-top: 0; color: var(--ink-2); text-wrap: balance; }
 #board[data-v='f'] .board-rank { width: 42px; height: 42px; font-size: 17px; }
+
+/* round 47: "Leaderboard", large, at the head of the row of cards (layouts e and f; setting "lead": title) */
+.board-lb { display: none; }
+#board[data-lead='title']:is([data-v='e'], [data-v='f']) .board-lb { display: flex; align-items: baseline; justify-content: space-between; gap: 12px 32px; flex-wrap: wrap; padding: 0 calc(var(--m) + 8px); margin: 0 0 clamp(18px, 1.8vw, 28px); }
+#board[data-lead='title'] .board-lead { display: none; }
+#board[data-lead='line'] .board-lb { display: none; }
+#board .board-lb h3 { font-size: clamp(30px, 3.2vw, 52px); font-weight: 300; letter-spacing: -0.04em; line-height: 1; }
+.board-lb p { font-size: 15px; line-height: 1.4; color: var(--ink-2); }
+#board[data-lead='title'][data-v='f'] .board-lb { flex-direction: column; align-items: center; text-align: center; gap: 10px; }
+#board[data-lead='title']:is([data-v='e'], [data-v='f']) .board-say { margin-bottom: clamp(28px, 3.4vw, 52px); }

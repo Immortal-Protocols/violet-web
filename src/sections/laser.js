@@ -113,7 +113,7 @@ const ICON = {
 const key = (k, inner, label, tip = label, more = '') => `<button type="button" class="laser-t${more}" data-k="${k}" aria-label="${label}" data-tip="${tip}">${inner}</button>`;
 
 const MARKUP = `
-  <header class="sec-head keyed"><h2>${HEAD}</h2><div class="layouts laser-set" data-k="head" role="group" aria-label="Where the words stand"><span>words</span><button type="button" data-set="head" data-to="left">left</button><button type="button" data-set="head" data-to="centre">centre</button></div><div class="layouts laser-set" data-k="win" role="group" aria-label="How wide the window is"><span>window</span><button type="button" data-set="win" data-to="full">full</button><button type="button" data-set="win" data-to="narrow">narrow</button></div><p class="body">${BODY}</p></header>
+  <header class="sec-head keyed rise"><h2>${HEAD}</h2><div class="layouts laser-set" data-k="head" role="group" aria-label="Where the words stand"><span>words</span><button type="button" data-set="head" data-to="left">left</button><button type="button" data-set="head" data-to="centre">centre</button></div><div class="layouts laser-set" data-k="win" role="group" aria-label="How wide the window is"><span>window</span><button type="button" data-set="win" data-to="full">full</button><button type="button" data-set="win" data-to="narrow">narrow</button></div><p class="body">${BODY}</p></header>
   <div class="laser-w" data-lay="s">
     <div class="laser-stage">
       <div class="laser-ph"><canvas class="laser-cv" role="img" aria-label="The Violet phone seen from its back, with your drawing on it."></canvas><canvas class="laser-fx" aria-hidden="true"></canvas></div>

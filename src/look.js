@@ -74,7 +74,7 @@ const pick = (k, list, d) => { const v = q.get(k) || saved[k] || d; return list.
 const th = THEMES.find((t) => t.id === q.get('theme'));
 const state = { mode: th ? th.mode : pick('mode', MODES.map((m) => m.id), 'stone'), accent: th ? th.accent : pick('accent', ACCENTS.map((a) => a.id), 'signal'), scan: pick('scan', SCANS, 'auto'), grain: pick('grain', GRAINS, 'fine'), corners: pick('corners', CORNERS, 'round') };
 // the layouts the owner chose (round twelve); any other section starts on its first
-const FIRST = { hero: 'd', words: 'e', security: 'd', can: 'b', build: 'f', board: 'd', source: 'h', type: 'favorit', steps: 'b', flow: 'push', sky: 'j' };
+const FIRST = { hero: 'd', words: 'e', security: 'd', can: 'b', build: 'g', board: 'd', source: 'h', type: 'favorit', steps: 'b', flow: 'push', sky: 'j', makers: 'both' };
 // grain in the containers: 0 none … 60 strong; a tile of specks made once for each strength
 state.cgrain = Math.max(0, Math.min(60, +(q.get('cgrain') ?? saved.cgrain ?? 0) || 0)); let tileOf = -1;
 // the opening's ground: its hue turned (degrees), the strength of its colour and its lightness (per cent), a blur (px)

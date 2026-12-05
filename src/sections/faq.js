@@ -4,12 +4,12 @@
 //   c  the questions as containers at the left, the answer of the one that is on in one large container beside them
 import './faq.css';
 import { FAQ } from '../content.js';
-import { $, $$ } from '../kit.js';
+import { $, $$, rise } from '../kit.js';
 
 const LIST = FAQ.list, narrow = matchMedia('(max-width: 720px)');
 const KEYS = '<div class="layouts" data-layouts="faq"></div>';
-const HEAD = `<div class="sec-head keyed"><h2>${FAQ.head}</h2>${KEYS}</div>`;
-const SIDE = `<div class="faq-side"><h2>${FAQ.head}</h2>${KEYS}</div>`;
+const HEAD = `<div class="sec-head keyed rise"><h2>${FAQ.head}</h2>${KEYS}</div>`;
+const SIDE = `<div class="faq-side rise"><h2>${FAQ.head}</h2>${KEYS}</div>`;
 
 const BUILD = {
   a: () => `<div class="faq-split">${SIDE}<div class="faq-list">${LIST.map(([q, a], i) => `<div class="cbox faq-row">
@@ -38,6 +38,6 @@ export default {
         t.addEventListener('keydown', (e) => { const d = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0; if (!d) return; e.preventDefault(); pick((i + d + tabs.length) % tabs.length, true); }); });
     }
     ctx.onLayout((nv) => { v = nv; build(); });
-    narrow.addEventListener('change', build);
+    narrow.addEventListener('change', () => { build(); rise(el); });
   },
 };
