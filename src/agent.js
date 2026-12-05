@@ -311,7 +311,7 @@ function agentScreen(c, t, R) {
 // where under each name stands who made it (store-all-dark), the sheet that takes a GitHub address on its keyboard
 // (store-all-add-dark), the menu's plate, the bars of the list: measured from the system's reference pictures.
 // One thing is NOT in the system yet and is drawn here in its parts: the menu that a held tile opens on Home, with the
-// line "Share to the Store" (on the phone, holding a tile begins edit mode; the Store's own way is its key "Add an app").
+// line "Open source it" (the owner's wording; it first said "Share to the Store") (on the phone, holding a tile begins edit mode; the Store's own way is its key "Add an app").
 const DK = { G: '#1f1d1c', BOX: '#353431', INK: '#f3f2ed', INK2: '#bebdb4', INK3: '#a5a49b', FIELD: '#2a2826', FILL: '#4b4a46', SCRIM: '#141312', GAP: '#161413', MENU: '#d3d2ca', MENUP: '#bebdb4', MENUINK: '#1f1d1c', FAULT: '#b8402f', NOTE: '#131211' };
 const tonedHex = new Map(), dk = (n) => { const k = n + TONE.join(); let v = tonedHex.get(k); if (!v) { const h = DK[n]; v = toned([1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))); tonedHex.set(k, v); } return v; };
 const SH = { t0: 24.4, touch: 25.5, menu: 26.5, lift: 27.0, pick: 28.3, store: 28.7, sheet: 29.9, type: 30.9, typed: 33.6, add: 34.4, shut: 34.75, mine: 35.5, popped: 38.1, listed: 38.5, others: 40.2, end: 49.6 };
@@ -367,14 +367,14 @@ function storeScreen(c, t) {
   note(c, `${APP} is in the Store`, OUT((t - SH.popped - 0.15) / 0.5) * (1 - OUT((t - SH.others + 0.5) / 0.5)));
 }
 
-// the act on Home: the new tile is held, a menu opens at the finger, "Share to the Store" is chosen, the Store comes from the right
+// the act on Home: the new tile is held, a menu opens at the finger, "Open source it" is chosen, the Store comes from the right
 function share(c, t) {
   if (t < SH.touch - 0.2) return; const tx = 236, ty = 166, held = OUT((t - SH.touch) / 0.25) * (1 - OUT((t - SH.lift) / 0.3)), sk = OUT((t - SH.store) / 0.72);
   if (sk < 1) {
     if (held > 0) { touchAt(c, tx, ty, held);
       const ring = clamp((t - SH.touch) / (SH.menu - SH.touch)); if (ring < 1) { c.globalAlpha = 0.6 * held; c.strokeStyle = '#ffffff'; c.lineWidth = 4; c.lineCap = 'round'; c.beginPath(); c.arc(tx, ty, 58, -Math.PI / 2, -Math.PI / 2 + ring * Math.PI * 2); c.stroke(); c.globalAlpha = 1; } }
     const mk = OUT((t - SH.menu) / 0.42) * (1 - OUT((t - SH.store + 0.05) / 0.36));
-    if (mk > 0.003) { const MX = tx + 8, MY = ty + 8, MW = 436, IH = 88, items = [['Open', 'open'], ['Share to the Store', 'share'], ['Remove', null]], pressed = t >= SH.pick - 0.02 && t < SH.store + 0.4;
+    if (mk > 0.003) { const MX = tx + 8, MY = ty + 8, MW = 436, IH = 88, items = [['Open', 'open'], ['Open source it', 'share'], ['Remove', null]], pressed = t >= SH.pick - 0.02 && t < SH.store + 0.4;
       c.save(); c.translate(MX, MY); c.scale(0.9 + 0.1 * mk, 0.9 + 0.1 * mk); c.translate(-MX, -MY); c.globalAlpha = clamp(mk * 1.4); box(c, MX, MY, MW, IH * items.length, 12); c.fillStyle = DK.MENU; c.fill();
       if (pressed) { c.save(); box(c, MX, MY, MW, IH * items.length, 12); c.clip(); c.fillStyle = DK.MENUP; c.fillRect(MX, MY + IH, MW, IH); c.restore(); }
       font(c, fit(c, 'Remove', 100.5)); c.textBaseline = 'alphabetic';
@@ -385,7 +385,7 @@ function share(c, t) {
 }
 // what stands beside the handset during the share act (when it is told in steps)
 const SHARE = [
-  { at: SH.t0, name: 'Share it to the Store', text: (t) => (t < SH.menu ? `Hold ${APP} on Home.` : 'Choose Share to the Store.') },
+  { at: SH.t0, name: 'Open source it', text: (t) => (t < SH.menu ? `Hold ${APP} on Home.` : 'Choose Open source it.') },
   { at: SH.sheet, name: 'Add your GitHub', text: (t) => { const n = t < SH.type ? 0 : Math.min(REPO.length, Math.ceil(clamp((t - SH.type) / (SH.typed - SH.type)) * REPO.length)); return t >= SH.add ? 'The agent takes it from there.' : n ? REPO.slice(0, n) : 'Type where its code lives.'; } },
   { at: SH.mine, name: 'It is in the Store', text: (t) => (t < SH.popped ? 'Adding it …' : 'Anyone with a Violet phone can get it.') },
   { at: SH.others, name: 'See what others build', text: () => 'New apps arrive all the time.' },
