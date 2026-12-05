@@ -209,3 +209,54 @@
 /* round 52: the slider's keys and its pill are frosted glass on the picture, not a dark plate */
 #order .order-nav .paddle, .order-liq { background: color-mix(in srgb, var(--ground) 46%, transparent); -webkit-backdrop-filter: blur(16px) saturate(1.2); backdrop-filter: blur(16px) saturate(1.2); }
 html[data-wash='sky'] #order .order-nav .paddle, html[data-wash='sky'] .order-liq { background: rgba(242, 241, 236, 0.16); }
+
+/* ── round 61: three more layouts of the order for a phone (setting "phone": quick | price | side | dock). Their markup exists on a phone only.
+   One container shape (the card's corner), one seam (8 px), one key (58 px), the pictures in the row that is swiped. */
+.order-p { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--seam); }
+#order .order-p .order-cart { position: static; }
+#order .order-p .order-row { margin-bottom: 0; }
+#order .order-p .order-row .order-card { flex-basis: 62%; }
+#order .order-p .order-pay .key.big { height: 58px; font-size: 19px; }
+.order-box { display: grid; gap: 14px; padding: 20px; border-radius: var(--r-media); background: var(--soft); }
+
+/* price: on the bare ground, everything in the middle */
+#order .order-pp .order-open { gap: 0; padding-top: 0; justify-items: center; text-align: center; }
+#order .order-pp .order-big { margin: 0; font-size: min(116px, 29.7vw); line-height: 0.88; }
+#order .order-pp .order-lead { margin-top: 14px; max-width: none; font-size: 17px; line-height: 1.4; color: var(--ink); opacity: 0.84; }
+#order .order-pp .order-pay { width: 100%; margin-top: 26px; }
+#order .order-pp .order-line { grid-template-columns: auto minmax(0, 1fr); gap: var(--seam); }
+#order .order-pp .order-qty { grid-template-columns: 44px 24px 44px; height: 58px; padding: 0 4px; }
+#order .order-pp .order-fine { margin-top: 12px; color: var(--ink-2); }
+#order .order-pp .order-plates-q { width: 100%; margin-top: 28px; gap: var(--seam); text-align: left; }
+#order .order-pp .order-plates-q li { display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 12px 14px; }
+#order .order-pp .order-plates-q i { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--ink); }
+#order .order-pp .order-plates-q b { font-size: 15px; font-weight: 400; letter-spacing: -0.01em; line-height: 19px; }
+
+/* side: the back at the left, the purchase at the right, one height */
+#order .order-ps .order-cart { gap: var(--seam); }
+.order-duo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--seam); }
+#order .order-duo .order-card { aspect-ratio: auto; min-height: 0; }
+#order .order-duo .order-card .chip { display: none; }
+#order .order-duo .order-card .order-pic { inset: 14px; }
+.order-buybox { display: flex; flex-direction: column; min-height: 248px; padding: 20px 12px 12px; border-radius: var(--r-media); background: var(--soft); }
+#order .order-buybox .order-price { padding-left: 8px; font-size: min(46px, 11.8vw); line-height: 46px; letter-spacing: -0.05em; }
+#order .order-buybox .order-state { margin-top: 4px; padding-left: 8px; font-size: 14px; line-height: 20px; }
+#order .order-buybox .order-qty { display: grid; grid-template-columns: 1fr 24px 1fr; width: 100%; height: 46px; margin-top: auto; }
+#order .order-buybox .key.big { margin-top: var(--seam); height: 56px; font-size: 18px; }
+.order-duo > .order-fold, #order .order-duo > .order-place, .order-duo > .order-note { grid-column: 1 / -1; }
+.order-duo.open > .order-fold { margin-top: var(--seam); }
+#order .order-duo > .order-note { padding: 0 8px; }
+
+/* dock: the bar that holds at the foot of the window (frosted, as the keys on the pictures are) */
+#order .order-pd .order-dock { position: sticky; top: auto; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); z-index: 3; }
+.order-pbar { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; column-gap: var(--seam); padding: 8px 8px 8px 22px; border-radius: 37px; background: color-mix(in srgb, var(--ground) 66%, transparent); -webkit-backdrop-filter: blur(22px) saturate(1.2); backdrop-filter: blur(22px) saturate(1.2); }
+#order .order-pbar .order-price { font-size: 26px; line-height: 28px; }
+#order .order-pbar .order-state { font-size: 12px; line-height: 14px; white-space: nowrap; }
+#order .order-pbar .order-qty { grid-template-columns: 36px 20px 36px; height: 46px; }
+#order .order-pbar .key.big { width: auto; height: 58px; padding: 0 22px; font-size: 18px; }
+.order-pbar > .order-fold, .order-pbar > .order-note { grid-column: 1 / -1; }
+.order-pbar.open { grid-template-columns: minmax(0, 1fr) auto; padding: 12px; border-radius: 28px; }
+.order-pbar.open .order-pbar-what { padding-left: 10px; }
+#order .order-pbar.open .order-place { grid-column: 1 / -1; width: 100%; margin-top: 10px; }
+#order .order-pbar .order-note { padding: 0 10px; }
+@media (max-width: 380px) { #order .order-pbar:not(.open) .order-state { display: none; } .order-pbar { padding-left: 18px; } }

@@ -12,10 +12,13 @@ import './order.css';
 import { ORDER } from '../content.js';
 import { TW, TH, PLATE, RINGS, mark, wordmark } from '../model.js';
 import { $, $$, clamp, still, css, rise, liquid } from '../kit.js';
+import { registerLayouts } from '../look.js';
+// the order on a phone (round 61): quick is round 58's short cart; price, side and dock are new beside it
+registerLayouts('porder', ['quick', 'price', 'side', 'dock']);
 
 const HAS = ORDER.has, PICS = ORDER.pictures;
 const narrow = matchMedia('(max-width: 720px)');
-const KEYS = '<div class="layouts" data-layouts="order"></div>', PIC = '<div class="order-pic"></div>';
+const KEYS = '<div class="layouts" data-layouts="order"></div><div class="layouts" data-layouts="porder" data-label="phone"></div>', PIC = '<div class="order-pic"></div>';
 const HEAD = `<div class="sec-head keyed rise"><h2>${ORDER.head}</h2>${KEYS}</div>`;
 const QTY = `<div class="order-qty" role="group" aria-label="how many"><button type="button" data-q="-1" aria-label="one fewer"><i></i></button><output>1</output><button type="button" data-q="1" aria-label="one more"><i class="plus"></i></button></div>`;
 // a picture of the phone on a card of the system, its caption a chip lying on it at the lower left
@@ -69,9 +72,29 @@ const QUICK = () => `${HEAD}<div class="order-a order-a-m order-q"><div class="o
     <div class="order-zone rise soft" style="--d:90ms"><p class="order-zt">what you get</p><ul class="order-get order-get-q">${GET.map((n) => `<li><i></i><b>${n}</b></li>`).join('')}</ul></div>
   </div><div class="order-row rise soft" style="--d:160ms" tabindex="0" role="group" aria-label="pictures of the phone">${PICS.map((_, i) => card(i)).join('')}</div></div>`;
 const quick = () => document.documentElement.dataset.narrow !== 'before';
+// round 61: three more for a phone. The parts are the same ones (the plate of the pictures, the pill of how many, the key, the fold of the form).
+const GO = '<button type="button" class="key big hot order-go"><span>checkout</span></button>', PLACE = '<button type="submit" class="key big hot order-place" hidden><span>place order · <span data-sum></span></span></button>', NOTE = '<p class="print order-note" role="status"></p>';
+const GETQ = `<ul class="order-get order-get-q">${GET.map((n) => `<li><i></i><b>${n}</b></li>`).join('')}</ul>`;
+const ROW = (from = 0) => `<div class="order-row rise soft" style="--d:160ms" tabindex="0" role="group" aria-label="pictures of the phone">${PICS.map((_, i) => (i >= from ? card(i) : '')).join('')}</div>`;
+// price: nothing round it. The price very large in the middle, one sentence, how many and the key in one line; then what you get as four plates, then the pictures
+const P_PRICE = () => `${HEAD}<div class="order-a-m order-p order-pp"><div class="order-cart order-open">
+    <p class="order-big rise soft" data-sum></p><p class="order-lead rise soft" style="--d:70ms">One phone, lasered to order.</p>
+    <form class="order-pay rise soft" style="--d:140ms"><div class="order-foldslot"></div><div class="order-line">${QTY}${GO}${PLACE}</div>${NOTE}</form>
+    <p class="order-fine rise soft" style="--d:200ms">Shipping is worked out at checkout.</p>
+    <ul class="order-plates order-plates-q rise soft" style="--d:260ms">${GET.map((n) => `<li><i></i><b>${n}</b></li>`).join('')}</ul>
+  </div>${ROW()}</div>`;
+// side: the thing and the purchase side by side: the back on its card at the left; at the right the price, how many and the key; what you get under both
+const P_SIDE = () => `${HEAD}<div class="order-a-m order-p order-ps"><div class="order-cart">
+    <form class="order-pay order-duo rise soft">${card(0)}<div class="order-buybox"><p class="order-price" data-sum></p><p class="order-state">lasered to order</p>${QTY}${GO}</div><div class="order-foldslot"></div>${PLACE}${NOTE}</form>
+    <div class="order-box rise soft" style="--d:90ms"><p class="order-zt">what you get</p>${GETQ}</div>
+  </div>${ROW(1)}</div>`;
+// dock: the pictures and what you get; the purchase is one bar that holds at the foot of the window for as long as the section is in view
+const P_DOCK = () => `${HEAD}<div class="order-a-m order-p order-pd">${ROW()}<div class="order-box rise soft" style="--d:90ms"><p class="order-zt">what you get</p>${GETQ}</div>
+    <div class="order-cart order-dock"><form class="order-pay order-pbar"><div class="order-foldslot"></div><div class="order-pbar-what"><p class="order-price" data-sum></p><p class="order-state">lasered to order</p></div>${QTY}${GO}${PLACE}${NOTE}</form></div></div>`;
+const PH = { price: P_PRICE, side: P_SIDE, dock: P_DOCK }; let ph = 'quick';
 // on a wide screen one column of large cards, the last five waiting as small squares that change places with the third; on a phone every picture in one row to swipe
 const PAGE = (v) => { const one = v !== 'b'; return narrow.matches   /* (s: layout a with its pictures in a column, as they were before the slider) */
-  ? quick() ? QUICK() : `${HEAD}<div class="order-a order-a-m"><div class="order-row" tabindex="0" role="group" aria-label="pictures of the phone">${PICS.map((_, i) => card(i)).join('')}</div>${CART(one)}</div>`
+  ? quick() ? (PH[ph] || QUICK)() : `${HEAD}<div class="order-a order-a-m"><div class="order-row" tabindex="0" role="group" aria-label="pictures of the phone">${PICS.map((_, i) => card(i)).join('')}</div>${CART(one)}</div>`
   : v === 'c' ? OPEN() : v === 'd' ? DOCK() : `${HEAD}<div class="order-a">${v === 's' ? STACK() : SLIDE()}${CART(one)}</div>`; };
 
 // the form that opens on the key: made once and carried from layout to layout, so what was typed stays
@@ -128,7 +151,7 @@ export default {
 
     function build() {
       el.innerHTML = PAGE(v);
-      const slot = $('.layouts', el); if (keys) slot.replaceWith(keys); else keys = slot;      // the loader fills these keys once; they are kept
+      const slots = $$('.layouts', el); if (keys) slots.forEach((s, i) => s.replaceWith(keys[i])); else keys = slots;      // the loader fills these keys once; they are kept
       $('.order-foldslot', el).replaceWith(fold); picture(); swap(); slide();
       watch.disconnect(); cart = $('.order-cart', el); note = $('.order-note', el); watch.observe(cart); hold();
       const out = $('output', el), qs = $$('.order-qty button', el), pay = $('.order-pay', el);
@@ -141,6 +164,7 @@ export default {
       show();
     }
     ctx.onLayout((nv) => { v = nv; build(); });
+    ctx.onLook((L) => { const now = L.layouts.porder || 'quick'; if (now === ph) return; ph = now; if (narrow.matches && cart) { build(); rise(el); } });   // another layout for a phone
     { let was = document.documentElement.dataset.narrow; ctx.onLook(() => { const now = document.documentElement.dataset.narrow; if (now !== was) { was = now; if (narrow.matches) { build(); rise(el); } } }); }   // the phone layout was changed: the cart is built again
     narrow.addEventListener('change', () => { build(); rise(el); });      // the keys were filled by the loader once and are carried over
   },
