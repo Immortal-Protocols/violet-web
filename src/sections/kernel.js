@@ -25,7 +25,9 @@
 import './kernel.css';
 import { SECURITY, USES, MATH } from '../content.js';
 import { xrayView } from '../xray.js';
-import { $, $$, still, liquid } from '../kit.js';
+import { $, $$, still, liquid, rise } from '../kit.js';
+import { registerLayouts, layoutKeys } from '../look.js';
+import { TW, TH, PLATE, RINGS, mark, wordmark } from '../model.js';
 
 const LS = SECURITY.layers, PI = Math.PI, OTHER = USES.list.filter((u) => u.spec !== 'phone');
 const pad = (d) => `<button type="button" class="paddle${d < 0 ? ' back' : ''}" aria-label="${d < 0 ? 'the card before' : 'the next card'}" data-d="${d}"></button>`;
@@ -38,8 +40,24 @@ const nav = (n) => `<div class="kernel-nav"><div class="kernel-dots" aria-hidden
 // comes a moment after the one before it when the card comes to the middle, as if written.
 const say = (c) => `<div class="kernel-name"><h3>${c.name}</h3></div><p>${c.text}</p>`;
 const EQS = `<div class="kernel-eqs" role="img" aria-label="Two of the rules that are proved: the size of O is at most 1; the complement of A and P have nothing in common."><p class="kernel-eq"><span style="--k:0">|<i>O</i>|</span><span style="--k:1">≤</span><b style="--k:2">1</b></p><p class="kernel-eq"><i class="over" style="--k:4">A</i><span style="--k:5">∩</span><i style="--k:6">P</i><span style="--k:7">=</span><b style="--k:8">∅</b></p></div>`;
-const mathHead = `<header class="sec-head keyed rise"><h2>${MATH.head}</h2><p class="body">${MATH.body}</p><div class="layouts" data-layouts="kernel"></div></header>`;
+const mhead = (cls) => `<header class="sec-head keyed rise ${cls}"><h2>${MATH.head}</h2><p class="body">${MATH.body}</p><div class="layouts" data-layouts="kernel"></div><div class="layouts named" data-layouts="proof" data-label="proof"></div></header>`, mathHead = mhead('kernel-headl');
+// round 66: the pictures of n, o and p. None holds words of the text; each fills its card.
+registerLayouts('proof', ['type', 'inside', 'etched']); let proofV = 'type';
+const machs = () => `<div class="kernel-machs">${OTHER.map((u) => `<figure class="kernel-machine" data-use="${u.spec}"><canvas aria-hidden="true"></canvas><figcaption>${u.name}</figcaption></figure>`).join('')}</div>`;
+const proofPic = () => (proofV === 'etched' ? `<div class="kernel-back"><canvas class="kernel-etch" width="${TH}" height="${TW}" role="img" aria-label="The back of the phone with the two rules lasered into it."></canvas></div>` : `<div class="kernel-pf kernel-pf-${proofV}"><div class="kernel-xr" data-xr="0"><canvas aria-hidden="true"></canvas></div>${EQS}</div>`);
+const shieldPic = () => `<div class="kernel-pf kernel-sh"><div class="kernel-xr" data-xr="2"><canvas aria-hidden="true"></canvas><i class="kernel-scan" aria-hidden="true"></i><span class="chip kernel-alert" aria-hidden="true">unusual activity</span></div></div>`;
+const PICS3 = [machs, proofPic, shieldPic];
+const gcards = () => MATH.cards.map((c, i) => `<article class="kernel-gcard"><div class="media kernel-gpic">${PICS3[i]()}</div><p class="kernel-cap"><b>${c.name}.</b> ${c.text}</p></article>`).join('');
+// the two rules lasered into the back: the back lies on its side, the cameras at the left, so the rules read along it
+function etch(cv) { const x = cv.getContext('2d'), fam = getComputedStyle(document.body).fontFamily, W = TH, H = TW, size = H * 0.2;
+  x.save(); x.translate(0, H); x.rotate(-PI / 2); x.fillStyle = PLATE; x.fillRect(0, 0, TW, TH); wordmark(x); for (const k of RINGS) { x.beginPath(); x.arc(k.x, k.y, k.r, 0, 7); x.fillStyle = 'rgba(6, 6, 7, 0.55)'; x.fill(); x.lineWidth = 1.5; x.strokeStyle = mark(0.14); x.stroke(); } x.restore();
+  const line = (parts, cy) => { const f = (it) => `${it ? 'italic ' : ''}300 ${size}px ${fam}`, ms = parts.map(([txt, it]) => { x.font = f(it); return x.measureText(txt).width; }); let px = W * 0.56 - ms.reduce((a, b) => a + b, 0) / 2; x.textAlign = 'left'; x.textBaseline = 'alphabetic'; x.fillStyle = mark(0.72);
+    parts.forEach(([txt, it, over], i) => { x.font = f(it); x.fillText(txt, px, cy); if (over) x.fillRect(px + size * 0.08, cy - size * 0.88, ms[i] - size * 0.04, size * 0.045); px += ms[i]; }); };
+  line([['|', 0], ['O', 1], ['|', 0], [' ≤ ', 0], ['1', 0]], H * 0.44); line([['A', 1, 1], [' ∩ ', 0], ['P', 1], [' = ', 0], ['∅', 0]], H * 0.75); }
 const MARKUP = {
+  n: () => `${mhead('kernel-headc')}<div class="media kernel-stage rise">${PICS3.map((f, i) => `<div class="kernel-panel" data-i="${i}">${f()}</div>`).join('')}</div><div class="kernel-cols rise" style="--d:120ms">${MATH.cards.map((c, i) => `<button type="button" class="kernel-col" data-i="${i}" aria-pressed="false"><i aria-hidden="true"></i><b>${c.name}</b><span>${c.text}</span></button>`).join('')}</div>`,
+  o: () => `${mhead('kernel-headl')}<div class="kernel-gal">${gcards()}</div><div class="kernel-gnav">${pad(-1)}${pad(1)}</div>`,
+  p: () => `${mhead('kernel-headc')}<div class="kernel-gal kernel-galc">${gcards()}</div><div class="kernel-gnav kernel-gnavc">${pad(-1)}${pad(1)}</div>`,
   m: () => `${mathHead}<div class="kernel-row">
     <article class="media kernel-card kernel-mil"><div class="kernel-pic kernel-cycle">${OTHER.map((u) => `<figure class="kernel-mach" data-use="${u.spec}"><canvas aria-hidden="true"></canvas></figure>`).join('')}<span class="chip kernel-which"></span><span class="kernel-cdots" aria-hidden="true">${OTHER.map(() => '<i></i>').join('')}</span></div><div class="kernel-text">${say(MATH.cards[0])}</div></article>
     <article class="media kernel-card kernel-math" data-layer="0"><div class="kernel-pic"><canvas aria-hidden="true"></canvas></div><div class="kernel-text">${EQS}${say(MATH.cards[1])}</div></article>
@@ -59,10 +77,10 @@ const MARKUP = {
 
 export default {
   id: 'kernel',
-  layouts: ['m', 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'],
+  layouts: ['n', 'o', 'p', 'm', 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'],
   mount(el, ctx) {
     let off = [];
-    ctx.onLayout((v) => {
+    const run = (v) => {
       for (const f of off) f(); off = []; if (!MARKUP[v]) v = 'a';
       el.innerHTML = MARKUP[v]();
       // the handset's upper half, near, turning a very little; one layer's parts lit (in d the layer is the chosen one)
@@ -105,6 +123,32 @@ export default {
           if (!still) timer = setInterval(() => { if (!own && seenNow && !document.hidden) pick((on + 1) % items.length); }, 4000); pick(0);
         }
       }
+      if ('nop'.includes(v)) {
+        // the handsets seen through (one size for all of them in a layout), each with its layer lit; "inside" shows more of the handset, so the rules have its battery to stand on
+        $$('[data-xr] canvas', el).forEach((cv) => { const i = +cv.closest('[data-xr]').dataset.xr, deep = !!cv.closest('.kernel-pf-inside'); let view = null;
+          view = xrayView(cv, { pose: (t) => { const L = LS[i]; view.phone.sel = [L.id, L.id, 0, 1]; return { x: 0, y: deep ? -4.4 : -6.6, s: deep ? 1.5 : 1.74, rx: 0.02, ry: PI + (still ? 0.08 : 0.08 + 0.1 * Math.sin(t * 0.3 + i * 2)), scan: 1, xr: 1, pal: 0, face: 0 }; } });
+          const real = view.ctx; view.ctx = { clearRect: (...a) => real.clearRect(...a), drawImage: (...a) => { real.drawImage(...a); view.phone.sel = null; } }; off.push(() => view.remove()); });
+        const back = $('.kernel-etch', el); if (back) document.fonts.ready.then(() => { if (back.isConnected) etch(back); });
+        // the machines: each is lit in turn
+        { const figs = $$('.kernel-machs .kernel-machine', el); let mi = 0; if (figs.length) { figs[0].classList.add('on'); if (!still) { const tm = setInterval(() => { if (document.hidden) return; figs[mi].classList.remove('on'); mi = (mi + 1) % figs.length; figs[mi].classList.add('on'); }, 2400); off.push(() => clearInterval(tm)); } } }
+        if (v === 'n') {
+          // the column pointed at or pressed is the one shown; until one is, each has its turn (6 s), only while the picture is on screen
+          const panels = $$('.kernel-panel', el), cols = $$('.kernel-col', el), stage = $('.kernel-stage', el); let on = -1, own = false, seenNow = false; delete el.dataset.own;
+          const pick = (i) => { if (i === on) return; on = i; panels.forEach((p, k) => p.classList.toggle('on', k === i)); cols.forEach((c, k) => { c.classList.toggle('on', k === i); c.setAttribute('aria-pressed', k === i); }); };
+          cols.forEach((c, i) => { const take = () => { own = true; el.dataset.own = '1'; pick(i); }; c.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') take(); }); c.addEventListener('focus', take); c.addEventListener('click', take); });
+          const io = new IntersectionObserver(([e]) => { seenNow = e.isIntersecting; }, { threshold: 0.35 }); io.observe(stage); pick(0);
+          const tm = still ? 0 : setInterval(() => { if (!own && seenNow && !document.hidden) pick((on + 1) % panels.length); }, 6000); off.push(() => { io.disconnect(); clearInterval(tm); });
+        } else {
+          // the row of cards: o begins at its left end; p begins on the middle card and marks the one in the middle
+          const gal = $('.kernel-gal', el), cards = $$('.kernel-gcard', gal), pads = $$('.kernel-gnav .paddle', el), mid = v === 'p'; let on = -1;
+          const at = (c) => (mid ? c.offsetLeft + c.offsetWidth / 2 - gal.clientWidth / 2 : c.offsetLeft - parseFloat(getComputedStyle(gal).paddingLeft));
+          const mark2 = () => { let best = 0, d = 1e9; cards.forEach((c, i) => { const x = Math.abs(at(c) - gal.scrollLeft); if (x < d) { d = x; best = i; } }); if (best !== on) { on = best; cards.forEach((c, j) => c.classList.toggle('on', j === best)); } pads[0].disabled = gal.scrollLeft < 4; pads[1].disabled = gal.scrollLeft > gal.scrollWidth - gal.clientWidth - 4; };
+          const to = (i, fast) => gal.scrollTo({ left: at(cards[Math.max(0, Math.min(cards.length - 1, i))]), behavior: fast || still ? 'auto' : 'smooth' });
+          gal.addEventListener('scroll', mark2, { passive: true }); const ro = new ResizeObserver(mark2); ro.observe(gal); off.push(() => ro.disconnect());
+          if (mid) requestAnimationFrame(() => { gal.style.scrollSnapType = 'none'; to(1, true); gal.style.scrollSnapType = ''; mark2(); }); else mark2();
+          pads.forEach((b) => b.addEventListener('click', () => to(on + +b.dataset.d))); if (mid) cards.forEach((c, i) => c.addEventListener('click', () => { if (i !== on) to(i); }));
+        }
+      }
       if (v === 'm') {
         // the machines of the first card: one is drawn at a time; every few seconds the next comes softly (only while the card is on screen). A drawing is
         // only kept running while it is seen: the one that went is given back a moment after it has faded.
@@ -127,6 +171,9 @@ export default {
         const pick = (i) => { if (i === chosen) return; chosen = i; card.classList.add('swap'); clearTimeout(timer); timer = setTimeout(() => { const L = LS[i]; $('h3', card).textContent = L.name; $('.chip', card).textContent = L.what; $('p', card).textContent = L.text; card.classList.remove('swap'); }, 180); };
         const set = liquid($('.kernel-pill', el), (i) => pick(i)); keys.forEach((b, i) => b.addEventListener('click', () => { pick(i); set(i); })); set(0);
       }
-    });
+    };
+    let lastV = 'a'; ctx.onLayout((v) => { lastV = v; run(v); });
+    // another way to show the proof: the section is built again as it stands
+    ctx.onLook((L) => { const p = L.layouts.proof || 'type'; if (p === proofV) return; proofV = p; if ('nop'.includes(lastV)) { run(lastV); layoutKeys(el); rise(el); } });
   },
 };
