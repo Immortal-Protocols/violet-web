@@ -91,6 +91,7 @@ const GAME = (() => {
   const dots = []; MAZE.forEach((row, y) => [...row].forEach((ch, x) => { if (ch === '.') dots.push([x, y, eaten.get(id(x, y)) ?? 1e9]); }));
   return { path, dots, chasers: [chase([9, 17], 0, 3), chase([9, 1], 1, 4), chase([1, 17], 0, 6)] };
 })();
+const sp = (x, z, r) => { if (x <= 0) return 0; const w = 6.2832 / r; if (z >= 1) return 1 - Math.exp(-w * x) * (1 + w * x); const wd = w * Math.sqrt(1 - z * z); return 1 - Math.exp(-z * w * x) * (Math.cos(wd * x) + ((z * w) / wd) * Math.sin(wd * x)); };   // a spring as Apple sets one (damping, response in s): where it stands x s after it was let go
 const smooth = (x) => { x = clamp(x); return x * x * (3 - 2 * x); }, softer = (x) => { x = clamp(x); return x * x * x * (x * (6 * x - 15) + 10); };   // (softer: it starts and ends with no speed and no push)
 // where something is on its way at the moment s: at an even speed along it (it used to ease from square to square, which read as stop and go)
 const at = (list, s) => { const i = Math.max(0, Math.min(list.length - 2, Math.floor(s))), f = Math.min(1, Math.max(0, s - i)), a = list[i], b = list[i + 1]; return [lerp(a[0], b[0], f), lerp(a[1], b[1], f)]; };
@@ -319,11 +320,11 @@ const note = (c, text, k) => { if (k <= 0.003) return; font(c, 26); const w = c.
 // one bar of the Store's list, as the list "All" sets it: the picture of dots, the name, under it who made it, the key
 function bar(c, y, app, k, t, age = 9) {
   const a = clamp(k * 1.5), fillK = app.mine ? clamp((t - SH.mine - 0.3) / (SH.popped - SH.mine - 0.3)) : 1, busy = app.mine && fillK < 1, since = t - SH.popped, pop = app.mine && since > 0 ? Math.sin(clamp(since / 0.5) * Math.PI) * 0.04 : 0;
-  c.save(); c.globalAlpha = a; c.translate(0, -(1 - OUT(k)) * 30); if (k < 1) { const z = 0.93 + 0.07 * OUT(k); c.translate(360, y + 64); c.scale(z, z); c.translate(-360, -(y + 64)); } if (pop > 0) { c.translate(360, y + 64); c.scale(1 + pop, 1 + pop); c.translate(-360, -(y + 64)); } box(c, 24, y, 672, 128, 12); c.fillStyle = dk('BOX'); c.fill();
+  c.save(); c.globalAlpha = a; if (age < 1.4) { const z = 0.84 + 0.16 * sp(age, 0.68, 0.3); c.translate(360, y + 64); c.scale(z, z); c.translate(-360, -(y + 64)); } if (pop > 0) { c.translate(360, y + 64); c.scale(1 + pop, 1 + pop); c.translate(-360, -(y + 64)); } box(c, 24, y, 672, 128, 12); c.fillStyle = dk('BOX'); c.fill();
   if (app.mine && since > 0 && since < 1.4) { c.globalAlpha = a * 0.55 * (1 - smooth(since / 1.4)); c.fillStyle = dk('FILL'); box(c, 24, y, 672, 128, 12); c.fill(); c.globalAlpha = a; }
   if (busy && fillK > 0) { c.save(); box(c, 24, y, 672, 128, 12); c.clip(); c.fillStyle = dk('FILL'); c.fillRect(24, y, 672 * (0.12 * OUT(fillK * 4) + 0.88 * INOUT(fillK)), 128); c.restore(); }
   if (!app.mine && age < 1.5) { c.globalAlpha = a * 0.5 * (1 - smooth(age / 1.5)); c.fillStyle = dk('FILL'); box(c, 24, y, 672, 128, 12); c.fill(); c.globalAlpha = a; }
-  if (!app.mine && age < 2.8) { const al = clamp(age / 0.3) * (1 - smooth((age - 2.2) / 0.6)); c.globalAlpha = a * al; font(c, 24); c.fillStyle = dk('INK2'); c.textAlign = 'right'; c.textBaseline = 'alphabetic'; c.fillText('new', 548, y + 72); c.textAlign = 'left'; dot(c, 568, y + 64, 8, HOT); c.globalAlpha = a; }
+  if (!app.mine && age < 2.8) { const al = clamp(age / 0.3) * (1 - smooth((age - 2.2) / 0.6)); c.globalAlpha = a * al; font(c, 24); c.fillStyle = HOT; c.textAlign = 'right'; c.textBaseline = 'alphabetic'; c.fillText('new', 548, y + 72); c.textAlign = 'left'; dot(c, 568, y + 64, 8, HOT); c.globalAlpha = a; }
   const ink = app.mine ? dk('INK') : dk('INK3'); if (app.icon) dots16(c, app.icon, 56, y + 32, 4, 1.55, ink); else icon(c, app.name, 58, y + 34, 12, ink);
   font(c, fit(c, 'Weather', 131.5)); c.fillStyle = dk('INK'); c.textBaseline = 'alphabetic'; c.fillText(app.name, 153, y + 63);
   font(c, fit(c, 'by the agent', 127.5)); c.fillStyle = dk('INK2'); c.fillText(`by ${app.by}`, 153, y + 91);
@@ -339,27 +340,32 @@ function bar(c, y, app, k, t, age = 9) {
 // ("Top Games Tools Media All") in that row's colours and letters. When the others' apps have come, Missions is pressed: the plate goes over, and the list
 // goes over with it. The missions and their points are the page's own (sections/build.js), with short names.
 const MISSIONS = [['A camera app', 'camera', 450], ['A messages app', 'messages', 400], ['Whatever you want', 'build', 300], ['Phone internet', 'browser', 800], ['All eight cores', 'pixels', 700], ['Verified boot', 'settings', 600], ['Encrypted storage', 'files', 550]];
-function kinds(c, t) { const k = softer((t - SH.miss - 0.1) / 0.5); c.fillStyle = dk('G'); c.fillRect(0, 300, W, 112); c.fillStyle = dk('FIELD'); box(c, 24, 308, 672, 96, 12); c.fill(); c.fillStyle = dk('BOX'); box(c, 32 + 328 * k, 316, 328, 80, 8); c.fill();
-  font(c, fit(c, 'Games', 90)); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = k < 0.5 ? dk('INK') : dk('INK2'); c.fillText('Apps', 196, 357); c.fillStyle = k < 0.5 ? dk('INK2') : dk('INK'); c.fillText('Missions', 524, 357); c.textAlign = 'left'; c.textBaseline = 'alphabetic';
-  touchAt(c, 524, 356, Math.sin(clamp((t - SH.miss + 0.14) / 0.4) * Math.PI)); }
+// The key is pressed first, to be seen: the finger's mark stands on it for a third of a second and the word gives a little. Then the plate goes
+// over on a spring: its leading edge is quicker than its trailing one, so it is longer on its way and whole again where it lands.
+function kinds(c, t) { const x = t - SH.miss - 0.1, lead = sp(x, 0.8, 0.36), trail = sp(x - 0.05, 0.84, 0.46), press = Math.sin(clamp((t - SH.miss + 0.36) / 0.5) * Math.PI), k = clamp(lead);
+  c.fillStyle = dk('G'); c.fillRect(0, 300, W, 112); c.fillStyle = dk('FIELD'); box(c, 24, 308, 672, 96, 12); c.fill(); c.fillStyle = dk('BOX'); const x0 = 32 + 328 * Math.min(trail, lead), x1 = 360 + 328 * Math.max(trail, lead); box(c, x0, 316, x1 - x0, 80, 8); c.fill();
+  font(c, fit(c, 'Games', 90)); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = k < 0.5 ? dk('INK') : dk('INK2'); c.fillText('Apps', 196, 357);
+  c.save(); c.translate(524, 357); c.scale(1 - 0.06 * press, 1 - 0.06 * press); c.fillStyle = k < 0.5 ? dk('INK2') : dk('INK'); c.fillText('Missions', 0, 0); c.restore(); c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+  touchAt(c, 524, 356, press, 56); }
 function mrow(c, y, [name, pic, pts]) { box(c, 24, y, 672, 128, 12); c.fillStyle = dk('BOX'); c.fill(); const g = DOTS[pic]; if (g) dots16(c, g, 56, y + 32, 4, 1.55, dk('INK3')); else icon(c, name, 58, y + 34, 12, dk('INK3'));
-  font(c, fit(c, 'Weather', 131.5)); c.fillStyle = dk('INK'); c.textBaseline = 'alphabetic'; c.fillText(name, 153, y + 63); font(c, fit(c, 'by the agent', 127.5)); c.fillStyle = dk('INK2'); c.fillText(`${pts} pt`, 153, y + 91);
+  font(c, fit(c, 'Weather', 131.5)); c.fillStyle = dk('INK'); c.textBaseline = 'alphabetic'; c.fillText(name, 153, y + 59); font(c, 27, 500); c.fillStyle = HOT; c.fillText(`+${pts} pt`, 153, y + 97);
   c.fillStyle = dk('FIELD'); box(c, 593, y + 26, 78, 76, 10); c.fill(); const o = GLYPHS.open; if (o) dots16(c, o, 632 - 16.2, y + 64 - 16.2, 3.6, 1.45, dk('INK')); }
 // the Store: its list, what has arrived in it, and the sheet that takes the address
 function storeScreen(c, t) {
   if (ok(P.store)) c.drawImage(P.store, 0, 0, W, H); else { c.fillStyle = dk('G'); c.fillRect(0, 0, W, H); }
-  const n = arrived(t), mk = softer((t - SH.miss - 0.16) / 0.6);   // mk: how far the list has gone over to the missions
+  const n = arrived(t), mx = t - SH.miss - 0.12, mk = mx > 0 ? 1 : 0, gone = softer(mx / 0.3);   // mx: how long ago the list began to go over to the missions
   kinds(c, t);
   if (n > 0 || mk > 0) { c.save(); c.beginPath(); c.rect(0, 430, W, 976); c.clip(); c.fillStyle = dk('G'); c.fillRect(0, 430, W, 976);
-    if (mk < 1) { c.save(); c.globalAlpha = 1 - mk; c.translate(-mk * 200, 0);
+    if (gone < 1) { c.save(); c.globalAlpha = 1 - gone; c.translate(-gone * 420, 0);   /* (the apps leave to the left, all at once, quickly) */
       // a newcomer takes the first place; every row under it goes down one. They do not go as one block: a row starts a moment after the one above it (22 ms,
       // no more than six rows' worth), and each goes softly (no speed at its start or its end), so the list gives way as a wave
-      const give = (m, depth) => 136 * softer((t - ARRIVE[m] - 0.022 * Math.min(6, depth)) / 0.72);
-      for (let i = n - 1; i >= 0; i--) { let y = 436; for (let m = i + 1; m < ARRIVE.length; m++) y += give(m, m - i); if (y < 1420) bar(c, y, FEED[i], OUT((t - ARRIVE[i]) / 0.62), t, t - ARRIVE[i]); }
+      const give = (m, depth) => { const d = Math.min(6, depth); return 136 * sp(t - ARRIVE[m] - 0.014 * d, 0.8 + 0.01 * d, 0.42 + 0.02 * d); };   /* (the rows nearest the newcomer are the quickest and bounce a hair; the ones further down are softer) */
+      for (let i = n - 1; i >= 0; i--) { let y = 436; for (let m = i + 1; m < ARRIVE.length; m++) y += give(m, m - i); if (y < 1420) bar(c, y, FEED[i], clamp((t - ARRIVE[i]) / 0.16), t, t - ARRIVE[i]); }
       if (ok(P.store)) for (let j = 0; j < 8; j++) { let y = 436 + 136 * j; for (let m = 0; m < ARRIVE.length; m++) y += give(m, m + 1 + j); if (y < 1420) c.drawImage(P.store, 0, 436 + 136 * j, W, 136, 0, y, W, 136); }
       c.restore(); }
     // the missions come in from the right, where their key is, as one list
-    if (mk > 0) { c.save(); c.globalAlpha = mk; c.translate((1 - mk) * 200, 0); MISSIONS.forEach((m, j) => mrow(c, 436 + 136 * j, m)); c.restore(); }
+    // the missions come in from the right, where their key is: each row on a spring, a row a moment after the one above it (the gaps grow shorter)
+    if (mk > 0) MISSIONS.forEach((m, j) => { const x = mx - 0.05 - 0.2 * (1 - Math.exp(-j * 0.32)), k = sp(x, 0.82, 0.46); if (x <= 0) return; c.save(); c.globalAlpha = clamp(x / 0.12); c.translate((1 - k) * 560, 0); mrow(c, 436 + 136 * j, m); c.restore(); });
     c.restore(); }
   const up = OUT((t - SH.sheet) / 0.62) * (1 - INOUT((t - SH.shut) / 0.5));
   if (up > 0.002) { c.globalAlpha = 0.82 * up; c.fillStyle = dk('SCRIM'); c.fillRect(0, 56, W, H - 56); c.globalAlpha = 1; const oy = (1 - up) * 800;
@@ -385,7 +391,7 @@ function share(c, t) {
       c.save(); c.translate(MX, MY); c.scale(0.9 + 0.1 * mk, 0.9 + 0.1 * mk); c.translate(-MX, -MY); c.globalAlpha = clamp(mk * 1.4); box(c, MX, MY, MW, IH * items.length, 12); c.fillStyle = DK.MENU; c.fill();
       if (pressed) { c.save(); box(c, MX, MY, MW, IH * items.length, 12); c.clip(); c.fillStyle = DK.MENUP; c.fillRect(MX, MY + IH, MW, IH); c.restore(); }
       font(c, fit(c, 'Remove', 100.5)); c.textBaseline = 'alphabetic';
-      items.forEach(([name, g], i) => { const y = MY + i * IH; if (g && GLYPHS[g]) dots16(c, GLYPHS[g], MX + 52 - 15.3, y + 44 - 15.3, 3.4, 1.35, DK.MENUINK); else dot(c, MX + 52, y + 44, 6, DK.FAULT); c.fillStyle = DK.MENUINK; c.fillText(name, MX + 98, y + 55); });
+      items.forEach(([name, g], i) => { const y = MY + i * IH; if (g && GLYPHS[g]) dots16(c, GLYPHS[g], MX + 52 - 15.3, y + 44 - 15.3, 3.4, 1.35, DK.MENUINK); else dot(c, MX + 52, y + 44, 6, DK.FAULT); c.fillStyle = DK.MENUINK; c.fillText(name, MX + 98, y + 55); if (name === 'Open source it') { c.save(); font(c, 25); c.textAlign = 'right'; c.fillStyle = HOT; c.fillText('+300 pt', MX + MW - 22, y + 54); c.restore(); } });
       c.restore(); c.globalAlpha = 1; touchAt(c, MX + 250, MY + IH * 1.5, Math.sin(clamp((t - SH.pick) / 0.34) * Math.PI)); }
   }
   if (sk > 0) { c.globalAlpha = 0.4 * sk; c.fillStyle = '#000'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; c.save(); c.translate((1 - sk) * W, 0); storeScreen(c, t); c.restore(); }
@@ -403,6 +409,7 @@ const GAINS = [
   { at: 0, name: 'Unlimited free software', text: (t) => (t < T.send ? 'Say what you want.' : t < T.app ? 'The agent builds it.' : 'It is yours.') },
   { at: SH.t0, name: 'Contribute and earn points', short: 'Earn points', pts: true, text: (t) => (t < SH.sheet ? 'Open source your app.' : t < SH.mine ? 'Add your GitHub.' : 'It is in the Store.') },
   { at: SH.others + 0.3, name: 'Get every app others build', text: () => 'New apps arrive all the time.' },
+  { at: SH.miss - 0.3, name: 'Start a mission', text: () => 'Pick one. Your agent builds it.' },   // (round 68, the owner: the Store goes over to its missions here)
 ];
 // the second pill's points: three bursts [when, how long, how many], each a quick count that comes to rest: you chose Open source it, your GitHub is
 // added, it is in the Store. 300 in all: what the missions give for "Whatever you want on it" (sections/build.js; a proposal there too). A pure function
@@ -459,14 +466,14 @@ function run(c, t, S) {
 }
 
 export function agentDemo(root) {
-  const S = { start: 'side', E: edge(33), R: ring(90) }; S.R.view = 'list'; S.R.bars = { h: new Array(WAVE).fill(0), l: 0, acc: 0 }; S.R.talk = 'left'; let t = still ? T.app + 3.4 : 0, xr = false, zm = 'wide', scrub = null, holdAt = null, rate = 1, rateTo = 1, on = -1, shown = '', steps = STEPS(S.start), gains = false, odo = [], ptsEl = null, plusEl = null, plusWas = '', track = [], trackWas = [], ptsWas = -1, kickWas = -1, ptsNow = 0, swell = 0, ptsIn = null, ptsSize = 0, blurWas = ['', '', ''], posWas = [0, 0, 0], spd = [0, 0, 0], act = 0, wantAct = 0, swapping = false, feedN = -1; const agSteps = STEPS(S.start);
+  const S = { start: 'side', E: edge(33), R: ring(90) }; S.R.view = 'list'; S.R.bars = { h: new Array(WAVE).fill(0), l: 0, acc: 0 }; S.R.talk = 'left'; let t = still ? T.app + 3.4 : 0, xr = false, zm = 'wide', scrub = null, holdAt = null, rate = 1, rateTo = 1, on = -1, shown = '', steps = STEPS(S.start), gains = false, odo = [], ptsEl = null, plusEl = null, plusWas = '', track = [], trackWas = [], ptsWas = -1, kickWas = -1, ptsNow = 0, ptsVel = 0, swell = 0, ptsIn = null, ptsSize = 0, blurWas = ['', '', ''], posWas = [0, 0, 0], spd = [0, 0, 0], act = 0, wantAct = 0, swapping = false, feedN = -1; const agSteps = STEPS(S.start);
   try { const q = new URLSearchParams(location.search), v = null, s = null, b = null; {   /* (settled: called with the side key, the build as a list, the built phone; what was once chosen for them is no longer read) */ const z0 = q.get('agent-zoom') || localStorage.getItem('violet-agent-zoom2'); if (['near', 'wide', 'close'].includes(z0)) zm = z0; } if (s === 'talk' || s === 'side') S.start = s; if (b === 'code' || b === 'list') S.R.view = b; } catch { /* no store */ }
   const list = $('#agent-steps', root), sets = $$('.agent-set', root); let keys = [], says = [], rail = null; const time = $('#agent-time', root), clockEl = time && $('.agent-clock span', time), dotsEl = time && $('.agent-dots', time), pauseEl = time && $('.agent-pause', time); let dots = [], paused = false;
   if (pauseEl) pauseEl.addEventListener('click', () => { paused = !paused; pauseEl.setAttribute('aria-pressed', String(paused)); pauseEl.setAttribute('aria-label', paused ? 'Play the run' : 'Pause the run'); });
   const measure = () => { if (!list) return; for (const k of keys) { const b = k.querySelector('b'); if (b && b.offsetWidth) k.style.setProperty('--w', `${Math.ceil(b.offsetLeft + b.offsetWidth + (parseFloat(getComputedStyle(k).paddingRight) || 0))}px`); } if (ptsEl && ptsEl.offsetHeight) list.style.setProperty('--pts-h', `${ptsEl.offsetHeight}px`); };
   if (list) { new ResizeObserver(measure).observe(list); document.fonts.ready.then(measure); }
   const fill = (a = act) => { act = a; steps = gains ? GAINS : a ? SHARE : STEPS(S.start); if (!list) return; list.innerHTML = steps.map((p, i) => `<li><button type="button" class="agent-step${p.pts ? ' has-pts' : ''}" data-i="${i}"><i aria-hidden="true">${i + 1 + (a && !gains ? 4 : 0)}</i><b>${p.short ? `<span class="n-l">${p.name}</span><span class="n-s">${p.short}</span>` : p.name}</b>${p.pts ? PTS : ''}<p><span></span></p></button></li>`).join('');
-    ptsEl = $('.agent-pts', list); plusEl = null; ptsIn = $('.pts-in', list); ptsNow = ptsAt(t + PLEAD); ptsSize = 0; blurWas = ['', '', '']; track = $$('.pts-track i', list); trackWas = []; odo = $$('.odo-s', list); ptsWas = -1; kickWas = -1;
+    ptsEl = $('.agent-pts', list); plusEl = null; ptsIn = $('.pts-in', list); ptsNow = ptsAt(t + PLEAD); ptsVel = 0; ptsSize = 0; blurWas = ['', '', '']; track = $$('.pts-track i', list); trackWas = []; odo = $$('.odo-s', list); ptsWas = -1; kickWas = -1;
     keys = $$('.agent-step', list); says = $$('.agent-step p span', list); if (time) { $('.agent-bar', time).innerHTML = `<b></b>${steps.slice(1).map((p) => `<i style="left:${((p.at / T.len) * 100).toFixed(2)}%"></i>`).join('')}`; rail = $('.agent-bar b', time); if (dotsEl) { dotsEl.innerHTML = steps.map(() => '<i><u></u></i>').join(''); dots = $$('i', dotsEl); } } says.forEach((el, i) => { el.textContent = steps[i].text(steps[i].at); }); on = -1; shown = ''; measure(); };
   // a step's plate takes the run to that step: the picture on the screen passes softly from where it was to where it is now
   // (the old picture is kept for a moment and fades as the new one comes; the handset itself goes to its new place by its own ease)
@@ -495,7 +502,7 @@ export function agentDemo(root) {
     points: { bursts: BURSTS, fly: FLY, get lead() { return PLEAD; } },   // for the page: the dots of the points (reward.js)
     layout() {},
     // what the page's settings say: where the ring stands while it listens
-    opt(o) { if (o.ptsfx) { const l = o.ptsfx === 'fly' ? 0 : FLY - 0.14; if (l !== PLEAD) { PLEAD = l; ptsWas = -1; requestAnimationFrame(measure); } } if (o.says && (o.says === 'benefits') !== gains) { gains = o.says === 'benefits'; fill(wantAct); } if (o.talk) S.R.talk = o.talk; if ('clear' in o) S.clear = !!o.clear; if (o.game) { S.game = o.game; S.R.game = o.game; } },
+    opt(o) { if (o.ptsfx) { const l = o.ptsfx === 'roll' || o.ptsfx === 'track' ? FLY - 0.14 : 0; if (l !== PLEAD) { PLEAD = l; ptsWas = -1; requestAnimationFrame(measure); } } if (o.says && (o.says === 'benefits') !== gains) { gains = o.says === 'benefits'; fill(wantAct); } if (o.talk) S.R.talk = o.talk; if ('clear' in o) S.clear = !!o.clear; if (o.game) { S.game = o.game; S.R.game = o.game; } },
     // seek(v): the page leads the run (v the moment it should stand at; null gives it back to the clock). marks(): where the run's parts begin
     // hold(v): the run goes no further than the moment v (the agent open and listening) until it is let go with hold(null):
     // so nothing is said or built while the handset is still on its way
@@ -504,7 +511,7 @@ export function agentDemo(root) {
     pace(v) { rateTo = v; },
     seek(v) { scrub = v; }, restart() { if (!still) t = 0; },
     // end(): the run is taken to its last moments (the way out "end"): the picture passes softly, as when a step's plate is pressed
-    end() { if (lastC && !still) { if (!snapCv) { snapCv = document.createElement('canvas'); snapCv.width = W; snapCv.height = H; } const sx = snapCv.getContext('2d'); sx.clearRect(0, 0, W, H); sx.drawImage(lastC.canvas, 0, 0); xf = 0; } t = Math.max(t, T.len - 1.85 - 0.6); paused = false; }, marks() { return { g0: 0.22, g1: agSteps[1].at + 1.3, g2: T.send - 0.2, g3: T.app - 0.25, home: T.home + 1.4, menu: SH.menu + 0.5, typed: SH.typed, mine: SH.mine + 0.5, others: SH.others, hold: agSteps[1].at + 0.6, far: S.start === 'talk' ? TALK.open + 0.7 : SIDE.far, send: T.send, app: T.app, close: T.close, end: T.len - 1.85 }; },
+    end() { if (lastC && !still) { if (!snapCv) { snapCv = document.createElement('canvas'); snapCv.width = W; snapCv.height = H; } const sx = snapCv.getContext('2d'); sx.clearRect(0, 0, W, H); sx.drawImage(lastC.canvas, 0, 0); xf = 0; } t = Math.max(t, T.len - 1.85 - 0.6); paused = false; }, marks() { return { miss: SH.miss, g0: 0.22, g1: agSteps[1].at + 1.3, g2: T.send - 0.2, g3: T.app - 0.25, home: T.home + 1.4, menu: SH.menu + 0.5, typed: SH.typed, mine: SH.mine + 0.5, others: SH.others, hold: agSteps[1].at + 0.6, far: S.start === 'talk' ? TALK.open + 0.7 : SIDE.far, send: T.send, app: T.app, close: T.close, end: T.len - 1.85 }; },
     tick(dt, go) { if (xf < 1) xf = Math.min(1, xf + (dt || 0.016) / 0.5); if (scrub != null && !still) t += (scrub - t) * (1 - Math.exp(-(dt || 0.016) / 0.14)); else if (go && !still && !paused && !(holdAt != null && t >= holdAt)) { rate += (rateTo - rate) * (1 - Math.exp(-dt / 0.35)); t += dt * rate * (S.game === 'raid' ? 1 - 0.35 * smooth((t - T.app) / 0.3) * (1 - smooth((t - T.app - RAID.over + 0.04) / 0.25)) : 1);   /* (the shooter is played at 0.65 of the clock: at 0.5 it was 2 s longer than the owner wanted) */ if (holdAt != null && t > holdAt) t = holdAt; if (t >= T.len) t = 0; } if (!(t >= 0 && t < T.len)) t = 0;
       // the system's own dots and ring follow the run: called, listening (your voice), thinking, still
       const called = S.start === 'talk' ? TALK.press : SIDE.p2, v = voice(t);
@@ -522,13 +529,13 @@ export function agentDemo(root) {
       // while dots land and comes to rest by itself. A window's strip stands at its figure; the tens and the hundreds turn over while the place under
       // them goes through its last third, not in its last instant. While a strip runs it is blurred along its way, the more the faster (an SVG filter
       // that blurs downward only); at rest no filter is on it. The swell is one slow breath: 4 % while dots land, back when they have.
-      if (ptsEl) { const want = ptsAt(t + PLEAD), step = dt || 0.016; let v = want < ptsNow - 0.5 || still ? want : ptsNow + (want - ptsNow) * (1 - Math.exp(-step / 0.17)); if (Math.abs(want - v) < 0.02) v = want; const speed = Math.abs(v - ptsNow) / step; ptsNow = v;
+      if (ptsEl) { const want = ptsAt(t + PLEAD), step = dt || 0.016; let v = ptsNow; if (want < ptsNow - 0.5 || still) { v = want; ptsVel = 0; } else for (let left = Math.min(step, 0.1); left > 0; left -= 0.008) { const h = Math.min(0.008, left); ptsVel += (121 * (want - v) - 22 * ptsVel) * h; v += ptsVel * h; } if (Math.abs(want - v) < 0.02 && Math.abs(ptsVel) < 0.6) { v = want; ptsVel = 0; } const speed = Math.abs(v - ptsNow) / step; ptsNow = v;
         if (track.length) { let acc = 0; BURSTS.forEach((b, k) => { const f = clamp((v - acc) / b.v).toFixed(3); acc += b.v; if (f !== trackWas[k]) { trackWas[k] = f; track[k].style.setProperty('--f', f); } }); }
         if (v !== ptsWas) { ptsWas = v; const turn = (x, from) => softer((x - from) / (1 - from)), u = v % 10, ten = (v / 10) % 10, hun = (v / 100) % 10, pos = [Math.floor(hun) + turn(hun % 1, 0.7), Math.floor(ten) + turn(ten % 1, 0.62), u];
           odo.forEach((s, k) => { const d = Math.abs(pos[k] - posWas[k]); spd[k] = Math.min(d, 10 - d) / step; posWas[k] = pos[k]; s.style.transform = `translate3d(0, ${(-pos[k] / 11 * 100).toFixed(3)}%, 0)`; const off = k === 0 ? v < 70 : k === 1 ? v < 6.2 : false; if (s.parentNode.hidden !== off) s.parentNode.hidden = off; }); } else spd[0] = spd[1] = spd[2] = 0;
         { const size = ptsSize || (ptsSize = (odo[2] && odo[2].parentNode.offsetHeight) || 56); odo.forEach((s, k) => { const sd = Math.min(6, (spd[k] * size) / 60 / 3.2), key = sd < 0.35 || speed < 1 ? '' : sd.toFixed(1); if (key !== blurWas[k]) { blurWas[k] = key; if (key) BLUR[k].setAttribute('stdDeviation', `0 ${key}`); s.style.filter = key ? `url(#odo-blur-${k})` : ''; s.style.opacity = key ? (1 - 0.07 * sd).toFixed(2) : ''; } }); }   /* (a strip that runs is also a little paler, so it reads as a streak, not as a bar) */
         swell += ((ptsBusy(t + PLEAD) ? 0.04 : 0) - swell) * (1 - Math.exp(-step / 0.24)); const kick = Math.round(swell * 2000) / 2000; if (kick !== kickWas && ptsIn) { kickWas = kick; ptsIn.style.transform = kick ? `scale(${1 + kick})` : ''; }
-        const gn = root.dataset.pills === '0' ? 0 : t >= SH.others + 0.3 ? 3 : t >= SH.t0 ? 2 : 1; if (root.dataset.gains !== String(gn)) root.dataset.gains = gn; }
+        const gn = root.dataset.pills === '0' ? 0 : t >= SH.miss - 0.3 ? 4 : t >= SH.others + 0.3 ? 3 : t >= SH.t0 ? 2 : 1; if (root.dataset.gains !== String(gn)) root.dataset.gains = gn; }
       if (rail) rail.style.transform = `scaleX(${(t / T.len).toFixed(4)})`; if (dots[i]) dots[i].firstChild.style.transform = `scaleX(${p.toFixed(3)})`; const sec = stamp(t); if (clockEl && clockEl.textContent !== sec) clockEl.textContent = sec; },
     draw(c) { lastC = c; c.globalAlpha = 1; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; run(c, t, S); c.globalAlpha = 1;
       if (xf < 1 && snapCv) { const k = xf * xf * (3 - 2 * xf); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'destination-in'; c.fillStyle = `rgba(0,0,0,${k.toFixed(3)})`; c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 1 - k; c.drawImage(snapCv, 0, 0); c.restore(); c.globalAlpha = 1; } },

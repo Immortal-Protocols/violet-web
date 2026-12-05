@@ -1262,3 +1262,8 @@ html[data-ptsfx='ticks'] .pts-plus { display: none; }
 /* ── round 67: the figure of the points is scaled by the run itself (one slow breath), not by a variable; its strips may be blurred along their way */
 @media (prefers-reduced-motion: no-preference) { .agent-pts > .pts-in { transform: none; will-change: transform; } }
 .odo-s { backface-visibility: hidden; }
+
+/* ── round 68: the windows of the points' counter have soft upper and lower edges: a figure fades in at one and out at the other (it was cut by a
+   hard edge). A window is a third taller than a figure for this; at rest its figure stands whole in the middle. */
+.odo-d { height: 1.3em; margin-block: -0.15em; -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 24%, #000 76%, transparent 100%); mask-image: linear-gradient(to bottom, transparent 0, #000 24%, #000 76%, transparent 100%); }
+.odo-s { margin-top: 0.15em; }
