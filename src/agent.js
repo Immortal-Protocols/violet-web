@@ -46,7 +46,7 @@ export function setAccent(hex, ground) { let v = /^#[0-9a-f]{6}$/i.test(hex || '
   if (v === HOT && tone.every((x, i) => Math.abs(x - TONE[i]) < 0.002)) return; HOT = v; TONE = tone; KEYW = mixc(HOT, '#ffffff', 0.52); G = toned(OWN.G); CARD = toned(OWN.CARD); INK = toned(OWN.INK); INK2 = toned(OWN.INK2); for (const n in IM) skin(n); }
 // the run's clock: seconds, and hundredths of them
 const stamp = (t) => t.toFixed(2).padStart(5, '0');
-const ASK = 'Build me a game', APP = 'Dot maze', WORDS = ASK.split(' ');
+const ASK = 'Build me a game', APP = 'Dots', WORDS = ASK.split(' ');
 
 // ── the script, in seconds. How the agent is called differs; from the first word on the two ways are one.
 const SIDE = { p1: 1.35, p2: 1.85, open: 2.3, far: 2.6 }, TALK = { tiles: 0.1, key: 0.6, press: 1.6, open: 2.3 };
@@ -85,7 +85,7 @@ const GAME = (() => {
   const dots = []; MAZE.forEach((row, y) => [...row].forEach((ch, x) => { if (ch === '.') dots.push([x, y, eaten.get(id(x, y)) ?? 1e9]); }));
   return { path, dots, chasers: [chase([9, 17], 0, 3), chase([9, 1], 1, 4), chase([1, 17], 0, 6)] };
 })();
-const smooth = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
+const smooth = (x) => { x = clamp(x); return x * x * (3 - 2 * x); }, softer = (x) => { x = clamp(x); return x * x * x * (x * (6 * x - 15) + 10); };   // (softer: it starts and ends with no speed and no push)
 // where something is on its way at the moment s: at an even speed along it (it used to ease from square to square, which read as stop and go)
 const at = (list, s) => { const i = Math.max(0, Math.min(list.length - 2, Math.floor(s))), f = Math.min(1, Math.max(0, s - i)), a = list[i], b = list[i + 1]; return [lerp(a[0], b[0], f), lerp(a[1], b[1], f)]; };
 // a chaser takes a step every second moment (lag says which): between them it glides, half as fast as the player, and never stands
@@ -103,65 +103,75 @@ function icon(c, name, x, y, cell, colour) { let h = 2166136261; for (const ch o
 const toast = (c, text, k) => { if (k <= 0.003) return; font(c, 26); const w = c.measureText(text).width + 64; c.globalAlpha = k; c.fillStyle = INK; box(c, 360 - w / 2, 96 - (1 - k) * 26, w, 60, 30); c.fill(); c.fillStyle = CARD; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, 360, 127 - (1 - k) * 26); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.globalAlpha = 1; };
 const mixc = (a, b, k) => { const hx = (s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16)), x = hx(a), y = hx(b); return `rgb(${x.map((v, i) => Math.round(lerp(v, y[i], clamp(k)))).join(', ')})`; };
 
-// ── the game's creatures, three sets (the owner: "let's just not make it a Pac-Man symbol … maybe spiders or something, or a different
-// animal crawling"). Each is drawn from the same few strokes and discs as everything else on this screen.
-//   bug   a beetle that scuttles (six legs, two feelers), chased by spiders (eight legs that walk)
-//   ship  a dart with a flickering flame, chased by mines whose spikes turn
-//   fish  a fish that wags its tail, chased by jellyfish with trailing arms
-function player(c, kind, X, Y, A, g, caught, BG) {
-  c.save(); c.translate(X, Y); c.rotate(A); c.lineCap = 'round'; c.lineJoin = 'round';
-  if (kind === 'ship') {
-    if (!caught) { c.globalAlpha *= 0.55 + 0.45 * Math.abs(Math.sin(g * 31)); c.fillStyle = '#f3f2ed'; c.beginPath(); c.moveTo(-12, -6); c.lineTo(-24 - 6 * Math.abs(Math.sin(g * 23)), 0); c.lineTo(-12, 6); c.closePath(); c.fill(); c.globalAlpha = 1; }
-    c.fillStyle = HOT; c.beginPath(); c.moveTo(23, 0); c.lineTo(-15, -15); c.lineTo(-8, 0); c.lineTo(-15, 15); c.closePath(); c.fill(); dot(c, 4, 0, 3.4, BG);
-  } else if (kind === 'fish') {
-    const wag = caught ? 0 : Math.sin(g * 15) * 6; c.fillStyle = HOT; c.beginPath(); c.moveTo(-13, 0); c.lineTo(-30, -11 + wag); c.lineTo(-26, wag * 0.6); c.lineTo(-30, 11 + wag); c.closePath(); c.fill();
-    c.beginPath(); c.ellipse(1, 0, 20, 12.5, 0, 0, 7); c.fill(); c.beginPath(); c.moveTo(-2, -11); c.lineTo(-10, -19); c.lineTo(6, -11); c.closePath(); c.fill(); dot(c, 11, -3.5, 3, BG);
-  } else {
-    c.strokeStyle = HOT; c.lineWidth = 3.2; for (const i of [-1, 0, 1]) for (const sd of [-1, 1]) { const sw = caught ? 0 : Math.sin(g * 24 + i * 2.1 + (sd > 0 ? Math.PI : 0)) * 5; c.beginPath(); c.moveTo(i * 9 - 2, sd * 11); c.lineTo(i * 12 - 2 + sw, sd * 25); c.stroke(); }
-    c.lineWidth = 2.4; for (const sd of [-1, 1]) { c.beginPath(); c.moveTo(22, sd * 4); c.lineTo(31, sd * (9 + (caught ? 0 : 2 * Math.sin(g * 9)))); c.stroke(); }
-    c.fillStyle = HOT; c.beginPath(); c.ellipse(-3, 0, 19, 15.5, 0, 0, 7); c.fill(); dot(c, 16, 0, 9, HOT);
-    c.strokeStyle = BG; c.lineWidth = 2.2; c.beginPath(); c.moveTo(-21, 0); c.lineTo(8, 0); c.stroke(); dot(c, -8, -7.5, 3, BG); dot(c, -8, 7.5, 3, BG); dot(c, 3, -8, 2.2, BG); dot(c, 3, 8, 2.2, BG);
-  }
-  c.restore();
-}
-function chaser(c, kind, n, cx, cy, g, ex, ey, col, BG) {
-  c.lineCap = 'round'; c.lineJoin = 'round'; c.fillStyle = col; c.strokeStyle = col;
-  if (kind === 'ship') {
-    const turn = g * 1.6 + n * 1.3; c.lineWidth = 4; for (let k = 0; k < 8; k++) { const a = turn + (k * Math.PI) / 4; c.beginPath(); c.moveTo(cx + Math.cos(a) * 11, cy + Math.sin(a) * 11); c.lineTo(cx + Math.cos(a) * (k % 2 ? 19 : 23), cy + Math.sin(a) * (k % 2 ? 19 : 23)); c.stroke(); }
-    dot(c, cx, cy, 14, col); dot(c, cx + ex * 4, cy + ey * 4, 5, BG);
-  } else if (kind === 'fish') {
-    const beat = 1 + 0.07 * Math.sin(g * 7 + n * 2); c.lineWidth = 3; for (let k = 0; k < 4; k++) { const x0 = cx - 12 + k * 8; c.beginPath(); c.moveTo(x0, cy + 4); for (let q = 1; q <= 4; q++) c.lineTo(x0 + Math.sin(g * 8 + k * 1.4 + q * 1.1 + n) * 3.2, cy + 4 + q * 6); c.stroke(); }
-    c.beginPath(); c.ellipse(cx, cy + 4, 18 * beat, 20 / beat, 0, Math.PI, 0); c.closePath(); c.fill(); dot(c, cx - 6 + ex * 2.6, cy - 4 + ey * 2.6, 3.4, BG); dot(c, cx + 6 + ex * 2.6, cy - 4 + ey * 2.6, 3.4, BG);
-  } else {
-    c.lineWidth = 2.8; for (const sd of [-1, 1]) for (let k = 0; k < 4; k++) { const ph = Math.sin(g * 14 + k * 1.7 + n + (sd > 0 ? 1.6 : 0)) * 3.6; c.beginPath(); c.moveTo(cx + sd * 7, cy - 3 + k * 3); c.lineTo(cx + sd * (18 + (k % 2) * 3), cy - 15 + k * 7 + ph); c.lineTo(cx + sd * 27, cy - 8 + k * 9 + ph * 1.5); c.stroke(); }
-    dot(c, cx, cy + 4, 12.5, col); dot(c, cx, cy - 9, 8.5, col); dot(c, cx - 3.6 + ex * 1.6, cy - 10 + ey * 1.6, 2.5, BG); dot(c, cx + 3.6 + ex * 1.6, cy - 10 + ey * 1.6, 2.5, BG);
-  }
-}
+// ── the game the agent builds: three games, each played by itself for a little over three seconds and then lost (setting "game")
+// (the owner did not want the maze with its chasers, whatever was put into it: "give me 3 complete redesigns of this game entirely")
+//   snake    a line of dots that goes after one dot at a time and grows by one with each; it ends against the wall
+//   breaker  a ball, a bar and five rows of blocks; the ball takes blocks away; it ends when the bar is too late
+//   rings    five rings of dots that turn, each with one gap; a dot at the top hops inward through the gaps; it ends on a ring
+// Every one is worked out once (where everything is at every moment), so it plays the same at any speed and both ways.
+const GAME_OVER = 3.3, FX = 30, FY = 276, FW = 660, FH = 1020;
+const SNK = (() => { const foods = [[7, 8], [8, 3], [3, 4], [2, 11]], path = [[1, 8], [2, 8]], eat = [];
+  for (const f of foods) { let [x, y] = path[path.length - 1]; const [ax, ay] = path[path.length - 2], dx = x - ax, dy = y - ay;
+    const goX = () => { while (x !== f[0]) { x += Math.sign(f[0] - x); path.push([x, y]); } }, goY = () => { while (y !== f[1]) { y += Math.sign(f[1] - y); path.push([x, y]); } };
+    if (dx !== 0) { if (Math.sign(f[0] - x) === -dx) { goY(); goX(); } else { goX(); goY(); } } else if (Math.sign(f[1] - y) === -dy) { goX(); goY(); } else { goY(); goX(); }
+    eat.push(path.length - 1); }
+  path.push([1, 11], [0, 11]);   // and on, into the wall at the left
+  return { foods, path, eat, speed: (path.length - 1) / GAME_OVER }; })();
+const BRK = (() => { const cols = 7, rows = 6, bw = 84, bh = 34, gap = 8, left = (FW - (cols * bw + (cols - 1) * gap)) / 2, top = 84, R = 13, PW = 150, PY = FH - 84, V = 1150, DT = 1 / 240;
+  const gone = new Array(rows * cols).fill(1e9), fr = []; let x = FW / 2, y = PY - R - 2, vx = Math.cos(-0.8) * V, vy = Math.sin(-0.8) * V, px = FW / 2, t = 0, over = null, run = 0, met = 0;
+  while (t < 7 && over == null) { t += DT; x += vx * DT; y += vy * DT;
+    if (x < R) { x = R; vx = Math.abs(vx); } if (x > FW - R) { x = FW - R; vx = -Math.abs(vx); } if (y < R) { y = R; vy = Math.abs(vy); run = 0; }
+    // a block that is met is taken; the ball goes through the first of a run and turns on the second (so a way up takes several)
+    for (let i = 0; i < rows * cols; i++) if (gone[i] > t) { const bx = left + (i % cols) * (bw + gap), by = top + Math.floor(i / cols) * (bh + gap);
+      if (x > bx - R && x < bx + bw + R && y > by - R && y < by + bh + R) { gone[i] = t; run++; if (run > 1) { run = 0; if (Math.min(x - (bx - R), bx + bw + R - x) < Math.min(y - (by - R), by + bh + R - y)) vx = -vx; else vy = -vy; } break; } }
+    // the bar follows the ball; after a good two seconds it is always a little behind it, so the next ball that comes down is lost
+    const want = t > 2.2 ? x - Math.sign(vx || 1) * PW * 0.92 : x; px += Math.max(-1400 * DT, Math.min(1400 * DT, want - px)); px = Math.max(PW / 2, Math.min(FW - PW / 2, px));
+    if (vy > 0 && y > PY - R && y < PY + 14 && Math.abs(x - px) < PW / 2 + R) { y = PY - R; met++; run = 0; const a = -Math.PI / 2 + ((x - px) / (PW / 2)) * 0.95 + (met % 2 ? 0.35 : -0.3); vx = Math.cos(a) * V; vy = Math.sin(a) * V; }
+    if (y > FH + 60) over = t; fr.push(x, y, px); }
+  return { cols, rows, bw, bh, gap, left, top, R, PW, PY, DT, gone, fr, over: over || t }; })();
+const RNG = (() => { const R = [310, 250, 190, 130, 70], W = [0.9, -1.25, 1.5, -1.1, 1.7], hops = [0.5, 1.15, 1.8, 2.45, GAME_OVER - 0.2];
+  // each ring's gap stands at the top at the moment the dot hops through it; the last one's does not
+  const P = R.map((_, i) => -Math.PI / 2 - W[i] * hops[i] + (i === 4 ? Math.PI * 0.9 : 0)), rest = [344, 280, 220, 160, 100];   // where the dot waits: outside the first ring, then between each two
+  return { R, W, P, hops, rest }; })();
 
-// the game: an arcade screen. The maze as hollow rounded walls (a light line round each block of wall), small dots to
-// collect, the player a round creature in the accent that looks where it goes, three chasers with antennae; the score
-// and the best above, the lives and the level under it
-// (GAME_OVER: how long it is played, in seconds, before a chaser has caught the player; then everything blinks and the app closes)
-const GAME_OVER = 3.3, CAUGHT = (() => { const s = GAME_OVER * PACE, p = at(GAME.path, s); let best = 0, d = 1e9; GAME.chasers.forEach((l, n) => { const q = glide(l, s, LAGS[n]), k = Math.hypot(q[0] - p[0], q[1] - p[1]); if (k < d) { d = k; best = n; } }); return best; })();
-function game(c, g0, kind = 'bug') {
-  const g = Math.min(g0, GAME_OVER), over = g0 - GAME_OVER, lit = over < 0 || over > 0.84 || Math.floor(over * 7.2) % 2 === 1, s = Math.min(GAME.path.length - 1.01, Math.max(0, g) * PACE), C = 60, X = 30, Y = 276, px = (x) => X + (x + 0.5) * C, py = (y) => Y + (y + 0.5) * C, score = GAME.dots.filter((d) => d[2] <= s).length, BG = '#0c0c0c';
-  c.fillStyle = BG; c.fillRect(0, 0, W, H);
-  font(c, 24, 400, MONO); c.fillStyle = NTEXT2; c.textBaseline = 'alphabetic'; c.fillText('SCORE', 44, 150); c.textAlign = 'right'; c.fillText('BEST', 676, 150); c.textAlign = 'left';
-  font(c, 58, 400, MONO); c.fillStyle = NTEXT; c.fillText(String(score * 10).padStart(4, '0'), 42, 220); c.textAlign = 'right'; c.fillStyle = NTEXT2; c.fillText('2480', 678, 220); c.textAlign = 'center'; font(c, 30, 300); c.fillStyle = NTEXT2; c.fillText(APP.toLowerCase(), 360, 214); c.textAlign = 'left';
-  // the walls: every run of wall is one thick light line with a dark one inside it, so what is seen is its outline
-  const walls = () => { c.beginPath(); MAZE.forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== '#') return; const r = wall(x + 1, y), d = wall(x, y + 1); if (r) { c.moveTo(px(x), py(y)); c.lineTo(px(x + 1), py(y)); } if (d) { c.moveTo(px(x), py(y)); c.lineTo(px(x), py(y + 1)); } if (!r && !d && !wall(x - 1, y) && !wall(x, y - 1)) { c.moveTo(px(x), py(y)); c.lineTo(px(x) + 0.1, py(y)); } })); };
-  c.lineCap = 'round'; c.lineJoin = 'round'; walls(); c.strokeStyle = '#8d8b86'; c.lineWidth = 24; c.stroke(); walls(); c.strokeStyle = BG; c.lineWidth = 17; c.stroke();
-  if (!lit) c.globalAlpha = 0.22;   // caught: everything blinks
-  // the dots: one that is eaten goes out as a small ring in the accent
-  for (const [x, y, when] of GAME.dots) { const u = (s - when + 0.3) * 2.4; if (u <= 0) dot(c, px(x), py(y), 5, '#d9d7d1'); else if (u < 1) { const A = c.globalAlpha; c.globalAlpha = A * (1 - u); c.strokeStyle = HOT; c.lineWidth = 3; c.beginPath(); c.arc(px(x), py(y), 6 + 15 * OUT(u), 0, 7); c.stroke(); c.globalAlpha = A; } }
-  const A0 = c.globalAlpha, here = at(GAME.path, s), near = smooth((g - (GAME_OVER - 0.75)) / 0.75);
-  // the creatures (setting "game"): who is chased and by whom is drawn by kind; the chasers glide and look at the player
-  GAME.chasers.forEach((list, n) => { let [x, y] = glide(list, s, LAGS[n]); if (n === CAUGHT) { x = lerp(x, here[0], near); y = lerp(y, here[1], near); }
-    const d = Math.hypot(here[0] - x, here[1] - y) || 1; chaser(c, kind, n, px(x), py(y), g, (here[0] - x) / d, (here[1] - y) / d, ['#f3f2ed', '#a9a7a2', '#6f6d69'][n], BG); });
-  { const [x, y] = here, [x2, y2] = at(GAME.path, Math.min(GAME.path.length - 1.01, s + 0.4)), way2 = Math.hypot(x2 - x, y2 - y) > 0.01 ? Math.atan2(y2 - y, x2 - x) : 0; player(c, kind, px(x), py(y), way2, g, over > 0, BG); }
-  if (over > 0 && over < 0.18) { c.globalAlpha = 0.2 * (1 - over / 0.18); c.fillStyle = '#fff'; c.fillRect(0, 250, W, 1180); }   // the moment it is caught: a short flash
-  // under the maze: the lives, the level
-  c.globalAlpha = 1; for (let i = 0; i < 3; i++) dot(c, 60 + i * 44, 1484, 14, i < (over > 0 ? 1 : 2) ? HOT : '#3a3a3a');
+function game(c, g0, kind = 'snake') {
+  const g = Math.min(Math.max(0, g0), GAME_OVER), over = g0 - GAME_OVER, lit = over < 0 || over > 0.84 || Math.floor(over * 7.2) % 2 === 1, BG = '#0c0c0c', PALE = '#d9d7d1'; let score = 0;
+  c.fillStyle = BG; c.fillRect(0, 0, W, H); c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
+  // the field: a fine line round it
+  c.strokeStyle = '#3a3936'; c.lineWidth = 3; box(c, FX, FY, FW, FH, 26); c.stroke(); c.beginPath(); c.rect(FX, FY, FW, FH + 80); c.clip(); if (!lit) c.globalAlpha = 0.22;   // lost: everything blinks
+  const A0 = c.globalAlpha;
+  if (kind === 'breaker') {
+    const B = BRK, tau = g * (B.over / GAME_OVER), i = Math.min(B.fr.length / 3 - 1, Math.floor(tau / B.DT)) * 3, bx = B.fr[i], by = B.fr[i + 1], pxr = B.fr[i + 2];
+    for (let k = 0; k < B.rows * B.cols; k++) { const x = FX + B.left + (k % B.cols) * (B.bw + B.gap), y = FY + B.top + Math.floor(k / B.cols) * (B.bh + B.gap), u = (tau - B.gone[k]) / 0.2, row = Math.floor(k / B.cols);
+      if (u >= 1) { score += 10; continue; } if (u > 0) { score += 10; c.globalAlpha = A0 * (1 - u); c.fillStyle = HOT; box(c, x - 6 * u, y - 5 * u, B.bw + 12 * u, B.bh + 10 * u, 10); c.fill(); c.globalAlpha = A0; continue; }
+      c.fillStyle = ['#f3f2ed', '#d9d7d1', '#bebcb6', '#a19f9a', '#86847f', '#6f6d69'][row]; box(c, x, y, B.bw, B.bh, 10); c.fill(); }
+    for (let k = 3; k >= 1; k--) { const j = Math.max(0, i - k * 18 * 3); c.globalAlpha = A0 * (0.28 - k * 0.07); dot(c, FX + B.fr[j], FY + B.fr[j + 1], B.R - k * 2, HOT); } c.globalAlpha = A0;
+    dot(c, FX + bx, FY + by, B.R, HOT); c.fillStyle = PALE; box(c, FX + pxr - B.PW / 2, FY + B.PY, B.PW, 22, 11); c.fill();
+  } else if (kind === 'rings') {
+    const G = RNG, cx = FX + FW / 2, cy = FY + FH / 2; let at = 0, hopK = 0; for (let k = 0; k < G.hops.length; k++) { const u = (g - G.hops[k]) / 0.24; if (u >= 1) at = k + 1; else if (u > 0) { at = k; hopK = u; } }
+    score = Math.min(at, 4) * 50;
+    G.R.forEach((r, k) => { const n = Math.round((Math.PI * 2 * r) / 27), turn = G.P[k] + G.W[k] * g, passed = g - G.hops[k], flash = k < 4 && passed > 0 && passed < 0.5 ? 1 - passed / 0.5 : 0;
+      c.fillStyle = flash > 0 ? mixc(['#6f6d69', '#86847f', '#a9a7a2', '#c9c7c1', '#f3f2ed'][k], HOT, flash) : ['#6f6d69', '#86847f', '#a9a7a2', '#c9c7c1', '#f3f2ed'][k]; c.beginPath();
+      for (let j = 0; j < n; j++) { const a = turn + (j / n) * Math.PI * 2, off = Math.atan2(Math.sin(a - turn), Math.cos(a - turn)); if (Math.abs(off) < 0.2 + 22 / r) continue; c.moveTo(cx + Math.cos(a) * r + 5.2, cy + Math.sin(a) * r); c.arc(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 5.2, 0, 7); } c.fill(); });
+    // the middle, where the dot is going
+    c.strokeStyle = HOT; c.lineWidth = 3; c.globalAlpha = A0 * (0.5 + 0.3 * Math.sin(g * 5)); c.beginPath(); c.arc(cx, cy, 22 + 3 * Math.sin(g * 5), 0, 7); c.stroke(); c.globalAlpha = A0;
+    // the dot: it waits at the top, between two rings, and hops inward (the last hop ends on the ring)
+    { const from = G.rest[Math.min(4, at)], to = at >= 4 ? G.R[4] + 14 : G.rest[at + 1], e = hopK * hopK * (3 - 2 * hopK), r = at >= 5 ? G.R[4] + 14 : lerp(from, to, e), y = cy - r;
+      for (let k = 3; k >= 1; k--) { const rr = lerp(from, to, Math.max(0, e - k * 0.14)); if (hopK > 0) { c.globalAlpha = A0 * (0.3 - k * 0.07); dot(c, cx, cy - rr, 15 - k * 2.5, HOT); } } c.globalAlpha = A0; dot(c, cx, y, 15 + (hopK > 0 ? 2 * Math.sin(hopK * Math.PI) : Math.sin(g * 6)), HOT); }
+  } else {
+    const S = SNK, C = 60, cell = (p) => [FX + (p[0] + 0.5) * C, FY + (p[1] + 0.5) * C], s = Math.min(S.path.length - 1, g * S.speed), eaten = S.eat.filter((e) => e <= s).length, len = 4 + eaten; score = eaten * 10;
+    // the dot it is after (one at a time), and the ring the last one went out as
+    S.foods.forEach((f, k) => { const [x, y] = cell(f), u = (s - S.eat[k]) / 2.2; if (k === eaten) { const born = k ? clamp((s - S.eat[k - 1]) / 2) : 1; dot(c, x, y, (9 + 1.5 * Math.sin(g * 7)) * spring(born, 0.3), HOT); } else if (u > 0 && u < 1) { c.globalAlpha = A0 * (1 - u); c.strokeStyle = HOT; c.lineWidth = 3; c.beginPath(); c.arc(x, y, 10 + 22 * OUT(u), 0, 7); c.stroke(); c.globalAlpha = A0; } });
+    // the line: every dot of it is the head's own way, a little later; the head looks where it goes
+    for (let k = len - 1; k >= 0; k--) { const [x, y] = cell(at(S.path, Math.max(0, s - k * 0.86))); dot(c, x, y, k ? 19 - Math.min(7, k * 0.7) : 22, k ? mixc('#f3f2ed', '#6f6d69', k / len) : HOT); }
+    { const h = at(S.path, s), a = at(S.path, Math.max(0, s - 0.5)), d = Math.hypot(h[0] - a[0], h[1] - a[1]) || 1, ux = (h[0] - a[0]) / d, uy = (h[1] - a[1]) / d, [x, y] = cell(h); dot(c, x + ux * 8 - uy * 8, y + uy * 8 + ux * 8, 3.6, BG); dot(c, x + ux * 8 + uy * 8, y + uy * 8 - ux * 8, 3.6, BG); }
+  }
+  c.restore(); c.globalAlpha = 1;
+  if (over > 0 && over < 0.18) { c.globalAlpha = 0.2 * (1 - over / 0.18); c.fillStyle = '#fff'; c.fillRect(FX, FY, FW, FH); c.globalAlpha = 1; }   // the moment it is lost: a short flash
+  font(c, 24, 400, MONO); c.fillStyle = NTEXT2; c.textBaseline = 'alphabetic'; c.textAlign = 'left'; c.fillText('SCORE', 44, 150); c.textAlign = 'right'; c.fillText('BEST', 676, 150); c.textAlign = 'left';
+  font(c, 58, 400, MONO); c.fillStyle = NTEXT; c.fillText(String(score).padStart(4, '0'), 42, 220); c.textAlign = 'right'; c.fillStyle = NTEXT2; c.fillText('2480', 678, 220); c.textAlign = 'center'; font(c, 30, 300); c.fillStyle = NTEXT2; c.fillText(APP.toLowerCase(), 360, 214); c.textAlign = 'left';
+  // under the field: the lives, the level
+  for (let i = 0; i < 3; i++) dot(c, 60 + i * 44, 1484, 14, i < (over > 0 ? 1 : 2) ? HOT : '#3a3a3a');
   font(c, 24, 400, MONO); c.fillStyle = NTEXT2; c.textAlign = 'right'; c.fillText('LEVEL 1', 676, 1493); c.textAlign = 'left';
 }
 
@@ -212,7 +222,7 @@ function hearing(c, R) {
 
 // the agent's screen: listening (the voice shown as the system shows it), then at work
 function agentScreen(c, t, R) {
-  const go = INOUT((t - T.said - 0.25) / 0.85), k = OUT((t - T.send) / 0.6);
+  const go = softer((t - T.said - 0.2) / 1.2), k = softer((t - T.send) / 0.85);
   c.fillStyle = NIGHT; c.fillRect(0, 0, W, H);   // the agent's screen is drawn whole here (nothing of the reference picture is left on it: its heading and suggestions used to show through for a moment as the screen opened)
   hearing(c, R);
   if (k > 0) { c.globalAlpha = k; c.fillRect(0, 124, W, H - 124); c.globalAlpha = 1; }           // … and the whole page to the work
@@ -262,7 +272,7 @@ function agentScreen(c, t, R) {
 const DK = { G: '#1f1d1c', BOX: '#353431', INK: '#f3f2ed', INK2: '#bebdb4', INK3: '#a5a49b', FIELD: '#2a2826', FILL: '#4b4a46', SCRIM: '#141312', GAP: '#161413', MENU: '#d3d2ca', MENUP: '#bebdb4', MENUINK: '#1f1d1c', FAULT: '#b8402f', NOTE: '#131211' };
 const tonedHex = new Map(), dk = (n) => { const k = n + TONE.join(); let v = tonedHex.get(k); if (!v) { const h = DK[n]; v = toned([1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))); tonedHex.set(k, v); } return v; };
 const SH = { t0: 24.4, touch: 25.5, menu: 26.5, lift: 27.0, pick: 28.3, store: 28.7, sheet: 29.9, type: 30.9, typed: 33.6, add: 34.4, shut: 34.75, mine: 35.5, popped: 38.1, listed: 38.5, others: 40.2, end: 49.6 };
-const REPO = 'github.com/you/dot-maze';
+const REPO = 'github.com/you/dots';
 // other people's apps (made up, as the leaderboard's names are; the pictures of dots are the system's own)
 const OTHERS = [['Tide clock', 'maya-r', 'clock'], ['Trail log', 'emre.k', 'trail'], ['Field notes', 'anika.s', 'notes-quill'], ['Star globe', 'tobi-w', 'globe'], ['Pocket files', 'kenji-o', 'files'], ['Rain radar', 'sam.ade', 'weather'], ['Chess clock', 'ines-p', 'chess'], ['Pulse', 'hao.l', 'health'], ['Postcard', 'nora-v', 'camera'], ['Day planner', 'lucia.m', 'calendar']];
 const ARRIVE = (() => { const out = [SH.mine]; let at = SH.others; for (const gap of [0, 1.3, 1.15, 1.0, 0.9, 0.8, 0.75, 0.7, 0.7, 0.7]) { at += gap; out.push(at); } return out; })();   // when each bar comes into the list: yours, then the others, a little faster each time
@@ -306,7 +316,7 @@ function storeScreen(c, t) {
     if (ok(P.storeAdd)) c.drawImage(P.storeAdd, 0, 808, W, 792, 0, 808 + oy, W, 792);
     // the address, as it is typed
     const shown = t < SH.type ? 0 : Math.min(REPO.length, Math.ceil(clamp((t - SH.type) / (SH.typed - SH.type)) * REPO.length));
-    if (shown > 0) { c.fillStyle = dk('BOX'); c.fillRect(40, 882 + oy, 640, 46); font(c, fit(c, REPO, 371.5)); c.fillStyle = dk('INK'); c.textBaseline = 'alphabetic'; const s = REPO.slice(0, shown); c.fillText(s, 50, 911 + oy);
+    if (shown > 0) { c.fillStyle = dk('BOX'); c.fillRect(40, 882 + oy, 640, 46); font(c, fit(c, 'github.com/you/dot-maze', 371.5)); c.fillStyle = dk('INK'); c.textBaseline = 'alphabetic'; const s = REPO.slice(0, shown); c.fillText(s, 50, 911 + oy);
       if (t < SH.add && Math.sin(t * 9) > -0.3) { c.fillStyle = HOT; c.fillRect(52 + c.measureText(s).width, 886 + oy, 3, 32); } }
     const u = (t - SH.add) / 0.46, down = u > 0 && u < 1 ? Math.pow(Math.sin(Math.min(1, u * 1.25) * Math.PI / 2), 2) * (u > 0.8 ? 1 - (u - 0.8) / 0.2 : 1) : 0, back = u >= 1 ? Math.sin(clamp((u - 1) / 0.75) * Math.PI) * Math.exp(-(u - 1) * 2.2) : 0, sc = 1 - 0.055 * down + 0.022 * back;
     if ((down > 0 || back > 0.002) && ok(P.storeAdd)) { const kw = 672 * sc, kh = 162 * sc, kx = 360 - kw / 2, ky = 1031 + oy - kh / 2 + 3 * down; c.fillStyle = dk('GAP'); c.fillRect(16, 946 + oy, 688, 172); c.drawImage(P.storeAdd, 24, 950, 672, 162, kx, ky, kw, kh);
@@ -439,7 +449,7 @@ export function agentDemo(root) {
 }
 
 // for checking by eye: one moment of the run on a canvas of its own (the dots and the ring stand still in it)
-export function frameAt(t, start = 'side', view = 'list', talk = 'left', game = 'bug') {
+export function frameAt(t, start = 'side', view = 'list', talk = 'left', game = 'snake') {
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d'), S = { start, E: edge(33), R: ring(90) }; S.R.view = view; S.R.bars = { h: Array.from({ length: WAVE }, (_, i) => (i < 5 ? 0 : 0.5 + 0.45 * Math.sin(i * 1.7) * Math.sin(i * 0.6))), l: 0.34, acc: 0 }; S.R.talk = talk; S.game = game;
   S.E.set(t < T.send ? 'listening' : 'thinking'); S.R.set(t < T.say ? 'idle' : t < T.send ? 'listen' : 'think'); for (let i = 0; i < 30; i++) { S.E.push(0, 0.4); S.R.push(0.4); S.E.step(0.016); S.R.step(0.016); }
   c.textAlign = 'left'; c.textBaseline = 'alphabetic'; run(c, t, S); return cv;

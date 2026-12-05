@@ -32,7 +32,7 @@ void main(){
   }
   // Studio grounds, each made after a picture the owner gave (modes 4 to 11). y runs from 0 at the top to 1 at the foot;
   // w is a slow, wide unevenness that drifts, so the light on them is never quite still.
-  if (uMode > 3.5) { float y = 1. - uv.y, x = uv.x, w = haze(vec2(c.x * .55 + uT * .034, uv.y * .55 - uT * .022)) - .5, w2 = haze(vec2(c.x * .9 - uT * .026 + 5., uv.y * .9 + uT * .018 + 3.)) - .5; y += w * .05 + .012 * sin(uT * .21); x += w2 * .15 + .02 * sin(uT * .17 + 1.3); y -= 2.6 - sqrt(6.76 - c.x * c.x);   // the curve of a globe seen from very near: what lies below is a little lower at the sides (the arc of a circle, not a bend)   // the light on them drifts: slowly, but so that it is seen
+  if (uMode > 3.5) { float y = 1. - uv.y, x = uv.x, w = haze(vec2(c.x * .55 + uT * .034, uv.y * .55 - uT * .022)) - .5, w2 = haze(vec2(c.x * .9 - uT * .026 + 5., uv.y * .9 + uT * .018 + 3.)) - .5; y += w * .05 + .012 * sin(uT * .21); x += w2 * .15 + .02 * sin(uT * .17 + 1.3); y -= 3.3 - sqrt(10.89 - c.x * c.x);   // the curve of a globe seen from very near: what lies below is a little lower at the sides (the arc of a circle, not a bend)   // the light on them drifts: slowly, but so that it is seen
     if (uMode < 4.5) {          // e: a sheet of blue paper: teal at the left, a grey violet through the middle, light at the upper right and the lower left
       col = mix(vec3(.165, .290, .345), vec3(.265, .370, .455), smoothstep(-.05, .32, x));
       col = mix(col, vec3(.430, .440, .520), smoothstep(.22, .62, x + w * .35));
@@ -57,11 +57,10 @@ void main(){
     } else if (uMode < 11.5) {  // l: almost black, a little lighter and warmer toward the foot
       col = mix(vec3(.030, .030, .038), vec3(.060, .060, .068), smoothstep(.2, .6, y)); col = mix(col, vec3(.140, .138, .150), smoothstep(.55, 1.05, y));
     } else if (uMode < 12.5) {  // m: a deep blue night over a white floor, a band of light where they meet (measured from the owner's picture: the change is short, a little higher at the right)
-      float e = y - .20 + w * .012; col = mix(vec3(.016, .039, .055), vec3(.157, .290, .369), pow(smoothstep(.0, .44, e), 1.25)); col = mix(col, vec3(.329, .494, .596), smoothstep(.40, .50, e));
-      col = mix(col, vec3(.863, .925, .965), smoothstep(.49, .585, e)); col = mix(col, vec3(.969, .969, .976), smoothstep(.56, .64, e));
-    } else if (uMode < 13.5) {  // n: the edge of a planet from orbit: black above, a thin bright line of air, the night side below
-      float e = y - .60 + w * .01; col = mix(vec3(.006, .012, .022), vec3(.150, .380, .680), exp(min(e, 0.) / .085) * .92); col += vec3(.620, .760, .900) * exp(-abs(e) / .011);
-      if (e > 0.) col = mix(vec3(.105, .225, .365) + vec3(.620, .760, .900) * exp(-e / .011), vec3(.012, .030, .052), smoothstep(.0, .30, e));
+      float e = y - .16 + w * .012; col = mix(vec3(.012, .030, .045), vec3(.130, .250, .325), pow(smoothstep(.0, .56, e), 1.2)); col = mix(col, vec3(.300, .455, .560), smoothstep(.48, .74, e));
+      col = mix(col, vec3(.640, .770, .850), smoothstep(.70, .92, e));
+    } else if (uMode < 13.5) {  // (n was the edge of a planet from orbit: taken out, the owner: "it looks like a toothbrush advertising")
+      col = vec3(.02, .03, .04);
     } else if (uMode < 14.5) {  // o: a teal dusk without a pale floor: black, a deep teal, a little lighter at the foot
       col = mix(vec3(.0), vec3(.050, .110, .115), smoothstep(.05, .45, y)); col = mix(col, vec3(.130, .240, .240), smoothstep(.40, .80, y)); col = mix(col, vec3(.260, .400, .390), smoothstep(.75, 1.10, y));
     } else {                    // p: embers: black, a deep oxide, a warm light low at the foot

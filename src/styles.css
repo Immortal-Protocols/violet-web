@@ -961,3 +961,16 @@ html[data-wash='sky'] #agent .pin::after { display: none; }
    they can blur what is behind them (the look's "boxes, blur"; none at 0) */
 html[data-wash='sky'][data-washblur='1'] :is(.cbox, .media, .order-one, .order-bar, .chip, .set-pop) { -webkit-backdrop-filter: blur(var(--wash-blur, 14px)); backdrop-filter: blur(var(--wash-blur, 14px)); }
 html[data-wash='sky'] #order { --soft: inherit; --soft-2: inherit; }
+
+/* round 52 */
+/* the look's panel: it is never taller than the window and scrolls in itself; a key at its head shuts it (so does Escape, or a touch anywhere else) */
+.look-sheet { max-height: calc(100vh - 68px); max-height: calc(100dvh - 68px); overflow-y: auto; overscroll-behavior: contain; width: 264px; padding-top: 14px; scrollbar-width: thin; }
+.look-shut { position: sticky; top: 0; float: right; z-index: 2; width: 28px; height: 28px; margin: -4px -2px 0 8px; border-radius: 50%; background: color-mix(in srgb, var(--ground) 16%, transparent); }
+.look-shut::before, .look-shut::after { content: ''; position: absolute; left: 50%; top: 50%; width: 12px; height: 1.5px; margin: -0.75px 0 0 -6px; background: var(--ground); transform: rotate(45deg); }
+.look-shut::after { transform: rotate(-45deg); }
+.look-wash { margin: 0 -4px 10px; padding: 8px 4px 2px; border-radius: 10px; background: color-mix(in srgb, var(--ground) 9%, transparent); }
+.look-wash[data-off] { opacity: 0.42; }
+.look-wash[data-off] input { pointer-events: none; }
+/* other people's apps: a card comes in softly and almost in place; the column makes room without hurry */
+.feed-card { transform: translate3d(0, 7px, 0); transition: opacity 1100ms cubic-bezier(0.33, 0, 0.2, 1), filter 1100ms cubic-bezier(0.33, 0, 0.2, 1), transform 1100ms cubic-bezier(0.33, 0, 0.2, 1); }
+.agent-feed { transition: transform 1250ms cubic-bezier(0.45, 0, 0.2, 1); }

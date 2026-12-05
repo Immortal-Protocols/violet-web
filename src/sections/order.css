@@ -205,3 +205,7 @@
 /* round 51: the slider's keys and its pill of dots stand in the middle of the card's foot; a picture in the slider has no caption */
 .order-slide .order-nav { right: auto; left: 50%; transform: translateX(-50%); }
 .order-slide .order-card .chip { display: none; }
+
+/* round 52: the slider's keys and its pill are frosted glass on the picture, not a dark plate */
+#order .order-nav .paddle, .order-liq { background: color-mix(in srgb, var(--ground) 46%, transparent); -webkit-backdrop-filter: blur(16px) saturate(1.2); backdrop-filter: blur(16px) saturate(1.2); }
+html[data-wash='sky'] #order .order-nav .paddle, html[data-wash='sky'] .order-liq { background: rgba(242, 241, 236, 0.16); }
