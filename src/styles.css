@@ -922,7 +922,7 @@ html[data-skytone='light'] #agent[data-ground='sky'] .set-pop { background: rgba
 #agent[data-boxes='ahead'][data-flow] .agent-steps li { opacity: 1 !important; filter: none !important; transform: none !important; pointer-events: auto !important; }
 /* share "both": the headline at the left AND the steps at the right; when other people's apps begin to arrive the headline goes, and their cards come where it stood */
 #agent[data-share='both'][data-act='1'] .agent-share { opacity: 1; filter: none; transform: translate3d(0, -50%, 0); transition-delay: 380ms; }
-#agent[data-share='both'][data-act='1'][data-others='1'] .agent-share { opacity: 0; filter: blur(14px); transform: translate3d(0, calc(-50% - 12px), 0); transition-delay: 0ms; transition-duration: 600ms; }
+#agent[data-share='both'][data-act='1'][data-others='1'] .agent-share { opacity: 0; filter: blur(14px); transform: translate3d(0, calc(-50% - 12px), 0); transition-delay: 0ms; transition-duration: 420ms; }
 /* a card of the feed: the app's picture, its name over the day, then who made it: photograph and name */
 .feed-card { grid-template-columns: 40px minmax(0, 1fr) auto; }
 .feed-by { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 13px; line-height: 1; color: var(--ink-2); white-space: nowrap; }
@@ -931,3 +931,10 @@ html[data-skytone='light'] #agent[data-ground='sky'] .set-pop { background: rgba
 #agent[data-makers='name'] .feed-by .feed-face { display: none; } #agent[data-makers='name'] .feed-card { grid-template-columns: 40px minmax(0, 1fr) auto; padding-right: 20px; }
 .agent-feed { width: min(360px, 27vw); }
 @media (max-width: 820px) { #agent[data-share='both'][data-act='1'] .agent-share { display: none; } }
+
+/* round 49: the opening's settings stand over the sky: they take the tones that read there (the labels were pale on a pale row) */
+html:is([data-hero='c'], [data-hero='d']) #hero .set-pop { --ink: #f2f1ec; --ink-2: rgba(242, 241, 236, 0.82); --ink-3: rgba(242, 241, 236, 0.6); --box: rgba(242, 241, 236, 0.12); --ground: #1d2328; background: rgba(24, 28, 32, 0.72); color: var(--ink); }
+html:is([data-hero='c'], [data-hero='d']) #hero .set-pop :is(.layouts, .hero-keys) { background: var(--box); color: var(--ink-3); }
+html:is([data-hero='c'], [data-hero='d']) #hero .set-pop .layouts button { color: var(--ink-2); }
+html:is([data-hero='c'], [data-hero='d']) #hero .set-pop .layouts button[aria-pressed='true'] { background: var(--ink); color: var(--ground); }
+html[data-skytone='light']:is([data-hero='c'], [data-hero='d']) #hero .set-pop { --ink: #14181c; --ink-2: rgba(20, 24, 28, 0.8); --ink-3: rgba(20, 24, 28, 0.6); --box: rgba(20, 24, 28, 0.08); --ground: #f2f1ec; background: rgba(255, 255, 255, 0.7); }

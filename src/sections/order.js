@@ -75,7 +75,7 @@ function makeFold() {
 
 export default {
   id: 'order',
-  layouts: ['a', 'b', 'c', 'd'],
+  layouts: ['a', 'b', 'c'],
   mount(el, ctx) {
     const state = { n: 1, open: false }, fold = makeFold(); let keys = null, kept = '', v = 'a', cart = null, note = null;
     const read = () => { try { return localStorage.getItem('violet-back') || ''; } catch { return ''; } };

@@ -106,7 +106,7 @@ const make = { a: () => list(false), b: cols, c: cards, d: () => list(true), m: 
 
 export default {
   id: 'build',
-  layouts: ['g', 'i', 'l', 'n', 'h', 'j', 'k', 'f', 'e', 'a', 'b', 'c', 'd'],
+  layouts: ['g', 'i', 'l', 'n', 'h', 'k', 'e'],
   mount(el, ctx) {
     // each layout is built once and kept, so its pictures are wired once
     const kept = {};
