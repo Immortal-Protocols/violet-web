@@ -184,13 +184,15 @@ export function buildPhone({ anisotropy = 8 } = {}) {
   // The system's screens are shown in the colours of the page's look: what is dark in the picture takes one colour, what is
   // light another, what is coloured the accent. Which is ground and which is ink depends on whether the picture shown is a
   // light screen or a dark one (tone() looks, now and then).
-  const scrU = { uScrA: { value: new THREE.Color(0x0b0b0b) }, uScrB: { value: new THREE.Color(0xe4e4e4) }, uScrAcc: { value: new THREE.Color(0xff6200) }, uScrOn: { value: 0 } };
-  scrM.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, scrU); sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform vec3 uScrA, uScrB, uScrAcc; uniform float uScrOn;\nvoid main() {').replace('#include <map_fragment>', `#include <map_fragment>
+  const toneOne = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); toneOne.needsUpdate = true;   // (until the phone has looked: a light picture)
+  const scrU = { uScrInk: { value: new THREE.Color(0x0b0b0b) }, uScrPaper: { value: new THREE.Color(0xe4e4e4) }, uTone: { value: toneOne }, uScrAcc: { value: new THREE.Color(0xff6200) }, uScrOn: { value: 0 } };
+  scrM.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, scrU); sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform vec3 uScrInk, uScrPaper, uScrAcc; uniform float uScrOn; uniform sampler2D uTone;\nvoid main() {').replace('#include <map_fragment>', `#include <map_fragment>
     { vec3 c0 = diffuseColor.rgb; float l = dot(c0, vec3(.3, .59, .11)), sat = max(c0.r, max(c0.g, c0.b)) - min(c0.r, min(c0.g, c0.b));
-      vec3 t = mix(uScrA, uScrB, smoothstep(.015, .74, l)); t = mix(t, uScrAcc, smoothstep(.16, .4, sat)); diffuseColor.rgb = mix(c0, t, uScrOn); }`); };
-  const tiny = document.createElement('canvas'); tiny.width = 6; tiny.height = 12; const tc = tiny.getContext('2d', { willReadFrequently: true }); let lightUI = true, seenN = 0, lookNow = null, rawOn = false;
+      float lt = step(.5, texture2D(uTone, vec2(.5)).r);                                    // a light picture (1) or a dark one (0): the phone keeps that in a texture of one point
+      vec3 t = mix(mix(uScrPaper, uScrInk, lt), mix(uScrInk, uScrPaper, lt), smoothstep(.015, .74, l)); t = mix(t, uScrAcc, smoothstep(.16, .4, sat)); diffuseColor.rgb = mix(c0, t, uScrOn); }`); };
+  let seenN = 0, lookNow = null, rawOn = false;
   const lookUp = () => { if (!lookNow) return; const L = lookNow, g = new THREE.Color(L.ground), ink = new THREE.Color(L.v.ink), paper = g.clone().convertLinearToSRGB().lerp((L.dark ? ink.clone() : new THREE.Color('#ffffff')).convertLinearToSRGB(), L.dark ? 0.1 : 0.45).convertSRGBToLinear();
-    scrU.uScrAcc.value.set(L.accent); scrU.uScrOn.value = rawOn ? 0 : 1; if (lightUI) { scrU.uScrB.value.copy(paper); scrU.uScrA.value.copy(ink); } else { scrU.uScrA.value.copy(paper); scrU.uScrB.value.copy(ink); } };
+    scrU.uScrAcc.value.set(L.accent); scrU.uScrOn.value = rawOn ? 0 : 1; scrU.uScrPaper.value.copy(paper); scrU.uScrInk.value.copy(ink); };
   const scr = new THREE.Mesh(flat(SW, SH, 0.62), scrM); scr.position.set(0, SY, D / 2 + 0.005);
   const hole = new THREE.Mesh(new THREE.CircleGeometry(0.17, 28), new THREE.MeshBasicMaterial({ color: 0x020202, transparent: true })); hole.position.set(0, SY + SH / 2 - 0.42, D / 2 + 0.008);
   const eye = new THREE.Mesh(new THREE.CircleGeometry(0.075, 20), new THREE.MeshBasicMaterial({ color: 0x0c1022, transparent: true })); eye.position.set(0, SY + SH / 2 - 0.42, D / 2 + 0.009);
@@ -218,5 +220,6 @@ export function buildPhone({ anisotropy = 8 } = {}) {
     screen: { canvas: scv, ctx: sc, tex: screenTex, mat: scrM, look(L) { lookNow = L; lookUp(); },
       // raw(true): the picture in its own colours (the agent's run is drawn in the system's own; it is not taken into the page's look)
       raw(v) { if (v === rawOn) return; rawOn = v; scrU.uScrOn.value = v ? 0 : lookNow ? 1 : 0; scrM.color.set(v ? 0xffffff : 0xe4e4e4); },
-      tone(each) { if (seenN++ % 24 && !each) return; tc.drawImage(scv, 0, 0, 6, 12); const d = tc.getImageData(0, 0, 6, 12).data; let a = 0; for (let i = 0; i < d.length; i += 4) a += d[i] + d[i + 1] + d[i + 2]; a /= d.length * 0.75 * 255; const was = lightUI; lightUI = lightUI ? a > 0.34 : a > 0.46; if (was !== lightUI) lookUp(); } }, back: { canvas: work, ctx: wc, tex: backTex, touch() { backTex.needsUpdate = true; } } };
+      toneDue(each) { if (rawOn) return false; return !(seenN++ % 24) || !!each; },   // whether it is time to look (never while the picture keeps its own colours: its tone is not used then)
+      toneTex(t) { scrU.uTone.value = t; } }, back: { canvas: work, ctx: wc, tex: backTex, touch() { backTex.needsUpdate = true; } } };
 }

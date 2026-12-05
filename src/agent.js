@@ -236,17 +236,23 @@ function run(c, t, S) {
 
 export function agentDemo(root) {
   const S = { start: 'side', E: edge(33), R: ring(90) }; S.R.view = 'list'; S.R.bars = { h: new Array(WAVE).fill(0), l: 0, acc: 0 }; S.R.talk = 'left'; let t = still ? T.app + 3.4 : 0, xr = false, zm = 'near', scrub = null, holdAt = null, rate = 1, rateTo = 1, on = -1, shown = '', steps = STEPS(S.start);
-  try { const q = new URLSearchParams(location.search), v = q.get('agent-phone') || localStorage.getItem('violet-agent-phone'), s = q.get('agent-start') || localStorage.getItem('violet-agent-start'), b = q.get('agent-build') || localStorage.getItem('violet-agent-build'); xr = v === 'x-ray'; { const z0 = q.get('agent-zoom') || localStorage.getItem('violet-agent-zoom'); if (['near', 'wide', 'close'].includes(z0)) zm = z0; } if (s === 'talk' || s === 'side') S.start = s; if (b === 'code' || b === 'list') S.R.view = b; } catch { /* no store */ }
+  try { const q = new URLSearchParams(location.search), v = null, s = null, b = null; {   /* (settled: called with the side key, the build as a list, the built phone; what was once chosen for them is no longer read) */ const z0 = q.get('agent-zoom') || localStorage.getItem('violet-agent-zoom'); if (['near', 'wide', 'close'].includes(z0)) zm = z0; } if (s === 'talk' || s === 'side') S.start = s; if (b === 'code' || b === 'list') S.R.view = b; } catch { /* no store */ }
   const list = $('#agent-steps', root), sets = $$('.agent-set', root); let keys = [], says = [], rail = null; const time = $('#agent-time', root), clockEl = time && $('.agent-clock span', time), dotsEl = time && $('.agent-dots', time), pauseEl = time && $('.agent-pause', time); let dots = [], paused = false;
   if (pauseEl) pauseEl.addEventListener('click', () => { paused = !paused; pauseEl.setAttribute('aria-pressed', String(paused)); pauseEl.setAttribute('aria-label', paused ? 'Play the run' : 'Pause the run'); });
   const fill = () => { steps = STEPS(S.start); if (!list) return; list.innerHTML = steps.map((p, i) => `<li><button type="button" class="agent-step" data-i="${i}"><i aria-hidden="true">${i + 1}</i><b>${p.name}</b><p><span></span></p></button></li>`).join('');
     keys = $$('.agent-step', list); says = $$('.agent-step p span', list); if (time) { $('.agent-bar', time).innerHTML = `<b></b>${steps.slice(1).map((p) => `<i style="left:${((p.at / T.len) * 100).toFixed(2)}%"></i>`).join('')}`; rail = $('.agent-bar b', time); if (dotsEl) { dotsEl.innerHTML = steps.map(() => '<i><u></u></i>').join(''); dots = $$('i', dotsEl); } } says.forEach((el, i) => { el.textContent = steps[i].text(steps[i].at); }); on = -1; shown = ''; };
-  if (list) list.addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (b) t = steps[+b.dataset.i].at + 0.01; });
+  // a step's plate takes the run to that step: the picture on the screen passes softly from where it was to where it is now
+  // (the old picture is kept for a moment and fades as the new one comes; the handset itself goes to its new place by its own ease)
+  let lastC = null, snapCv = null, xf = 1, api = null;
+  if (list) list.addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (!b) return; const i = +b.dataset.i;
+    if (lastC && !still) { if (!snapCv) { snapCv = document.createElement('canvas'); snapCv.width = W; snapCv.height = H; } const sx = snapCv.getContext('2d'); sx.clearRect(0, 0, W, H); sx.drawImage(lastC.canvas, 0, 0); xf = 0; }
+    t = steps[i].at + 0.01; paused = false; if (pauseEl) pauseEl.setAttribute('aria-pressed', 'false'); if (api && api.onStep) api.onStep(i); });
   const show = () => { root.dataset.phone = xr ? 'x-ray' : 'built'; root.dataset.start = S.start; for (const set of sets) $$('button', set).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.to === (set.dataset.k === 'start' ? S.start : set.dataset.k === 'build' ? S.R.view : set.dataset.k === 'zoom' ? zm : xr ? 'x-ray' : 'built')))); };
   for (const set of sets) set.addEventListener('click', (e) => { const b = e.target.closest('button[data-to]'); if (!b) return; if (set.dataset.k === 'start') { S.start = b.dataset.to; t = 0; fill(); } else if (set.dataset.k === 'build') { S.R.view = b.dataset.to; t = T.send - 0.4; } else if (set.dataset.k === 'zoom') { zm = b.dataset.to; t = 0; } else xr = b.dataset.to === 'x-ray'; try { localStorage.setItem(`violet-agent-${set.dataset.k}`, b.dataset.to); } catch { /* private window */ } show(); });
   fill(); show();
   const step = () => { let i = 0; for (let k = 0; k < steps.length; k++) if (t >= steps[k].at) i = k; return i; };
-  return {
+  api = {
+    onStep: null,   // the page hears which step was asked for
     layout() {},
     // what the page's settings say: where the ring stands while it listens
     opt(o) { if (o.talk) S.R.talk = o.talk; if ('clear' in o) S.clear = !!o.clear; },
@@ -257,7 +263,7 @@ export function agentDemo(root) {
     // pace(v): how fast the clock goes (1 as it is; more when the reader is ahead of the run and it has to come after them)
     pace(v) { rateTo = v; },
     seek(v) { scrub = v; }, restart() { if (!still) t = 0; }, marks() { return { g0: 0.22, g1: steps[1].at + 1.3, g2: T.send - 0.2, g3: T.app - 0.25, hold: steps[1].at + 0.6, far: S.start === 'talk' ? TALK.open + 0.7 : SIDE.far, send: T.send, app: T.app, close: T.close, end: T.len - 1.85 }; },
-    tick(dt, go) { if (scrub != null && !still) t += (scrub - t) * (1 - Math.exp(-(dt || 0.016) / 0.14)); else if (go && !still && !paused && !(holdAt != null && t >= holdAt)) { rate += (rateTo - rate) * (1 - Math.exp(-dt / 0.35)); t += dt * rate; if (holdAt != null && t > holdAt) t = holdAt; if (t >= T.len) t = 0; } if (!(t >= 0 && t < T.len)) t = 0;
+    tick(dt, go) { if (xf < 1) xf = Math.min(1, xf + (dt || 0.016) / 0.5); if (scrub != null && !still) t += (scrub - t) * (1 - Math.exp(-(dt || 0.016) / 0.14)); else if (go && !still && !paused && !(holdAt != null && t >= holdAt)) { rate += (rateTo - rate) * (1 - Math.exp(-dt / 0.35)); t += dt * rate; if (holdAt != null && t > holdAt) t = holdAt; if (t >= T.len) t = 0; } if (!(t >= 0 && t < T.len)) t = 0;
       // the system's own dots and ring follow the run: called, listening (your voice), thinking, still
       const called = S.start === 'talk' ? TALK.press : SIDE.p2, v = voice(t);
       if (t < called || t >= T.app) S.E.set('idle'); else if (t < T.send) S.E.set('listening'); else if (t < T.built) S.E.set('thinking'); else S.E.set('listening');
@@ -267,7 +273,8 @@ export function agentDemo(root) {
       if (i !== on) { on = i; keys.forEach((k, j) => { k.classList.toggle('on', j === i); k.classList.toggle('was', j < i); }); dots.forEach((d, j) => { d.classList.toggle('on', j === i); d.classList.toggle('was', j < i); }); }
       const say = steps[i].text(t); if (say !== shown && says[i]) { shown = say; says[i].textContent = say; }
       if (rail) rail.style.transform = `scaleX(${(t / T.len).toFixed(4)})`; if (dots[i]) dots[i].firstChild.style.transform = `scaleX(${p.toFixed(3)})`; const sec = stamp(t); if (clockEl && clockEl.textContent !== sec) clockEl.textContent = sec; },
-    draw(c) { c.globalAlpha = 1; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; run(c, t, S); c.globalAlpha = 1; },
+    draw(c) { lastC = c; c.globalAlpha = 1; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; run(c, t, S); c.globalAlpha = 1;
+      if (xf < 1 && snapCv) { const k = xf * xf * (3 - 2 * xf); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'destination-in'; c.fillStyle = `rgba(0,0,0,${k.toFixed(3)})`; c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 1 - k; c.drawImage(snapCv, 0, 0); c.restore(); c.globalAlpha = 1; } },
     // built, or seen through: seen through, the call sends light to the main chip and on, and the screen comes up with it
     view() { if (!xr) return { scan: 0, face: 0, sel: null }; const a = S.start === 'talk' ? TALK.press : SIDE.p1, lit = OUT((t - a) / 0.6) * (1 - OUT((t - a - 2.6) / 1.0)); return { scan: 1, face: 0.22 + 0.78 * OUT((t - a - 0.3) / 1.4), sel: lit > 0.01 ? [4, 1, INOUT((t - a - 0.5) / 1.0), lit] : null }; },
     // for the stage: how near it is to the side key (1 near, 0 the whole handset), how far the key is in, and the two rings of the two presses
@@ -276,6 +283,7 @@ export function agentDemo(root) {
       const dip = (a) => Math.sin(clamp((t - a) / 0.3) * Math.PI), tap = (a) => OUT(clamp((t - a) / 0.95)), back = INOUT((t - (T.len - 1.7)) / 1.7), settle = (x) => { if (x <= 0) return 0; const g = (tau) => 1 - (1 + x / tau) * Math.exp(-x / tau); return 0.8 * g(0.26) + 0.2 * g(1.0); };
       return { near: Math.max(1 - settle(t - SIDE.far), back), zoom: zm === 'wide' ? 0.55 : zm === 'close' ? 1.24 : 1, ph, tapped: t >= SIDE.far, t, sc: t < SIDE.far ? 0 : t < T.say - 0.4 ? 1 : t < T.send ? 2 : t < T.app ? 3 : t < T.close ? 4 : 5, wake: Math.min(S.clear ? OUT((t - SIDE.open - 0.55) / 0.75) : OUT((t - SIDE.p1 + 0.04) / 0.8), 1 - back), lit: S.clear ? OUT((t - SIDE.p1 + 0.1) / 0.3) : 0, called, press: Math.max(dip(SIDE.p1), dip(SIDE.p2)), r1: tap(SIDE.p1), r2: tap(SIDE.p2), hint: t < SIDE.far ? 1 : 0, finger: OUT((t - SIDE.p1 + 1.05) / 0.8) * (1 - OUT((t - SIDE.p2 - 0.45) / 0.6)) }; },
   };
+  return api;
 }
 
 // for checking by eye: one moment of the run on a canvas of its own (the dots and the ring stand still in it)

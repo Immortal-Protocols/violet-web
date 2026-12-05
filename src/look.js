@@ -68,11 +68,12 @@ const KEY = 'violet-look-10', listeners = new Set();
 const q = new URLSearchParams(location.search);
 let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { /* first visit */ }
 if (!saved.t2) delete saved.type;   // the face chosen before Favorit became the first is forgotten once
+if (!saved.s2) delete saved.sky;    // the ground chosen before j became the first is forgotten once (round 44)
 const pick = (k, list, d) => { const v = q.get(k) || saved[k] || d; return list.includes(v) ? v : d; };
 const th = THEMES.find((t) => t.id === q.get('theme'));
 const state = { mode: th ? th.mode : pick('mode', MODES.map((m) => m.id), 'stone'), accent: th ? th.accent : pick('accent', ACCENTS.map((a) => a.id), 'signal'), scan: pick('scan', SCANS, 'auto'), grain: pick('grain', GRAINS, 'fine'), corners: pick('corners', CORNERS, 'round') };
 // the layouts the owner chose (round twelve); any other section starts on its first
-const FIRST = { hero: 'd', words: 'e', security: 'd', can: 'b', build: 'f', board: 'd', source: 'h', type: 'favorit', steps: 'd', agent: 'b', entry: 'focus', ground: 'sky', flow: 'guide' };
+const FIRST = { hero: 'd', words: 'e', security: 'd', can: 'b', build: 'f', board: 'd', source: 'h', type: 'favorit', steps: 'b', flow: 'guide', sky: 'j' };
 // grain in the containers: 0 none … 60 strong; a tile of specks made once for each strength
 state.cgrain = Math.max(0, Math.min(60, +(q.get('cgrain') ?? saved.cgrain ?? 0) || 0)); let tileOf = -1;
 // the opening's ground: its hue turned (degrees), the strength of its colour and its lightness (per cent), a blur (px)
@@ -81,7 +82,7 @@ state.skyHue = num('skyHue', 0, -180, 180); state.skySat = num('skySat', 100, 0,
 function containerGrain(v) { const d = document.documentElement; d.dataset.cgrain = v > 0 ? '1' : '0'; if (v === tileOf || v <= 0) return; tileOf = v;
   const n = 200, cv = document.createElement('canvas'); cv.width = cv.height = n; const c = cv.getContext('2d'), im = c.createImageData(n, n), a = im.data;
   for (let i = 0; i < a.length; i += 4) { const l = Math.random() < 0.5 ? 0 : 255, r = (Math.random() + Math.random()) / 2; a[i] = a[i + 1] = a[i + 2] = l; a[i + 3] = Math.round(r * r * v * 2.4); } c.putImageData(im, 0, 0); d.style.setProperty('--cgrain', `url(${cv.toDataURL('image/png')})`); }
-state.t2 = 1;
+state.t2 = 1; state.s2 = 1;
 export function registerLayouts(key, list) { LAYOUTS[key] = list; state[key] = pick(key, list, FIRST[key] || list[0]); }
 
 // the faces to try the page in (those installed on this Mac; none is shipped): chosen in the look menu

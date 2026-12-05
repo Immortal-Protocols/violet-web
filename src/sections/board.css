@@ -308,3 +308,10 @@ a.cbox:focus-visible { border-radius: var(--r); outline-offset: 2px; }
 .board-photo::after { content: ''; position: absolute; inset: 0; background: var(--pgrain) 0 0 / 190px 190px; mix-blend-mode: overlay; opacity: 0.62; pointer-events: none; }
 #board[data-faces='marks'] .board-photo::after { display: none; }
 .board-photo img { filter: grayscale(1) contrast(1.06) brightness(1.02); }
+
+/* round 44: layouts e and f read as a leaderboard: a line under the heading says so, and every card carries its place */
+.board-rank { display: none; }
+#board:is([data-v='e'], [data-v='f']) .board-rank { position: absolute; z-index: 3; top: clamp(14px, 1.4vw, 20px); left: clamp(14px, 1.4vw, 20px); display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--ground); color: var(--ink); font-size: 15px; line-height: 1; font-variant-numeric: tabular-nums; pointer-events: none; }
+#board:is([data-v='e'], [data-v='f']) .board-rank1 { background: var(--accent); color: var(--on-accent); }
+#board:is([data-v='e'], [data-v='f']) .board-lead { max-width: 30em; margin-top: 0; color: var(--ink-2); text-wrap: balance; }
+#board[data-v='f'] .board-rank { width: 42px; height: 42px; font-size: 17px; }

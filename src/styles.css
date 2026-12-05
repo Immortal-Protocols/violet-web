@@ -881,3 +881,7 @@ html[data-skytone='light'] #agent[data-ground='sky'] .set-pop { background: rgba
 /* round 42: steps e = the plates of b with the line of dots and the clock under them at all times, also where the flow would leave them out */
 #agent[data-timeline='always'] .agent-time { display: flex !important; opacity: 1 !important; filter: none !important; transform: none !important; pointer-events: auto; }
 @media (max-width: 820px) { #agent[data-timeline='always'] .agent-time { display: grid !important; } }
+
+/* round 44: steps "e": the timeline stands right under the last step that is there (the page measures how far up that is) and goes down with each new one */
+#agent[data-timeline='always'] .agent-time { transform: translate3d(0, var(--up, 0px), 0) !important; transition: transform 700ms var(--out), opacity 900ms var(--out) !important; }
+@media (prefers-reduced-motion: reduce) { #agent[data-timeline='always'] .agent-time { transition: none !important; } }

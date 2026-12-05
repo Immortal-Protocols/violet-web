@@ -151,7 +151,10 @@ export function createPhone(canvas, { shadows = true } = {}) {
   function source(name) {
     if (!name) return null; if (sources.has(name)) return sources.get(name);
     const video = /\.(mp4|webm)$/.test(name), el = video ? Object.assign(document.createElement('video'), { muted: true, loop: true, playsInline: true, preload: 'auto', src: `/film/${name}` }) : Object.assign(new Image(), { src: `/screens/${name}.png` });
-    const s = { el, video, ready: false, gone: false }; el.addEventListener(video ? 'loadeddata' : 'load', () => { s.ready = true; sDirty = true; }); el.addEventListener('error', () => { s.gone = true; }); sources.set(name, s); return s;
+    const s = { el, video, ready: false, gone: false }; el.addEventListener(video ? 'loadeddata' : 'load', () => { s.ready = true; sDirty = true; }); el.addEventListener('error', () => { s.gone = true; });
+    // a film has a new picture 30 times a second, the page draws up to 120 times: the screen is only drawn again (and sent to the card again) when the film has moved on
+    if (video && el.requestVideoFrameCallback) { s.byFrame = true; s.fresh = true; const next = () => { s.fresh = true; el.requestVideoFrameCallback(next); }; el.requestVideoFrameCallback(next); }
+    sources.set(name, s); return s;
   }
   function setScreens(a, b, mix = 0) {
     const A = source(a), Bs = source(b);
@@ -162,13 +165,24 @@ export function createPhone(canvas, { shadows = true } = {}) {
   function film(name) { const s = source(name); return s && !s.gone ? s.el : null; }
   function scrub(name, at) { const s = source(name); if (!s || !s.video || !s.ready) return; const el = s.el; if (!el.paused) el.pause(); if (Math.abs(el.currentTime - at) > 0.03 && !el.seeking) { try { el.currentTime = Math.min(at, (el.duration || 99) - 0.05); } catch { /* not yet */ } } sDirty = true; }
   function drawScreen() {
-    const moving = (sA && sA.video && sA.ready) || (sB && sB.video && sB.ready && sMix > 0);
-    if (!sDirty && !moving) return; sDirty = false; const sc = P.screen.ctx;
+    const news = (x) => x && x.video && x.ready && (!x.byFrame || x.fresh), moving = news(sA) || (sMix > 0 && news(sB));
+    if (!sDirty && !moving) return; sDirty = false; if (sA) sA.fresh = false; if (sB) sB.fresh = false; const sc = P.screen.ctx;
     sc.globalAlpha = 1; sc.fillStyle = '#0b0b0b'; sc.fillRect(0, 0, 720, 1600);
     if (sA && sA.ready) sc.drawImage(sA.el, 0, 0, 720, 1600);
     if (sB && sB.ready && sMix > 0.003) { sc.globalAlpha = sMix; sc.drawImage(sB.el, 0, 0, 720, 1600); sc.globalAlpha = 1; }
-    api.onScreen?.(sc); P.screen.tex.needsUpdate = true; P.screen.tone(api.toneEach);
+    api.onScreen?.(sc); P.screen.tex.needsUpdate = true; if (P.screen.toneDue(api.toneEach)) tone();
   }
+  // Is the picture on the screen a light one or a dark one? (The system's screens are shown in the page's colours, and which is
+  // ground and which is ink depends on it.) Decided on the graphics card and kept there: every 24th frame the screen's picture is
+  // sampled at 288 points into a texture of one point (light 1, dark 0; it changes only well past the middle, so it does not
+  // flicker), and the screen's own shader reads that point. Nothing is read back to the page: reading it back, straight from
+  // the canvas or later from the card, made the page wait for the card every time, a stall of 40 to 50 ms three times a second.
+  const toneRTs = [0, 1].map(() => new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter })), toneScene = new THREE.Scene(), toneCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); let toneI = 0;
+  const toneM = new THREE.ShaderMaterial({ uniforms: { tS: { value: P.screen.tex }, tPrev: { value: null } }, depthTest: false, depthWrite: false, vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0., 1.); }',
+    fragmentShader: `uniform sampler2D tS, tPrev; void main(){ float a = 0.; for (int i = 0; i < 12; i++) for (int j = 0; j < 24; j++) { vec3 c = pow(max(texture2D(tS, (vec2(float(i), float(j)) + .5) / vec2(12., 24.)).rgb, 0.), vec3(.4545)); a += c.r + c.g + c.b; }
+      a /= 864.; float was = step(.5, texture2D(tPrev, vec2(.5)).r); gl_FragColor = vec4(vec3(step(mix(.46, .34, was), a)), 1.); }` });
+  { const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), toneM); q.frustumCulled = false; toneScene.add(q); for (const rt of toneRTs) { renderer.setRenderTarget(rt); renderer.setClearColor(0xffffff, 1); renderer.clear(); } renderer.setRenderTarget(null); renderer.setClearColor(0x000000, 0); P.screen.toneTex(toneRTs[0].texture); }
+  function tone() { const was = renderer.getRenderTarget(); toneM.uniforms.tPrev.value = toneRTs[toneI].texture; toneI = 1 - toneI; renderer.setRenderTarget(toneRTs[toneI]); renderer.render(toneScene, toneCam); renderer.setRenderTarget(was); P.screen.toneTex(toneRTs[toneI].texture); }
 
   // ── state
   const s = { x: 0, y: 0, z: 0, s: 1, rx: 0, ry: 0, rz: 0, glass: 0, lift: 0, focus: 0, ex: 0, wire: 0, edge: 0, pulse: 0, scan: 0, xr: 1, band: 0, hl: 0, pal: 0, sl: 0, lv: 0.4, melt: 0, chipl: 0, alert: 0, a: 1, light: 1, rim: 1, env: 0, laser: 0, face: 0 };
@@ -260,7 +274,16 @@ export function createPhone(canvas, { shadows = true } = {}) {
     I.group.visible = inside;
     canvas.style.opacity = s.a;
     renderer.autoClear = true; renderer.render(scene, camera);
-    if (scanning) { renderer.autoClear = false; renderer.render(postScene, postCam); renderer.autoClear = true; }
+    // The scanner's picture is laid over the whole view, but it only has something to show where the handset is (and a few points
+    // around it for its glow; more when a ring goes out from a point on it). So it is only worked out there: the handset's own
+    // box on the page, with a margin. The picture is the same; the card has a fifth of the work. (Not while the handset is taken
+    // apart, its lid lifted, cut in slices or melting: its parts are then elsewhere.)
+    if (scanning) { renderer.autoClear = false; const tight = s.ex < 0.004 && s.lift < 0.004 && s.sl < 0.004 && PU.uMelt.value < 0.001;
+      if (tight) { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let i = 0; i < 8; i++) { const q = project((i & 1 ? 1 : -1) * (W / 2 + 0.2), (i & 2 ? 1 : -1) * (H / 2 + 0.2), (i & 4 ? 1 : -1) * (D / 2 + 0.6)); if (q.x < x0) x0 = q.x; if (q.x > x1) x1 = q.x; if (q.y < y0) y0 = q.y; if (q.y > y1) y1 = q.y; }
+        const pad = 24 + (PU.uRingAmt.value > 0.001 || PU.uSpotAmt.value > 0.001 ? PU.uRing.value / DPR + 110 : 0); x0 = Math.max(0, Math.floor(x0 - pad)); y0 = Math.max(0, Math.floor(y0 - pad)); x1 = Math.min(w, Math.ceil(x1 + pad)); y1 = Math.min(h, Math.ceil(y1 + pad));
+        if (x1 > x0 && y1 > y0 && Number.isFinite(x0 + y0 + x1 + y1)) { renderer.setScissor(x0, h - y1, x1 - x0, y1 - y0); renderer.setScissorTest(true); renderer.render(postScene, postCam); renderer.setScissorTest(false); } }
+      else renderer.render(postScene, postCam);
+      renderer.autoClear = true; }
   }
   // where each layer's edge is on the page while the handset is apart, for the names beside them
   function apart() { return NAMES.map(([name, dz, wait]) => ({ name, ...project(0, -H / 2 - 0.9, dz * sm((s.ex - wait) / (1 - wait))) })); }
