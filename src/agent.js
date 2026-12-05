@@ -378,6 +378,21 @@ const SHARE = [
   { at: SH.mine, name: 'It is in the Store', text: (t) => (t < SH.popped ? 'Adding it …' : 'Anyone with a Violet phone can get it.') },
   { at: SH.others, name: 'See what others build', text: () => 'New apps arrive all the time.' },
 ];
+// round 62 (the owner): the pills can say what you get instead of what happens (setting "pills say": benefits). Three, over both acts: the first while
+// your app is asked for, built and opened; the second while you share it; the third when the others' apps arrive.
+const GAINS = [
+  { at: 0, name: 'Unlimited free software', text: (t) => (t < T.send ? 'Say what you want.' : t < T.app ? 'The agent builds it.' : 'It is yours.') },
+  { at: SH.t0, name: 'Contribute and earn points', short: 'Earn points', pts: true, text: (t) => (t < SH.sheet ? 'Open source your app.' : t < SH.mine ? 'Add your GitHub.' : 'It is in the Store.') },
+  { at: SH.others, name: 'Get every app others build', text: () => 'New apps arrive all the time.' },
+];
+// the second pill's points: three bursts [when, how long, how many], each a quick count that comes to rest: you chose Open source it, your GitHub is
+// added, it is in the Store. 300 in all: what the missions give for "Whatever you want on it" (sections/build.js; a proposal there too). A pure function
+// of the clock, so the count is right after a seek or a pressed pill. kick: how hard the figure is being counted right now (0..1), for its small swell.
+const BURSTS = [[SH.pick + 0.25, 1.2, 40], [SH.add + 0.15, 1.2, 60], [SH.popped, 1.5, 200]];   /* (the last has come to rest half a second before the third pill's turn) */
+const ptsAt = (t) => BURSTS.reduce((n, [a, d, v]) => n + v * (1 - (1 - clamp((t - a) / d)) ** 4), 0);
+const ptsKick = (t) => BURSTS.reduce((n, [a, d]) => { const u = (t - a) / d; return u > 0 && u < 1 ? Math.max(n, Math.sin(Math.min(1, u * 4) * Math.PI / 2) * (1 - u) ** 2) : n; }, 0);
+// the counter: three windows, in each a strip of the figures 0 to 9 and 0 again, moved so that a figure rolls into the next as on a meter
+const PTS = `<em class="agent-pts" aria-hidden="true"><span class="pts-in"><span class="odo">${'<span class="odo-d"><span class="odo-s">0<br>1<br>2<br>3<br>4<br>5<br>6<br>7<br>8<br>9<br>0</span></span>'.repeat(3)}</span><small>pt</small></span></em>`;
 // which view the stage takes after the app has closed: 5 Home (the new tile, the hold, the menu), 6 the Store, 7 its sheet, 8 the top of its list, 9 the whole handset while others arrive
 const scLate = (t) => (t < SH.store + 0.1 ? 5 : t < SH.sheet - 0.2 ? 6 : t < SH.shut + 0.15 ? 7 : t < SH.others - 0.3 ? 8 : 9);
 
@@ -413,18 +428,19 @@ function run(c, t, S) {
 }
 
 export function agentDemo(root) {
-  const S = { start: 'side', E: edge(33), R: ring(90) }; S.R.view = 'list'; S.R.bars = { h: new Array(WAVE).fill(0), l: 0, acc: 0 }; S.R.talk = 'left'; let t = still ? T.app + 3.4 : 0, xr = false, zm = 'wide', scrub = null, holdAt = null, rate = 1, rateTo = 1, on = -1, shown = '', steps = STEPS(S.start), act = 0, wantAct = 0, swapping = false, feedN = -1; const agSteps = STEPS(S.start);
+  const S = { start: 'side', E: edge(33), R: ring(90) }; S.R.view = 'list'; S.R.bars = { h: new Array(WAVE).fill(0), l: 0, acc: 0 }; S.R.talk = 'left'; let t = still ? T.app + 3.4 : 0, xr = false, zm = 'wide', scrub = null, holdAt = null, rate = 1, rateTo = 1, on = -1, shown = '', steps = STEPS(S.start), gains = false, odo = [], ptsEl = null, ptsWas = -1, kickWas = -1, act = 0, wantAct = 0, swapping = false, feedN = -1; const agSteps = STEPS(S.start);
   try { const q = new URLSearchParams(location.search), v = null, s = null, b = null; {   /* (settled: called with the side key, the build as a list, the built phone; what was once chosen for them is no longer read) */ const z0 = q.get('agent-zoom') || localStorage.getItem('violet-agent-zoom2'); if (['near', 'wide', 'close'].includes(z0)) zm = z0; } if (s === 'talk' || s === 'side') S.start = s; if (b === 'code' || b === 'list') S.R.view = b; } catch { /* no store */ }
   const list = $('#agent-steps', root), sets = $$('.agent-set', root); let keys = [], says = [], rail = null; const time = $('#agent-time', root), clockEl = time && $('.agent-clock span', time), dotsEl = time && $('.agent-dots', time), pauseEl = time && $('.agent-pause', time); let dots = [], paused = false;
   if (pauseEl) pauseEl.addEventListener('click', () => { paused = !paused; pauseEl.setAttribute('aria-pressed', String(paused)); pauseEl.setAttribute('aria-label', paused ? 'Play the run' : 'Pause the run'); });
-  const fill = (a = act) => { act = a; steps = a ? SHARE : STEPS(S.start); if (!list) return; list.innerHTML = steps.map((p, i) => `<li><button type="button" class="agent-step" data-i="${i}"><i aria-hidden="true">${i + 1 + (a ? 4 : 0)}</i><b>${p.name}</b><p><span></span></p></button></li>`).join('');
+  const fill = (a = act) => { act = a; steps = gains ? GAINS : a ? SHARE : STEPS(S.start); if (!list) return; list.innerHTML = steps.map((p, i) => `<li><button type="button" class="agent-step${p.pts ? ' has-pts' : ''}" data-i="${i}"><i aria-hidden="true">${i + 1 + (a && !gains ? 4 : 0)}</i><b>${p.short ? `<span class="n-l">${p.name}</span><span class="n-s">${p.short}</span>` : p.name}</b>${p.pts ? PTS : ''}<p><span></span></p></button></li>`).join('');
+    ptsEl = $('.agent-pts', list); odo = $$('.odo-s', list); ptsWas = -1; kickWas = -1;
     keys = $$('.agent-step', list); says = $$('.agent-step p span', list); if (time) { $('.agent-bar', time).innerHTML = `<b></b>${steps.slice(1).map((p) => `<i style="left:${((p.at / T.len) * 100).toFixed(2)}%"></i>`).join('')}`; rail = $('.agent-bar b', time); if (dotsEl) { dotsEl.innerHTML = steps.map(() => '<i><u></u></i>').join(''); dots = $$('i', dotsEl); } } says.forEach((el, i) => { el.textContent = steps[i].text(steps[i].at); }); on = -1; shown = ''; };
   // a step's plate takes the run to that step: the picture on the screen passes softly from where it was to where it is now
   // (the old picture is kept for a moment and fades as the new one comes; the handset itself goes to its new place by its own ease)
   let lastC = null, snapCv = null, xf = 1, api = null;
   if (list) list.addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (!b) return; const i = +b.dataset.i;
     if (lastC && !still) { if (!snapCv) { snapCv = document.createElement('canvas'); snapCv.width = W; snapCv.height = H; } const sx = snapCv.getContext('2d'); sx.clearRect(0, 0, W, H); sx.drawImage(lastC.canvas, 0, 0); xf = 0; }
-    t = steps[i].at + 0.01; paused = false; if (pauseEl) pauseEl.setAttribute('aria-pressed', 'false'); if (api && api.onStep) api.onStep(act ? 4 : i); });
+    t = steps[i].at + 0.01; paused = false; if (pauseEl) pauseEl.setAttribute('aria-pressed', 'false'); if (api && api.onStep) api.onStep(gains ? (i ? 4 : 0) : act ? 4 : i); });
   const show = () => { root.dataset.phone = xr ? 'x-ray' : 'built'; root.dataset.start = S.start; for (const set of sets) $$('button', set).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.to === (set.dataset.k === 'start' ? S.start : set.dataset.k === 'build' ? S.R.view : set.dataset.k === 'zoom' ? zm : xr ? 'x-ray' : 'built')))); };
   for (const set of sets) set.addEventListener('click', (e) => { const b = e.target.closest('button[data-to]'); if (!b) return; if (set.dataset.k === 'start') { S.start = b.dataset.to; t = 0; fill(); } else if (set.dataset.k === 'build') { S.R.view = b.dataset.to; t = T.send - 0.4; } else if (set.dataset.k === 'zoom') { zm = b.dataset.to; t = 0; } else xr = b.dataset.to === 'x-ray'; try { localStorage.setItem(`violet-agent-${set.dataset.k === 'zoom' ? 'zoom2' : set.dataset.k}`, b.dataset.to); } catch { /* private window */ } show(); });
   fill(); show(); root.dataset.act = '0'; root.dataset.swap = '0';
@@ -445,7 +461,7 @@ export function agentDemo(root) {
     onStep: null,   // the page hears which step was asked for
     layout() {},
     // what the page's settings say: where the ring stands while it listens
-    opt(o) { if (o.talk) S.R.talk = o.talk; if ('clear' in o) S.clear = !!o.clear; if (o.game) { S.game = o.game; S.R.game = o.game; } },
+    opt(o) { if (o.says && (o.says === 'benefits') !== gains) { gains = o.says === 'benefits'; fill(wantAct); } if (o.talk) S.R.talk = o.talk; if ('clear' in o) S.clear = !!o.clear; if (o.game) { S.game = o.game; S.R.game = o.game; } },
     // seek(v): the page leads the run (v the moment it should stand at; null gives it back to the clock). marks(): where the run's parts begin
     // hold(v): the run goes no further than the moment v (the agent open and listening) until it is let go with hold(null):
     // so nothing is said or built while the handset is still on its way
@@ -462,11 +478,16 @@ export function agentDemo(root) {
       { const B = S.R.bars; B.acc += dt || 0.016; while (B.acc >= 0.08) { B.acc -= 0.08; B.l += ((t < T.send ? v : 0) - B.l) * 0.35; B.h.push(B.l); B.h.shift(); } }
       S.E.push(0, v); S.R.set(t < T.say ? 'idle' : t < T.send ? 'listen' : t < T.built ? 'think' : 'idle'); S.R.push(v); S.E.step(dt || 0.016); S.R.step(dt || 0.016);
       // the second act: when the run comes to it, what stands beside the handset goes softly and comes back as its steps
-      { const want = t >= SH.t0 ? 1 : 0; if (want !== wantAct) { wantAct = want; root.dataset.act = want; } if (act !== wantAct && !swapping && list) { swapping = true; root.dataset.swap = '1'; setTimeout(() => { fill(wantAct); root.dataset.swap = '0'; swapping = false; }, still ? 0 : 480); }
+      { const want = t >= SH.t0 ? 1 : 0; if (want !== wantAct) { wantAct = want; root.dataset.act = want; } if (gains) act = wantAct;   /* (the three pills stand through both acts: nothing is exchanged) */ else if (act !== wantAct && !swapping && list) { swapping = true; root.dataset.swap = '1'; setTimeout(() => { fill(wantAct); root.dataset.swap = '0'; swapping = false; }, still ? 0 : 480); }
         const n = arrived(t); if (n !== feedN) { feedN = n; feed(n); } const oth = t >= SH.typed + 0.2 ? '1' : '0';   /* (well before the first card: also when the run is hurried by the scroll) */ if (root.dataset.others !== oth) root.dataset.others = oth; }
-      const i = step(), end = i < steps.length - 1 ? steps[i + 1].at : act ? T.len : SH.t0, p = clamp((t - steps[i].at) / (end - steps[i].at));
+      const i = step(), end = i < steps.length - 1 ? steps[i + 1].at : act || gains ? T.len : SH.t0, p = clamp((t - steps[i].at) / (end - steps[i].at));
       if (i !== on) { on = i; keys.forEach((k, j) => { k.classList.toggle('on', j === i); k.classList.toggle('was', j < i); }); dots.forEach((d, j) => { d.classList.toggle('on', j === i); d.classList.toggle('was', j < i); }); }
       const say = steps[i].text(t); if (say !== shown && says[i]) { shown = say; says[i].textContent = say; }
+      // the points: each window's strip stands at its figure; the last one runs with the count, and one before it turns only while the one after it passes from 9 to 0
+      if (ptsEl) { const v = ptsAt(t); if (v !== ptsWas) { ptsWas = v; const p0 = v % 10, f0 = p0 > 9 ? p0 - 9 : 0, d1 = Math.floor(v / 10) % 10, f1 = d1 === 9 ? f0 : 0, pos = [Math.floor(v / 100) % 10 + f1, d1 + f0, p0];
+          odo.forEach((s, k) => { s.style.transform = `translate3d(0, ${(-pos[k] / 11 * 100).toFixed(3)}%, 0)`; const off = k === 0 ? v < 99 : k === 1 ? v < 9 : false; if (s.parentNode.hidden !== off) s.parentNode.hidden = off; }); }
+        const kick = ptsKick(t); if (kick !== kickWas) { kickWas = kick; ptsEl.style.setProperty('--kick', kick.toFixed(3)); }
+        const gn = root.dataset.pills === '0' ? 0 : t >= SH.others ? 3 : t >= SH.t0 ? 2 : 1; if (root.dataset.gains !== String(gn)) root.dataset.gains = gn; }
       if (rail) rail.style.transform = `scaleX(${(t / T.len).toFixed(4)})`; if (dots[i]) dots[i].firstChild.style.transform = `scaleX(${p.toFixed(3)})`; const sec = stamp(t); if (clockEl && clockEl.textContent !== sec) clockEl.textContent = sec; },
     draw(c) { lastC = c; c.globalAlpha = 1; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; run(c, t, S); c.globalAlpha = 1;
       if (xf < 1 && snapCv) { const k = xf * xf * (3 - 2 * xf); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'destination-in'; c.fillStyle = `rgba(0,0,0,${k.toFixed(3)})`; c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 1 - k; c.drawImage(snapCv, 0, 0); c.restore(); c.globalAlpha = 1; } },
