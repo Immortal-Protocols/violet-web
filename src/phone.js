@@ -42,10 +42,10 @@ const PF = `uniform sampler2D tD; uniform float uFace, uVeil, uAmt, uPalA, uPalB
 vec3 ramp(float t, vec3 a, vec3 b, vec3 c, vec3 d, vec3 e){ t = clamp(t, 0., 1.) * 4.; return t < 1. ? mix(a, b, t) : t < 2. ? mix(b, c, t - 1.) : t < 3. ? mix(c, d, t - 2.) : mix(d, e, t - 3.); }
 vec3 pal(float i, float d, float hot){
   float h = smoothstep(.3, .85, hot);
-  if (i < .5) return mix(uInk * (uDark > .5 ? d : 1.), uHot, h);                                                                   // bone: the ink, with the sheet in the accent
+  if (i < .5) return mix(uInk * mix(1., d, uDark), uHot, h);                                                                   // bone: the ink, with the sheet in the accent
   if (i < 1.5) return ramp(d + h * .3, vec3(.02, .0, .08), vec3(.2, .05, .55), vec3(.78, .12, .4), vec3(1., .45, .02), vec3(1., .96, .72)); // thermal
   if (i < 2.5) return ramp(d + h * .3, vec3(.02, .08, .55), vec3(.05, .38, .95), vec3(.1, .8, .88), vec3(.36, .92, .5), vec3(.95, .97, .34)); // spectrum
-  return mix(uInk * (uDark > .5 ? d * .85 : 1.), mix(uHot, vec3(1., .88, .45), smoothstep(.75, 1., hot)), h); }                      // trace: grey, with what the sheet passes lit hot
+  return mix(uInk * mix(1., d * .85, uDark), mix(uHot, vec3(1., .88, .45), smoothstep(.75, 1., hot)), h); }                      // trace: grey, with what the sheet passes lit hot
 float dens(vec2 uv){ return 1. - exp(-texture2D(tD, uv).r * uGain); }
 void main(){ vec4 t = texture2D(tD, vUv); vec2 px = (vUv - uSpot) / uTexel; float rr = length(px);
   float heat = uSpotAmt * exp(-rr * rr / 5200.);
@@ -59,7 +59,7 @@ void main(){ vec4 t = texture2D(tD, vUv); vec2 px = (vUv - uSpot) / uTexel; floa
   c = mix(c * (1. - .5 * uSelOn * (1. - sel)), lit, sel) + uHot * gl * .3;
   float ring = smoothstep(2.2, .6, abs(rr - uRing)) * uRingAmt + smoothstep(1.6, .4, abs(rr - uRing * .62)) * uRingAmt * .35;
   c = mix(c, uHot, clamp(ring, 0., 1.));
-  float a = (uDark > .5 ? mix(smoothstep(0., .08, d), clamp(d * d * 1.5, 0., 1.), uFace) : mix(clamp(d * 1.2 + hot * .3, 0., 1.), clamp(d * d * 1.7 + hot * .3, 0., 1.), uFace)) * mix(1., uVeil, step(.002, t.a));   // with the screen on, the dark picture is clear where there is little in the way
+  float a = mix(mix(clamp(d * 1.2 + hot * .3, 0., 1.), clamp(d * d * 1.7 + hot * .3, 0., 1.), uFace), mix(smoothstep(0., .08, d), clamp(d * d * 1.5, 0., 1.), uFace), uDark) * mix(1., uVeil, step(.002, t.a));   // with the screen on, the dark picture is clear where there is little in the way
   gl_FragColor = vec4(c, max(max(a, sel), max(gl * .5, ring)) * uAmt); }`;
 const ADD = { transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor };
 // what the defence catches, in turn: where on the handset, and what is said beside it
@@ -190,7 +190,7 @@ export function createPhone(canvas, { shadows = true } = {}) {
   function turnBy(ax, ay) { orient.premultiply(QT.setFromAxisAngle(AY, ax)).premultiply(QT.setFromAxisAngle(AX, ay)).normalize(); }
   // over the opening's sky the scanner's picture is the light one, whatever the look: v 1 over the sky, 0 on the page
   let skyOn = false;
-  function sky(v, night) { if (!lookNow) return; const on = v > 0.5 && !!night && !lookNow.dark; if (on !== skyOn) { skyOn = on; P.screen.look(on ? night : lookNow); } PU.uInk.value.set(lookNow.dark ? '#f2f1ec' : lookNow.v.ink).lerp(BONE, v).convertLinearToSRGB(); PU.uDark.value = lookNow.dark || v > 0.5 ? 1 : 0; }
+  function sky(v, night) { if (!lookNow) return; const on = v > 0.5 && !!night && !lookNow.dark; if (on !== skyOn) { skyOn = on; P.screen.look(on ? night : lookNow); } PU.uInk.value.set(lookNow.dark ? '#f2f1ec' : lookNow.v.ink).lerp(BONE, v).convertLinearToSRGB(); PU.uDark.value = lookNow.dark ? 1 : sm(v); }   // (uDark is a measure now, not a switch: the picture passes from one look to the other)
   function setMode(Lk) { lookNow = Lk; skyOn = false; darkMode = Lk.dark; if (Lk.ground) P.screen.look(Lk); PU.uInk.value.set(Lk.dark ? '#f2f1ec' : Lk.v.ink).convertLinearToSRGB(); PU.uHot.value.set(Lk.accent).convertLinearToSRGB(); PU.uDark.value = Lk.dark ? 1 : 0; I.die.material.color.set(Lk.pure || Lk.accent); I.pulse.uHot.value.set(Lk.pure || Lk.accent); wireM.color.set(Lk.dark ? '#f2f1ec' : Lk.v.ink); wireHot.color.set(Lk.accent); curtainU.uC.value.set(Lk.accent).convertLinearToSRGB(); }
 
   const v = new THREE.Vector3(), inv = new THREE.Matrix4();
