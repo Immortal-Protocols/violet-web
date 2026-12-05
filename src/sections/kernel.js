@@ -23,7 +23,7 @@
 // The handset is the shared scanner's picture (xray.js): each card gives it a pose and says which parts are lit.
 // The other machines are the line drawings of the uses section (ctx.views draws a named one into a canvas).
 import './kernel.css';
-import { SECURITY, USES } from '../content.js';
+import { SECURITY, USES, MATH } from '../content.js';
 import { xrayView } from '../xray.js';
 import { $, $$, still, liquid } from '../kit.js';
 
@@ -34,7 +34,17 @@ const layer = (l, i) => `<article class="media kernel-card" data-layer="${i}"><d
 const use = (u) => `<article class="media kernel-card kernel-use" data-use="${u.spec}"><div class="kernel-pic"><canvas aria-hidden="true"></canvas></div><div class="kernel-text"><div class="kernel-name"><h3>${u.name}</h3><span class="chip">runs on seL4</span></div><p>${u.text}</p></div></article>`;
 const words = (l) => `<div class="kernel-name"><h3>${l.name}</h3><span class="chip">${l.what}</span></div><p>${l.text}</p>`;
 const nav = (n) => `<div class="kernel-nav"><div class="kernel-dots" aria-hidden="true">${Array.from({ length: n }, () => '<i></i>').join('')}</div><div class="kernel-pads">${pad(-1)}${pad(1)}</div></div>`;
+// m (round 64): the owner's three cards. The two rules of the second are set as type: the letters slanted, what is proved in the accent; each part
+// comes a moment after the one before it when the card comes to the middle, as if written.
+const say = (c) => `<div class="kernel-name"><h3>${c.name}</h3></div><p>${c.text}</p>`;
+const EQS = `<div class="kernel-eqs" role="img" aria-label="Two of the rules that are proved: the size of O is at most 1; the complement of A and P have nothing in common."><p class="kernel-eq"><span style="--k:0">|<i>O</i>|</span><span style="--k:1">≤</span><b style="--k:2">1</b></p><p class="kernel-eq"><i class="over" style="--k:4">A</i><span style="--k:5">∩</span><i style="--k:6">P</i><span style="--k:7">=</span><b style="--k:8">∅</b></p></div>`;
+const mathHead = `<header class="sec-head keyed rise"><h2>${MATH.head}</h2><p class="body">${MATH.body}</p><div class="layouts" data-layouts="kernel"></div></header>`;
 const MARKUP = {
+  m: () => `${mathHead}<div class="kernel-row">
+    <article class="media kernel-card kernel-mil"><div class="kernel-pic kernel-cycle">${OTHER.map((u) => `<figure class="kernel-mach" data-use="${u.spec}"><canvas aria-hidden="true"></canvas></figure>`).join('')}<span class="chip kernel-which"></span><span class="kernel-cdots" aria-hidden="true">${OTHER.map(() => '<i></i>').join('')}</span></div><div class="kernel-text">${say(MATH.cards[0])}</div></article>
+    <article class="media kernel-card kernel-math" data-layer="0"><div class="kernel-pic"><canvas aria-hidden="true"></canvas></div><div class="kernel-text">${EQS}${say(MATH.cards[1])}</div></article>
+    <article class="media kernel-card" data-layer="2"><div class="kernel-pic"><canvas aria-hidden="true"></canvas></div><div class="kernel-text">${say(MATH.cards[2])}</div></article>
+  </div>${nav(3)}`,
   a: () => `${head}<div class="kernel-row">${LS.map(layer).join('')}</div>${nav(LS.length)}`,
   b: () => `${head}<div class="kernel-three">${LS.map(layer).join('')}</div>`,
   c: () => `${head}<div class="kernel-row">${LS.map(layer).join('')}${OTHER.map(use).join('')}</div>${nav(LS.length + OTHER.length)}`,
@@ -49,7 +59,7 @@ const MARKUP = {
 
 export default {
   id: 'kernel',
-  layouts: ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'],
+  layouts: ['m', 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'],
   mount(el, ctx) {
     let off = [];
     ctx.onLayout((v) => {
@@ -94,6 +104,17 @@ export default {
           const io = new IntersectionObserver(([e]) => { seenNow = e.isIntersecting; }, { threshold: 0.4 }); io.observe(card); off.push(() => { io.disconnect(); clearInterval(timer); });
           if (!still) timer = setInterval(() => { if (!own && seenNow && !document.hidden) pick((on + 1) % items.length); }, 4000); pick(0);
         }
+      }
+      if (v === 'm') {
+        // the machines of the first card: one is drawn at a time; every few seconds the next comes softly (only while the card is on screen). A drawing is
+        // only kept running while it is seen: the one that went is given back a moment after it has faded.
+        const figs = $$('.kernel-mach', el), which = $('.kernel-which', el), cd = $$('.kernel-cdots i', el), card = $('.kernel-mil', el), live = new Set(); let on = -1, seenNow = false, timer = 0;
+        const show = (k) => { if (k === on) return; const was = on; on = k; if (!live.has(k)) { live.add(k); ctx.views.add($('canvas', figs[k]), OTHER[k].spec); } figs.forEach((f, j) => f.classList.toggle('on', j === k)); cd.forEach((d, j) => d.classList.toggle('on', j === k)); which.textContent = OTHER[k].name;
+          if (was >= 0) setTimeout(() => { if (on !== was && live.has(was)) { live.delete(was); ctx.views.remove($('canvas', figs[was])); } }, 900); };
+        const io = new IntersectionObserver(([e]) => { seenNow = e.isIntersecting; }, { threshold: 0.3 }); io.observe(card); show(0);
+        if (!still) timer = setInterval(() => { if (seenNow && !document.hidden) show((on + 1) % figs.length); }, 3600);
+        $('.kernel-cycle', el).addEventListener('click', () => { if (card.classList.contains('on')) show((on + 1) % figs.length); });
+        off.push(() => { io.disconnect(); clearInterval(timer); for (const k of live) ctx.views.remove($('canvas', figs[k])); live.clear(); });
       }
       if (v === 'i') {
         // the plate that is open: the one the pointer is on, or the one pressed or reached with the keys

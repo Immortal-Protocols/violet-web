@@ -128,6 +128,16 @@ export const CAN = {
   ],
 };
 
+// ── round 64: the security section in the owner's words (layout m of the kernel section): a heading, a line, three cards
+export const MATH = {
+  head: 'Built by you, secured by math.', body: 'The most mathematically verified consumer OS in the world.',
+  cards: [
+    { name: 'Military grade', text: 'Violet is built on seL4, an open-source kernel verified using Isabelle/HOL, and used by military and industry to harden critical systems against cyberattacks.' },
+    { name: 'A kernel of proof', text: '24× smaller than iPhone’s kernel and 387× smaller than Android’s. You can mathematically verify Violet OS’s isolation rules.' },
+    { name: 'Violet Shield', text: 'Violet Shield uses AI on your Mac to watch what apps send and receive, and alerts you when it spots unusual activity.' },
+  ],
+};
+
 // ── security, in four layers (round seven). `id` is the layer's number on the handset's parts; `pal` its colours in the scan
 export const SECURITY = {
   head: 'The most mathematically verified consumer OS in the world.',
