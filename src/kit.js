@@ -51,11 +51,15 @@ export function dotFrames(name) { const ic = DOTS.icons[name]; return ic ? { fra
 // dragged along the pill, a little longer the faster it goes, and the key it is over is chosen as it passes; let go, it
 // settles on that key. pick(i, dragging) is called when another key is reached. Returns set(i): put the mark on a key
 // (ignored while a finger holds it). Only the mark's transform and width change, on an element with nothing inside.
-export function liquid(box, pick) {
+// (words: true, round 65: the mark lies over the keys and carries their words in the ground's colour itself, each where its key stands, so a word
+// changes colour exactly where the mark's edge is; without it a word turned dark or light a moment before or after the mark was there)
+export function liquid(box, pick, { words = false } = {}) {
   const keys = [...box.querySelectorAll('button')], mark = document.createElement('i'); mark.className = 'liq'; mark.setAttribute('aria-hidden', 'true'); box.prepend(mark); box.classList.add('liquid');
+  let inner = null; const copy = () => { if (!inner) return; inner.innerHTML = keys.map((k) => `<span style="left:${k.offsetLeft}px;width:${k.offsetWidth}px;font-size:${getComputedStyle(k).fontSize}">${k.textContent}</span>`).join(''); };
+  if (words) { box.classList.add('liq-words'); inner = document.createElement('span'); inner.className = 'liq-in'; mark.append(inner); copy(); new ResizeObserver(copy).observe(box); }
   let cur = 0, held = false, moved = false, x = 0, w = 0, tx = 0, tw = 0, vx = 0, raf = 0, last = 0, px = 0, placed = false;
   const at = (i) => [keys[i].offsetLeft, keys[i].offsetWidth];
-  const paint = () => { const more = Math.min(26, Math.abs(vx) * 0.045), ww = w + more, xx = x - (vx < 0 ? more : 0); mark.style.transform = `translate3d(${xx.toFixed(2)}px, 0, 0)`; mark.style.width = `${ww.toFixed(2)}px`; };
+  const paint = () => { const more = Math.min(26, Math.abs(vx) * 0.045), ww = w + more, xx = x - (vx < 0 ? more : 0); mark.style.transform = `translate3d(${xx.toFixed(2)}px, 0, 0)`; mark.style.width = `${ww.toFixed(2)}px`; if (inner) inner.style.transform = `translate3d(${(-xx).toFixed(2)}px, 0, 0)`; };
   const step = (now) => { raf = 0; const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now; const k = 1 - Math.exp(-dt / (held ? 0.05 : 0.11)), ox = x; x += (tx - x) * k; w += (tw - w) * k; vx += ((x - ox) / dt - vx) * (1 - Math.exp(-dt / 0.06)); paint();
     if (held || Math.abs(tx - x) > 0.2 || Math.abs(tw - w) > 0.2 || Math.abs(vx) > 4) raf = requestAnimationFrame(step); else { x = tx; w = tw; vx = 0; paint(); } };
   const run = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(step); } };

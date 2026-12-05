@@ -14,7 +14,7 @@ import { TW, TH, PLATE, RINGS, mark, wordmark } from '../model.js';
 import { $, $$, clamp, still, css, rise, liquid } from '../kit.js';
 import { registerLayouts } from '../look.js';
 // the order on a phone (round 61): quick is round 58's short cart; price, side and dock are new beside it
-registerLayouts('porder', ['quick', 'price', 'side', 'dock']);
+registerLayouts('porder', ['card', 'quick', 'price', 'side', 'dock']);   // (card: round 65, the owner's own order of things)
 
 const HAS = ORDER.has, PICS = ORDER.pictures;
 const narrow = matchMedia('(max-width: 720px)');
@@ -91,7 +91,14 @@ const P_SIDE = () => `${HEAD}<div class="order-a-m order-p order-ps"><div class=
 // dock: the pictures and what you get; the purchase is one bar that holds at the foot of the window for as long as the section is in view
 const P_DOCK = () => `${HEAD}<div class="order-a-m order-p order-pd">${ROW()}<div class="order-box rise soft" style="--d:90ms"><p class="order-zt">what you get</p>${GETQ}</div>
     <div class="order-cart order-dock"><form class="order-pay order-pbar"><div class="order-foldslot"></div><div class="order-pbar-what"><p class="order-price" data-sum></p><p class="order-state">lasered to order</p></div>${QTY}${GO}${PLACE}${NOTE}</form></div></div>`;
-const PH = { price: P_PRICE, side: P_SIDE, dock: P_DOCK }; let ph = 'quick';
+// card (round 65; the owner: "over this a card where you can swipe through the images", "what you get should be between", "the checkout button is the
+// last thing"): one card of pictures to swipe; under it one container: the price and how many, what you get, the key
+const P_CARD = () => `${HEAD}<div class="order-a-m order-p order-pc">${SLIDE()}<div class="order-cart order-one">
+    <div class="order-zone rise soft"><div class="order-item order-item-c"><div class="order-what"><p class="order-price" data-sum></p><p class="order-state">lasered to order</p></div>${QTY}</div></div>
+    <div class="order-zone rise soft" style="--d:90ms"><p class="order-zt">what you get</p>${GETQ}</div>
+    <div class="order-zone rise soft" style="--d:160ms">${PAY}<p class="order-fine">Shipping is worked out at checkout.</p></div>
+  </div></div>`;
+const PH = { card: P_CARD, quick: QUICK, price: P_PRICE, side: P_SIDE, dock: P_DOCK }; let ph = 'card';
 // on a wide screen one column of large cards, the last five waiting as small squares that change places with the third; on a phone every picture in one row to swipe
 const PAGE = (v) => { const one = v !== 'b'; return narrow.matches   /* (s: layout a with its pictures in a column, as they were before the slider) */
   ? quick() ? (PH[ph] || QUICK)() : `${HEAD}<div class="order-a order-a-m"><div class="order-row" tabindex="0" role="group" aria-label="pictures of the phone">${PICS.map((_, i) => card(i)).join('')}</div>${CART(one)}</div>`
@@ -164,7 +171,7 @@ export default {
       show();
     }
     ctx.onLayout((nv) => { v = nv; build(); });
-    ctx.onLook((L) => { const now = L.layouts.porder || 'quick'; if (now === ph) return; ph = now; if (narrow.matches && cart) { build(); rise(el); } });   // another layout for a phone
+    ctx.onLook((L) => { const now = L.layouts.porder || 'card'; if (now === ph) return; ph = now; if (narrow.matches && cart) { build(); rise(el); } });   // another layout for a phone
     { let was = document.documentElement.dataset.narrow; ctx.onLook(() => { const now = document.documentElement.dataset.narrow; if (now !== was) { was = now; if (narrow.matches) { build(); rise(el); } } }); }   // the phone layout was changed: the cart is built again
     narrow.addEventListener('change', () => { build(); rise(el); });      // the keys were filled by the loader once and are carried over
   },

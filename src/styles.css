@@ -1242,3 +1242,19 @@ html[data-says='benefits'] #agent[data-flow='guide'][data-gains='0'] .agent-step
   /* the key to skip is gone: the foot needs no line for it */
   html:not([data-skip='push'])[data-narrow='new']:is([data-psteps='foot'], [data-psteps='row']) #agent[data-v] .agent-in { padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)); }
 }
+
+/* ── round 65 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
+   A pill whose mark carries the words (kit.js liquid, words: true): the mark lies over the keys; in it the same words in the
+   ground's colour, held where the keys stand. The keys' own words keep their colour. */
+.liquid.liq-words .liq { z-index: 1; overflow: hidden; }
+.liquid.liq-words button.liq-on { color: inherit; }
+.liq-in { position: absolute; left: 0; top: -5px; bottom: -5px; width: 0; will-change: transform; }
+.liq-in span { position: absolute; top: 0; bottom: 0; display: grid; place-items: center; color: var(--ground); font-style: normal; line-height: 1; white-space: nowrap; }
+
+/* how the points come (setting "points"). The tag "+40" belongs to roll, track, sparks and fly; ticks says it in small "+5"s instead.
+   track: under the figure a line in three stretches, one for each thing you did, that fills as its points come in */
+html[data-ptsfx='ticks'] .pts-plus { display: none; }
+.pts-track { display: none; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; width: min(220px, 100%); height: 4px; margin: 2px 0 8px; }
+.pts-track i { position: relative; border-radius: 2px; background: var(--soft-2); overflow: hidden; }
+.pts-track i::after { content: ''; position: absolute; inset: 0; border-radius: 2px; background: var(--accent); transform: scaleX(var(--f, 0)); transform-origin: 0 50%; }
+@media (min-width: 821px) { html[data-ptsfx='track'] .pts-track { display: grid; } }

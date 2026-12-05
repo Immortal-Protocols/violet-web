@@ -390,6 +390,7 @@ const GAINS = [
 // of the clock, so the count is right after a seek or a pressed pill. kick: how hard the figure is being counted right now (0..1), for its small swell.
 // (round 63: the points come as dots that fly from the handset into the counter, five points each (reward.js draws them). at: when the first leaves;
 // d: over how long they leave, closer together toward the end; from: where on the screen the thing was done; lands: when each one is in.)
+let PLEAD = 0;   // (round 65: when no dot flies, the count begins this much sooner: there is nothing to wait for)
 const FLY = 0.62, BURSTS = [{ at: SH.pick + 0.2, d: 0.5, v: 40, n: 8, from: [430, 640] }, { at: SH.add + 0.15, d: 0.7, v: 60, n: 12, from: [360, 1031] }, { at: SH.popped, d: 1.05, v: 200, n: 40, from: [628, 500] }];
 for (const b of BURSTS) { b.lands = Array.from({ length: b.n }, (_, j) => b.at + FLY + b.d * ((j + 0.5) / b.n) ** 0.7); b.end = b.at + FLY + b.d; }
 const ptsAt = (t) => { let n = 0; for (const b of BURSTS) { if (t <= b.at + FLY) continue; if (t >= b.end + 0.1) { n += b.v; continue; } const each = b.v / b.n; for (const l of b.lands) n += each * smooth((t - l) / 0.1); } return n; };
@@ -401,7 +402,7 @@ const addPic = () => { const src = P.storeAdd; if (!ok(src)) return src; if (add
     const key = g.getImageData(60, 1031, 1, 1).data; g.fillStyle = `rgb(${key[0]}, ${key[1]}, ${key[2]})`; g.fillRect(120, 990, 480, 84); font(g, fit(g, 'Hand to the agent', 337)); const say = 'Add to the Store', w = g.measureText(say).width, x0 = 360 - (w + 73) / 2;
     g.fillStyle = '#1c1c1c'; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillText(say, x0, 1046); g.drawImage(src, 508, 1004, 62, 56, x0 + w + 19, 1004, 62, 56); } catch { addCv = null; return src; } } return addCv || src; };
 // the counter: three windows, in each a strip of the figures 0 to 9 and 0 again, moved so that a figure rolls into the next as on a meter
-const PTS = `<em class="agent-pts" aria-hidden="true"><span class="pts-in"><span class="odo">${'<span class="odo-d"><span class="odo-s">0<br>1<br>2<br>3<br>4<br>5<br>6<br>7<br>8<br>9<br>0</span></span>'.repeat(3)}</span><small>pt</small><span class="pts-plus"></span></span></em>`;
+const PTS = `<em class="agent-pts" aria-hidden="true"><span class="pts-in"><span class="odo">${'<span class="odo-d"><span class="odo-s">0<br>1<br>2<br>3<br>4<br>5<br>6<br>7<br>8<br>9<br>0</span></span>'.repeat(3)}</span><small>pt</small><span class="pts-plus"></span></span><span class="pts-track"><i></i><i></i><i></i></span></em>`;
 // which view the stage takes after the app has closed: 5 Home (the new tile, the hold, the menu), 6 the Store, 7 its sheet, 8 the top of its list, 9 the whole handset while others arrive
 const scLate = (t) => (t < SH.store + 0.1 ? 5 : t < SH.sheet - 0.2 ? 6 : t < SH.shut + 0.15 ? 7 : t < SH.others - 0.3 ? 8 : 9);
 
@@ -437,14 +438,14 @@ function run(c, t, S) {
 }
 
 export function agentDemo(root) {
-  const S = { start: 'side', E: edge(33), R: ring(90) }; S.R.view = 'list'; S.R.bars = { h: new Array(WAVE).fill(0), l: 0, acc: 0 }; S.R.talk = 'left'; let t = still ? T.app + 3.4 : 0, xr = false, zm = 'wide', scrub = null, holdAt = null, rate = 1, rateTo = 1, on = -1, shown = '', steps = STEPS(S.start), gains = false, odo = [], ptsEl = null, plusEl = null, plusWas = '', ptsWas = -1, kickWas = -1, act = 0, wantAct = 0, swapping = false, feedN = -1; const agSteps = STEPS(S.start);
+  const S = { start: 'side', E: edge(33), R: ring(90) }; S.R.view = 'list'; S.R.bars = { h: new Array(WAVE).fill(0), l: 0, acc: 0 }; S.R.talk = 'left'; let t = still ? T.app + 3.4 : 0, xr = false, zm = 'wide', scrub = null, holdAt = null, rate = 1, rateTo = 1, on = -1, shown = '', steps = STEPS(S.start), gains = false, odo = [], ptsEl = null, plusEl = null, plusWas = '', track = [], trackWas = [], ptsWas = -1, kickWas = -1, act = 0, wantAct = 0, swapping = false, feedN = -1; const agSteps = STEPS(S.start);
   try { const q = new URLSearchParams(location.search), v = null, s = null, b = null; {   /* (settled: called with the side key, the build as a list, the built phone; what was once chosen for them is no longer read) */ const z0 = q.get('agent-zoom') || localStorage.getItem('violet-agent-zoom2'); if (['near', 'wide', 'close'].includes(z0)) zm = z0; } if (s === 'talk' || s === 'side') S.start = s; if (b === 'code' || b === 'list') S.R.view = b; } catch { /* no store */ }
   const list = $('#agent-steps', root), sets = $$('.agent-set', root); let keys = [], says = [], rail = null; const time = $('#agent-time', root), clockEl = time && $('.agent-clock span', time), dotsEl = time && $('.agent-dots', time), pauseEl = time && $('.agent-pause', time); let dots = [], paused = false;
   if (pauseEl) pauseEl.addEventListener('click', () => { paused = !paused; pauseEl.setAttribute('aria-pressed', String(paused)); pauseEl.setAttribute('aria-label', paused ? 'Play the run' : 'Pause the run'); });
   const measure = () => { if (!list) return; for (const k of keys) { const b = k.querySelector('b'); if (b && b.offsetWidth) k.style.setProperty('--w', `${Math.ceil(b.offsetLeft + b.offsetWidth + (parseFloat(getComputedStyle(k).paddingRight) || 0))}px`); } if (ptsEl && ptsEl.offsetHeight) list.style.setProperty('--pts-h', `${ptsEl.offsetHeight}px`); };
   if (list) { new ResizeObserver(measure).observe(list); document.fonts.ready.then(measure); }
   const fill = (a = act) => { act = a; steps = gains ? GAINS : a ? SHARE : STEPS(S.start); if (!list) return; list.innerHTML = steps.map((p, i) => `<li><button type="button" class="agent-step${p.pts ? ' has-pts' : ''}" data-i="${i}"><i aria-hidden="true">${i + 1 + (a && !gains ? 4 : 0)}</i><b>${p.short ? `<span class="n-l">${p.name}</span><span class="n-s">${p.short}</span>` : p.name}</b>${p.pts ? PTS : ''}<p><span></span></p></button></li>`).join('');
-    ptsEl = $('.agent-pts', list); plusEl = $('.pts-plus', list); plusWas = ''; odo = $$('.odo-s', list); ptsWas = -1; kickWas = -1;
+    ptsEl = $('.agent-pts', list); plusEl = $('.pts-plus', list); plusWas = ''; track = $$('.pts-track i', list); trackWas = []; odo = $$('.odo-s', list); ptsWas = -1; kickWas = -1;
     keys = $$('.agent-step', list); says = $$('.agent-step p span', list); if (time) { $('.agent-bar', time).innerHTML = `<b></b>${steps.slice(1).map((p) => `<i style="left:${((p.at / T.len) * 100).toFixed(2)}%"></i>`).join('')}`; rail = $('.agent-bar b', time); if (dotsEl) { dotsEl.innerHTML = steps.map(() => '<i><u></u></i>').join(''); dots = $$('i', dotsEl); } } says.forEach((el, i) => { el.textContent = steps[i].text(steps[i].at); }); on = -1; shown = ''; measure(); };
   // a step's plate takes the run to that step: the picture on the screen passes softly from where it was to where it is now
   // (the old picture is kept for a moment and fades as the new one comes; the handset itself goes to its new place by its own ease)
@@ -470,10 +471,10 @@ export function agentDemo(root) {
   const step = () => { let i = 0; for (let k = 0; k < steps.length; k++) if (t >= steps[k].at) i = k; return i; };
   api = {
     onStep: null,   // the page hears which step was asked for
-    points: { bursts: BURSTS, fly: FLY },   // for the page: the dots of the points (reward.js)
+    points: { bursts: BURSTS, fly: FLY, get lead() { return PLEAD; } },   // for the page: the dots of the points (reward.js)
     layout() {},
     // what the page's settings say: where the ring stands while it listens
-    opt(o) { if (o.says && (o.says === 'benefits') !== gains) { gains = o.says === 'benefits'; fill(wantAct); } if (o.talk) S.R.talk = o.talk; if ('clear' in o) S.clear = !!o.clear; if (o.game) { S.game = o.game; S.R.game = o.game; } },
+    opt(o) { if (o.ptsfx) { const l = o.ptsfx === 'fly' ? 0 : FLY - 0.14; if (l !== PLEAD) { PLEAD = l; ptsWas = -1; requestAnimationFrame(measure); } } if (o.says && (o.says === 'benefits') !== gains) { gains = o.says === 'benefits'; fill(wantAct); } if (o.talk) S.R.talk = o.talk; if ('clear' in o) S.clear = !!o.clear; if (o.game) { S.game = o.game; S.R.game = o.game; } },
     // seek(v): the page leads the run (v the moment it should stand at; null gives it back to the clock). marks(): where the run's parts begin
     // hold(v): the run goes no further than the moment v (the agent open and listening) until it is let go with hold(null):
     // so nothing is said or built while the handset is still on its way
@@ -496,9 +497,9 @@ export function agentDemo(root) {
       if (i !== on) { on = i; keys.forEach((k, j) => { k.classList.toggle('on', j === i); k.classList.toggle('was', j < i); }); dots.forEach((d, j) => { d.classList.toggle('on', j === i); d.classList.toggle('was', j < i); }); }
       const say = steps[i].text(t); if (say !== shown && says[i]) { shown = say; says[i].textContent = say; }
       // the points: each window's strip stands at its figure; the last one runs with the count, and one before it turns only while the one after it passes from 9 to 0
-      if (ptsEl) { const v = ptsAt(t); if (v !== ptsWas) { ptsWas = v; const p0 = v % 10, f0 = p0 > 9 ? p0 - 9 : 0, d1 = Math.floor(v / 10) % 10, f1 = d1 === 9 ? f0 : 0, pos = [Math.floor(v / 100) % 10 + f1, d1 + f0, p0];
+      if (ptsEl) { const v = ptsAt(t + PLEAD); if (track.length) { let acc = 0; BURSTS.forEach((b, k) => { const f = clamp((v - acc) / b.v).toFixed(3); acc += b.v; if (f !== trackWas[k]) { trackWas[k] = f; track[k].style.setProperty('--f', f); } }); } if (v !== ptsWas) { ptsWas = v; const p0 = v % 10, f0 = p0 > 9 ? p0 - 9 : 0, d1 = Math.floor(v / 10) % 10, f1 = d1 === 9 ? f0 : 0, pos = [Math.floor(v / 100) % 10 + f1, d1 + f0, p0];
           odo.forEach((s, k) => { s.style.transform = `translate3d(0, ${(-pos[k] / 11 * 100).toFixed(3)}%, 0)`; const off = k === 0 ? v < 99 : k === 1 ? v < 9 : false; if (s.parentNode.hidden !== off) s.parentNode.hidden = off; }); }
-        const kick = ptsKick(t); if (kick !== kickWas) { kickWas = kick; ptsEl.style.setProperty('--kick', kick.toFixed(4)); }
+        const kick = ptsKick(t + PLEAD); if (kick !== kickWas) { kickWas = kick; ptsEl.style.setProperty('--kick', kick.toFixed(4)); }
         // the tag that says how many this was: it comes when the first dot leaves and goes up and away when the last is in
         if (plusEl) { let o = 0, y = 0, txt = ''; for (const b of BURSTS) if (t >= b.at && t < b.end + 0.9) { const i = smooth((t - b.at) / 0.22), away = smooth((t - b.end - 0.2) / 0.5); o = i * (1 - away); y = (1 - i) * 10 - away * 12; txt = `+${b.v}`; }
           const sig = `${txt}|${o.toFixed(2)}|${y.toFixed(1)}`; if (sig !== plusWas) { plusWas = sig; if (txt && plusEl.textContent !== txt) plusEl.textContent = txt; plusEl.style.opacity = o.toFixed(3); plusEl.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0)`; } }

@@ -260,3 +260,14 @@ html[data-wash='sky'] #order .order-nav .paddle, html[data-wash='sky'] .order-li
 #order .order-pbar.open .order-place { grid-column: 1 / -1; width: 100%; margin-top: 10px; }
 #order .order-pbar .order-note { padding: 0 10px; }
 @media (max-width: 380px) { #order .order-pbar:not(.open) .order-state { display: none; } .order-pbar { padding-left: 18px; } }
+
+/* ── round 65: the order on a phone, "card": one card of pictures that is swiped; under it one container: the price and how many, what you get, the key last */
+#order .order-pc .order-slide .order-track .order-card { height: auto; aspect-ratio: 1 / 1; }
+#order .order-pc .order-slide .order-nav { bottom: 14px; }
+#order .order-pc .order-one { --op: 20px; }
+#order .order-pc .order-zone { gap: 14px; }
+#order .order-pc .order-item-c { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 14px; }
+#order .order-pc .order-price { font-size: 34px; line-height: 38px; }
+#order .order-pc .order-state { font-size: 14px; line-height: 20px; }
+#order .order-pc .order-pay { margin-top: 0; }
+#order .order-pc .order-fine { margin: 0; text-align: center; font-size: 13px; line-height: 18px; color: var(--ink-2); }
