@@ -230,7 +230,7 @@ function run(c, t, S) {
 }
 
 export function agentDemo(root) {
-  const S = { start: 'side', E: edge(33), R: ring(90) }; S.R.view = 'list'; S.R.bars = { h: new Array(WAVE).fill(0), l: 0, acc: 0 }; S.R.talk = 'left'; let t = still ? T.app + 3.4 : 0, xr = false, zm = 'near', scrub = null, holdAt = null, on = -1, shown = '', steps = STEPS(S.start);
+  const S = { start: 'side', E: edge(33), R: ring(90) }; S.R.view = 'list'; S.R.bars = { h: new Array(WAVE).fill(0), l: 0, acc: 0 }; S.R.talk = 'left'; let t = still ? T.app + 3.4 : 0, xr = false, zm = 'near', scrub = null, holdAt = null, rate = 1, rateTo = 1, on = -1, shown = '', steps = STEPS(S.start);
   try { const q = new URLSearchParams(location.search), v = q.get('agent-phone') || localStorage.getItem('violet-agent-phone'), s = q.get('agent-start') || localStorage.getItem('violet-agent-start'), b = q.get('agent-build') || localStorage.getItem('violet-agent-build'); xr = v === 'x-ray'; { const z0 = q.get('agent-zoom') || localStorage.getItem('violet-agent-zoom'); if (['near', 'wide', 'close'].includes(z0)) zm = z0; } if (s === 'talk' || s === 'side') S.start = s; if (b === 'code' || b === 'list') S.R.view = b; } catch { /* no store */ }
   const list = $('#agent-steps', root), sets = $$('.agent-set', root); let keys = [], says = [], rail = null; const time = $('#agent-time', root), clockEl = time && $('.agent-clock span', time), dotsEl = time && $('.agent-dots', time), pauseEl = time && $('.agent-pause', time); let dots = [], paused = false;
   if (pauseEl) pauseEl.addEventListener('click', () => { paused = !paused; pauseEl.setAttribute('aria-pressed', String(paused)); pauseEl.setAttribute('aria-label', paused ? 'Play the run' : 'Pause the run'); });
@@ -249,8 +249,10 @@ export function agentDemo(root) {
     // hold(v): the run goes no further than the moment v (the agent open and listening) until it is let go with hold(null):
     // so nothing is said or built while the handset is still on its way
     hold(v) { holdAt = v; },
+    // pace(v): how fast the clock goes (1 as it is; more when the reader is ahead of the run and it has to come after them)
+    pace(v) { rateTo = v; },
     seek(v) { scrub = v; }, restart() { if (!still) t = 0; }, marks() { return { g0: 0.22, g1: steps[1].at + 1.3, g2: T.send - 0.2, g3: T.app - 0.25, hold: steps[1].at + 0.6, far: S.start === 'talk' ? TALK.open + 0.7 : SIDE.far, send: T.send, app: T.app, close: T.close, end: T.len - 1.85 }; },
-    tick(dt, go) { if (scrub != null && !still) t += (scrub - t) * (1 - Math.exp(-(dt || 0.016) / 0.14)); else if (go && !still && !paused && !(holdAt != null && t >= holdAt)) { t += dt; if (holdAt != null && t > holdAt) t = holdAt; if (t >= T.len) t = 0; } if (!(t >= 0 && t < T.len)) t = 0;
+    tick(dt, go) { if (scrub != null && !still) t += (scrub - t) * (1 - Math.exp(-(dt || 0.016) / 0.14)); else if (go && !still && !paused && !(holdAt != null && t >= holdAt)) { rate += (rateTo - rate) * (1 - Math.exp(-dt / 0.35)); t += dt * rate; if (holdAt != null && t > holdAt) t = holdAt; if (t >= T.len) t = 0; } if (!(t >= 0 && t < T.len)) t = 0;
       // the system's own dots and ring follow the run: called, listening (your voice), thinking, still
       const called = S.start === 'talk' ? TALK.press : SIDE.p2, v = voice(t);
       if (t < called || t >= T.app) S.E.set('idle'); else if (t < T.send) S.E.set('listening'); else if (t < T.built) S.E.set('thinking'); else S.E.set('listening');

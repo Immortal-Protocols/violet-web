@@ -84,7 +84,14 @@ const KINDS = [
   { name: 'Security', items: [['Verified boot on the handset', 'settings', 600], ['Encrypted storage', 'files', 550], ['Rules for what an app may do', 'open', 450]] },
 ];
 const kinds = (n) => KINDS.map((k, i) => ({ name: k.name, items: k.items.slice(0, Array.isArray(n) ? n[i] : n) }));
-const trow = (m) => `<li><a class="cbox build-tr" href="${REPO}" rel="noopener">${pic(m[1], '--ink')}<h4>${m[0]}</h4><span class="build-mi-p"><b>${m[2]}</b> pt</span></a></li>`;
+// every mission is asked for by its own key (the owner: "there should be a button for each that invites you to build it")
+const trow = (m) => `<li><a class="cbox build-tr" href="${REPO}" rel="noopener">${pic(m[1], '--ink')}<h4>${m[0]}</h4><span class="build-mi-p"><b>${m[2]}</b> pt</span><span class="key small">build it</span></a></li>`;
+// l: three lists of cards: on each the dot picture and the points on one line, the name, and a key as wide as the card
+const tcard = (m) => `<li><a class="cbox build-lc" href="${REPO}" rel="noopener"><span class="build-lc-top">${pic(m[1], '--ink')}<span class="build-mi-p"><b>${m[2]}</b> pt</span></span><h4>${m[0]}</h4><span class="key small">start building</span></a></li>`;
+const triCards = () => `${say()}<div class="build-tri build-tri-cards">${kinds(3).map((k, i) => `<section class="build-kind rise" style="--d:${i * 80}ms"><h3>${k.name}</h3><ul>${k.items.map(tcard).join('')}</ul></section>`).join('')}</div>`;
+// n: three lists with the points first: the figure large at the left, the name, the key
+const tpts = (m) => `<li><a class="cbox build-tr build-tp" href="${REPO}" rel="noopener"><span class="build-mi-p"><b>${m[2]}</b> pt</span><h4>${m[0]}</h4><span class="key small">build it</span></a></li>`;
+const triPts = () => `${say()}<div class="build-tri build-tri-pts">${kinds([5, 4, 3]).map((k, i) => `<section class="build-kind rise" style="--d:${i * 80}ms"><h3>${k.name}</h3><ul>${k.items.map(tpts).join('')}</ul></section>`).join('')}</div>`;
 // g: three lists side by side, a name over each; every mission a row of its own. i: the same with lists of different lengths.
 const tri = (n) => () => `${say()}<div class="build-tri">${kinds(n).map((k, i) => `<section class="build-kind rise" style="--d:${i * 80}ms"><h3>${k.name}</h3><ul>${k.items.map(trow).join('')}</ul></section>`).join('')}</div>`;
 // h: three containers side by side: each kind is one plate, its missions the rows in it, and at its foot the key to begin
@@ -95,16 +102,16 @@ const bands = () => `${say()}<div class="build-bands">${kinds(3).map((k, i) => `
 const big = (m, i) => `<li><a class="cbox build-mi${i ? '' : ' build-mi-top'}" href="${REPO}" rel="noopener">${pic(m[1], '--ink')}<h3>${m[0]}</h3><span class="build-mi-p"><b>${m[2]}</b> pt</span><span class="key small${i ? '' : ' hot'}">start building</span></a></li>`;
 const tabs = () => `${say()}<div class="build-tabs rise"><div class="build-pill">${KINDS.map((k) => `<button type="button" class="chip">${k.name}</button>`).join('')}</div></div><ol class="build-miss build-one">${KINDS[0].items.map(big).join('')}</ol>`;
 function wireTabs(box) { const pill = $('.build-pill', box), listEl = $('.build-one', box); if (!pill || !listEl) return; const keys = $$('button', pill), pick = (i) => { listEl.innerHTML = KINDS[i].items.map(big).join(''); play(listEl); }, set = liquid(pill, (i) => pick(i)); keys.forEach((b, i) => b.addEventListener('click', () => { pick(i); set(i); })); requestAnimationFrame(() => set(0)); }
-const make = { a: () => list(false), b: cols, c: cards, d: () => list(true), m: swipe, e: missions, f: grid, g: tri(3), h: triBox, i: tri([5, 4, 3]), j: bands, k: tabs };
+const make = { a: () => list(false), b: cols, c: cards, d: () => list(true), m: swipe, e: missions, f: grid, g: tri(3), h: triBox, i: tri([5, 4, 3]), j: bands, k: tabs, l: triCards, n: triPts };
 
 export default {
   id: 'build',
-  layouts: ['g', 'h', 'i', 'j', 'k', 'f', 'e', 'a', 'b', 'c', 'd'],
+  layouts: ['g', 'i', 'l', 'n', 'h', 'j', 'k', 'f', 'e', 'a', 'b', 'c', 'd'],
   mount(el, ctx) {
     // each layout is built once and kept, so its pictures are wired once
     const kept = {};
     ctx.onLayout((v) => {
-      if (!make[v]) v = 'a'; if (innerWidth < 821 && !'efghijk'.includes(v)) v = 'm';
+      if (!make[v]) v = 'a'; if (innerWidth < 821 && !'efghijkln'.includes(v)) v = 'm';
       if (!kept[v]) { const box = document.createElement('div'); box.className = 'build-wrap'; box.innerHTML = make[v](); kept[v] = box; el.replaceChildren(box); play(box); if (v === 'k') wireTabs(box); }
       else el.replaceChildren(kept[v]);
     });

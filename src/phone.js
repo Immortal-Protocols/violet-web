@@ -192,7 +192,7 @@ export function createPhone(canvas, { shadows = true } = {}) {
   function turnBy(ax, ay) { orient.premultiply(QT.setFromAxisAngle(AY, ax)).premultiply(QT.setFromAxisAngle(AX, ay)).normalize(); }
   // over the opening's sky the scanner's picture is the light one, whatever the look: v 1 over the sky, 0 on the page
   let skyOn = false;
-  function sky(v, night) { if (!lookNow) return; const on = v > 0.5 && !!night && !lookNow.dark; if (on !== skyOn) { skyOn = on; P.screen.look(on ? night : lookNow); } PU.uInk.value.set(lookNow.dark ? '#f2f1ec' : lookNow.v.ink).lerp(BONE, v).convertLinearToSRGB(); PU.uDark.value = lookNow.dark ? 1 : sm(v); }   // (uDark is a measure now, not a switch: the picture passes from one look to the other)
+  function sky(v, night) { if (!lookNow) return; const on = v > 0.5 && !!night && !lookNow.dark; if (on !== skyOn) { skyOn = on; P.screen.look(on ? night : lookNow); } PU.uInk.value.set(lookNow.dark ? '#f2f1ec' : lookNow.v.ink).lerp(BONE, v).convertLinearToSRGB(); PU.uDark.value = lookNow.dark ? 1 : sm(v) * (1 - Math.max(0, Math.min(1, api.pale || 0))); }   // (api.pale: over the sky the picture is light and clear instead of a dark body with light lines)   // (uDark is a measure now, not a switch: the picture passes from one look to the other)
   function setMode(Lk) { lookNow = Lk; skyOn = false; darkMode = Lk.dark; if (Lk.ground) P.screen.look(Lk); PU.uInk.value.set(Lk.dark ? '#f2f1ec' : Lk.v.ink).convertLinearToSRGB(); PU.uHot.value.set(Lk.accent).convertLinearToSRGB(); PU.uDark.value = Lk.dark ? 1 : 0; I.die.material.color.set(Lk.pure || Lk.accent); I.pulse.uHot.value.set(Lk.pure || Lk.accent); wireM.color.set(Lk.dark ? '#f2f1ec' : Lk.v.ink); wireHot.color.set(Lk.accent); curtainU.uC.value.set(Lk.accent).convertLinearToSRGB(); }
 
   const v = new THREE.Vector3(), inv = new THREE.Matrix4();
@@ -224,7 +224,7 @@ export function createPhone(canvas, { shadows = true } = {}) {
     for (const m of P.solid) vis(m, lit, lit > 0.6);
     for (const m of P.shell) { const g = gl * (coverGlass.has(m) ? 1 - ex : 1); vis(m, lit * (1 - g * 0.94), lit > 0.6 && g < 0.3); }
     vis(P.parts.back.material, lit * (1 - gl * (1 - ex)), lit > 0.6); const faceOn = s.face * s.a * sm(s.scan), scr = Math.max(lit * fade * (only ? 0 : 1), faceOn); P.screen.mat.opacity = scr; for (const o of [P.parts.hole, P.parts.eye, P.parts.ear]) o.material.opacity = scr; P.parts.shine.material.opacity = 0.55 * scr * api.glare;
-    sheenM.opacity = gl * 0.3 * lit * (1 - ex); P.group.visible = lit > 0.004 || faceOn > 0.004 || api.keyTint > 0.004; { const kt = Math.max(0, Math.min(1, api.keyTint || 0)); keyTint.visible = kt > 0.004; if (keyTint.visible) { keyTintM.opacity = kt * s.a; if (lookNow && lookNow.accent) keyTintM.color.set(lookNow.accent); } } sheen.visible = gl > 0.01 && lit > 0.004 && ex < 0.98;
+    sheenM.opacity = gl * 0.3 * lit * (1 - ex); P.group.visible = lit > 0.004 || faceOn > 0.004 || api.keyTint > 0.004; { const kt = Math.max(0, Math.min(1, api.keyTint || 0)); keyTint.visible = kt > 0.004; if (keyTint.visible) { keyTintM.opacity = kt * s.a; if (lookNow && lookNow.accent) { keyTintM.color.set(lookNow.accent); const c = keyTintM.color, top = Math.max(c.r, c.g, c.b); if (top > 0 && top < 0.86) c.multiplyScalar(0.92 / top); } } } sheen.visible = gl > 0.01 && lit > 0.004 && ex < 0.98;
     for (const g of extras) { g.visible = ex > 0.01 && lit > 0.004; g.children.forEach((o) => vis(o.material, lit * sm(ex * 3), true)); }
     drawScreen();
     const inside = (gl > 0.004 || ex > 0.004) && lit > 0.004, fading = lit < 0.99 || (wr > 0.002 && !only), lf = sm(s.lift);
@@ -270,7 +270,7 @@ export function createPhone(canvas, { shadows = true } = {}) {
   // points at that key while the handset is seen through (api.keyTint 0…1)
   const keyTintM = new THREE.MeshBasicMaterial({ color: 0xff6200, transparent: true, opacity: 0, toneMapped: false, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), keyTint = new THREE.Mesh(P.parts.power.geometry, keyTintM); keyTint.scale.set(1.1, 1.02, 2.4); keyTint.visible = false; P.parts.power.add(keyTint);   // (a little proud of the real key, so it is seen from the front too)
   const api = { target, state: s, frame, resize, pointer, sky, turnBy, orientAmt: 0, front: 1, glare: 1, rawScreen: (v) => P.screen.raw(!!v), press: (v) => { P.parts.power.position.x = KEYX - 0.07 * Math.max(0, Math.min(1, v)); }, setDesign, addDesign, setScreens, replay, film, scrub, setMode, project, designCanvas: (i) => cvs[i], back: P.back, alert, apart, canvas,
-    get design() { return design; }, get designs() { return cvs.length; }, onDesign: null, onScreen: null, veil: 0, sel: null, spot: null, keyTint: 0, soft: 0, melt: 0, toneEach: false, shadow: true, skipIntro() { intro = 1; }, pinPalette(i) { pin = i; }, turnTo(a) { spin = a; },
+    get design() { return design; }, get designs() { return cvs.length; }, onDesign: null, onScreen: null, veil: 0, sel: null, spot: null, keyTint: 0, soft: 0, melt: 0, pale: 0, toneEach: false, shadow: true, skipIntro() { intro = 1; }, pinPalette(i) { pin = i; }, turnTo(a) { spin = a; },
     snap() { for (const n in s) s[n] = target[n]; }, redrawScreen() { sDirty = true; },
     repaint() { DESIGNS.forEach((d, i) => { cvs[i] = drawDesign(d); }); lasered = -1; paint(design); } };
   return api;

@@ -862,3 +862,8 @@ html:has(#agent[data-ground='sky']) .agent-pre { color: #f2f1ec; }
 #agent[data-ground='sky'] .agent-step.was > i::after { border-color: #1d2328; }
 #agent[data-ground='sky'] .agent-bar i { background: rgba(18, 22, 26, 0.5); }
 @media (max-width: 820px) { #agent[data-ground='sky'] .pin::after { height: 56%; background: linear-gradient(transparent 0, rgba(18, 22, 26, 0.46) 40%, rgba(18, 22, 26, 0.46) 80%, transparent 100%); } }
+
+/* round 40: the agent's section can be made longer under the reader's scroll (--extra), so it is not left with its run unfinished */
+.act.agent { height: calc(170vh + var(--extra, 0px)); }
+#agent[data-drive='scroll'] { height: calc(620vh + var(--extra, 0px)); }
+#agent[data-flow='guide'] { height: calc(600vh + var(--extra, 0px)); }
