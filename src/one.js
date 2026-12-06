@@ -20,6 +20,7 @@
 //           drawing, or glass (xlook)
 //   hand    (round 88) a hand, made in the renderer, that shows every touch of the run: the side key pressed twice, the game played, the
 //           new app's tile held, its menu, typing, "Add to the Store", the Store's list pushed, Missions and a mission (src/hand.js)
+//   px      where the handset stands, left to right (a number, round 90)
 //   lit     the light on it: even, a pool passing over it, its edges lit from behind (rim), low, or the rim with a glint on an edge (flare)
 // Numbers (round 87) are sliders in the settings sheet: sizes, widths (so where a line breaks), spacings, the stage's length in scroll.
 // The handset's pose is read off the page's place, with every step between two stages, so it goes with the page and never jumps.
@@ -38,7 +39,7 @@ const R = registerLayouts;
 R('way', ['left', 'pills', 'arc', 'big', 'run', 'box']);
 R('ground', ['auto', 'look', 'white', 'paper', 'black', ...FIELDS, 'picture']); R('tone', ['dark', 'graphite', 'navy', 'blue', 'look']); R('pic', Object.keys(BACKDROPS)); R('fgrain', ['film', 'soft', 'fine', 'heavy', 'off']);
 R('cam', ['orbit', 'focus', 'calm', 'tour', 'desk', 'macro']); R('xray', ['turns', 'some', 'body', 'off', 'all']); R('xlook', ['scan', 'lines', 'glass']); R('lit', ['auto', 'even', 'moving', 'rim', 'low', 'flare']); R('hold', ['rest', 'free']); R('ink', ['auto', 'white', 'black', 'grey', 'accent', 'own']); R('hand', ['off', 'on']);   /* (off unless asked for: the owner, 7 Dec: not this hand, and not in these ways) */ R('handlook', ['halftone', 'clay', 'lines']);
-R('arcat', ['centre', 'right', 'left']); R('arcdir', ['out', 'in']); R('arcshow', ['all', 'ramp', 'near', 'one']); R('arcdrop', ['step', 'ramp', 'flat']); R('arctext', ['2', '1']); R('arcline', ['ticks', 'line', 'dots', 'none']); R('arcset', ['text', 'mono', 'pills']);
+R('arcat', ['centre', 'right', 'left']); R('arcdir', ['out', 'in']); R('arcshow', ['all', 'ramp', 'near', 'one']); R('arcmove', ['one by one', 'with page']); R('arcdrop', ['step', 'ramp', 'flat']); R('arctext', ['2', '1']); R('arcline', ['ticks', 'line', 'dots', 'none']); R('arcset', ['text', 'mono', 'pills']);
 R('runat', ['left', 'centre']); R('runset', ['flow', 'one', 'small']); R('runfx', ['lit', 'blur', 'rise']); R('runpast', ['dim', 'gone', 'stay']); R('runpic', ['on', 'off']); R('runmove', ['still', 'drift']);
 R('pat', ['right', 'left']); R('pfont', ['sans', 'mono', 'sf', 'space', 'valentine']); R('plook', ['glass', 'solid', 'line', 'block']); R('ptext', ['2', '1', '3']); R('pmove', ['still', 'scroll', 'wheel']); R('pfade', ['flat', 'ramp']);
 R('lnav', ['ladder', 'wheel', 'dots', 'names', 'none']); R('tin', ['auto', 'blur', 'words', 'rise']); R('tweight', ['300', '400', '500']); R('bigtext', ['1', '2']); R('bigcase', ['as is', 'upper']);
@@ -47,7 +48,7 @@ R('boxmark', ['on', 'corners', 'cross', 'off']); R('boxline', ['off', 'straight'
 const FACES = { sans: '', mono: "'Geist Mono Variable', 'Geist Mono', ui-monospace, monospace", sf: "'SF Mono', ui-monospace, Menlo, monospace", space: "'Space Mono', ui-monospace, monospace", valentine: "'Valentine Trial TT', 'Valentine', sans-serif" };
 
 // ── numbers: [key, its name, least, most, step, what it is at first, what it belongs to]. Kept like the look; a link: ?asz=0.7
-const NUMS = [['pace', 'stage length', 1, 2.6, 0.05, 1.4], ['hsz', 'hand size', 0.5, 1.4, 0.02, 0.86], ['keyz', 'side key: how near', 1.2, 2.6, 0.05, 2.05],
+const NUMS = [['pace', 'stage length', 1, 2.6, 0.05, 1.4], ['px', 'left – right', -8, 8, 0.1, 0], ['hsz', 'hand size', 0.5, 1.4, 0.02, 0.86], ['keyz', 'side key: near', 1.2, 2.6, 0.05, 2.05],
   ['asz', 'size', 0.35, 1.5, 0.01, 1, 'arc'], ['asub', 'sentence size', 0.6, 1.6, 0.01, 1, 'arc'], ['aw', 'line width', 0.45, 1.9, 0.01, 1, 'arc'], ['ak', 'others’ size', 0.25, 1, 0.01, 0.44, 'arc'], ['abend', 'bend', 1, 7, 0.05, 1, 'arc'], ['areach', 'reach', 0.5, 8, 0.1, 2.4, 'arc'], ['agap', 'spacing', 0.5, 3, 0.01, 1, 'arc'],
   ['psz', 'size', 11, 30, 0.5, 17, 'pill'], ['pon', 'open: headline', 1, 2.8, 0.05, 1.9, 'pill'], ['prad', 'roundness', 0, 1.6, 0.02, 1.4, 'pill'], ['pgap', 'gap', 0, 1.4, 0.02, 0.42, 'pills'], ['pw', 'width', 0.6, 1.5, 0.01, 1, 'pills'],
   ['lsz', 'headline size', 0.4, 1.6, 0.01, 1, 'left'], ['lsub', 'sentence size', 0.7, 1.7, 0.01, 1, 'left'], ['lw', 'line width', 0.5, 1.9, 0.01, 1, 'left'], ['lgap', 'headline to sentence', 0, 48, 1, 12, 'left'], ['lkey', 'sentence to key', 6, 84, 1, 36, 'left'], ['ltop', 'height', 12, 58, 1, 33, 'left'],
@@ -115,44 +116,72 @@ ground(); backdrop(0.55); lookPanel();
 
 // ── the page: a stretch of scroll for every stage; the words stand fixed and change with the stage (the running text is in the stage's own
 // stretch and goes by with it). The settings: a choice [key, its name, what it belongs to] or a number '#key'
-const sets = [['way', 'way'], ['ink', 'text colour'], '!ink', ['ground', 'ground'], ['tone', 'tone', 'field'], ['fgrain', 'grain', 'field'], ['pic', 'picture', 'pic'], ['cam', 'phone moves'], ['xray', 'seen through'], ['xlook', 'as'], ['lit', 'light'], ['hold', 'scroll'], '#pace', '#keyz', ['hand', 'hand'], ['handlook', 'as'], '#hsz',
-  ['arcat', 'arc: place', 'arc'], ['arcdir', 'bends', 'arc'], '#abend', ['arcshow', 'shows', 'arc'], '#areach', ['arcdrop', 'sizes fall off', 'arc'], '#ak', '#asz', '#asub', '#aw', '#agap', ['arctext', 'texts', 'arc'], ['arcline', 'line', 'arc'], ['arcset', 'set as', 'arc'],
-  ['lnav', 'stages', 'left'], '#lsz', '#lsub', '#lw', '#lgap', '#lkey', '#ltop', ['bigtext', 'texts', 'big'], ['bigcase', 'letters', 'big'], '#bsz', '#bw', '#blh', '#btop', ['tin', 'words come', 'caps'], ['tweight', 'weight', 'caps'],
-  ['runat', 'text', 'run'], ['runset', 'as', 'run'], ['runfx', 'words', 'run'], ['runpast', 'read ones', 'run'], ['runpic', 'pictures', 'run'], ['runmove', 'phone', 'run'], '#rsz', '#rw',
-  ['pat', 'pills', 'pills'], ['pmove', 'row', 'pills'], ['pfade', 'others', 'pills'], '#pgap', '#pw', ['plook', 'look', 'pill'], ['ptext', 'texts', 'pill'], '#psz', '#pon', '#prad', ['pfont', 'type', 'font'],
-  ['boxat', 'words stand', 'box'], ['boxtext', 'texts', 'box'], ['boxtype', 'words come', 'box'], ['boxcur', 'cursor', 'box'], '#bxt', ['boxlook', 'boxes', 'box'], ['boxin', 'come in', 'box'], ['boxmark', 'box on phone', 'box'], ['boxline', 'joining line', 'box'], '#bxs', '#bxl', '#bxp', '#bxw'];
-const setHtml = sets.map((x) => { if (x === '!ink') return '<label class="one-num one-col"><span>own colour</span><input type="color" id="one-ink" value="#ffffff"></label>'; if (typeof x !== 'string') { const [k, name, only] = x; return `<div class="layouts named${only ? ` only-${only}` : ''}" data-layouts="${k}" data-label="${name}"></div>`; }
-  const [k, name, min, max, step, , only] = NUMS.find((n) => n[0] === x.slice(1)); return `<label class="one-num${only ? ` only-${only}` : ''}"><span>${name}</span><input type="range" data-n="${k}" min="${min}" max="${max}" step="${step}" value="${num[k]}"><output>${num[k]}</output></label>`; }).join('');
+// The settings (round 90) are a panel: the way always at its head, and under it five leaves (words, phone, background, scroll,
+// presets). On a leaf the settings stand in named groups, a row each: its name at the left, its choices or its slider at the right. Only
+// what belongs to the way that is on is there.   A row: 'key' a choice · '#key' a number · '!ink' the colour well · [row, only] there only for …
+const LABEL = { ink: 'colour', arcshow: 'shows', arcdrop: 'sizes fall off', arcmove: 'moves', arctext: 'texts', arcset: 'set as', pfont: 'typeface', arcat: 'place', arcdir: 'bends', arcline: 'line', plook: 'look', ptext: 'texts', lnav: 'stages', tin: 'words come', tweight: 'weight', bigcase: 'letters', bigtext: 'texts', runat: 'place', runset: 'set as', runfx: 'words', runpast: 'read ones', runpic: 'pictures', pat: 'side', pmove: 'row', pfade: 'others', boxat: 'words stand', boxtext: 'texts', boxtype: 'words come', boxcur: 'cursor', boxlook: 'look', boxin: 'come in', boxmark: 'mark', boxline: 'joining line', cam: 'moves', runmove: 'with the text', xray: 'when', xlook: 'as', lit: 'light', hand: 'hand', handlook: 'as', handfrom: 'from', ground: 'ground', tone: 'tone', fgrain: 'grain', pic: 'picture', hold: 'stops' };
+const PANEL = [
+  ['words', [['Colour', '', ['ink', '!ink']],
+    ['What shows', 'arc', ['arcshow', 'arcdrop', '#ak', 'arcmove', 'arctext']], ['Type', 'arc', ['#asz', '#asub', '#aw', '#agap', 'arcset', ['pfont', 'font']]], ['Dial', 'arc', ['arcat', 'arcdir', '#abend', '#areach', 'arcline']], ['Pills on the dial', 'arcpill', ['plook', 'ptext', '#psz', '#pon', '#prad']],
+    ['Type', 'left', ['#lsz', '#lsub', '#lw', 'tweight', 'pfont', 'tin']], ['Spacing', 'left', ['#lgap', '#lkey', '#ltop']], ['Stages at the right', 'left', ['lnav']],
+    ['Type', 'big', ['#bsz', '#bw', '#blh', 'tweight', 'bigcase', 'pfont', 'tin']], ['Place and texts', 'big', ['#btop', 'bigtext']],
+    ['Text', 'run', ['runat', 'runset', '#rsz', '#rw']], ['Reading', 'run', ['runfx', 'runpast', 'runpic']],
+    ['Row', 'pills', ['pat', 'pmove', 'pfade', '#pgap', '#pw']], ['Pill', 'pills', ['plook', 'ptext', '#psz', '#pon', '#prad', 'pfont']],
+    ['Words', 'box', ['boxat', 'boxtext', 'boxtype', 'boxcur', '#bxt', 'pfont']], ['Boxes', 'box', ['boxlook', 'boxin', '#bxs', '#bxl', '#bxp', '#bxw']], ['On the phone', 'box', ['boxmark', 'boxline']]]],
+  ['phone', [['Place and movement', '', ['#px', 'cam', '#keyz', ['runmove', 'run']]], ['Seen through', '', ['xray', 'xlook']], ['Light', '', ['lit']], ['Hand', '', ['hand', 'handlook', 'handfrom', '#hsz']]]],
+  ['background', [['Ground', '', ['ground', ['tone', 'field'], ['fgrain', 'field'], ['pic', 'pic']]]]],
+  ['scroll', [['Scroll', '', ['hold', '#pace']]]],
+];
+const LKEYS = ['way', ...new Set(PANEL.flatMap(([, gs]) => gs.flatMap(([, , rows]) => rows.map((r) => (Array.isArray(r) ? r[0] : r)).filter((r) => !/^[#!]/.test(r)))))];
+const rowHtml = (r) => { const [x, only] = Array.isArray(r) ? r : [r, ''], oc = only ? ` only-${only}` : '';
+  if (x === '!ink') return '<label class="set-r"><span class="set-l">own colour</span><span class="set-c"><input type="color" id="one-ink" value="#ffffff"></span></label>';
+  if (x[0] === '#') { const [k, name, min, max, step] = NUMS.find((n) => n[0] === x.slice(1)); return `<label class="set-r${oc}"><span class="set-l">${name}</span><span class="set-c"><input type="range" data-n="${k}" min="${min}" max="${max}" step="${step}" value="${num[k]}"><output>${num[k]}</output></span></label>`; }
+  return `<div class="set-r${oc}"><span class="set-l">${LABEL[x] || x}</span><div class="layouts named" data-layouts="${x}" data-label="${LABEL[x] || x}"></div></div>`; };
+const setHtml = `<div class="set-top"><button type="button" class="one-set-key" aria-expanded="false">settings</button><div class="layouts named" data-layouts="way" data-label="way"></div><button type="button" class="set-side" aria-label="Move the settings to the other side of the window">move</button></div>
+  <div class="set-body"><div class="set-tabs" role="tablist">${[...PANEL.map((t) => t[0]), 'presets'].map((t) => `<button type="button" role="tab" data-tab="${t}">${t}</button>`).join('')}</div>
+  ${PANEL.map(([tab, gs]) => `<div class="set-pane" data-pane="${tab}">${gs.map(([name, only, rows]) => `<section class="set-g${only ? ` only-${only}` : ''}"><h3>${name}</h3>${rows.map(rowHtml).join('')}</section>`).join('')}</div>`).join('')}
+  <div class="set-pane" data-pane="presets"><section class="set-g"><h3>Ready-made</h3><div class="one-pre-list set-built"></div></section><section class="set-g"><h3>Yours</h3><div class="one-pre"><span class="one-pre-list"></span><input type="text" maxlength="18" placeholder="name it" aria-label="Name of the preset"><button type="button" data-save>save</button></div></section></div></div>`;
 $('#one').innerHTML = CH.map((c) => `<section class="one-ch" id="ch-${c.id}" aria-label="${c.nav}">
     <p class="one-run">${words(c.h)}${c.ico ? ` <canvas class="w one-ic" data-px="${c.ico}" width="64" height="64" aria-hidden="true"></canvas>` : ''} ${words(plain(c.p))}${c.key ? ` <a class="key w ${c.key[2] || ''}" href="${c.key[1]}">${c.key[0]}</a>` : ''}</p></section>`).join('')
   + `<div class="one-caps">${CH.map((c, i) => { const h = c.big ? `<span class="h-std">${words(c.h)}</span><span class="h-big">${words(c.big)}</span>` : words(c.h); return `<div class="one-say" data-i="${i}">${i ? `<h2>${h}</h2>` : `<h1>${h}</h1>`}<p>${c.p}</p>${key(c)}</div>`; }).join('')}</div>`
   + `<div class="one-arc"><i class="arc-ring"></i>${Array.from({ length: (N - 1) * 4 + 1 }, (_, j) => `<span class="arc-tk${j % 4 ? ' minor' : ''}" data-d="${j / 4}"><i></i></span>`).join('')}${CH.map((c, i) => `<div class="arc-it" data-i="${i}"><div class="arc-in"><a href="#ch-${c.id}"><h2>${c.h}</h2></a><div class="arc-more"><p>${c.p}</p>${key(c)}</div></div></div>`).join('')}</div>`
   + '<div class="one-box" id="one-box"></div>'
   + `<ol class="one-pills">${CH.map((c, i) => `<li data-i="${i}"><a href="#ch-${c.id}"><b>${c.nav}</b><span><strong>${c.h}</strong><em>${plain(c.p)}</em></span></a></li>`).join('')}</ol>`
-  + `<div class="one-set" id="one-set"><button type="button" class="one-set-key" aria-expanded="false">more settings</button><div class="one-pre"><span>presets</span><span class="one-pre-list"></span><input type="text" maxlength="18" placeholder="name it" aria-label="Name of the preset"><button type="button" data-save>save</button></div>${setHtml}</div>`;
+  + `<div class="one-set" id="one-set">${setHtml}</div>`;
 $('#one-nav').innerHTML = `<ol>${CH.map((c) => `<li><a href="#ch-${c.id}"><span>${c.nav}</span><i></i></a></li>`).join('')}</ol>`;
 const secs = $$('.one-ch'), links = $$('#one-nav a'), navOl = $('#one-nav ol'), navLi = $$('#one-nav li'), says = $$('.one-say'), pills = $$('.one-pills li'), pol = $('.one-pills');
 // the settings open with their key (and stay as they were left); a link with ?set=1 opens the page with them
 { const boxEl = $('#one-set'), k = $('.one-set-key', boxEl), q = new URLSearchParams(location.search).get('set'); let open = q ? q !== '0' : false; try { if (!q && localStorage.getItem('violet-one-set') === '1') open = true; } catch { /* private window */ }
-  const put = () => { boxEl.classList.toggle('shut', !open); k.setAttribute('aria-expanded', String(open)); k.textContent = open ? 'fewer settings' : 'more settings'; }; put();
+  const put = () => { boxEl.classList.toggle('shut', !open); k.setAttribute('aria-expanded', String(open)); k.textContent = open ? 'close' : 'settings'; }; put();
+  // the leaves: one is open (kept from visit to visit)
+  { let tab = 'words'; try { tab = localStorage.getItem('violet-one-tab') || tab; } catch { /* private window */ } const tabs = $$('[data-tab]', boxEl), panes = $$('[data-pane]', boxEl);
+    const setTab = (t) => { if (!panes.some((x) => x.dataset.pane === t)) t = 'words'; tabs.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === t))); panes.forEach((x) => { x.hidden = x.dataset.pane !== t; }); try { localStorage.setItem('violet-one-tab', t); } catch { /* private window */ } };
+    setTab(tab); boxEl.addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) setTab(b.dataset.tab); }); }
+  // the panel stands at the left or the right of the window (kept), so it need not lie over what is being judged
+  { let right = false; try { right = localStorage.getItem('violet-one-side') === 'r'; } catch { /* private window */ } boxEl.classList.toggle('right', right); $('.set-side', boxEl).addEventListener('click', () => { right = !right; boxEl.classList.toggle('right', right); try { localStorage.setItem('violet-one-side', right ? 'r' : 'l'); } catch { /* private window */ } }); }
   k.addEventListener('click', () => { open = !open; put(); try { localStorage.setItem('violet-one-set', open ? '1' : '0'); } catch { /* private window */ } });
   // a slider: its number is put on the page at once and kept; pressed twice, it goes back to what it was at first
-  const keep = (el, v) => { const k2 = el.dataset.n; num[k2] = v; el.value = v; el.nextElementSibling.textContent = v; document.documentElement.style.setProperty(`--n-${k2}`, v); try { localStorage.setItem('violet-one-num', JSON.stringify(num)); } catch { /* private window */ } arcAt = runAt = ''; requestAnimationFrame(measure); box.resize(); };
+  const keep = (el, v) => { const k2 = el.dataset.n; num[k2] = v; $$(`input[data-n="${k2}"]`, boxEl).forEach((x) => { x.value = v; x.nextElementSibling.textContent = v; }); document.documentElement.style.setProperty(`--n-${k2}`, v); try { localStorage.setItem('violet-one-num', JSON.stringify(num)); } catch { /* private window */ } arcAt = runAt = ''; requestAnimationFrame(measure); box.resize(); };
   boxEl.addEventListener('input', (e) => { const el = e.target.closest('input[data-n]'); if (el) keep(el, +el.value); });
   // the words' own colour: chosen with the system's colour well; choosing one sets "text colour" to "own"
   { const well = $('#one-ink', boxEl); let own = '#ffffff'; try { own = localStorage.getItem('violet-one-ink') || own; } catch { /* private window */ } const q2 = new URLSearchParams(location.search).get('inkc'); if (q2 && /^[0-9a-f]{6}$/i.test(q2)) own = `#${q2}`; well.value = own; document.documentElement.style.setProperty('--tc-own', own);
     well.addEventListener('input', () => { document.documentElement.style.setProperty('--tc-own', well.value); try { localStorage.setItem('violet-one-ink', well.value); } catch { /* private window */ } if (lay.ink !== 'own') setLook({ ink: 'own' }); }); }
   boxEl.addEventListener('dblclick', (e) => { const el = e.target.closest('input[data-n]'); if (el) keep(el, NUMS.find((n) => n[0] === el.dataset.n)[5]); });
   // presets (round 89): the page's settings as they stand, under a name, kept in this browser. A press on a name sets them all; × forgets it
-  const pre = $('.one-pre', boxEl), list = $('.one-pre-list', pre), nameEl = $('input', pre), LKEYS = sets.filter((x) => typeof x !== 'string').map((x) => x[0]); let PRE = {}; try { PRE = JSON.parse(localStorage.getItem('violet-one-presets') || '{}'); } catch { /* private window */ }
+  const pre = $('.one-pre', boxEl), list = $('.one-pre-list', pre), nameEl = $('input', pre); let PRE = {}; try { PRE = JSON.parse(localStorage.getItem('violet-one-presets') || '{}'); } catch { /* private window */ }
   const esc = (t) => t.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch])), store = () => { try { localStorage.setItem('violet-one-presets', JSON.stringify(PRE)); } catch { /* private window */ } };
   const show = () => { list.innerHTML = Object.keys(PRE).map((n) => `<span class="one-pre-it"><button type="button" data-p="${esc(n)}">${esc(n)}</button><button type="button" data-x="${esc(n)}" aria-label="Forget the preset ${esc(n)}">×</button></span>`).join(''); }; show();
   pre.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.save !== undefined) { const n = nameEl.value.trim() || `preset ${Object.keys(PRE).length + 1}`; PRE[n] = { lay: Object.fromEntries(LKEYS.map((k2) => [k2, lay[k2]])), num: { ...num }, ink: $('#one-ink', boxEl).value }; nameEl.value = ''; store(); show(); }
     else if (b.dataset.x) { delete PRE[b.dataset.x]; store(); show(); }
-    else if (b.dataset.p && PRE[b.dataset.p]) { const S = PRE[b.dataset.p]; for (const [k2, v] of Object.entries(S.num || {})) { const el = $(`input[data-n="${k2}"]`, boxEl); if (el && Number.isFinite(v)) keep(el, clamp(v, +el.min, +el.max)); }
+    else if (b.dataset.p && PRE[b.dataset.p]) usePreset(PRE[b.dataset.p]); });
+  function usePreset(S) { for (const [k2, v] of Object.entries(S.num || {})) { const el = $(`input[data-n="${k2}"]`, boxEl); if (el && Number.isFinite(v)) keep(el, clamp(v, +el.min, +el.max)); }
       if (S.ink) { $('#one-ink', boxEl).value = S.ink; document.documentElement.style.setProperty('--tc-own', S.ink); try { localStorage.setItem('violet-one-ink', S.ink); } catch { /* private window */ } }
-      setLook(Object.fromEntries(Object.entries(S.lay || {}).filter(([k2, v]) => LKEYS.includes(k2) && v))); } });
+      setLook(Object.fromEntries(Object.entries(S.lay || {}).filter(([k2, v]) => LKEYS.includes(k2) && v))); }
+  // ready-made: the arc as it was at first (one headline after the other, the others small), the ramp, and one headline alone
+  const BUILT = { 'arc · as it was': { lay: { way: 'arc', arcshow: 'all', arcdrop: 'step', arcmove: 'one by one', arctext: '2', arcset: 'text', hold: 'rest' }, num: { pace: 1, ak: 0.44, asz: 1, agap: 1, abend: 1, areach: 2.4 } },
+    'arc · ramp': { lay: { way: 'arc', arcshow: 'ramp', arcdrop: 'ramp', arcmove: 'one by one', arcset: 'text' }, num: { ak: 0.44 } }, 'arc · one alone': { lay: { way: 'arc', arcshow: 'one', arcmove: 'one by one', arcset: 'text' }, num: {} } };
+  { const built = $('.set-built', boxEl); built.innerHTML = Object.keys(BUILT).map((n) => `<span class="one-pre-it"><button type="button" data-b="${n}">${n}</button></span>`).join(''); built.addEventListener('click', (e) => { const b = e.target.closest('[data-b]'); if (b) usePreset(BUILT[b.dataset.b]); }); }
   nameEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') $('[data-save]', pre).click(); }); }
 
 // ── the ground. What it is decides the page's ink: light on a dark ground, dark on a light one (the colours are set on the body, so the
@@ -266,7 +295,7 @@ let h, hand = { frame() {} };
 try { h = handset($('#stage'), { fix }); hand = createHand(h.phone); const cv = $('#stage'); cv.addEventListener('webglcontextlost', () => note(true)); cv.addEventListener('webglcontextrestored', () => location.reload()); }
 catch (e) { console.error(e); note(false); h = { phone: { project: () => ({ x: -999, y: -999 }), press() {} }, pose: {}, t: 0, onFrame: null }; let was = 0; frame((time) => { const dt = Math.min(0.1, was ? time - was : 0.016); was = time; if (h.onFrame) h.onFrame(time, dt); }); }
 const tapEl = document.createElement('div'); tapEl.className = 'agent-tap one-tap'; tapEl.setAttribute('aria-hidden', 'true'); tapEl.innerHTML = '<i></i><i></i><b></b>'; document.body.append(tapEl);
-let on = -1, clock = 0; const HOLD = parseFloat(new URLSearchParams(location.search).get('clock'));
+let on = -1, clock = 0, arcPos = 0, arcVel = 0; const HOLD = parseFloat(new URLSearchParams(location.search).get('clock'));
 h.onFrame = (time, dt) => {
   const W = innerWidth, H = innerHeight, narrow = W < 821, runWay = way === 'run';
   // the page's place with every step between (0 … N-1): the stage that lies over the window's head, and how far the window is into it.
@@ -280,10 +309,13 @@ h.onFrame = (time, dt) => {
   if (len > 0 && clock < c.t[1] && (still || pos > i - (c.side ? 0.1 : 0.42))) clock = Math.min(c.t[1], clock + (still ? len : dt * (len / clamp(len, 2.4, 7))));
   if (Number.isFinite(HOLD)) clock = HOLD;   // (a link with ?clock=35 holds the run at that moment: for looking at one touch)
   h.t = clock;
-  if (way === 'arc' && !narrow) arc(pos); else if (runWay) run(i);
+  // the dial (arcmove): with the page, every step of the scroll a step of the dial · or one by one (as at first, round 90): the dial goes
+  // to the stage that is on by itself, softly begun and softly ended, whatever the scroll does in between (so nothing of the page's own
+  // coming to rest is seen in it)
+  if (way === 'arc' && !narrow) { const to = Math.round(pos); if (lay.arcmove === 'with page' || still) { arcPos = pos; arcVel = 0; } else { const w = 10.5, n = Math.max(1, Math.ceil(dt / 0.012)), d2 = Math.min(dt, 0.1) / n; for (let q = 0; q < n; q++) { arcVel += (w * w * (to - arcPos) - 2 * w * arcVel) * d2; arcPos += arcVel * d2; } if (Math.abs(to - arcPos) < 0.0006 && Math.abs(arcVel) < 0.002) { arcPos = to; arcVel = 0; } } arc(arcPos); } else if (runWay) run(i);
   if (way === 'left' && lay.lnav === 'wheel' && !narrow) wheel(pos); else if (wheelOn) unstyle();
   if (way === 'pills' && !narrow) pillsAt(pos, dt); else if (pillsOn2) unstyle();
-  const C = camAt(pos), [x0, nearMax, yk, y0 = 0, zoom = 1] = stand(), sway = still ? 0 : 0.03 * Math.sin(time * 0.6), s = Math.min(C.s * zoom, nearMax * (lay.cam === 'macro' ? 1.3 : 1));
+  const C = camAt(pos), [xs, nearMax, yk, y0 = 0, zoom = 1] = stand(), x0 = xs + (narrow ? 0 : num.px), sway = still ? 0 : 0.03 * Math.sin(time * 0.6), s = Math.min(C.s * zoom, nearMax * (lay.cam === 'macro' ? 1.3 : 1));
   // in the way "box" the handset stands at the other side of the words' box
   const j = clamp(Math.floor(pos), 0, N - 2), side = way === 'box' && lay.boxat === 'sides' ? lerp(CH[j].say[0] < 0.5 ? 2.3 : -2.3, CH[j + 1].say[0] < 0.5 ? 2.3 : -2.3, smooth(pos - j)) : way === 'box' && lay.boxat === 'log' ? 3.2 : 0;
   let P = narrow ? { ...C, x: 0, y: (runWay ? 5.2 : 2.8) + C.y * (runWay ? 0.2 : 0.5), s: Math.min(runWay ? 0.58 : 0.95, C.s * (runWay ? 0.5 : 0.68)), ry: C.ry + sway }

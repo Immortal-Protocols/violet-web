@@ -23,10 +23,6 @@ html[data-hold='free']:has(.one-page), html[data-way='run']:has(.one-page) { scr
 .one-set { position: fixed; z-index: 6; left: var(--m); bottom: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; max-width: min(700px, 52vw); max-height: 52vh; overflow-y: auto; scrollbar-width: none; pointer-events: auto; }
 .one-set-key { height: 36px; padding: 0 12px; border-radius: 10px; background: var(--box); font-family: var(--mono); font-size: 12px; color: var(--ink-2); transition: color 180ms var(--out); }
 @media (hover: hover) and (pointer: fine) { .one-set-key:hover { color: var(--ink); } }
-.one-set.shut .layouts:not([data-layouts='way']), .one-set .layouts[class*='only-'] { display: none; }
-html[data-way='arc'] .one-set:not(.shut) .only-arc, html[data-way='run'] .one-set:not(.shut) .only-run, html[data-way='box'] .one-set:not(.shut) .only-box, html[data-way='pills'] .one-set:not(.shut) .only-pills,
-html[data-gk='field'] .one-set:not(.shut) .only-field, html[data-gk='pic']:not([data-way='hand']) .one-set:not(.shut) .only-pic,
-html:is([data-way='pills'], [data-way='arc'][data-arcset='pills']) .one-set:not(.shut) .only-pill, html:is([data-way='pills'], [data-way='arc']:not([data-arcset='text']), [data-way='box']) .one-set:not(.shut) .only-font { display: inline-flex; }
 
 /* ── left (and hand): the headline's first line always stands at the same height, whatever the lines are (the block was set about the
    window's middle, so the headline moved up and down from stage to stage); one measure from headline to sentence to key */

@@ -6,8 +6,6 @@
 .one-set { max-width: min(900px, 62vw); max-height: 58vh; }
 .one-num { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 10px; border-radius: 10px; background: var(--box); font-family: var(--mono); font-size: 12px; color: var(--ink-3); }
 .one-num input { width: 96px; accent-color: var(--ink); } .one-num output { min-width: 2.8em; text-align: right; font-variant-numeric: tabular-nums; color: var(--ink-2); }
-.one-set.shut .one-num, .one-set .one-num[class*='only-'] { display: none; }
-html[data-way='left'] .one-set:not(.shut) .only-left, html[data-way='big'] .one-set:not(.shut) .only-big, html:is([data-way='left'], [data-way='big']) .one-set:not(.shut) :is(.only-caps, .only-font) { display: inline-flex; }
 
 /* ── a stage's length in scroll (pace): more than a screen, so the handset has time to turn; the last one is a screen */
 html:not([data-way='run']) .one-ch { height: calc(var(--n-pace, 1.4) * 100vh); height: calc(var(--n-pace, 1.4) * 100svh); }
@@ -134,3 +132,31 @@ html[data-ink]:not([data-ink='auto']) :is(.one-caps, .one-arc, .one-pills, .one-
 /* ── (round 89) the line that says the handset cannot be drawn */
 .one-nogl { position: fixed; z-index: 7; left: 50%; top: calc(var(--bar, 56px) + 10px); display: flex; align-items: center; gap: 12px; max-width: min(720px, calc(100vw - 2 * var(--m))); padding: 10px 10px 10px 16px; border-radius: 10px; background: var(--ink); color: var(--ground); font-size: 14px; line-height: 1.35; transform: translateX(-50%); }
 .one-nogl button { flex: none; height: 30px; padding: 0 12px; border-radius: 7px; background: var(--ground); color: var(--ink); font-family: var(--mono); font-size: 12px; }
+
+/* ── (round 90) the settings as a panel: the way at its head; five leaves; on a leaf named groups, a row a setting (its name at the left,
+   its choices or its slider at the right). Shut, only the key and the way are there */
+.one-set { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 0; width: min(408px, calc(100vw - 2 * var(--m))); max-width: none; max-height: min(76vh, 760px); overflow: hidden; border-radius: 14px; background: color-mix(in srgb, var(--ground) 84%, var(--ink)); font-family: var(--mono); font-size: 12px; color: var(--ink-2); }
+.one-set.shut { width: auto; background: none; } .one-set.shut .set-body { display: none; }
+.set-top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 6px; } .one-set.shut .set-top { padding: 0; }
+.one-set:not(.shut) .set-top :is(.one-set-key, .layouts) { background: color-mix(in srgb, var(--ground) 70%, var(--ink)); }
+.set-body { display: flex; flex-direction: column; min-height: 0; }
+.set-tabs { display: flex; gap: 2px; margin: 0 6px 6px; padding: 3px; border-radius: 10px; background: color-mix(in srgb, var(--ground) 70%, var(--ink)); }
+.set-tabs button { flex: 1; height: 30px; border-radius: 7px; font: inherit; color: var(--ink-2); transition: background-color 180ms var(--out), color 180ms var(--out); } .set-tabs button[aria-selected='true'] { background: var(--ink); color: var(--ground); }
+.set-pane { flex: 1; min-height: 0; padding: 0 6px 8px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; } .set-pane[hidden] { display: none; }
+.set-g { padding: 10px 8px 8px; border-radius: 10px; background: color-mix(in srgb, var(--ground) 92%, var(--ink)); } .set-g + .set-g { margin-top: 6px; }
+.set-g h3 { margin: 0 4px 6px; font-family: var(--sans); font-size: 14px; font-weight: 500; letter-spacing: -0.01em; line-height: 1.2; color: var(--ink); }
+.set-r { display: grid; grid-template-columns: 104px minmax(0, 1fr); align-items: center; gap: 8px; min-height: 36px; padding: 2px 4px; } .set-l { line-height: 1.25; color: var(--ink-3); }
+.set-r .layouts { flex-wrap: wrap; justify-self: start; background: color-mix(in srgb, var(--ground) 76%, var(--ink)); } .set-r .layouts > span { display: none; }
+.set-c { display: flex; align-items: center; gap: 10px; min-width: 0; } .set-c input[type='range'] { flex: 1; min-width: 0; accent-color: var(--ink); } .set-c output { min-width: 3.2em; text-align: right; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.set-c input[type='color'] { width: 40px; height: 26px; padding: 0; border: 0; background: none; }
+/* only what belongs to the way (and the ground) that is on */
+.one-set :is(.set-r, .set-g)[class*='only-'] { display: none; }
+html[data-way='arc'] .one-set .set-g.only-arc, html[data-way='left'] .one-set .set-g.only-left, html[data-way='big'] .one-set .set-g.only-big, html[data-way='run'] .one-set .set-g.only-run, html[data-way='pills'] .one-set .set-g.only-pills, html[data-way='box'] .one-set .set-g.only-box, html[data-way='arc'][data-arcset='pills'] .one-set .set-g.only-arcpill { display: block; }
+html[data-gk='field'] .one-set .set-r.only-field, html[data-gk='pic'] .one-set .set-r.only-pic, html[data-way='run'] .one-set .set-r.only-run, html[data-way='arc']:not([data-arcset='text']) .one-set .set-r.only-font { display: grid; }
+/* presets inside the panel */
+.one-set .one-pre { display: flex; min-height: 0; padding: 0 4px 2px; background: none; } .set-built { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 4px 2px; } .one-set .one-pre-it { background: color-mix(in srgb, var(--ground) 76%, var(--ink)); } .one-set .one-pre-it button { height: 28px; padding: 0 9px; border-radius: 7px; font: inherit; color: var(--ink-2); } .one-set .one-pre input { background: color-mix(in srgb, var(--ground) 76%, var(--ink)); }
+@media (hover: hover) and (pointer: fine) { .set-tabs button:not([aria-selected='true']):hover, .one-set .one-pre-it button:hover { color: var(--ink); } }
+@media (max-width: 820px) { .one-set { max-height: 56vh; } }
+.one-set.right { left: auto; right: var(--m); } .set-side { height: 36px; margin-left: auto; padding: 0 10px; border-radius: 10px; font: inherit; color: var(--ink-3); } .one-set.shut .set-side { display: none; }
+@media (hover: hover) and (pointer: fine) { .set-side:hover { color: var(--ink); } }
+.one-set:not(.shut) .set-top { flex-wrap: nowrap; } .one-set:not(.shut) .set-top .layouts > span { display: none; }
