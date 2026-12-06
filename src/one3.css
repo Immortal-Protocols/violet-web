@@ -130,3 +130,7 @@ html[data-ink]:not([data-ink='auto']) :is(.one-caps, .one-arc, .one-pills, .one-
 .one-pre [data-save] { background: var(--ink); color: var(--ground); }
 .one-pre-it { display: inline-flex; border-radius: 7px; background: var(--box-2); } .one-pre-it [data-x] { padding: 0 8px 0 2px; color: var(--ink-3); }
 @media (hover: hover) and (pointer: fine) { .one-pre-it button:hover { color: var(--ink); } }
+
+/* ── (round 89) the line that says the handset cannot be drawn */
+.one-nogl { position: fixed; z-index: 7; left: 50%; top: calc(var(--bar, 56px) + 10px); display: flex; align-items: center; gap: 12px; max-width: min(720px, calc(100vw - 2 * var(--m))); padding: 10px 10px 10px 16px; border-radius: 10px; background: var(--ink); color: var(--ground); font-size: 14px; line-height: 1.35; transform: translateX(-50%); }
+.one-nogl button { flex: none; height: 30px; padding: 0 12px; border-radius: 7px; background: var(--ground); color: var(--ink); font-family: var(--mono); font-size: 12px; }

@@ -24,7 +24,7 @@
 // Numbers (round 87) are sliders in the settings sheet: sizes, widths (so where a line breaks), spacings, the stage's length in scroll.
 // The handset's pose is read off the page's place, with every step between two stages, so it goes with the page and never jumps.
 import { BUILD, MATH, ORDER } from './content.js';
-import { $, $$, clamp, smooth, lerp, still, css } from './kit.js';
+import { $, $$, clamp, smooth, lerp, still, css, frame } from './kit.js';
 import { ground } from './ground.js';
 import { onLook, lookPanel, registerLayouts, layoutKeys, setLook, MODES } from './look.js';
 import { BACKDROPS } from './backdrops.js';
@@ -257,7 +257,14 @@ function camAt(pos) { const tab = CAMS[lay.cam] || CAMS.orbit, i = clamp(Math.fl
   out.solid = x === 'all' ? 0 : 1 - smooth(clamp(1 - Math.abs(pos - MATHI) / 0.85)); return out; }
 // the side key, pressed twice before the agent listens (the run's clock: 1.35 and 1.85; the handset goes back to its place from 2.6)
 const dip = (t, a) => { const u = Math.sin(clamp((t - a) / 0.44) * Math.PI); return u * u; }, settle = (x) => { if (x <= 0) return 0; const g = (tau) => 1 - (1 + x / tau) * Math.exp(-x / tau); return 0.7 * g(0.42) + 0.3 * g(1.3); };
-const h = handset($('#stage'), { fix }), hand = createHand(h.phone);
+// (round 89) A browser can refuse the handset its 3D picture (its graphics process has failed, or too many pages hold one: Chrome then
+// gives none to this address until it is started again). The page must not stop there, as it did (the words lay in a heap at the head of
+// the window): without the handset the words, the stages and the settings still work, and a line says what is wrong and what helps.
+const note = (lost) => { let el = $('#one-nogl'); if (!el) { el = document.createElement('p'); el.id = 'one-nogl'; el.className = 'one-nogl'; el.innerHTML = '<span></span><button type="button">reload</button>'; el.lastChild.addEventListener('click', () => location.reload()); document.body.append(el); }
+  el.firstChild.textContent = lost ? 'The browser took the phone’s 3D picture away from this tab (too many open tabs draw one). Close other tabs of this site, then reload.' : 'This browser gives the page no 3D picture right now, so the phone cannot be drawn. Quit and reopen the browser (or use its Relaunch key), then reload.'; };
+let h, hand = { frame() {} };
+try { h = handset($('#stage'), { fix }); hand = createHand(h.phone); const cv = $('#stage'); cv.addEventListener('webglcontextlost', () => note(true)); cv.addEventListener('webglcontextrestored', () => location.reload()); }
+catch (e) { console.error(e); note(false); h = { phone: { project: () => ({ x: -999, y: -999 }), press() {} }, pose: {}, t: 0, onFrame: null }; let was = 0; frame((time) => { const dt = Math.min(0.1, was ? time - was : 0.016); was = time; if (h.onFrame) h.onFrame(time, dt); }); }
 const tapEl = document.createElement('div'); tapEl.className = 'agent-tap one-tap'; tapEl.setAttribute('aria-hidden', 'true'); tapEl.innerHTML = '<i></i><i></i><b></b>'; document.body.append(tapEl);
 let on = -1, clock = 0; const HOLD = parseFloat(new URLSearchParams(location.search).get('clock'));
 h.onFrame = (time, dt) => {
