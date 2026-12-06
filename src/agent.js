@@ -228,9 +228,10 @@ function home2(c, k, t, base, liquid, held = 0, under = null) {
 // picture on the handset is in blocks, and moves. (The owner: "I want blocks as icons but I want all to work, all animations, all icons".)
 const HOMEAPPS = [['Music', 'music'], ['Recorder', 'recorder'], ['Calculator', 'calculator'], ['Compass', 'compass'], ['Notes', 'notes'], ['Maps', 'maps'], ['Arcade', 'chess'], ['Health', 'health'], ['Icons', 'pixels'], ['Store', 'store'], ['Settings', 'settings'], ['Community', 'globe'], ['Browser', 'browser']];
 const HOMEAT = [[24, 80, 672, 331], [24, 420, 332, 331], [364, 420, 332, 331], ...[760, 930, 1100, 1270, 1440].flatMap((y) => [[24, y, 332, 160], [364, y, 332, 160]])], HOMECV = {}, WIFI = ['#########', '.#######.', '..#####..', '...###...', '....#....'];
+let THEMED = false; export function setThemed(v) { THEMED = !!v; }   // (round 80) with a grade of the screen's own on, Home is drawn here always, and dark from the start (a grade reads dark pictures)
 function drawnHome(name) {
-  const st = iconStyle(); if (st === 'dots') return null;
-  const dark = name === 'dark', cv = HOMECV[name] || (HOMECV[name] = Object.assign(document.createElement('canvas'), { width: W, height: H })), c = cv.getContext('2d'), now = performance.now() / 1000;
+  const st = iconStyle(); if (st === 'dots' && !THEMED) return null;
+  const dark = name === 'dark' || THEMED, cv = HOMECV[name] || (HOMECV[name] = Object.assign(document.createElement('canvas'), { width: W, height: H })), c = cv.getContext('2d'), now = performance.now() / 1000;
   const ground = dark ? dk('G') : G, tile = dark ? dk('BOX') : CARD, ink = dark ? dk('INK2') : INK2, strong = dark ? dk('INK') : INK;
   c.globalAlpha = 1; c.fillStyle = ground; c.fillRect(0, 0, W, H); c.textBaseline = 'alphabetic'; c.textAlign = 'left';
   font(c, 25, 500); c.fillStyle = strong; c.fillText('3:20', 48, 41); drawRows(c, WIFI, 574, 22, 20, 'bold');   // the bar at the head: the time, the signal, the battery as a plate with its figure

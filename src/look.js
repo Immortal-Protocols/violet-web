@@ -134,8 +134,17 @@ export const OSTHEMES = {
   violet: { paper: '#1a1526', box: '#2c2342', ink: '#ece8f7', acc: '#a98bff' }, amber: { paper: '#120d05', box: '#261c0b', ink: '#ffb648', acc: '#ff7a1a' } };
 // (round 76) a variant of the whole website: what it sets stands in place of the look's own choices while it is on
 // (round 79) a studio ground in place of the sky: one of the owner's nine (src/backdrops.js), out of focus, with grain
+// (round 80) six more, made here: light in an oval and dark all round (the owner: "more oval, or more all around, not a linear gradient"), after the
+// greys of the TV and the bag. [where the oval's middle is (x, y in %), its colour, the colour all round, how far the oval reaches]
+const OVALS = { oval: [50, 46, '#c6c7cb', '#3d3e42', 0.78], ovaldark: [50, 48, '#7b7c80', '#0d0d0f', 0.82], spot: [50, 40, '#d6d6d9', '#202022', 0.52], high: [50, 10, '#cdcfd2', '#27282b', 0.95], low: [50, 86, '#b9bbbf', '#18191c', 0.9], well: [50, 50, '#17181b', '#989a9e', 0.8] };
+if (typeof document !== 'undefined') for (const [name, [cx, cy, a, b, reach]] of Object.entries(OVALS)) { const n = 32, cv = document.createElement('canvas'); cv.width = cv.height = n; const c = cv.getContext('2d'), g = c.createRadialGradient(n * cx / 100, n * cy / 100, 0, n * cx / 100, n * cy / 100, n * reach * 0.9);
+  const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), A = hex(a), B = hex(b), at = (t) => `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(',')})`;
+  for (let k = 0; k <= 8; k++) { const u = k / 8; g.addColorStop(u, at(u * u * (3 - 2 * u))); } c.fillStyle = g; c.fillRect(0, 0, n, n);
+  const d = c.getImageData(0, 0, n, n).data; let sum = 0; for (let i = 0; i < d.length; i += 4) sum += 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2];
+  BACKDROPS[name] = { src: cv.toDataURL('image/png'), w: n, h: n, lum: sum / (n * n) / 255 }; }
 export const STUDIOS = ['off', ...Object.keys(BACKDROPS)]; registerLayouts('studio', STUDIOS); state.studioGrain = num('studioGrain', 24, 0, 70);
-const studioLight = (S) => !!BACKDROPS[S.studio] && BACKDROPS[S.studio].lum > 0.5;
+state.studioDark = num('studioDark', 0, 0, 90); state.studioOval = num('studioOval', 0, 0, 100); state.studioTex = num('studioTex', 0, 0, 100);   // darker · darker toward the edges · coarser grain
+const studioLight = (S) => !!BACKDROPS[S.studio] && BACKDROPS[S.studio].lum * (1 - S.studioDark / 100) * (1 - S.studioOval / 400) > 0.5;
 export const WEBS = ['own', 'truffle', 'grid']; registerLayouts('web', WEBS);
 const WEBSTATE = { truffle: { mode: 'white', wash: 'off', type: 'diatype', corners: 'soft', grain: 'off', cgrain: 0, hero: 'b', words: 'a', herosub: 'on' }, grid: { mode: 'white', wash: 'off', type: 'mono', corners: 'square', grain: 'off', cgrain: 0, hero: 'b', words: 'a', herosub: 'on' } };
 const eff = () => { const S = WEBSTATE[state.web] ? { ...state, ...WEBSTATE[state.web] } : state; return studioLight(S) ? { ...S, washTone: 100 } : S; };   // (a light studio ground: light cards with dark ink on it)
@@ -160,7 +169,7 @@ function studioGround(S) {
   if (!el) { el = document.createElement('div'); el.id = 'studio-bg'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = '<i></i><b></b>'; document.body.prepend(el);
     if (!studioGrainImg) { const n = 256, cv = document.createElement('canvas'); cv.width = cv.height = n; const c = cv.getContext('2d'), im = c.createImageData(n, n), a = im.data; for (let i = 0; i < a.length; i += 4) { const v = 128 + ((Math.random() + Math.random() + Math.random()) / 3 - 0.5) * 220; a[i] = a[i + 1] = a[i + 2] = Math.max(0, Math.min(255, v)); a[i + 3] = 255; } c.putImageData(im, 0, 0); studioGrainImg = `url(${cv.toDataURL('image/png')})`; }
     el.style.setProperty('--grain-img', studioGrainImg); }
-  el.firstChild.style.backgroundImage = `url(${b.src})`; el.style.setProperty('--sg', (S.studioGrain / 100).toFixed(2));
+  el.firstChild.style.backgroundImage = `url(${b.src})`; el.style.setProperty('--sg', (S.studioGrain / 100).toFixed(2)); el.style.setProperty('--sb', (1 - S.studioDark / 100).toFixed(3)); el.style.setProperty('--sv', (S.studioOval / 100).toFixed(3)); el.style.setProperty('--st', `${Math.round(256 + S.studioTex * 6)}px`);
 }
 export function look() { const S = eff();
   const m = MODES.find((x) => x.id === (studioLight(S) ? 'paper' : S.wash === 'sky' ? 'black' : S.mode)), a = ACCENTS.find((x) => x.id === S.accent), acc0 = m.mono ? m.v.ink : !m.dark && a.id === 'bone' ? m.v.ink : a.v, acc = S.hue >= 0 ? hslHex(S.hue, S.hueSat, 52) : acc0;
@@ -201,7 +210,7 @@ export function lookPanel() {
         <button type="button" class="look-copy" id="lookCopy">copy this look as text</button>
       </details>
       <details open><summary>background</summary>
-        <p>studio ground, in place of the sky</p>${words('studio', STUDIOS)}${slide('studioGrain', 'its grain', 0, 70)}<p>picture</p>${words('sky', SKIES)}<p>motion</p>${words('skymove', MOVES)}<p>curve of a globe</p>${words('curve', CURVES)}
+        <p>studio ground, in place of the sky</p>${words('studio', STUDIOS)}${slide('studioDark', 'darker', 0, 90)}${slide('studioOval', 'darker toward the edges (an oval)', 0, 100)}${slide('studioGrain', 'texture: how much grain', 0, 70)}${slide('studioTex', 'texture: how coarse', 0, 100)}<p>picture</p>${words('sky', SKIES)}<p>motion</p>${words('skymove', MOVES)}<p>curve of a globe</p>${words('curve', CURVES)}
         ${slide('skyHue', 'colour feel', -180, 180)}${slide('skySat', 'saturation', 0, 220)}${slide('skyLight', 'light', 50, 150)}${slide('skyBlur', 'blur', 0, 30)}
       </details>
       <details open><summary>background behind the whole page</summary>
@@ -234,7 +243,7 @@ export function lookPanel() {
   { const fields = [...el.querySelectorAll('.look-fields input')], now = () => osTheme() || { paper: '#1f1d1c', box: '#353431', ink: '#f3f2ed', acc: look().accent };
     el.querySelector('.look-fields').addEventListener('input', (e) => { const t = now(), patch = { os: 'custom' }; for (const [k, f] of OSKEYS) patch[k] = t[f]; patch[e.target.dataset.c] = e.target.value; setLook(patch); });
     onLook(() => { const t = now(); fields.forEach((i) => { const f = OSKEYS.find(([k]) => k === i.dataset.c)[1]; if (document.activeElement !== i && /^#[0-9a-f]{6}$/i.test(t[f])) i.value = t[f]; }); }); }
-  const SLIDES = ['skyHue', 'skySat', 'skyLight', 'skyBlur', 'washVeil', 'washBox', 'washTone', 'washBlur', 'cgrain', 'hue', 'hueSat', 'studioGrain'];
+  const SLIDES = ['skyHue', 'skySat', 'skyLight', 'skyBlur', 'washVeil', 'washBox', 'washTone', 'washBlur', 'cgrain', 'hue', 'hueSat', 'studioGrain', 'studioDark', 'studioOval', 'studioTex'];
   for (const k of SLIDES) { const sl = el.querySelector('#' + k); sl.addEventListener('input', (e) => setLook({ [k]: +e.target.value })); sl.addEventListener('dblclick', () => { const d = { skyHue: 0, skyBlur: 0, washVeil: 29, washBox: 42, washTone: 0, washBlur: 14, cgrain: 0 }[k] ?? 100; sl.value = d; setLook({ [k]: d }); }); }
   // presets: the whole look as it is now, kept under a name (in this browser); pressed, it comes back; the small key beside it takes it away
   const PKEY = 'violet-presets', box = el.querySelector('#look-presets'), esc = (v) => String(v).replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`); let presets = []; try { presets = JSON.parse(localStorage.getItem(PKEY) || '[]'); } catch { /* none kept */ } if (!Array.isArray(presets)) presets = [];
