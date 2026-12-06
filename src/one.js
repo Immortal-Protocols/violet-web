@@ -36,7 +36,7 @@ const h = handset($('#stage'));
 let on = -1;
 h.onFrame = () => {
   // which chapter is under the middle of the window, and how far through it
-  const mid = innerHeight * (innerWidth < 821 ? 0.92 : 0.64); let i = 0, u = 0;   // (a chapter is on from the moment its words come into view from below) for (let k = 0; k < secs.length; k++) { const r = secs[k].getBoundingClientRect(); if (r.top <= mid) { i = k; u = clamp((mid - r.top) / r.height); } }
+  const mid = innerHeight * (innerWidth < 821 ? 0.92 : 0.64); let i = 0, u = 0;   /* (a chapter is on from the moment its words come into view from below) */ for (let k = 0; k < secs.length; k++) { const r = secs[k].getBoundingClientRect(); if (r.top <= mid) { i = k; u = clamp((mid - r.top) / r.height); } }
   const c = CH[i], narrow = innerWidth < 821;
   h.t = lerp(c.t[0], c.t[1], u);
   // the handset: in the middle (higher, and smaller, on a narrow window, where the words stand under it); it sways a little while the opening lasts
