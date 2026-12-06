@@ -50,10 +50,11 @@ export function boxWay(host, CH, phone) {
         by = by ? [by[0] + (x - by[0]) * k, by[1] + (y - by[1]) * k] : [x, y]; el.style.translate = `${by[0].toFixed(1)}px ${by[1].toFixed(1)}px`; sayRect = [by[0], by[1], by[0] + w, by[1] + hh]; }
       // the joining line: from the mark to the words' box. Straight, corner to corner; or out of the mark's side, across, and into the box
       if (o.line === 'off') return;
-      if (!sayRect) { const b = says[i].getBoundingClientRect(); if (b.width) sayRect = [b.left, b.top, b.right, b.bottom]; }
+      // (the words' box where it is laid out, not where its entrance has it at this moment: the line met a box that was still coming in)
+      if (at !== 'by') { const el = says[i]; let x = 0, y = 0, n = el; while (n && n !== host) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; } sayRect = el.offsetWidth ? [x, y, x + el.offsetWidth, y + el.offsetHeight] : null; }
       if (sayRect) { const sx = (sayRect[0] + sayRect[2]) / 2 > (r[0] + r[2]) / 2, sy = (sayRect[1] + sayRect[3]) / 2 > (r[1] + r[3]) / 2, bx = sx ? sayRect[0] : sayRect[2]; let ax = sx ? r[2] : r[0], ay, pts;
         if (o.line === 'elbow') { ay = (r[1] + r[3]) / 2; const yb = clamp(sayRect[1] + 22, sayRect[1], sayRect[3]), xm = (ax + bx) / 2; pts = `${ax.toFixed(1)},${ay.toFixed(1)} ${xm.toFixed(1)},${ay.toFixed(1)} ${xm.toFixed(1)},${yb.toFixed(1)} ${bx.toFixed(1)},${yb.toFixed(1)}`; }
-        else { ay = sy ? r[3] : r[1]; const yb = clamp(ay, sayRect[1], sayRect[3]) === ay ? ay : (sy ? sayRect[1] : sayRect[3]); pts = `${ax.toFixed(1)},${ay.toFixed(1)} ${bx.toFixed(1)},${yb.toFixed(1)}`; }
+        else { const below = sayRect[1] > r[3], above = sayRect[3] < r[1]; ay = below ? r[3] : r[1]; const yb = above ? sayRect[3] : sayRect[1]; pts = `${ax.toFixed(1)},${ay.toFixed(1)} ${bx.toFixed(1)},${yb.toFixed(1)}`; }
         wire.setAttribute('points', pts); dot.setAttribute('x', (ax - 2.5).toFixed(1)); dot.setAttribute('y', (ay - 2.5).toFixed(1)); wire.parentNode.style.opacity = says[i].classList.contains('typed') ? 1 : 0.4; }
     },
     resize() { sayRect = null; }, reset() { on = -1; r = null; at = ''; },
