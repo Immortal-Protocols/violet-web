@@ -476,7 +476,7 @@ function run(c, t, S) {
     c.save();
     if (talk) { if (p > 0) { box(c, lerp(24, 0, p), lerp(1432, 0, p), lerp(672, W, p), lerp(128, H, p), lerp(14, 66, p)); c.fillStyle = mixc(HOT, NIGHT, (p - 0.1) / 0.16); c.fill(); } }
     else { const s1 = spring((t - SIDE.p1) / 0.7, 0.26) * (1 - OUT((t - SIDE.p1 - 0.22) / 0.6)), s2 = spring((t - SIDE.p2) / 0.7, 0.26), swell = Math.max(0, Math.min(1.15, Math.max(s1, s2))), out = clear ? 26 * swell : 10.4 + 12 * swell;
-      c.scale(2, 2); bump(c, { out: lerp(out, 374, p), half: lerp(24 + 3 * swell, 440, p), shoulder: 27 + 8 * swell + 130 * Math.sin(Math.PI * p), cy: lerp(298, 400, p) }); c.scale(0.5, 0.5); c.fillStyle = p > 0 ? mixc('#000000', NIGHT, p * 1.5) : '#000'; if (!clear || out > 0.6 || p > 0) c.fill();
+      c.scale(2, 2); bump(c, { out: lerp(out, 374, p), half: lerp(24 + 3 * swell, 440, p), shoulder: 27 + 8 * swell + 130 * Math.sin(Math.PI * p), cy: lerp(298, 400, p) }); c.scale(0.5, 0.5); c.fillStyle = clear && S.white ? mixc('#f4f3ee', NIGHT, smooth((p - 0.52) / 0.44)) : p > 0 ? mixc('#000000', NIGHT, p * 1.5) : '#000'; if (!clear || out > 0.6 || p > 0) c.fill();   /* (S.white, round 93: over the handset seen through the liquid is light, a white wave, and darkens into the agent's screen as it settles) */
       if (p < 0.2 && (!clear || swell > 0.25)) { c.globalAlpha = 1 - p * 5; for (let i = -1; i <= 1; i++) dot(c, 2 * (360 - out * 0.56), 2 * (298 + i * 7), 2.7, HOT); c.globalAlpha = 1; } }
     // what is on the agent's screen is seen only near the end of the way, and comes a very little larger as it does
     const seen = OUT((p - 0.8) / 0.2); if (p > 0 && seen > 0) { c.clip(); const sc = 0.955 + 0.045 * seen; c.translate(360, 800); c.scale(sc, sc); c.translate(-360, -800); c.globalAlpha = seen; agentScreen(c, t, R); const sink = INOUT((t - T.app + 0.55) / 0.6); if (sink > 0) { c.globalAlpha = sink; c.fillStyle = NIGHT; c.fillRect(0, 0, W, H); } }
@@ -586,7 +586,8 @@ export function frameAt(t, start = 'side', view = 'list', talk = 'left', game = 
 // into a 720 × 1600 context (the handset's own screen, or any canvas of that size)
 export function screenPlayer({ game = 'raid' } = {}) {
   const S = { start: 'side', E: edge(33), R: ring(90) }; S.R.view = 'list'; S.R.bars = { h: Array.from({ length: WAVE }, (_, i) => (i < 5 ? 0 : 0.5 + 0.45 * Math.sin(i * 1.7) * Math.sin(i * 0.6))), l: 0.34, acc: 0 }; S.R.talk = 'centre'; S.game = game; S.R.game = game;
-  return (c, t) => { S.E.set(t < T.send ? 'listening' : 'thinking'); S.R.set(t < T.say ? 'idle' : t < T.send ? 'listen' : 'think'); S.E.push(0, 0.4); S.R.push(0.4); S.E.step(0.016); S.R.step(0.016);
+  const f = (c, t) => { S.E.set(t < T.send ? 'listening' : 'thinking'); S.R.set(t < T.say ? 'idle' : t < T.send ? 'listen' : 'think'); S.E.push(0, 0.4); S.R.push(0.4); S.E.step(0.016); S.R.step(0.016);
     c.save(); c.globalAlpha = 1; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; run(c, t, S); c.restore(); };
+  f.S = S; return f;   // (f.S.clear, round 93: the page says when the handset is seen through)
 }
 export const RUNTIMES = { ...T, ...SH };
