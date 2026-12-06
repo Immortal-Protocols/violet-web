@@ -15,7 +15,7 @@
 import { $, $$, clamp, lerp, still } from './kit.js';
 import { edge, ring, opened, bump, OUT, INOUT, spring } from './osagent.js';
 import { DOTS, GLYPHS } from './storeapps.js';
-import { iconStyle, drawRows, hollow } from './pixels.js';
+import { iconStyle, drawRows, styled, frame, frames, fps, moves } from './pixels.js';
 import { raid as RAIDG } from './raid.js';
 import RAID_SRC from './raid.js?raw';
 
@@ -40,7 +40,7 @@ function skin(name) { const im = IM[name], black = name === 'agent', h = [1, 3, 
       else { if (!black && !plain && o < 0.5) for (let k = 0; k < 3; k++) d[i + k] *= TONE[k]; if (o > 0 && !same) for (let k = 0; k < 3; k++) d[i + k] = Math.max(0, Math.min(255, d[i + k] + o * (h[k] - ORANGE[k]))); } }
     g.putImageData(px, 0, 0); SK[name] = cv; } catch { /* the picture stays as it is */ } }
 for (const n in IM) IM[n].addEventListener('load', () => skin(n));
-const P = { get side() { return SK.side || IM.side; }, get talk() { return SK.talk || IM.talk; }, get talkL() { return SK.talkL || IM.talkL; }, get agent() { return SK.agent || IM.agent; }, get dark() { return SK.dark || IM.dark; }, get store() { return SK.store || IM.store; }, get storeAdd() { return SK.storeAdd || IM.storeAdd; } };
+const P = { get side() { return drawnHome('side') || SK.side || IM.side; }, get talk() { return SK.talk || IM.talk; }, get talkL() { return SK.talkL || IM.talkL; }, get agent() { return SK.agent || IM.agent; }, get dark() { return drawnHome('dark') || SK.dark || IM.dark; }, get store() { return SK.store || IM.store; }, get storeAdd() { return SK.storeAdd || IM.storeAdd; } };
 // the page's accent, for everything in the handset that is in the system's orange
 // (a dark accent, like the red of the drawn plan, would be lost on the handset's black: there it is the same hue, as bright as it goes)
 export function setAccent(hex, ground) { let v = /^#[0-9a-f]{6}$/i.test(hex || '') ? (hex.toLowerCase() === '#ff6200' ? '#ff5a14' : hex.toLowerCase()) : '#ff5a14';
@@ -223,6 +223,26 @@ function home2(c, k, t, base, liquid, held = 0, under = null) {
   for (const d of [0]) { const r = clamp((t - T.close - 0.8 - d) / 1.0); if (r > 0 && r < 1) { c.globalAlpha = (1 - r) * 0.85; c.strokeStyle = HOT; c.lineWidth = 5; box(c, 24 - OUT(r) * 22, 80 - OUT(r) * 22, 672 + OUT(r) * 44, 164 + OUT(r) * 44, 12 + OUT(r) * 22); c.stroke(); c.globalAlpha = 1; } }
 }
 
+// (round 76) Home, drawn here instead of taken from its picture whenever the pictures are not the dots: the same tiles in the same places, each with
+// its picture in the look's way of drawing, playing as on the phone (once through, then three seconds of rest; one tile after the other). So every
+// picture on the handset is in blocks, and moves. (The owner: "I want blocks as icons but I want all to work, all animations, all icons".)
+const HOMEAPPS = [['Music', 'music'], ['Recorder', 'recorder'], ['Calculator', 'calculator'], ['Compass', 'compass'], ['Notes', 'notes'], ['Maps', 'maps'], ['Arcade', 'chess'], ['Health', 'health'], ['Icons', 'pixels'], ['Store', 'store'], ['Settings', 'settings'], ['Community', 'globe'], ['Browser', 'browser']];
+const HOMEAT = [[24, 80, 672, 331], [24, 420, 332, 331], [364, 420, 332, 331], ...[760, 930, 1100, 1270, 1440].flatMap((y) => [[24, y, 332, 160], [364, y, 332, 160]])], HOMECV = {}, WIFI = ['#########', '.#######.', '..#####..', '...###...', '....#....'];
+function drawnHome(name) {
+  const st = iconStyle(); if (st === 'dots') return null;
+  const dark = name === 'dark', cv = HOMECV[name] || (HOMECV[name] = Object.assign(document.createElement('canvas'), { width: W, height: H })), c = cv.getContext('2d'), now = performance.now() / 1000;
+  const ground = dark ? dk('G') : G, tile = dark ? dk('BOX') : CARD, ink = dark ? dk('INK2') : INK2, strong = dark ? dk('INK') : INK;
+  c.globalAlpha = 1; c.fillStyle = ground; c.fillRect(0, 0, W, H); c.textBaseline = 'alphabetic'; c.textAlign = 'left';
+  font(c, 25, 500); c.fillStyle = strong; c.fillText('3:20', 48, 41); drawRows(c, WIFI, 574, 22, 20, 'bold');   // the bar at the head: the time, the signal, the battery as a plate with its figure
+  box(c, 620, 20, 48, 24, 6); c.fill(); c.fillStyle = ground; font(c, 19, 600, MONO); c.textAlign = 'center'; c.fillText('91', 644, 39); c.textAlign = 'left';
+  HOMEAPPS.forEach(([label, pic], i) => { const [x, y, w, h] = HOMEAT[i], f = frames(pic), n = f ? f.length : 1, per = n / fps(pic), local = (now + i * 0.41) % (per + 3), fi = !still && moves(st) && local < per ? Math.floor(local * fps(pic)) : 0;
+    c.fillStyle = tile; box(c, x, y, w, h, 12); c.fill(); c.fillStyle = ink; font(c, 38);
+    if (h > 200) { c.fillText(label, x + 32, y + 68); drawRows(c, frame(pic, fi, st), x + 32, y + h - 32 - 96, 96, st); }
+    else { c.textBaseline = 'middle'; c.fillText(label, x + 32, y + h / 2 + 2); c.textBaseline = 'alphabetic'; drawRows(c, frame(pic, fi, st), x + w - 32 - 64, y + h / 2 - 32, 64, st); } });
+  if (name === 'side') { c.save(); c.scale(2, 2); bump(c, { out: 10.4, half: 24, shoulder: 27, cy: 298 }); c.restore(); c.fillStyle = '#000'; c.fill(); for (let i = -1; i <= 1; i++) dot(c, 2 * (360 - 10.4 * 0.56), 2 * (298 + i * 7), 2.7, HOT); }   // the liquid at the side key, as in the picture
+  return cv;
+}
+
 // Home as the run begins. With the side key: as it is, the liquid at its edge answering the presses. With the talk key:
 // its tiles come one after another, then the key like a drop; pressed, it listens.
 const TILES = [[24, 80, 672, 331], [24, 420, 332, 331], [364, 420, 332, 331], ...[760, 930, 1100, 1270].flatMap((y) => [[24, y, 332, 160], [364, y, 332, 160]])];
@@ -316,7 +336,7 @@ const arrived = (t) => { let n = 0; for (const a of ARRIVE) if (t >= a) n++; ret
 // a letter size that makes a text as wide as it is in the reference picture (so what is drawn here stands where the system sets it)
 let fontsVer = 0; if (typeof document !== 'undefined' && document.fonts) { document.fonts.ready.then(() => { fontsVer++; }); document.fonts.addEventListener?.('loadingdone', () => { fontsVer++; }); }
 const fitted = new Map(), fit = (c, text, width, weight = 400) => { const k = `${text}|${width}|${weight}|${fontsVer}`; let v = fitted.get(k); if (!v) { c.font = `${weight} 100px ${FONT}`; v = (width / c.measureText(text).width) * 100; fitted.set(k, v); } return v; };
-const dots16 = (c, rows, x, y, pitch, r, colour) => { const st = iconStyle(); if (st !== 'dots') { c.fillStyle = colour; const n = rows.length; drawRows(c, st === 'line' ? hollow(rows, n > 12 ? 2 : 3) : rows, x, y, pitch * n, st === 'line' ? 'block' : st); return; }   /* (round 75: blocks) */ c.fillStyle = colour; c.beginPath(); rows.forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] === '#') { c.moveTo(x + (i + 0.5) * pitch + r, y + (j + 0.5) * pitch); c.arc(x + (i + 0.5) * pitch, y + (j + 0.5) * pitch, r, 0, 7); } }); c.fill(); };
+const dots16 = (c, rows, x, y, pitch, r, colour) => { const st = iconStyle(); if (st !== 'dots') { c.fillStyle = colour; const n = rows.length; drawRows(c, styled(rows, st), x, y, pitch * n, st === 'cells' ? 'cells' : 'bold'); return; }   /* (round 75: blocks) */ c.fillStyle = colour; c.beginPath(); rows.forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] === '#') { c.moveTo(x + (i + 0.5) * pitch + r, y + (j + 0.5) * pitch); c.arc(x + (i + 0.5) * pitch, y + (j + 0.5) * pitch, r, 0, 7); } }); c.fill(); };
 const touchAt = (c, x, y, k, r = 44) => { if (k <= 0.003) return; c.globalAlpha = 0.2 * k; dot(c, x, y, r * (0.86 + 0.14 * k), '#ffffff'); c.globalAlpha = 1; };
 const note = (c, text, k) => { if (k <= 0.003) return; font(c, 26); const w = c.measureText(text).width + 64; c.globalAlpha = k; c.fillStyle = dk('NOTE'); box(c, 360 - w / 2, 96 - (1 - k) * 26, w, 60, 30); c.fill(); c.fillStyle = dk('INK'); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, 360, 127 - (1 - k) * 26); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.globalAlpha = 1; };
 

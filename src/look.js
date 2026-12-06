@@ -119,8 +119,19 @@ export const PSTEPS = ['foot', 'row', 'top'], SKIPS = ['off', 'push'], HEROSUB =
 // (round 75) the pictures: blocks, cells, hollow lines, or the dots as they were (src/pixels.js). The handset's screen: in the page's own colours, or in a
 // grade of its own (what is ground, what is ink, what is the accent). The handset's light: the studio, or a pool of light that leaves part of it in shadow
 // (still, or passing over it as the page is scrolled).
-export const ICONSET = ['block', 'cells', 'line', 'dots'], OSLOOKS = ['page', 'green', 'grey', 'greyred', 'graphite', 'black'], LIGHTS = ['studio', 'shadow', 'sweep']; registerLayouts('icons', ICONSET); registerLayouts('os', OSLOOKS); registerLayouts('light', LIGHTS);
-export const OSTHEMES = { green: { paper: '#cfe8bc', ink: '#1f3d2b', acc: '#0b1d13' }, grey: { paper: '#c4c3bf', ink: '#262626', acc: '#000000' }, greyred: { paper: '#d2d1cc', ink: '#1c1c1c', acc: '#d0342c' }, graphite: { paper: '#3b3c3e', ink: '#ecebe6', acc: '#ff5a14' }, black: { paper: '#000000', ink: '#f2f1ec', acc: '#e03a2f' } };   /* (round 63: the key "skip the demo" is gone, and its places with it) */
+export const ICONSET = ['block', 'bold', 'cells', 'line', 'dots'], LIGHTS = ['studio', 'shadow', 'sweep']; registerLayouts('icons', ICONSET); registerLayouts('light', LIGHTS);
+// (round 76) a grade of the screen: its ground, its widgets (the tiles and rows: a colour of their own, so they can be seen on a black ground too), its ink, its accent.
+// "custom" is the four colour fields of the look panel (they start from the grade that was on).
+export const OSTHEMES = {
+  green: { paper: '#cfe8bc', box: '#bbd9a6', ink: '#1f3d2b', acc: '#0b1d13' }, moss: { paper: '#14241a', box: '#213a2a', ink: '#cfe8bc', acc: '#9be36a' },
+  bone: { paper: '#e9e6dc', box: '#d8d4c6', ink: '#1b1a17', acc: '#d0342c' }, grey: { paper: '#c4c3bf', box: '#b1b0ab', ink: '#1c1c1c', acc: '#000000' }, greyred: { paper: '#d2d1cc', box: '#bfbeb8', ink: '#1c1c1c', acc: '#d0342c' },
+  slate: { paper: '#8d9399', box: '#7b838a', ink: '#0f1113', acc: '#f2f1ec' }, ice: { paper: '#dfe7ee', box: '#cbd6e0', ink: '#14202b', acc: '#1f6feb' },
+  graphite: { paper: '#2b2c2e', box: '#3d3e41', ink: '#ecebe6', acc: '#ff5a14' }, black: { paper: '#000000', box: '#1d1d1f', ink: '#f2f1ec', acc: '#e03a2f' }, ink: { paper: '#050505', box: '#171717', ink: '#f2f1ec', acc: '#ffffff' },
+  violet: { paper: '#1a1526', box: '#2c2342', ink: '#ece8f7', acc: '#a98bff' }, amber: { paper: '#120d05', box: '#261c0b', ink: '#ffb648', acc: '#ff7a1a' } };
+export const OSLOOKS = ['page', ...Object.keys(OSTHEMES), 'custom']; registerLayouts('os', OSLOOKS);
+const OSKEYS = [['osPaper', 'paper', 'background'], ['osBox', 'box', 'widgets'], ['osInk', 'ink', 'text and pictures'], ['osAcc', 'acc', 'accent']];
+for (const [k, f] of OSKEYS) state[k] = /^#[0-9a-f]{6}$/i.test(saved[k] || '') ? saved[k] : OSTHEMES.black[f];
+export const osTheme = () => (state.os === 'custom' ? Object.fromEntries(OSKEYS.map(([k, f]) => [f, state[k]])) : OSTHEMES[state.os] || null);
 // the opening's ground (it was a setting of the opening itself: here it can be changed from anywhere on the page), and whether it moves
 export const SKIES = ['a', 'f', 'g', 'h', 'j', 'q', 'r', 'k', 'l', 'm', 'o', 'p'], MOVES = ['on', 'off']; registerLayouts('sky', SKIES); registerLayouts('skymove', MOVES);
 // the whole-page sky: how dark the veil is that comes over it after the agent's section (per cent), how solid the page's boxes are on it (per cent), and how much they blur what is behind them (px)
@@ -182,7 +193,7 @@ export function lookPanel() {
         <p>accent</p><div class="look-row" data-k="accent">${ACCENTS.map((a) => `<button type="button" data-v="${a.id}" title="${a.name}" aria-label="${a.name}" style="--sw:${a.v};--sw2:${a.v}"></button>`).join('')}</div>
       </details>
       <details open><summary>the phone and the pictures</summary>
-        <p>pictures</p>${words('icons', ICONSET)}<p>the phone's screen</p>${words('os', OSLOOKS)}<p>the phone's light</p>${words('light', LIGHTS)}
+        <p>pictures</p>${words('icons', ICONSET)}<p>the phone's screen</p>${words('os', OSLOOKS)}<div class="look-fields">${OSKEYS.map(([k, , label]) => `<label><input type="color" data-c="${k}" value="${state[k]}" aria-label="${label}"><span>${label}</span></label>`).join('')}</div><p>the phone's light</p>${words('light', LIGHTS)}
       </details>
       <details><summary>type and shape</summary>
         <p>type</p>${words('type', TYPES)}<p>lines of the drawings</p>${words('lines', LINES)}<p>corners</p>${words('corners', CORNERS)}<p>phone layout</p>${words('narrow', NARROWS)}<p>the run's pills say</p>${words('says', SAYS)}<p>how the points come</p>${words('ptsfx', PTSFX)}<p>phone: the run's steps</p>${words('psteps', PSTEPS)}<p>way out of the run</p>${words('skip', SKIPS)}<p>line in the opening</p>${words('herosub', HEROSUB)}
@@ -193,6 +204,10 @@ export function lookPanel() {
     </div>`;
   const bar = document.querySelector('.bar'); (bar ? bar.querySelector('.key') : null)?.before(el); if (!el.parentElement) document.body.append(el);
   const key = el.querySelector('.look-key'), sheet = el.querySelector('.look-sheet');
+  // (round 76) the four colour fields of the phone's screen: they show the grade that is on; changing one makes the grade "custom", starting from that grade
+  { const fields = [...el.querySelectorAll('.look-fields input')], now = () => osTheme() || { paper: '#1f1d1c', box: '#353431', ink: '#f3f2ed', acc: look().accent };
+    el.querySelector('.look-fields').addEventListener('input', (e) => { const t = now(), patch = { os: 'custom' }; for (const [k, f] of OSKEYS) patch[k] = t[f]; patch[e.target.dataset.c] = e.target.value; setLook(patch); });
+    onLook(() => { const t = now(); fields.forEach((i) => { const f = OSKEYS.find(([k]) => k === i.dataset.c)[1]; if (document.activeElement !== i && /^#[0-9a-f]{6}$/i.test(t[f])) i.value = t[f]; }); }); }
   const SLIDES = ['skyHue', 'skySat', 'skyLight', 'skyBlur', 'washVeil', 'washBox', 'washTone', 'washBlur', 'cgrain'];
   for (const k of SLIDES) { const sl = el.querySelector('#' + k); sl.addEventListener('input', (e) => setLook({ [k]: +e.target.value })); sl.addEventListener('dblclick', () => { const d = { skyHue: 0, skyBlur: 0, washVeil: 29, washBox: 42, washTone: 0, washBlur: 14, cgrain: 0 }[k] ?? 100; sl.value = d; setLook({ [k]: d }); }); }
   // presets: the whole look as it is now, kept under a name (in this browser); pressed, it comes back; the small key beside it takes it away

@@ -9,11 +9,11 @@
 // and "copy prompt" (the mission as a sentence to give to an AI: the owner's "point your AI at our repo", made a press).
 // The leaders stand small at the foot of the rail, as five lines, with the way to the leaderboard on the landing page.
 import { BUILD, MISSIONS } from './content.js';
-import { $, $$, css, REPO } from './kit.js';
+import { $, $$, css, REPO, still } from './kit.js';
 import { ground } from './ground.js';
 import { onLook, lookPanel } from './look.js';
 import { sky } from './sky.js';
-import { iconStyle, drawIcon, drawRows, hollow } from './pixels.js';
+import { iconStyle, drawRows, hollow, frame, frames, fps, moves } from './pixels.js';
 import { boardData } from './sections/board.js';
 
 const fmt = (n) => Math.round(n).toLocaleString('en-US'), esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -46,7 +46,10 @@ const pass = (m, skip) => { if (!words().every((w) => m.hay.includes(w))) return
 const narrowed = () => S.kinds.size || S.pts.size || S.status !== 'open' || S.q.trim();
 
 // ── the pictures: in the look's way of drawing (blocks first), on whole pixels
-function paint(cv) { const st = iconStyle(), px = st === 'cells' || st === 'dots' ? 32 : 27, d = Math.min(2, devicePixelRatio || 1); cv.style.width = cv.style.height = `${px}px`; cv.width = cv.height = px * d; const c = cv.getContext('2d'); c.fillStyle = css('--ink', cv); drawIcon(c, cv.dataset.px, 0, 0, px * d, st); }
+function paint(cv, i = 0) { const st = iconStyle(), px = st === 'bold' || st === 'line' ? 27 : 32, d = Math.min(2, devicePixelRatio || 1); cv.style.width = cv.style.height = `${px}px`; if (cv.width !== px * d) cv.width = cv.height = px * d; const c = cv.getContext('2d'); c.clearRect(0, 0, px * d, px * d); c.fillStyle = css('--ink', cv); drawRows(c, frame(cv.dataset.px, i, st), 0, 0, px * d, st); }
+// a picture plays once through when its mission is pointed at (in the ways of drawing that move)
+const playing = new WeakMap();
+function play(cv) { const f = frames(cv.dataset.px); if (still || !moves() || !f || f.length < 2) return; clearTimeout(playing.get(cv)); let i = 1; const step = () => { if (!cv.isConnected) return; if (i < f.length) { paint(cv, i++); playing.set(cv, setTimeout(step, 1000 / fps(cv.dataset.px))); } else paint(cv, 0); }; step(); }
 const GLASS = ['.####....', '#....#...', '#....#...', '#....#...', '#....#...', '.####....', '.....##..', '......##.', '.......##'];
 const glass = () => { const cv = $('#mz-glass'), st = iconStyle(), d = Math.min(2, devicePixelRatio || 1); cv.width = cv.height = 18 * d; const c = cv.getContext('2d'); c.fillStyle = css('--ink', cv); drawRows(c, st === 'line' ? hollow(GLASS, 2) : GLASS, 0, 0, 18 * d, st === 'line' || st === 'dots' ? 'block' : st); };
 
@@ -70,7 +73,7 @@ function render() {
   $('#mz-filters').innerHTML = groups; $('#mz-chips').innerHTML = groups;
   const w = words(), inName = (m) => (w.length && w.every((x) => m.name.toLowerCase().includes(x)) ? 0 : 1);
   shown = ITEMS.filter((m) => pass(m)).sort((a, b) => inName(a) - inName(b) || SORT[S.sort](a, b)); if (S.cur >= shown.length) S.cur = shown.length - 1;
-  list.innerHTML = shown.map(row).join(''); $$('canvas[data-px]', list).forEach(paint);
+  list.innerHTML = shown.map(row).join(''); $$('canvas[data-px]', list).forEach((cv) => paint(cv));
   const sum = shown.reduce((s, m) => s + m.pts, 0); count.innerHTML = `<b>${shown.length}</b> ${shown.length === 1 ? 'mission' : 'missions'}${sum ? ` · ${fmt(sum)} pt to earn` : ''}${narrowed() ? ' <button type="button" class="mz-clear">clear</button>' : ''}`;
   none.hidden = shown.length > 0; list.hidden = !shown.length; $('.mz-cols').hidden = !shown.length; if (!shown.length) none.innerHTML = `<h2>Nothing matches${S.q.trim() ? ` “${esc(S.q.trim())}”` : ''}.</h2><p>Try another word, or take the filters away.</p><button type="button" class="key small quiet mz-clear">clear</button>`;
   keep();
@@ -92,5 +95,6 @@ document.addEventListener('click', (e) => {
 // ── the leaders: five lines (the example of the landing page's leaderboard; the footer says that it is one)
 { const top = boardData.EX.slice(0, 5); $('#mz-leaders').innerHTML = `<h2>leaders</h2><ol>${top.map(([name, n], i) => `<li><span>${i + 1}</span><b>${esc(name)}</b><i>${fmt(n * 25)} pt</i></li>`).join('')}</ol><a class="mz-more" href="/#board">the leaderboard</a>`; }
 
-onLook(() => requestAnimationFrame(() => { glass(); $$('canvas[data-px]', list).forEach(paint); }));
+onLook(() => requestAnimationFrame(() => { glass(); $$('canvas[data-px]', list).forEach((cv) => paint(cv)); }));
+list.addEventListener('pointerover', (e) => { if (e.pointerType !== 'mouse') return; const row = e.target.closest('.mz-row'); if (row && !row.contains(e.relatedTarget)) { const cv = row.querySelector('canvas[data-px]'); if (cv) play(cv); } });
 render(); glass();
