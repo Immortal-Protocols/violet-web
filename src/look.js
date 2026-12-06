@@ -17,6 +17,7 @@ export const MODES = [
   { id: 'braun', name: 'Braun', dark: true, v: { ground: '#111110', box: '#191817', box2: '#21201e', key: '#2b2a28', ink: '#e8e5df', ink2: '#a4a09a', ink3: '#6d6a65', line: '#2a2927', tile: '#191817', onTile: '#e8e5df' } },
   { id: 'grey', name: 'Grey', dark: false, v: { ground: '#e5e5e5', box: '#d9d9d9', box2: '#cfcfcf', key: '#c8c8c8', ink: '#0c0c0c', ink2: '#4d4d4d', ink3: '#7a7a7a', line: '#bebebe', tile: '#d9d9d9', onTile: '#0c0c0c' } },
   // after the sheet of black dots, the keyboard, the drawn globe: paper and black
+  { id: 'white', name: 'White', dark: false, mono: true, v: { ground: '#ffffff', box: '#f2f2f2', box2: '#e9e9e9', key: '#dedede', ink: '#000000', ink2: '#4d4d4d', ink3: '#8a8a8a', line: '#e4e4e4', tile: '#f2f2f2', onTile: '#000000' } },   // (round 76: the ground of the two web variants)
   { id: 'paper', name: 'Paper', dark: false, v: { ground: '#f2f1ee', box: '#e7e6e2', box2: '#dddcd7', key: '#d3d2cd', ink: '#0b0b0b', ink2: '#484846', ink3: '#807f7b', line: '#cfcec9', tile: '#e7e6e2', onTile: '#0b0b0b' } },
   // blue alone: on this ground the accent is the blue itself
   { id: 'cobalt', name: 'Cobalt', dark: false, mono: true, v: { ground: '#c4c9cc', box: '#b7bdc1', box2: '#adb4b8', key: '#a5adb2', ink: '#1a27d6', ink2: '#3a45c8', ink3: '#636cc6', line: '#9aa3bd', tile: '#b7bdc1', onTile: '#1a27d6' } },
@@ -95,7 +96,7 @@ state.d10 = 1; state.d11 = 1; state.d12 = 1; state.t2 = 1; state.s2 = 1; state.f
 export function registerLayouts(key, list) { LAYOUTS[key] = list; state[key] = pick(key, list, FIRST[key] || list[0]); }
 
 // the faces to try the page in (those installed on this Mac; none is shipped): chosen in the look menu
-export const TYPES = ['space', 'diatype', 'favorit', 'system', 'inter', 'geist', 'instrument', 'hanken', 'manrope', 'figtree', 'onest', 'albert', 'host', 'mona', 'md']; registerLayouts('type', TYPES);
+export const TYPES = ['space', 'diatype', 'favorit', 'system', 'inter', 'geist', 'instrument', 'hanken', 'manrope', 'figtree', 'onest', 'albert', 'host', 'mona', 'md', 'mono']; registerLayouts('type', TYPES);
 // the open faces come from a font host (Bunny Fonts), and only when one of them is chosen: so they are seen on any machine
 const WEB = { inter: 'inter:300,400,500', geist: 'geist:300,400,500', instrument: 'instrument-sans:400,500', hanken: 'hanken-grotesk:300,400,500', manrope: 'manrope:300,400,500', figtree: 'figtree:300,400,500', onest: 'onest:300,400,500', albert: 'albert-sans:300,400,500' }, fetched = new Set();
 function face(id) { if (!WEB[id] || fetched.has(id)) return; fetched.add(id); const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = `https://fonts.bunny.net/css?family=${WEB[id]}&display=swap`; document.head.append(l); }
@@ -120,6 +121,7 @@ export const PSTEPS = ['foot', 'row', 'top'], SKIPS = ['off', 'push'], HEROSUB =
 // grade of its own (what is ground, what is ink, what is the accent). The handset's light: the studio, or a pool of light that leaves part of it in shadow
 // (still, or passing over it as the page is scrolled).
 export const ICONSET = ['block', 'bold', 'cells', 'line', 'dots'], LIGHTS = ['studio', 'shadow', 'sweep']; registerLayouts('icons', ICONSET); registerLayouts('light', LIGHTS);
+export const XRAYS = ['scan', 'glass']; registerLayouts('xray', XRAYS);   // (round 76) the handset seen through: the scanner's fine picture, or glossy glass with what is inside out of focus
 // (round 76) a grade of the screen: its ground, its widgets (the tiles and rows: a colour of their own, so they can be seen on a black ground too), its ink, its accent.
 // "custom" is the four colour fields of the look panel (they start from the grade that was on).
 export const OSTHEMES = {
@@ -128,6 +130,10 @@ export const OSTHEMES = {
   slate: { paper: '#8d9399', box: '#7b838a', ink: '#0f1113', acc: '#f2f1ec' }, ice: { paper: '#dfe7ee', box: '#cbd6e0', ink: '#14202b', acc: '#1f6feb' },
   graphite: { paper: '#2b2c2e', box: '#3d3e41', ink: '#ecebe6', acc: '#ff5a14' }, black: { paper: '#000000', box: '#1d1d1f', ink: '#f2f1ec', acc: '#e03a2f' }, ink: { paper: '#050505', box: '#171717', ink: '#f2f1ec', acc: '#ffffff' },
   violet: { paper: '#1a1526', box: '#2c2342', ink: '#ece8f7', acc: '#a98bff' }, amber: { paper: '#120d05', box: '#261c0b', ink: '#ffb648', acc: '#ff7a1a' } };
+// (round 76) a variant of the whole website: what it sets stands in place of the look's own choices while it is on
+export const WEBS = ['own', 'truffle', 'grid']; registerLayouts('web', WEBS);
+const WEBSTATE = { truffle: { mode: 'white', wash: 'off', type: 'diatype', corners: 'soft', grain: 'off', cgrain: 0, hero: 'b', words: 'a', herosub: 'on' }, grid: { mode: 'white', wash: 'off', type: 'mono', corners: 'square', grain: 'off', cgrain: 0, hero: 'b', words: 'a', herosub: 'on' } };
+const eff = () => (WEBSTATE[state.web] ? { ...state, ...WEBSTATE[state.web] } : state);
 export const OSLOOKS = ['page', ...Object.keys(OSTHEMES), 'custom']; registerLayouts('os', OSLOOKS);
 const OSKEYS = [['osPaper', 'paper', 'background'], ['osBox', 'box', 'widgets'], ['osInk', 'ink', 'text and pictures'], ['osAcc', 'acc', 'accent']];
 for (const [k, f] of OSKEYS) state[k] = /^#[0-9a-f]{6}$/i.test(saved[k] || '') ? saved[k] : OSTHEMES.black[f];
@@ -140,19 +146,19 @@ export const CURVES = ['off', 'on'], AFTERS = ['veil', 'flat', 'return', 'flip']
 state.washTone = num('washTone', 0, 0, 100);   // how light the cards are on the whole-page ground: 0 the dark ink, 100 the light one
 state.washVeil = num('washVeil', 29, 0, 80); state.washBox = num('washBox', 42, 0, 95); state.washBlur = num('washBlur', 14, 0, 40);
 
-export function look() {
-  const m = MODES.find((x) => x.id === (state.wash === 'sky' ? 'black' : state.mode)), a = ACCENTS.find((x) => x.id === state.accent), acc = m.mono ? m.v.ink : !m.dark && a.id === 'bone' ? m.v.ink : a.v;
+export function look() { const S = eff();
+  const m = MODES.find((x) => x.id === (S.wash === 'sky' ? 'black' : S.mode)), a = ACCENTS.find((x) => x.id === S.accent), acc = m.mono ? m.v.ink : !m.dark && a.id === 'bone' ? m.v.ink : a.v;
   const lum = ((h) => { const n = parseInt(h.slice(1), 16); return (0.3 * (n >> 16 & 255) + 0.59 * (n >> 8 & 255) + 0.11 * (n & 255)) / 255; })(acc);
-  return { ...m, accentId: a.id, ground: m.v.ground, accent: acc, onAccent: m.mono ? m.v.ground : lum > 0.42 ? '#0c0c0c' : '#f2f1ec', pure: acc, scan: state.scan, grain: state.grain, corners: state.corners, layouts: Object.fromEntries(Object.keys(LAYOUTS).map((k) => [k, state[k]])) };
+  return { ...m, accentId: a.id, ground: m.v.ground, accent: acc, onAccent: m.mono ? m.v.ground : lum > 0.42 ? '#0c0c0c' : '#f2f1ec', pure: acc, scan: S.scan, grain: S.grain, corners: S.corners, layouts: Object.fromEntries(Object.keys(LAYOUTS).map((k) => [k, S[k]])) };
 }
-function apply() {
+function apply() { const S = eff();
   const L = look(), s = document.documentElement.style, d = document.documentElement.dataset;
   for (const [k, val] of Object.entries({ ...L.v, ground: L.ground, accent: L.accent, onAccent: L.onAccent })) s.setProperty('--' + k.replace(/[A-Z0-9]/g, (c) => '-' + c.toLowerCase()), val);
   // the soft fills as plain rgba (not color-mix): a colour made by color-mix is carried from one state to the next through another colour space, and between a warm ink and the accent that way passes through an olive green
   { const m = /^#([0-9a-f]{6})$/i.exec(L.v.ink || ''); if (m) { const n = parseInt(m[1], 16), c = `${n >> 16}, ${(n >> 8) & 255}, ${n & 255}`; s.setProperty('--soft', `rgba(${c}, 0.05)`); s.setProperty('--soft-2', `rgba(${c}, 0.09)`); } }
-  if (state.wash === 'sky') { const b = state.washBox / 100, tn = state.washTone / 100, mx = (lo, hi) => Math.round(lo + (hi - lo) * tn), rgb = `${mx(10, 242)}, ${mx(14, 241)}, ${mx(18, 236)}`; s.setProperty('--soft', `rgba(${rgb}, ${b.toFixed(3)})`); s.setProperty('--soft-2', `rgba(${rgb}, ${Math.min(0.97, b + 0.16).toFixed(3)})`); s.setProperty('--box', `rgba(${rgb}, ${b.toFixed(3)})`); s.setProperty('--wash-veil', (state.washVeil / 100).toFixed(3)); s.setProperty('--wash-blur', `${state.washBlur}px`); } else s.removeProperty('--box-wash');
-  d.washblur = state.wash === 'sky' && state.washBlur > 0 ? '1' : '0'; d.washbox = state.wash === 'sky' && state.washTone > 52 ? 'light' : 'dark';
-  face(state.type); { const f = [state.skyHue ? `hue-rotate(${state.skyHue}deg)` : '', state.skySat !== 100 ? `saturate(${state.skySat / 100})` : '', state.skyLight !== 100 ? `brightness(${state.skyLight / 100})` : '', state.skyBlur ? `blur(${state.skyBlur}px)` : ''].filter(Boolean).join(' '); s.setProperty('--sky-filter', f || 'none'); s.setProperty('--sky-zoom', state.skyBlur ? (1 + state.skyBlur / 240).toFixed(3) : '1'); } containerGrain(state.cgrain); d.mode = L.id; d.wash = state.wash || 'off'; d.dark = L.dark ? '1' : '0'; d.corners = L.corners; d.icons = state.icons; for (const k in LAYOUTS) document.querySelectorAll(`[data-layout="${k}"]`).forEach((el) => { el.dataset.v = state[k]; });
+  if (S.wash === 'sky') { const b = S.washBox / 100, tn = S.washTone / 100, mx = (lo, hi) => Math.round(lo + (hi - lo) * tn), rgb = `${mx(10, 242)}, ${mx(14, 241)}, ${mx(18, 236)}`; s.setProperty('--soft', `rgba(${rgb}, ${b.toFixed(3)})`); s.setProperty('--soft-2', `rgba(${rgb}, ${Math.min(0.97, b + 0.16).toFixed(3)})`); s.setProperty('--box', `rgba(${rgb}, ${b.toFixed(3)})`); s.setProperty('--wash-veil', (S.washVeil / 100).toFixed(3)); s.setProperty('--wash-blur', `${S.washBlur}px`); } else s.removeProperty('--box-wash');
+  d.washblur = S.wash === 'sky' && S.washBlur > 0 ? '1' : '0'; d.washbox = S.wash === 'sky' && S.washTone > 52 ? 'light' : 'dark';
+  face(S.type); { const f = [S.skyHue ? `hue-rotate(${S.skyHue}deg)` : '', S.skySat !== 100 ? `saturate(${S.skySat / 100})` : '', S.skyLight !== 100 ? `brightness(${S.skyLight / 100})` : '', S.skyBlur ? `blur(${S.skyBlur}px)` : ''].filter(Boolean).join(' '); s.setProperty('--sky-filter', f || 'none'); s.setProperty('--sky-zoom', S.skyBlur ? (1 + S.skyBlur / 240).toFixed(3) : '1'); } containerGrain(S.cgrain); d.mode = L.id; d.wash = S.wash || 'off'; d.dark = L.dark ? '1' : '0'; d.corners = L.corners; d.icons = S.icons; d.web = S.web; for (const k in LAYOUTS) document.querySelectorAll(`[data-layout="${k}"]`).forEach((el) => { el.dataset.v = S[k]; });
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', L.ground);
   for (const fn of listeners) fn(L);
 }
@@ -192,8 +198,11 @@ export function lookPanel() {
         <p>ground</p><div class="look-row" data-k="mode">${MODES.map((m) => `<button type="button" data-v="${m.id}" title="${m.name}" aria-label="${m.name}" style="--sw:${m.v.ground};--sw2:${m.v.ink}"></button>`).join('')}</div>
         <p>accent</p><div class="look-row" data-k="accent">${ACCENTS.map((a) => `<button type="button" data-v="${a.id}" title="${a.name}" aria-label="${a.name}" style="--sw:${a.v};--sw2:${a.v}"></button>`).join('')}</div>
       </details>
+      <details open><summary>the website</summary>
+        <p>variant</p>${words('web', WEBS)}
+      </details>
       <details open><summary>the phone and the pictures</summary>
-        <p>pictures</p>${words('icons', ICONSET)}<p>the phone's screen</p>${words('os', OSLOOKS)}<div class="look-fields">${OSKEYS.map(([k, , label]) => `<label><input type="color" data-c="${k}" value="${state[k]}" aria-label="${label}"><span>${label}</span></label>`).join('')}</div><p>the phone's light</p>${words('light', LIGHTS)}
+        <p>pictures</p>${words('icons', ICONSET)}<p>the phone's screen</p>${words('os', OSLOOKS)}<div class="look-fields">${OSKEYS.map(([k, , label]) => `<label><input type="color" data-c="${k}" value="${state[k]}" aria-label="${label}"><span>${label}</span></label>`).join('')}</div><p>the phone's light</p>${words('light', LIGHTS)}<p>the phone seen through</p>${words('xray', XRAYS)}
       </details>
       <details><summary>type and shape</summary>
         <p>type</p>${words('type', TYPES)}<p>lines of the drawings</p>${words('lines', LINES)}<p>corners</p>${words('corners', CORNERS)}<p>phone layout</p>${words('narrow', NARROWS)}<p>the run's pills say</p>${words('says', SAYS)}<p>how the points come</p>${words('ptsfx', PTSFX)}<p>phone: the run's steps</p>${words('psteps', PSTEPS)}<p>way out of the run</p>${words('skip', SKIPS)}<p>line in the opening</p>${words('herosub', HEROSUB)}

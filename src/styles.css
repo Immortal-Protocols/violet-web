@@ -1274,3 +1274,38 @@ html[data-ptsfx='ticks'] .pts-plus { display: none; }
 .look-fields input { flex: none; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 7px; background: none; cursor: pointer; -webkit-appearance: none; appearance: none; }
 .look-fields input::-webkit-color-swatch-wrapper { padding: 0; } .look-fields input::-webkit-color-swatch { border: 0; border-radius: 7px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.18); } .look-fields input::-moz-color-swatch { border: 0; border-radius: 7px; }
 .look-fields span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: 0.7; }
+
+/* ── round 76: variants of the whole website (look › the website) */
+[data-type='mono'] { --sans: var(--mono); }
+
+/* truffle: small, even type on white; 4 px keys in small capitals; 5 % grey; much air */
+html[data-web='truffle'] { --r: 8px; --r-media: 12px; --r-key: 4px; --soft: rgba(0, 0, 0, 0.05); --soft-2: rgba(0, 0, 0, 0.08); --box: #f4f4f4; --ink-2: rgba(0, 0, 0, 0.72); --ink-3: rgba(0, 0, 0, 0.5); }
+html[data-web='truffle'] body { font-size: 15px; line-height: 1.5; }
+html[data-web='truffle'] :is(h1, h2) { font-size: clamp(20px, 1.9vw, 24px) !important; font-weight: 400 !important; letter-spacing: -0.005em !important; line-height: 1.2 !important; white-space: normal !important; }
+html[data-web='truffle'] :is(h3, h4) { font-size: 15px !important; font-weight: 500 !important; letter-spacing: 0 !important; line-height: 1.35 !important; }
+html[data-web='truffle'] .body, html[data-web='truffle'] p { font-size: 15px !important; line-height: 1.5 !important; letter-spacing: 0.01em; }
+html[data-web='truffle'] .body { max-width: 32em; margin-top: 12px; color: var(--ink-2); }
+html[data-web='truffle'] .key, html[data-web='truffle'] .key.small, html[data-web='truffle'] .key.big { height: 32px; padding: 0 14px; border-radius: 4px; font-size: 12px; letter-spacing: 0.07em; text-transform: uppercase; }
+html[data-web='truffle'] .key.buy { gap: 10px; padding: 0 4px 0 14px; } html[data-web='truffle'] .key.buy b { height: 24px; padding: 0 8px; border-radius: 3px; font-size: 12px; }
+html[data-web='truffle'] .chip { height: 26px; font-size: 12px; letter-spacing: 0.01em; }
+html[data-web='truffle'] .mark { font-size: 18px; font-weight: 400; letter-spacing: 0; } html[data-web='truffle'] .bar .mark { position: absolute; left: 50%; transform: translateX(-50%); }
+html[data-web='truffle'] .hero-word { display: none; }
+
+/* grid: one column between two rules, a rule between the parts; monospace; flat grey; square */
+html[data-web='grid'] { --r: 0px; --r-media: 0px; --r-key: 0px; --r-pill: 0px; --r-in: 0px; --soft: #ededed; --soft-2: #dedede; --box: #ededed; --rule: #e2e2e2; --col: min(936px, 100vw - 32px); --ink-2: #3c3c3c; --ink-3: #777; }
+html[data-web='grid'] body { font-family: var(--mono); font-size: 15px; line-height: 1.5; letter-spacing: -0.01em; }
+html[data-web='grid'] body::after { content: ''; position: fixed; z-index: 30; inset: 0; pointer-events: none; background: linear-gradient(var(--rule), var(--rule)) calc(50% - var(--col) / 2) 0 / 1px 100% no-repeat, linear-gradient(var(--rule), var(--rule)) calc(50% + var(--col) / 2) 0 / 1px 100% no-repeat; }
+html[data-web='grid'] main > .sec, html[data-web='grid'] .tone > .sec { width: var(--col); max-width: var(--col); margin-inline: auto; padding-inline: 30px; overflow: hidden; }
+html[data-web='grid'] main > .sec, html[data-web='grid'] .tone, html[data-web='grid'] .foot { box-shadow: 0 -1px 0 var(--rule); }
+html[data-web='grid'] :is(h1, h2) { font-size: clamp(18px, 1.5vw, 22px) !important; font-weight: 400 !important; letter-spacing: -0.01em !important; line-height: 1.4 !important; white-space: normal !important; text-align: left !important; }
+html[data-web='grid'] :is(h3, h4) { font-size: 15px !important; font-weight: 400 !important; letter-spacing: -0.01em !important; line-height: 1.4 !important; }
+html[data-web='grid'] .body, html[data-web='grid'] p { font-size: 15px !important; line-height: 1.5 !important; color: var(--ink); text-align: left; }
+html[data-web='grid'] main header { justify-items: start !important; align-items: flex-start !important; text-align: left !important; }
+html[data-web='grid'] .key, html[data-web='grid'] .key.small, html[data-web='grid'] .key.big { height: 30px; padding: 0 12px; background: var(--soft-2); color: var(--ink); font-size: 15px; font-weight: 400; text-transform: none; }
+html[data-web='grid'] .key::before { content: ''; width: 5px; height: 5px; margin-right: 12px; background: currentColor; transform: rotate(45deg); }
+html[data-web='grid'] .key.hot { background: var(--ink); color: var(--ground); }
+html[data-web='grid'] .key.buy b { background: none; padding: 0 8px 0 0; }
+html[data-web='grid'] .chip { height: 26px; font-size: 13px; }
+html[data-web='grid'] .mark { font-size: 15px; font-weight: 400; letter-spacing: -0.01em; }
+html[data-web='grid'] .hero-word { display: none; }
+html[data-web='grid'] .build-tri { grid-template-columns: minmax(0, 1fr) !important; }
