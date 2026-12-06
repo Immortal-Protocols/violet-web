@@ -78,6 +78,10 @@ function chipDensity() {
   return cv;
 }
 // What it sees of the battery: the wound layers as fine lines, the two tabs.
+// round 70: the proof's two rules as the scan sees them: set into the battery's can, denser than it (white is dense). Drawn again when the page's letters have come.
+function rulesDensity() { const [cv, c] = canvas(1024, 556); const draw = () => { const fam = (typeof document !== 'undefined' && getComputedStyle(document.body).fontFamily) || 'sans-serif', size = 186; c.fillStyle = '#000'; c.fillRect(0, 0, 1024, 556); c.fillStyle = '#fff'; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+    const line = (parts, cy) => { const f = (it) => `${it ? 'italic ' : ''}300 ${size}px ${fam}`, ms = parts.map(([t, it]) => { c.font = f(it); return c.measureText(t).width; }); let px = 512 - ms.reduce((a, b) => a + b, 0) / 2; parts.forEach(([t, it, over], i) => { c.font = f(it); c.fillText(t, px, cy); if (over) c.fillRect(px + size * 0.08, cy - size * 0.88, ms[i] - size * 0.04, size * 0.05); px += ms[i]; }); };
+    line([['|', 0], ['O', 1], ['|', 0], [' ≤ ', 0], ['1', 0]], 232); line([['A', 1, 1], [' ∩ ', 0], ['P', 1], [' = ', 0], ['∅', 0]], 478); }; draw(); return [cv, draw]; }
 function batteryDensity() {
   const [cv, c] = canvas(256, 512); c.fillStyle = '#3a3a3a'; c.fillRect(0, 0, 256, 512); for (let x = 0; x < 256; x += 3) { c.fillStyle = x % 6 ? '#6a6a6a' : '#b0b0b0'; c.fillRect(x, 10, 1.2, 492); }
   c.fillStyle = '#fff'; c.fillRect(40, 0, 26, 60); c.fillRect(150, 0, 26, 60); c.strokeStyle = '#fff'; c.lineWidth = 3; c.strokeRect(4, 4, 248, 504); return cv;
@@ -168,6 +172,9 @@ export function buildInside({ anisotropy = 8 } = {}) {
   cur = A.battery;
   add(rb(5.5, 8.5, 0.44, 0.13), M({ color: 0x1a1b1e, metalness: 0.6, roughness: 0.3, normalMap: brushed, normalScale: new THREE.Vector2(0.18, 0.18) }), 0.15, -1.55, -0.06, { xk: 0.7, xmap: xt(batteryDensity()) });
   { const lab = add(new THREE.PlaneGeometry(4.7, 7.2), M({ map: tex(batteryPicture(), anisotropy), metalness: 0.25, roughness: 0.36 }), 0.15, -1.7, -0.283, { cast: false, xk: 0 }); lab.rotation.y = Math.PI; }
+  // (round 70) the rules, on the can's upper half, facing the back: a plane that the lit handset does not show and the scan does, and only when a view asks (etch.visible)
+  const [rulesCv, rulesDraw] = rulesDensity(), rulesTex = xt(rulesCv), etch = add(new THREE.PlaneGeometry(4.9, 2.66), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }), 0.15, 0.9, -0.292, { cast: false, id: 4, xk: 1.7, xmap: rulesTex });   /* (id 4: the kernel's layer, so the rules light with the kernel's chip) */ etch.rotation.y = Math.PI; etch.visible = false;
+  if (typeof document !== 'undefined' && document.fonts) document.fonts.ready.then(() => { rulesDraw(); rulesTex.needsUpdate = true; });
   add(rb(1.5, 0.5, 0.012, 0.004), mKapton, 0.15, -5.55, -0.287, { cast: false }); add(rb(5.3, 0.3, 0.008, 0.003), mKapton, 0.15, 2.52, -0.286, { cast: false });
   add(new THREE.BoxGeometry(3.6, 0.36, 0.06), M({ color: 0x0d1318, metalness: 0.2, roughness: 0.5 }), -0.9, 2.5, -0.2); add(rb(1.1, 0.55, 0.03, 0.01), mFlex, -1.8, 2.75, -0.26, { cast: false }); add(rb(1.5, 0.46, 0.012, 0.004), mCopper, 1.75, 2.5, -0.236, { cast: false });
 
@@ -276,5 +283,5 @@ export function buildInside({ anisotropy = 8 } = {}) {
 
   // ── the die under the processor's mark
   const die = new THREE.Mesh(new THREE.PlaneGeometry(1.16, 1.16), new THREE.MeshBasicMaterial({ map: tex(diePicture(), anisotropy), transparent: true, opacity: 0, depthWrite: false, toneMapped: false })); die.rotation.y = Math.PI; die.position.set(SOC.x, SOC.y, SOC.z - 0.047); A.board.add(die);
-  return { group, A, mats, soc, lid, die, pulse };
+  return { group, A, mats, soc, lid, die, pulse, etch };
 }
