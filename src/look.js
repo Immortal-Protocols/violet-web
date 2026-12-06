@@ -145,9 +145,9 @@ if (typeof document !== 'undefined') for (const [name, [cx, cy, a, b, reach]] of
 export const STUDIOS = ['off', ...Object.keys(BACKDROPS)]; registerLayouts('studio', STUDIOS); state.studioGrain = num('studioGrain', 24, 0, 70);
 state.studioDark = num('studioDark', 0, 0, 90); state.studioOval = num('studioOval', 0, 0, 100); state.studioTex = num('studioTex', 0, 0, 100);   // darker · darker toward the edges · coarser grain
 const studioLight = (S) => !!BACKDROPS[S.studio] && BACKDROPS[S.studio].lum * (1 - S.studioDark / 100) * (1 - S.studioOval / 400) > 0.5;
-export const WEBS = ['own', 'grid', 'dark', 'truffle']; registerLayouts('web', WEBS);
+export const WEBS = ['own', 'grid', 'dark', 'truffle', 'first', 'mix', 'pocket'];   /* (round 81: first = the first truffle skin, refined; mix and pocket = the first site with a new part for the missions, src/v3.js) */ registerLayouts('web', WEBS);
 // (round 80) the opening and the demo are left as the look has them; an identity sets what the page is after them
-const WEBSTATE = { truffle: { mode: 'white', wash: 'off', type: 'favorit', corners: 'soft', grain: 'off', cgrain: 0 }, grid: { mode: 'white', wash: 'off', type: 'mono', corners: 'square', grain: 'off', cgrain: 0 }, dark: { wash: 'sky', type: 'favorit', corners: 'soft' } };
+const WEBSTATE = { first: { mode: 'white', wash: 'off', type: 'favorit', corners: 'soft', grain: 'off', cgrain: 0 }, truffle: { mode: 'white', wash: 'off', type: 'favorit', corners: 'soft', grain: 'off', cgrain: 0 }, grid: { mode: 'white', wash: 'off', type: 'mono', corners: 'square', grain: 'off', cgrain: 0 }, dark: { wash: 'sky', type: 'favorit', corners: 'soft' } };
 const eff = () => { let S = WEBSTATE[state.web] ? { ...state, ...WEBSTATE[state.web] } : state; if (state.web === 'dark' && !BACKDROPS[S.studio]) S = { ...S, studio: 'ovaldark' };   /* (the dark identity stands on a studio ground: the one chosen, or the dark oval) */ return studioLight(S) ? { ...S, washTone: 100 } : S; };   // (a light studio ground: light cards with dark ink on it)
 export const OSLOOKS = ['page', ...Object.keys(OSTHEMES), 'custom']; registerLayouts('os', OSLOOKS);
 const OSKEYS = [['osPaper', 'paper', 'background'], ['osBox', 'box', 'widgets'], ['osInk', 'ink', 'text and pictures'], ['osAcc', 'acc', 'accent']];
