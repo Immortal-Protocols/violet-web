@@ -199,3 +199,7 @@ html[data-gk='field']:not([data-ground='picture'], [data-ground='film']) .one-se
 html[data-ground='e-ink'] .one-set .set-g.only-react { display: block; }
 /* (round 91) while "big" stands behind the handset the list of the stages is away */
 html[data-way='big'][data-bigstart='behind'] .one-nav { transition: opacity 420ms var(--out); } html[data-way='big'][data-bigstart='behind'][data-ch='phone'] .one-nav { opacity: 0; pointer-events: none; }
+
+/* (round 92) put together at the start: the first stage is three times as long · the machine's year and name while the opening runs */
+html[data-intro='assemble']:not([data-way='run']) .one-ch:first-child { height: calc(var(--n-pace, 1.4) * 300vh); height: calc(var(--n-pace, 1.4) * 300svh); }
+.one-era { position: fixed; z-index: 3; left: 50%; bottom: 9vh; margin: 0; font-family: var(--mono); font-size: 13px; letter-spacing: -0.01em; white-space: nowrap; color: var(--ink); transform: translateX(-50%); visibility: hidden; pointer-events: none; }

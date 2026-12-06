@@ -110,6 +110,12 @@ export function createPhone(canvas, { shadows = true } = {}) {
   const sheen = new THREE.Mesh(flat(FW, FH, R - B), sheenM); sheen.rotation.y = Math.PI; sheen.position.z = -D / 2 - 0.004; turn.add(sheen);
   const I = buildInside({ anisotropy: aniso }); I.group.visible = false; turn.add(I.group); I.die.userData.x = { k: 0 };
   const lidZ = I.lid.position.z;
+  // (round 92) the handset put together part by part (api.build 0…1; null: whole). Its inside is some hundreds of pieces in seven groups
+  // (the inner frame, the lower board, the battery, the board, the chips, the lids, the cameras); a part here is the pieces of one group
+  // that lie together. They come in the order the handset is built in, each down into its place from in front of it
+  const parts = []; let partsMoved = false;
+  for (const n of ['frame', 'low', 'battery', 'pcb', 'board', 'lids', 'cams']) { const g = I.A[n]; if (!g) continue; const cells = new Map(); for (const o of g.children) { if (o === I.lid || o === I.die) continue; const k = `${Math.round(o.position.x / 2.5)}_${Math.round(o.position.y / 2.2)}`; if (!cells.has(k)) cells.set(k, []); cells.get(k).push(o); }
+    [...cells.values()].sort((a, b) => b[0].position.y - a[0].position.y).forEach((list) => parts.push({ list, home: list.map((o) => [o.position.clone(), o.scale.clone()]), e: -1 })); }
   // two lamps close to the open back, so that flat parts shade from one end to the other
   const lampA = new THREE.PointLight(0xffe6cc, 0, 0, 2), lampB = new THREE.PointLight(0xcfe0ff, 0, 0, 2); lampA.position.set(-5.2, 9.5, -5.4); lampB.position.set(5.6, -8, -4.6); turn.add(lampA, lampB);
   // what a display is made of behind its glass: seen only when the handset is apart
@@ -263,6 +269,10 @@ export function createPhone(canvas, { shadows = true } = {}) {
     const inside = (gl > 0.004 || ex > 0.004) && lit > 0.004, fading = lit < 0.99 || (wr > 0.002 && !only), lf = sm(s.lift);
     for (const m of I.mats) { const tr = fading || (m === I.lid.material && lf > 0.01); if (m.transparent !== tr) { m.transparent = tr; m.needsUpdate = true; } vis(m, m === I.lid.material ? lit * (1 - sm(s.lift * 1.3)) : lit, true); }
     I.lid.position.z = lidZ - lf * 2.2; I.lid.rotation.x = lf * 0.5; I.lid.visible = lf < 0.98;
+    root.visible = !api.hide;
+    if (api.build != null) { const n = parts.length, b = Math.max(0, Math.min(1, api.build)) * (n + 1.6); for (let i = 0; i < n; i++) { const p = parts[i], e = sm((b - i) / 1.6), up = 1 - e; if (p.e === e) continue; p.e = e;
+        for (let q = 0; q < p.list.length; q++) { const o = p.list[q], [hp, hs] = p.home[q]; o.position.set(hp.x * (1 + up * 0.2), hp.y * (1 + up * 0.2), hp.z + up * 6.5); o.scale.copy(hs).multiplyScalar(e > 0.003 ? 1 : 0.0001); } } partsMoved = true; }
+    else if (partsMoved) { partsMoved = false; for (const p of parts) { p.e = -1; p.list.forEach((o, q) => { o.position.copy(p.home[q][0]); o.scale.copy(p.home[q][1]); }); } }
     I.die.material.opacity = sm(s.focus) * lit * fade; I.pulse.uT.value = t; I.pulse.uAmt.value = s.pulse * lit;
     const wo = Math.max(sm((wr - 0.3) / 0.7), s.edge * 0.5) * lit; if (wo > 0.004 && !wired) wireUp(); wireM.opacity = wo * 0.8; wireHot.opacity = wo; if (wired) for (const l of wires) l.visible = wo > 0.004;
     // the laser
@@ -316,7 +326,7 @@ export function createPhone(canvas, { shadows = true } = {}) {
   // points at that key while the handset is seen through (api.keyTint 0…1)
   const keyTintM = new THREE.MeshBasicMaterial({ color: 0xff6200, transparent: true, opacity: 0, toneMapped: false, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), keyTint = new THREE.Mesh(P.parts.power.geometry, keyTintM); keyTint.scale.set(1.1, 1.02, 2.4); keyTint.visible = false; P.parts.power.add(keyTint);   // (a little proud of the real key, so it is seen from the front too)
   const api = { osTheme: (t) => P.screen.theme(t), light: 'studio', lightAt: 0.3, target, state: s, frame, resize, pointer, sky, turnBy, orientAmt: 0, front: 1, glare: 1, rawScreen: (v) => P.screen.raw(!!v), press: (v) => { P.parts.power.position.x = KEYX - 0.07 * Math.max(0, Math.min(1, v)); }, setDesign, addDesign, setScreens, replay, film, scrub, setMode, project, designCanvas: (i) => cvs[i], back: P.back, rules: I.etch, alert, apart, canvas,
-    get design() { return design; }, get designs() { return cvs.length; }, onDesign: null, onScreen: null, veil: 0, sel: null, spot: null, bandY: null, keyTint: 0, keyInk: false, flare: 0, turn, after: null, soft: 0, melt: 0, pale: 0, solid: 0, toneEach: false, shadow: true, skipIntro() { intro = 1; }, pinPalette(i) { pin = i; }, turnTo(a) { spin = a; },
+    get design() { return design; }, get designs() { return cvs.length; }, onDesign: null, onScreen: null, veil: 0, sel: null, spot: null, bandY: null, keyTint: 0, keyInk: false, flare: 0, turn, after: null, build: null, hide: false, partCount: parts.length, soft: 0, melt: 0, pale: 0, solid: 0, toneEach: false, shadow: true, skipIntro() { intro = 1; }, pinPalette(i) { pin = i; }, turnTo(a) { spin = a; },
     snap() { for (const n in s) s[n] = target[n]; }, redrawScreen() { sDirty = true; },
     repaint() { DESIGNS.forEach((d, i) => { cvs[i] = drawDesign(d); }); lasered = -1; paint(design); } };
   return api;
