@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#050505">
+  <title>Missions — Violet</title>
+  <meta name="description" content="Every open mission on Violet OS: apps, the OS and security. What each one is, the points it brings, and who leads.">
+  <link rel="stylesheet" href="/src/styles.css">
+  <link rel="stylesheet" href="/src/missions.css">
+</head>
+<body class="mz-page">
+  <header class="bar"><span class="bar-blur" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+    <a class="mark" href="/" aria-label="Violet, back to the site">violet</a>
+    <a class="key hot small buy" href="/#order"><span>order</span><b>$199</b></a>
+  </header>
+
+  <!-- the directory of the missions and the leaderboard: filled in by src/missions.js from src/content.js -->
+  <main class="mz" id="top">
+    <header class="mz-head">
+      <div class="mz-say">
+        <h1>Missions.</h1>
+        <p class="body" id="mz-body"></p>
+      </div>
+      <ul class="mz-facts" id="mz-facts" aria-label="The missions in figures"></ul>
+    </header>
+    <a class="cbox mz-lead" id="mz-lead" href="#leaderboard" hidden></a>
+    <div class="mz-cols">
+      <section class="mz-main" id="missions" aria-label="Missions"></section>
+      <aside class="mz-side" id="leaderboard" aria-label="Leaderboard"></aside>
+    </div>
+  </main>
+
+  <footer class="foot">
+    <a class="mark" href="/">violet</a>
+    <p>open source · MIT</p>
+    <a class="link" href="https://github.com/Immortal-Protocols/VioletOS" rel="noopener">github.com/Immortal-Protocols/VioletOS</a>
+    <p class="foot-credit">the points and the names on the leaderboard are an example of how it could look</p>
+    <p class="foot-credit">portraits on the leaderboard: placeholders from Wikimedia Commons; the people shown are not contributors</p>
+  </footer>
+
+  <script type="module" src="/src/missions.js"></script>
+</body>
+</html>

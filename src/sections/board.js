@@ -153,3 +153,7 @@ export default {
     el.addEventListener('click', (e) => { const a = e.target.closest('a[href="#build"]'), to = document.getElementById('build'); if (!a || !to) return; e.preventDefault(); to.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); });
   },
 };
+
+// (round 74) what the missions' own page needs to show the same people as a list: the example's names and what they built, the mark of dots,
+// the question to GitHub, and the placeholder photographs once they are known
+export const boardData = { EX, MADE, face, ask, facesReady, faces: () => FACES, real: () => REAL };

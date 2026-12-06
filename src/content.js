@@ -98,6 +98,27 @@ export const BUILD = {
     ['Twelve apps on Home', 'apps', 'notes', 'Music, maps, notes, a browser, a calculator and more.']],
 };
 
+// ── the missions, in three kinds (the owner: apps, OS, security): the name, the system's dot picture, the points, one sentence that says what it is.
+// The points are a proposal (nothing in the project sets them yet). Five were added to fill the lists and are examples, not yet anything the
+// project has opened: A messages app, Offline maps, A podcast app, Encrypted storage, Rules for what an app may do.
+export const MISSIONS = [
+  { kind: 'Apps', items: [
+    { name: 'A camera app', dots: 'camera', pts: 450, text: 'An app to take, keep and show pictures.' },
+    { name: 'A messages app', dots: 'messages', pts: 400, text: 'Write and read messages, with everyone you write to in one list.' },
+    { name: 'Whatever you want on it', dots: 'build', pts: 300, text: 'Your own idea. Open an issue, or just build it.' },
+    { name: 'Offline maps', dots: 'maps', pts: 280, text: 'Maps that are kept on the phone and work without a connection.' },
+    { name: 'A podcast app', dots: 'music', pts: 250, text: 'Follow shows, download episodes and listen.' }] },
+  { kind: 'OS', items: [
+    { name: 'Phone Internet on the Moto G Play', dots: 'browser', pts: 800, text: 'The modem, so the phone goes online by itself, without a second phone.' },
+    { name: 'All eight cores', dots: 'pixels', pts: 700, text: 'The processor has eight cores. Violet should use every one of them.' },
+    { name: 'Bluetooth on the Moto G Play', dots: 'recorder', pts: 650, text: 'For headphones, keyboards and watches.' },
+    { name: 'Violet on more phones', dots: 'compass', pts: 500, text: 'Today it runs on one handset. Bring it to the one in your drawer.' }] },
+  { kind: 'Security', items: [
+    { name: 'Verified boot on the handset', dots: 'settings', pts: 600, text: 'So the phone starts only software that is signed, from the first instruction on.' },
+    { name: 'Encrypted storage', dots: 'files', pts: 550, text: 'Everything kept on the phone is encrypted, and opens only with your key.' },
+    { name: 'Rules for what an app may do', dots: 'open', pts: 450, text: 'Clear rules for what each app may touch, checked by the system.' }] },
+];
+
 // ── the phone to buy
 export const ORDER = {
   head: 'Violet phone', price: 199,
