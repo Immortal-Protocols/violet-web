@@ -129,7 +129,7 @@ $('#one').innerHTML = CH.map((c) => `<section class="one-ch" id="ch-${c.id}" ari
   + `<div class="one-arc"><i class="arc-ring"></i>${Array.from({ length: (N - 1) * 4 + 1 }, (_, j) => `<span class="arc-tk${j % 4 ? ' minor' : ''}" data-d="${j / 4}"><i></i></span>`).join('')}${CH.map((c, i) => `<div class="arc-it" data-i="${i}"><div class="arc-in"><a href="#ch-${c.id}"><h2>${c.h}</h2></a><div class="arc-more"><p>${c.p}</p>${key(c)}</div></div></div>`).join('')}</div>`
   + '<div class="one-box" id="one-box"></div>'
   + `<ol class="one-pills">${CH.map((c, i) => `<li data-i="${i}"><a href="#ch-${c.id}"><b>${c.nav}</b><span><strong>${c.h}</strong><em>${plain(c.p)}</em></span></a></li>`).join('')}</ol>`
-  + `<div class="one-set" id="one-set"><button type="button" class="one-set-key" aria-expanded="false">more settings</button>${setHtml}</div>`;
+  + `<div class="one-set" id="one-set"><button type="button" class="one-set-key" aria-expanded="false">more settings</button><div class="one-pre"><span>presets</span><span class="one-pre-list"></span><input type="text" maxlength="18" placeholder="name it" aria-label="Name of the preset"><button type="button" data-save>save</button></div>${setHtml}</div>`;
 $('#one-nav').innerHTML = `<ol>${CH.map((c) => `<li><a href="#ch-${c.id}"><span>${c.nav}</span><i></i></a></li>`).join('')}</ol>`;
 const secs = $$('.one-ch'), links = $$('#one-nav a'), navOl = $('#one-nav ol'), navLi = $$('#one-nav li'), says = $$('.one-say'), pills = $$('.one-pills li'), pol = $('.one-pills');
 // the settings open with their key (and stay as they were left); a link with ?set=1 opens the page with them
@@ -142,7 +142,18 @@ const secs = $$('.one-ch'), links = $$('#one-nav a'), navOl = $('#one-nav ol'), 
   // the words' own colour: chosen with the system's colour well; choosing one sets "text colour" to "own"
   { const well = $('#one-ink', boxEl); let own = '#ffffff'; try { own = localStorage.getItem('violet-one-ink') || own; } catch { /* private window */ } const q2 = new URLSearchParams(location.search).get('inkc'); if (q2 && /^[0-9a-f]{6}$/i.test(q2)) own = `#${q2}`; well.value = own; document.documentElement.style.setProperty('--tc-own', own);
     well.addEventListener('input', () => { document.documentElement.style.setProperty('--tc-own', well.value); try { localStorage.setItem('violet-one-ink', well.value); } catch { /* private window */ } if (lay.ink !== 'own') setLook({ ink: 'own' }); }); }
-  boxEl.addEventListener('dblclick', (e) => { const el = e.target.closest('input[data-n]'); if (el) keep(el, NUMS.find((n) => n[0] === el.dataset.n)[5]); }); }
+  boxEl.addEventListener('dblclick', (e) => { const el = e.target.closest('input[data-n]'); if (el) keep(el, NUMS.find((n) => n[0] === el.dataset.n)[5]); });
+  // presets (round 89): the page's settings as they stand, under a name, kept in this browser. A press on a name sets them all; × forgets it
+  const pre = $('.one-pre', boxEl), list = $('.one-pre-list', pre), nameEl = $('input', pre), LKEYS = sets.filter((x) => typeof x !== 'string').map((x) => x[0]); let PRE = {}; try { PRE = JSON.parse(localStorage.getItem('violet-one-presets') || '{}'); } catch { /* private window */ }
+  const esc = (t) => t.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch])), store = () => { try { localStorage.setItem('violet-one-presets', JSON.stringify(PRE)); } catch { /* private window */ } };
+  const show = () => { list.innerHTML = Object.keys(PRE).map((n) => `<span class="one-pre-it"><button type="button" data-p="${esc(n)}">${esc(n)}</button><button type="button" data-x="${esc(n)}" aria-label="Forget the preset ${esc(n)}">×</button></span>`).join(''); }; show();
+  pre.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.save !== undefined) { const n = nameEl.value.trim() || `preset ${Object.keys(PRE).length + 1}`; PRE[n] = { lay: Object.fromEntries(LKEYS.map((k2) => [k2, lay[k2]])), num: { ...num }, ink: $('#one-ink', boxEl).value }; nameEl.value = ''; store(); show(); }
+    else if (b.dataset.x) { delete PRE[b.dataset.x]; store(); show(); }
+    else if (b.dataset.p && PRE[b.dataset.p]) { const S = PRE[b.dataset.p]; for (const [k2, v] of Object.entries(S.num || {})) { const el = $(`input[data-n="${k2}"]`, boxEl); if (el && Number.isFinite(v)) keep(el, clamp(v, +el.min, +el.max)); }
+      if (S.ink) { $('#one-ink', boxEl).value = S.ink; document.documentElement.style.setProperty('--tc-own', S.ink); try { localStorage.setItem('violet-one-ink', S.ink); } catch { /* private window */ } }
+      setLook(Object.fromEntries(Object.entries(S.lay || {}).filter(([k2, v]) => LKEYS.includes(k2) && v))); } });
+  nameEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') $('[data-save]', pre).click(); }); }
 
 // ── the ground. What it is decides the page's ink: light on a dark ground, dark on a light one (the colours are set on the body, so the
 // look's own stay what they are for every other page; the handset is told the same ground)

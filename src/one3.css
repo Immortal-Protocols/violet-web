@@ -120,3 +120,13 @@ html[data-ink]:not([data-ink='auto']) :is(.one-caps, .one-arc, .one-pills, .one-
 .one-col input { width: 34px; height: 22px; padding: 0; border: 0; background: none; }
 /* the touch on the side key (the first site's own mark): over the handset, under the words */
 .one-tap { z-index: 2; }
+
+/* ── (round 89) presets: the settings as they stand, under a name */
+.one-pre { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; min-height: 36px; padding: 4px 4px 4px 10px; border-radius: 10px; background: var(--box); font-family: var(--mono); font-size: 12px; color: var(--ink-3); }
+.one-set.shut .one-pre { display: none; }
+.one-pre > span:first-child { padding-right: 4px; } .one-pre-list { display: inline-flex; flex-wrap: wrap; gap: 4px; } .one-pre-list:empty { display: none; }
+.one-pre input { width: 100px; height: 28px; padding: 0 8px; border: 0; border-radius: 7px; background: var(--box-2); color: var(--ink); font: inherit; } .one-pre input::placeholder { color: var(--ink-3); }
+.one-pre button { height: 28px; padding: 0 9px; border-radius: 7px; color: var(--ink-2); font: inherit; transition: background-color 180ms var(--out), color 180ms var(--out); }
+.one-pre [data-save] { background: var(--ink); color: var(--ground); }
+.one-pre-it { display: inline-flex; border-radius: 7px; background: var(--box-2); } .one-pre-it [data-x] { padding: 0 8px 0 2px; color: var(--ink-3); }
+@media (hover: hover) and (pointer: fine) { .one-pre-it button:hover { color: var(--ink); } }
