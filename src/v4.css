@@ -54,8 +54,8 @@ html[data-web='kit'] .k-sec[data-v='c'] .v-card { background: #0b0b0b; color: #f
 .k-va, .k-vb, .k-vc { display: none !important; }
 [data-v='a'] > .k-va { display: grid !important; } [data-v='b'] > .k-vb, [data-v='c'] > .k-vc { display: block !important; } [data-v='c'] > ol.k-vc { display: grid !important; }
 /* a row to push through inside a part: over the whole window's width */
-html[data-web='kit'] .k-swipe { justify-self: stretch; margin: clamp(56px, 6vw, 96px) calc(-1 * var(--pad)) 0; padding: 0; text-align: left; }
-.k-swipe .v-ctl { justify-content: center; margin-top: 26px; padding: 0; }
+html[data-web='kit'] .k-swipe { display: block; justify-self: stretch; margin: clamp(56px, 6vw, 96px) calc(-1 * var(--pad)) 0; padding: 0; text-align: left; }
+html[data-web='kit'] .k-swipe .v-ctl { justify-content: center; margin-top: 26px; padding: 0; }
 /* missions b: a card a kind; its name large at the left, its missions as rows */
 html[data-web='kit'] .k-swipe .v-card { background: var(--kc); cursor: default; }
 .k-swipe .v-card canvas { position: static; width: auto; height: auto; aspect-ratio: auto; border-radius: 0; transform: none; }   /* (the first slide-through's cards hold a screen; these hold block pictures) */
@@ -74,6 +74,35 @@ html[data-web='kit'] .k-swipe .v-card { background: var(--kc); cursor: default; 
 .k-list { grid-template-columns: minmax(0, 1fr); width: min(100%, 980px); margin-top: clamp(48px, 5vw, 80px); text-align: left; box-shadow: inset 0 1px 0 var(--vr); }
 .k-list li { display: grid; grid-template-columns: 35px minmax(8em, 0.7fr) minmax(0, 1.3fr) auto; align-items: center; gap: 0 clamp(16px, 2vw, 32px); min-height: 84px; box-shadow: inset 0 -1px 0 var(--vr); }
 .k-list strong { font-size: clamp(19px, 1.6vw, 24px); font-weight: 500; letter-spacing: -0.015em; } .k-list span { font-size: clamp(16px, 1.2vw, 18px); color: var(--kg); } .k-list li.first .k-pt { color: var(--ka); }
+
+/* ── the kernel's size: two numbers, very large; theirs grey, ours in ink */
+.k-kernel { padding-top: clamp(72px, 8vw, 128px); }
+.k-nums { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px clamp(28px, 5vw, 96px); width: min(100%, 1180px); margin-top: clamp(48px, 5.4vw, 88px); }
+.k-nums > div { display: grid; justify-items: center; align-content: start; gap: 10px; }
+.k-nums b { font-size: clamp(54px, 7.6vw, 124px); font-weight: 300; letter-spacing: -0.055em; line-height: 0.95; font-variant-numeric: tabular-nums; }
+.k-nums .theirs b { color: #c2c2c2; }
+.k-nums strong { margin-top: 10px; font-size: clamp(18px, 1.45vw, 21px); font-weight: 500; letter-spacing: -0.012em; line-height: 1.25; }
+.k-nums p { max-width: 22em; font-size: clamp(17px, 1.3vw, 19px); line-height: 1.38; color: var(--kg); text-wrap: pretty; }
+
+/* ── where the kernel is used: narrow cards, a picture's field over the words */
+[data-v] > .k-on, .k-part > .k-on { display: block !important; }
+.k-uses .k-tall { grid-template-rows: 1fr auto auto; gap: 10px; padding: 14px 14px 22px; } .k-uses .k-tall strong { margin: 12px 12px 0; } .k-uses .k-txt { margin: 0 12px; min-height: 4.1em; }
+.k-uses .k-swipe.narrow .v-card { height: min(60vh, 520px); min-height: 440px; } .k-uses .k-swipe.narrow .v-card:first-child .k-pt { color: inherit; }
+.k-ph { position: relative; display: block; align-self: stretch; justify-self: stretch; overflow: hidden; border-radius: 6px; background: var(--kc2); }   /* (a field for a picture that is not there yet) */
+.k-swipe .v-card canvas.k-xr { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* ── what it connects to: three wide cards; the words and three facts at the left, a picture at the right */
+.k-duo { display: none; } html[data-web='kit'] .k-duo { display: block; margin: clamp(96px, 10vw, 168px) 0 0; }
+.k-duo .v-card { cursor: default; }
+.k-duo .k-in { position: absolute; left: 7%; top: 50%; display: grid; gap: clamp(14px, 1.6vw, 24px); width: 44%; text-align: left; transform: translateY(-50%); }
+.k-duo .k-in h3 { font-size: clamp(30px, 3.3vw, 52px); font-weight: 400; letter-spacing: -0.03em; line-height: 1.04; } .k-duo .k-in p { max-width: 25em; font-size: clamp(17px, 1.4vw, 21px); line-height: 1.4; color: var(--kg); }
+.k-duo dl { display: grid; margin-top: clamp(8px, 1vw, 16px); box-shadow: inset 0 1px 0 rgba(10, 10, 10, 0.1); } .k-duo dl > div { display: grid; grid-template-columns: minmax(7em, 0.5fr) minmax(0, 1fr); gap: 0 20px; padding: 13px 0; box-shadow: inset 0 -1px 0 rgba(10, 10, 10, 0.1); font-size: clamp(16px, 1.2vw, 18px); line-height: 1.3; }
+.k-duo dt { font-weight: 500; } .k-duo dd { margin: 0; color: var(--kg); }
+.k-duo .v-card :is(.k-shot, .k-ph) { position: absolute; left: auto; bottom: auto; right: 9%; top: 8%; width: auto; height: 84%; aspect-ratio: 720 / 1600; border-radius: clamp(14px, 1.6vw, 24px); object-fit: cover; }
+.k-duo .v-card .k-ph { right: 7%; top: 12%; width: 36%; height: 76%; aspect-ratio: auto; border-radius: 8px; }
+
+/* ── the back: the real editor in a frame */
+.k-frame { justify-self: stretch; height: min(86vh, 900px); min-height: 560px; margin-top: clamp(48px, 5vw, 80px); overflow: hidden; border-radius: 10px; background: var(--kc); } .k-frame iframe { display: block; width: 100%; height: 100%; border: 0; }
 
 /* ── the missions: three columns of cards */
 .k-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px clamp(16px, 2.2vw, 44px); width: min(100%, 1560px); margin-top: clamp(56px, 6vw, 96px); text-align: left; }
@@ -101,6 +130,7 @@ a.k-card:active { transform: scale(0.99); }
   .k-cable { width: 84px; } .k-pic.three .k-cable { width: 28px; margin: 0 10px; } .k-card { grid-template-columns: 40px minmax(0, 1fr) auto; } .k-made { max-width: 7em; font-size: 14px; }
   .k-sec[data-v='b'] .v-row { --cw: 78vw; }
   .k-sec[data-v='c'] .k-in { left: 22px; right: 22px; top: auto; bottom: 22px; width: auto; transform: none; } .k-secrow { grid-template-columns: minmax(0, 1fr); }
+  .k-nums { grid-template-columns: minmax(0, 1fr); } .k-duo .k-in { left: 22px; right: 22px; top: 22px; width: auto; transform: none; } .k-duo .v-card { height: auto; min-height: 640px; } .k-duo .v-card :is(.k-shot, .k-ph) { display: none; }
   .k-vb .v-card { grid-template-columns: minmax(0, 1fr); gap: 18px; } .k-swipe.narrow .v-row { --cw: 70vw; } .k-list li { grid-template-columns: 35px minmax(0, 1fr) auto; } .k-list span { display: none; } .k-sec[data-v='c'] .k-in h3 { font-size: 26px; } .k-sec[data-v='c'] .k-in p { font-size: 15px; }
   .v-pill button { padding: 0 12px; font-size: 15px; }
 }

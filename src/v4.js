@@ -6,13 +6,17 @@
 //                   where it is while the cards go by, and turns to what each is about (the whole handset, the chip, what the Shield
 //                   watches). Round 85: the pictograms that stood here (a chip, a tick, a shield) are gone; the owner had asked for the
 //                   x-ray, not for icons. Three ways to set it (ksec)
+//   the kernel      its headline and sentence, and the two numbers of lines, very large (round 86)
+//   where it is used  a row of cards to push through; the first holds the handset seen through, the others a field for a picture (round 86)
+//   what it connects to  three wide cards: the Mac companion app (with the OS's own pairing screen), the reverse tether, community compute (round 86)
+//   the back        headline, sentence, and the back's real editor (round 86)
 //   missions        three columns of soft cards (a) · a slide-through of the three kinds, each kind's missions as rows (b) · every mission
 //                   a card of its own in one row to push through (c)   (kmis)
 //   built together  six cards (a) · the builders in one row to push through (b) · a list (c)   (ktog)
 // The parts stand inside #v2, so the first slide-through, the questions and the header of the truffle identity stay as they are; that
 // identity's own tables for security and missions are put away. Also here: the settings for the demo's own step pills (sarc, sp…).
 import './v4.css';
-import { BUILD, MISSIONS, CAN, MATH } from './content.js';
+import { BUILD, MISSIONS, CAN, MATH, KERNEL, USES, CONNECT, COMMONS } from './content.js';
 import { $, $$, css, still, smooth, lerp, clamp, REPO } from './kit.js';
 import { onLook, registerLayouts, layoutKeys, MODES } from './look.js';
 import { swipe } from './swipe.js';
@@ -72,6 +76,16 @@ export function mountV4(root) {
     </section>
     <section class="v-swipe k-sec" id="k-sec" data-layout="ksec" aria-label="How it is secured"><canvas class="k-live" aria-hidden="true"></canvas><div class="k-secrow"></div></section>
     ${keys('ksec', 'security')}
+    <section class="k-part k-kernel" id="k-kernel" aria-label="The kernel">
+      <h2 class="k-h">${KERNEL.head}</h2>
+      <p class="k-g">${KERNEL.body}</p>
+      <div class="k-nums">${[['theirs', KERNEL.theirs], ['ours', KERNEL.ours]].map(([c, k]) => `<div class="${c}"><b>${k.label}</b><strong>${k.what}</strong><p>${k.note}</p></div>`).join('')}</div>
+    </section>
+    <section class="k-part k-uses" id="k-uses" aria-label="Where the kernel is used">
+      <h2 class="k-h">${USES.head}</h2>
+      <div class="v-swipe k-swipe narrow k-on" aria-label="${USES.head}"></div>
+    </section>
+    <section class="v-swipe k-swipe k-duo k-on" id="k-duo" aria-label="What it connects to"></section>
     <section class="k-part k-missions" id="k-missions" data-layout="kmis" aria-label="Missions">
       <h2 class="k-h">${BUILD.head}</h2>
       <p class="k-g small">${BUILD.body}</p>
@@ -89,7 +103,13 @@ export function mountV4(root) {
       <ol class="k-list k-vc">${lead.map((p, i) => `<li${i ? '' : ' class="first"'}><canvas data-mark="${p.name}" data-s="35" aria-hidden="true"></canvas><strong>${p.name}</strong><span>${plain(p.made)}</span><b class="k-pt">${fmt(p.pts)}<i>pt</i></b></li>`).join('')}</ol>
       <div class="k-foot"><a class="v-key quiet" href="/missions/">the leaderboard</a><p class="k-note">The names and their points are an example of how it could look.</p></div>
     </section>
-    ${keys('ktog', 'builders')}`);
+    ${keys('ktog', 'builders')}
+    <section class="k-part k-laser" id="k-laser" aria-label="Design your phone's back">
+      <h2 class="k-h">Design your phone’s back.</h2>
+      <p class="k-g">Draw it, say it, or give a picture. A laser lightens the surface in that shape: you can see it, but you can’t feel it.</p>
+      <div class="k-frame"><iframe src="about:blank" data-src="/laser/?embed=1" title="The laser editor: design your phone's back" loading="lazy"></iframe></div>
+      <div class="k-foot"><a class="v-key quiet" href="/laser/">open it full screen</a></div>
+    </section>`);
 
   // ── security: the cards carry the words; the handset seen through stands over the row and turns with its place
   const sec = $('#k-sec', root), live = $('.k-live', sec); let at3 = 0;
@@ -101,6 +121,15 @@ export function mountV4(root) {
     seenThrough.onFrame = () => { const top = row.offsetTop, hgt = row.offsetHeight; if (live.dataset.at !== `${top} ${hgt}`) { live.dataset.at = `${top} ${hgt}`; live.style.top = `${top}px`; live.style.height = `${hgt}px`; }
       const i = clamp(Math.floor(at3), 0, 1), t = smooth(at3 - i), A = SEEN[i], B = SEEN[i + 1], P = {}; for (const k in A) P[k] = lerp(A[k], B[k], t); const [px, py, pk] = PLACE[sec.dataset.v] || PLACE.a, s = Math.min(P.s * pk, sec.dataset.v === 'b' ? 1.05 : 9), narrow = innerWidth < 821;
       seenThrough.pose = { scan: 1, xr: 0.7, s, x: (narrow ? 0 : px) - P.cx * s * 0.75, y: (narrow ? 2.2 : py) - P.cy * s * (sec.dataset.v === 'b' ? 0.25 : 1), ry: P.ry, rx: P.rx, band: P.band, focus: P.focus, pulse: P.pulse, alert: P.alert }; }; } }, { rootMargin: '200px' }).observe(sec);
+
+  // ── where the kernel is used: a card a use. The first is the handset itself, seen through, its chip lit; the others wait for pictures
+  swipe($('.k-uses .k-swipe', root), USES.list.map((u) => ({ name: u.name, u })), { cap: false, ctl: false, auto: false, card: (x, i) => `<div class="k-tall"><span class="k-ph">${i ? '' : '<canvas class="k-xr" aria-hidden="true"></canvas>'}</span><strong>${x.u.name}</strong><span class="k-txt">${x.u.text}</span></div>` });
+  { const cv = $('.k-uses .k-xr', root); let hs = null; new IntersectionObserver(([e]) => { const on = e.isIntersecting && document.documentElement.dataset.web === 'kit'; if (hs) hs.idle = !on; else if (on) { hs = handset(cv); hs.onFrame = (time) => { hs.pose = { scan: 1, xr: 0.7, s: 0.94, ry: 0.42 + (still ? 0 : 0.1 * Math.sin(time * 0.5)), rx: 0.05, focus: 1, pulse: 1 }; }; } }, { rootMargin: '200px' }).observe(cv); }
+  // ── what it connects to: the Mac companion app, the reverse tether, community compute; each with its three facts
+  const duo = [{ name: 'Mac companion', ...CONNECT.mac, shot: '/screens/pair-code.png' }, { name: 'Reverse tether', ...CONNECT.tether }, { name: 'Community compute', ...COMMONS }];
+  swipe($('#k-duo', root), duo, { cap: false, auto: false, card: (c) => `<div class="k-in"><h3>${c.head}</h3><p>${c.body}</p><dl>${c.facts.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl></div>${c.shot ? `<img class="k-shot" src="${c.shot}" alt="" loading="lazy" decoding="async">` : '<span class="k-ph"></span>'}` });
+  // ── the back's editor is the real one; it is fetched when it comes near
+  { const fr = $('.k-laser iframe', root); new IntersectionObserver(([e], io) => { if (e.isIntersecting && document.documentElement.dataset.web === 'kit') { fr.src = fr.dataset.src; io.disconnect(); } }, { rootMargin: '600px' }).observe(fr); }
 
   // ── missions and builders to push through
   swipe($('.k-missions .k-vb', root), kinds.map((k) => ({ name: k.kind, k })), { cap: false, auto: false, card: (x) => `<h3 class="k-kind">${x.k.kind}</h3><div class="k-rows">${x.k.items.map((m, i) => mCard(m, i, ' k-rowc')).join('')}</div>` });
