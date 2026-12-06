@@ -303,6 +303,7 @@ export function createPhone(canvas, { shadows = true } = {}) {
         if (x1 > x0 && y1 > y0 && Number.isFinite(x0 + y0 + x1 + y1)) { renderer.setScissor(x0, h - y1, x1 - x0, y1 - y0); renderer.setScissorTest(true); renderer.render(postScene, postCam); renderer.setScissorTest(false); } }
       else renderer.render(postScene, postCam);
       renderer.autoClear = true; }
+    if (api.after) api.after(renderer, camera);   // (round 88: what is drawn over the handset and the scanner's picture: the hand, src/hand.js)
   }
   // where each layer's edge is on the page while the handset is apart, for the names beside them
   function apart() { return NAMES.map(([name, dz, wait]) => ({ name, ...project(0, -H / 2 - 0.9, dz * sm((s.ex - wait) / (1 - wait))) })); }
@@ -312,7 +313,7 @@ export function createPhone(canvas, { shadows = true } = {}) {
   // points at that key while the handset is seen through (api.keyTint 0…1)
   const keyTintM = new THREE.MeshBasicMaterial({ color: 0xff6200, transparent: true, opacity: 0, toneMapped: false, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), keyTint = new THREE.Mesh(P.parts.power.geometry, keyTintM); keyTint.scale.set(1.1, 1.02, 2.4); keyTint.visible = false; P.parts.power.add(keyTint);   // (a little proud of the real key, so it is seen from the front too)
   const api = { osTheme: (t) => P.screen.theme(t), light: 'studio', lightAt: 0.3, target, state: s, frame, resize, pointer, sky, turnBy, orientAmt: 0, front: 1, glare: 1, rawScreen: (v) => P.screen.raw(!!v), press: (v) => { P.parts.power.position.x = KEYX - 0.07 * Math.max(0, Math.min(1, v)); }, setDesign, addDesign, setScreens, replay, film, scrub, setMode, project, designCanvas: (i) => cvs[i], back: P.back, rules: I.etch, alert, apart, canvas,
-    get design() { return design; }, get designs() { return cvs.length; }, onDesign: null, onScreen: null, veil: 0, sel: null, spot: null, bandY: null, keyTint: 0, flare: 0, soft: 0, melt: 0, pale: 0, solid: 0, toneEach: false, shadow: true, skipIntro() { intro = 1; }, pinPalette(i) { pin = i; }, turnTo(a) { spin = a; },
+    get design() { return design; }, get designs() { return cvs.length; }, onDesign: null, onScreen: null, veil: 0, sel: null, spot: null, bandY: null, keyTint: 0, flare: 0, turn, after: null, soft: 0, melt: 0, pale: 0, solid: 0, toneEach: false, shadow: true, skipIntro() { intro = 1; }, pinPalette(i) { pin = i; }, turnTo(a) { spin = a; },
     snap() { for (const n in s) s[n] = target[n]; }, redrawScreen() { sDirty = true; },
     repaint() { DESIGNS.forEach((d, i) => { cvs[i] = drawDesign(d); }); lasered = -1; paint(design); } };
   return api;

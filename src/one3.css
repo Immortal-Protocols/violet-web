@@ -112,3 +112,11 @@ html[data-boxat='log'] .bx-say:not(.on) { padding-block: calc(var(--n-bxp) * 0.5
 html[data-boxat='log'] .bx-say[data-d='1'] { opacity: 0.5; } html[data-boxat='log'] .bx-say[data-d='2'] { opacity: 0.28; } html[data-boxat='log'] .bx-say[data-d='3'] { opacity: 0.13; }
 @media (prefers-reduced-motion: reduce) { .bx-t.lock, .bx-say.on { animation: none !important; } }
 @media (max-width: 820px) { .bx-say { width: auto; } .bx-wire { display: none; } html[data-boxat] .bx-say { translate: none !important; } html[data-boxat='log'] .bx-says { left: var(--m); right: var(--m); bottom: 84px; } }
+
+/* ── (round 88) the words' colour (ink): the ground's own, or white, black, grey, the accent, or one chosen with the colour well. It is
+   set on the words' own parts, so the settings and the keys keep theirs */
+html[data-ink='white'] { --tc: #ffffff; } html[data-ink='black'] { --tc: #0a0a0a; } html[data-ink='grey'] { --tc: #8d8d8d; } html[data-ink='accent'] { --tc: var(--accent); } html[data-ink='own'] { --tc: var(--tc-own, #ffffff); }
+html[data-ink]:not([data-ink='auto']) :is(.one-caps, .one-arc, .one-pills, .one-box, .one-ch, #one-nav) { --ink: var(--tc); color: var(--tc); }
+.one-col input { width: 34px; height: 22px; padding: 0; border: 0; background: none; }
+/* the touch on the side key (the first site's own mark): over the handset, under the words */
+.one-tap { z-index: 2; }

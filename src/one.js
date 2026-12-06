@@ -18,23 +18,26 @@
 //   xray    when the handset is seen through (round 87): in the turns between two stages, its screen staying whole · for the opening,
 //           the side key and security · its body always, the screen whole · never · wholly. And as what: the scanner's picture, a line
 //           drawing, or glass (xlook)
+//   hand    (round 88) a hand, made in the renderer, that shows every touch of the run: the side key pressed twice, the game played, the
+//           new app's tile held, its menu, typing, "Add to the Store", the Store's list pushed, Missions and a mission (src/hand.js)
 //   lit     the light on it: even, a pool passing over it, its edges lit from behind (rim), low, or the rim with a glint on an edge (flare)
 // Numbers (round 87) are sliders in the settings sheet: sizes, widths (so where a line breaks), spacings, the stage's length in scroll.
 // The handset's pose is read off the page's place, with every step between two stages, so it goes with the page and never jumps.
 import { BUILD, MATH, ORDER } from './content.js';
 import { $, $$, clamp, smooth, lerp, still, css } from './kit.js';
 import { ground } from './ground.js';
-import { onLook, lookPanel, registerLayouts, layoutKeys, MODES } from './look.js';
+import { onLook, lookPanel, registerLayouts, layoutKeys, setLook, MODES } from './look.js';
 import { BACKDROPS } from './backdrops.js';
 import { handset, backdrop } from './handset.js';
 import { drawRows, still as rowsOf } from './pixels.js';
 import { field, TONES, FIELDS } from './field.js';
 import { boxWay, PARTS } from './onebox.js';
+import { createHand } from './hand.js';
 
 const R = registerLayouts;
 R('way', ['left', 'pills', 'arc', 'big', 'run', 'box']);
 R('ground', ['auto', 'look', 'white', 'paper', 'black', ...FIELDS, 'picture']); R('tone', ['dark', 'graphite', 'navy', 'blue', 'look']); R('pic', Object.keys(BACKDROPS)); R('fgrain', ['film', 'soft', 'fine', 'heavy', 'off']);
-R('cam', ['orbit', 'focus', 'calm', 'tour', 'desk', 'macro']); R('xray', ['turns', 'some', 'body', 'off', 'all']); R('xlook', ['scan', 'lines', 'glass']); R('lit', ['auto', 'even', 'moving', 'rim', 'low', 'flare']); R('hold', ['rest', 'free']);
+R('cam', ['orbit', 'focus', 'calm', 'tour', 'desk', 'macro']); R('xray', ['turns', 'some', 'body', 'off', 'all']); R('xlook', ['scan', 'lines', 'glass']); R('lit', ['auto', 'even', 'moving', 'rim', 'low', 'flare']); R('hold', ['rest', 'free']); R('ink', ['auto', 'white', 'black', 'grey', 'accent', 'own']); R('hand', ['off', 'on']);   /* (off unless asked for: the owner, 7 Dec: not this hand, and not in these ways) */ R('handlook', ['halftone', 'clay', 'lines']);
 R('arcat', ['centre', 'right', 'left']); R('arcdir', ['out', 'in']); R('arcshow', ['all', 'ramp', 'near', 'one']); R('arcdrop', ['step', 'ramp', 'flat']); R('arctext', ['2', '1']); R('arcline', ['ticks', 'line', 'dots', 'none']); R('arcset', ['text', 'mono', 'pills']);
 R('runat', ['left', 'centre']); R('runset', ['flow', 'one', 'small']); R('runfx', ['lit', 'blur', 'rise']); R('runpast', ['dim', 'gone', 'stay']); R('runpic', ['on', 'off']); R('runmove', ['still', 'drift']);
 R('pat', ['right', 'left']); R('pfont', ['sans', 'mono', 'sf', 'space', 'valentine']); R('plook', ['glass', 'solid', 'line', 'block']); R('ptext', ['2', '1', '3']); R('pmove', ['still', 'scroll', 'wheel']); R('pfade', ['flat', 'ramp']);
@@ -44,7 +47,7 @@ R('boxmark', ['on', 'corners', 'cross', 'off']); R('boxline', ['off', 'straight'
 const FACES = { sans: '', mono: "'Geist Mono Variable', 'Geist Mono', ui-monospace, monospace", sf: "'SF Mono', ui-monospace, Menlo, monospace", space: "'Space Mono', ui-monospace, monospace", valentine: "'Valentine Trial TT', 'Valentine', sans-serif" };
 
 // ── numbers: [key, its name, least, most, step, what it is at first, what it belongs to]. Kept like the look; a link: ?asz=0.7
-const NUMS = [['pace', 'stage length', 1, 2.6, 0.05, 1.4], ['keyz', 'side key: how near', 1.2, 2.6, 0.05, 2.05],
+const NUMS = [['pace', 'stage length', 1, 2.6, 0.05, 1.4], ['hsz', 'hand size', 0.5, 1.4, 0.02, 0.86], ['keyz', 'side key: how near', 1.2, 2.6, 0.05, 2.05],
   ['asz', 'size', 0.35, 1.5, 0.01, 1, 'arc'], ['asub', 'sentence size', 0.6, 1.6, 0.01, 1, 'arc'], ['aw', 'line width', 0.45, 1.9, 0.01, 1, 'arc'], ['ak', 'others’ size', 0.25, 1, 0.01, 0.44, 'arc'], ['abend', 'bend', 1, 7, 0.05, 1, 'arc'], ['areach', 'reach', 0.5, 8, 0.1, 2.4, 'arc'], ['agap', 'spacing', 0.5, 3, 0.01, 1, 'arc'],
   ['psz', 'size', 11, 30, 0.5, 17, 'pill'], ['pon', 'open: headline', 1, 2.8, 0.05, 1.9, 'pill'], ['prad', 'roundness', 0, 1.6, 0.02, 1.4, 'pill'], ['pgap', 'gap', 0, 1.4, 0.02, 0.42, 'pills'], ['pw', 'width', 0.6, 1.5, 0.01, 1, 'pills'],
   ['lsz', 'headline size', 0.4, 1.6, 0.01, 1, 'left'], ['lsub', 'sentence size', 0.7, 1.7, 0.01, 1, 'left'], ['lw', 'line width', 0.5, 1.9, 0.01, 1, 'left'], ['lgap', 'headline to sentence', 0, 48, 1, 12, 'left'], ['lkey', 'sentence to key', 6, 84, 1, 36, 'left'], ['ltop', 'height', 12, 58, 1, 33, 'left'],
@@ -112,13 +115,13 @@ ground(); backdrop(0.55); lookPanel();
 
 // ── the page: a stretch of scroll for every stage; the words stand fixed and change with the stage (the running text is in the stage's own
 // stretch and goes by with it). The settings: a choice [key, its name, what it belongs to] or a number '#key'
-const sets = [['way', 'way'], ['ground', 'ground'], ['tone', 'tone', 'field'], ['fgrain', 'grain', 'field'], ['pic', 'picture', 'pic'], ['cam', 'phone moves'], ['xray', 'seen through'], ['xlook', 'as'], ['lit', 'light'], ['hold', 'scroll'], '#pace', '#keyz',
+const sets = [['way', 'way'], ['ink', 'text colour'], '!ink', ['ground', 'ground'], ['tone', 'tone', 'field'], ['fgrain', 'grain', 'field'], ['pic', 'picture', 'pic'], ['cam', 'phone moves'], ['xray', 'seen through'], ['xlook', 'as'], ['lit', 'light'], ['hold', 'scroll'], '#pace', '#keyz', ['hand', 'hand'], ['handlook', 'as'], '#hsz',
   ['arcat', 'arc: place', 'arc'], ['arcdir', 'bends', 'arc'], '#abend', ['arcshow', 'shows', 'arc'], '#areach', ['arcdrop', 'sizes fall off', 'arc'], '#ak', '#asz', '#asub', '#aw', '#agap', ['arctext', 'texts', 'arc'], ['arcline', 'line', 'arc'], ['arcset', 'set as', 'arc'],
   ['lnav', 'stages', 'left'], '#lsz', '#lsub', '#lw', '#lgap', '#lkey', '#ltop', ['bigtext', 'texts', 'big'], ['bigcase', 'letters', 'big'], '#bsz', '#bw', '#blh', '#btop', ['tin', 'words come', 'caps'], ['tweight', 'weight', 'caps'],
   ['runat', 'text', 'run'], ['runset', 'as', 'run'], ['runfx', 'words', 'run'], ['runpast', 'read ones', 'run'], ['runpic', 'pictures', 'run'], ['runmove', 'phone', 'run'], '#rsz', '#rw',
   ['pat', 'pills', 'pills'], ['pmove', 'row', 'pills'], ['pfade', 'others', 'pills'], '#pgap', '#pw', ['plook', 'look', 'pill'], ['ptext', 'texts', 'pill'], '#psz', '#pon', '#prad', ['pfont', 'type', 'font'],
   ['boxat', 'words stand', 'box'], ['boxtext', 'texts', 'box'], ['boxtype', 'words come', 'box'], ['boxcur', 'cursor', 'box'], '#bxt', ['boxlook', 'boxes', 'box'], ['boxin', 'come in', 'box'], ['boxmark', 'box on phone', 'box'], ['boxline', 'joining line', 'box'], '#bxs', '#bxl', '#bxp', '#bxw'];
-const setHtml = sets.map((x) => { if (typeof x !== 'string') { const [k, name, only] = x; return `<div class="layouts named${only ? ` only-${only}` : ''}" data-layouts="${k}" data-label="${name}"></div>`; }
+const setHtml = sets.map((x) => { if (x === '!ink') return '<label class="one-num one-col"><span>own colour</span><input type="color" id="one-ink" value="#ffffff"></label>'; if (typeof x !== 'string') { const [k, name, only] = x; return `<div class="layouts named${only ? ` only-${only}` : ''}" data-layouts="${k}" data-label="${name}"></div>`; }
   const [k, name, min, max, step, , only] = NUMS.find((n) => n[0] === x.slice(1)); return `<label class="one-num${only ? ` only-${only}` : ''}"><span>${name}</span><input type="range" data-n="${k}" min="${min}" max="${max}" step="${step}" value="${num[k]}"><output>${num[k]}</output></label>`; }).join('');
 $('#one').innerHTML = CH.map((c) => `<section class="one-ch" id="ch-${c.id}" aria-label="${c.nav}">
     <p class="one-run">${words(c.h)}${c.ico ? ` <canvas class="w one-ic" data-px="${c.ico}" width="64" height="64" aria-hidden="true"></canvas>` : ''} ${words(plain(c.p))}${c.key ? ` <a class="key w ${c.key[2] || ''}" href="${c.key[1]}">${c.key[0]}</a>` : ''}</p></section>`).join('')
@@ -136,6 +139,9 @@ const secs = $$('.one-ch'), links = $$('#one-nav a'), navOl = $('#one-nav ol'), 
   // a slider: its number is put on the page at once and kept; pressed twice, it goes back to what it was at first
   const keep = (el, v) => { const k2 = el.dataset.n; num[k2] = v; el.value = v; el.nextElementSibling.textContent = v; document.documentElement.style.setProperty(`--n-${k2}`, v); try { localStorage.setItem('violet-one-num', JSON.stringify(num)); } catch { /* private window */ } arcAt = runAt = ''; requestAnimationFrame(measure); box.resize(); };
   boxEl.addEventListener('input', (e) => { const el = e.target.closest('input[data-n]'); if (el) keep(el, +el.value); });
+  // the words' own colour: chosen with the system's colour well; choosing one sets "text colour" to "own"
+  { const well = $('#one-ink', boxEl); let own = '#ffffff'; try { own = localStorage.getItem('violet-one-ink') || own; } catch { /* private window */ } const q2 = new URLSearchParams(location.search).get('inkc'); if (q2 && /^[0-9a-f]{6}$/i.test(q2)) own = `#${q2}`; well.value = own; document.documentElement.style.setProperty('--tc-own', own);
+    well.addEventListener('input', () => { document.documentElement.style.setProperty('--tc-own', well.value); try { localStorage.setItem('violet-one-ink', well.value); } catch { /* private window */ } if (lay.ink !== 'own') setLook({ ink: 'own' }); }); }
   boxEl.addEventListener('dblclick', (e) => { const el = e.target.closest('input[data-n]'); if (el) keep(el, NUMS.find((n) => n[0] === el.dataset.n)[5]); }); }
 
 // ── the ground. What it is decides the page's ink: light on a dark ground, dark on a light one (the colours are set on the body, so the
@@ -225,7 +231,7 @@ function unstyle() { wheelOn = pillsOn2 = false; pty = 0; navOl.style.translate 
 const air = field(), box = boxWay($('#one-box'), CH, { project: (x, y, z) => h.phone.project(x, y, z) });
 layoutKeys(document);
 onLook((L) => { const d = document.documentElement.dataset, spec = groundSpec(L.layouts); lay = L.layouts; way = lay.way || 'left'; d.type = lay.type;
-  for (const k of ['way', 'hold', 'arcat', 'arcdir', 'arcset', 'arcline', 'arcshow', 'arcdrop', 'arctext', 'runat', 'runset', 'runfx', 'runpast', 'runpic', 'pat', 'pfont', 'plook', 'ptext', 'pmove', 'pfade', 'lnav', 'tin', 'tweight', 'bigtext', 'bigcase', 'boxmark', 'boxline', 'boxlook', 'boxin', 'boxcur', 'boxtext', 'boxat']) d[k] = lay[k];
+  for (const k of ['way', 'ink', 'hold', 'arcat', 'arcdir', 'arcset', 'arcline', 'arcshow', 'arcdrop', 'arctext', 'runat', 'runset', 'runfx', 'runpast', 'runpic', 'pat', 'pfont', 'plook', 'ptext', 'pmove', 'pfade', 'lnav', 'tin', 'tweight', 'bigtext', 'bigcase', 'boxmark', 'boxline', 'boxlook', 'boxin', 'boxcur', 'boxtext', 'boxat']) d[k] = lay[k];
   document.documentElement.style.setProperty('--pf', FACES[lay.pfont] || 'inherit'); groundOf(spec); air.set({ on: spec.kind === 'field', mode: spec.field, tone: spec.tone, grain: lay.fgrain }); box.reset(); unstyle(); requestAnimationFrame(drawBlocks); runAt = ''; measure(); });
 
 // ── the handset. stand: where it stands for a way: x; how near at most; how much of the stage's up and down it takes; its height; how
@@ -240,8 +246,9 @@ function camAt(pos) { const tab = CAMS[lay.cam] || CAMS.orbit, i = clamp(Math.fl
   out.solid = x === 'all' ? 0 : 1 - smooth(clamp(1 - Math.abs(pos - MATHI) / 0.85)); return out; }
 // the side key, pressed twice before the agent listens (the run's clock: 1.35 and 1.85; the handset goes back to its place from 2.6)
 const dip = (t, a) => { const u = Math.sin(clamp((t - a) / 0.44) * Math.PI); return u * u; }, settle = (x) => { if (x <= 0) return 0; const g = (tau) => 1 - (1 + x / tau) * Math.exp(-x / tau); return 0.7 * g(0.42) + 0.3 * g(1.3); };
-const h = handset($('#stage'), { fix });
-let on = -1, clock = 0;
+const h = handset($('#stage'), { fix }), hand = createHand(h.phone);
+const tapEl = document.createElement('div'); tapEl.className = 'agent-tap one-tap'; tapEl.setAttribute('aria-hidden', 'true'); tapEl.innerHTML = '<i></i><i></i><b></b>'; document.body.append(tapEl);
+let on = -1, clock = 0; const HOLD = parseFloat(new URLSearchParams(location.search).get('clock'));
 h.onFrame = (time, dt) => {
   const W = innerWidth, H = innerHeight, narrow = W < 821, runWay = way === 'run';
   // the page's place with every step between (0 … N-1): the stage that lies over the window's head, and how far the window is into it.
@@ -253,6 +260,7 @@ h.onFrame = (time, dt) => {
   if (i !== on) { on = i; clock = c.t[0]; [links, says, pills].forEach((list) => list.forEach((x, k) => x.classList.toggle('on', k === i))); document.documentElement.dataset.ch = c.id; }
   // the handset plays the stage once it is there (a long one a little faster), then waits at its end
   if (len > 0 && clock < c.t[1] && (still || pos > i - (c.side ? 0.1 : 0.42))) clock = Math.min(c.t[1], clock + (still ? len : dt * (len / clamp(len, 2.4, 7))));
+  if (Number.isFinite(HOLD)) clock = HOLD;   // (a link with ?clock=35 holds the run at that moment: for looking at one touch)
   h.t = clock;
   if (way === 'arc' && !narrow) arc(pos); else if (runWay) run(i);
   if (way === 'left' && lay.lnav === 'wheel' && !narrow) wheel(pos); else if (wheelOn) unstyle();
@@ -267,12 +275,16 @@ h.onFrame = (time, dt) => {
   let solid = C.solid; P.face = solid; if (lay.xlook === 'lines') { P.wire = C.see * 0.95; P.edge = C.see; } else if (lay.xlook === 'glass') P.glass = C.see; else P.scan = Math.max(P.scan, C.see);
   // the side key (round 87). The handset turns its edge to the reader as the page comes to this stage, going with the page; there, seen
   // through and drawn faint, the key alone is marked and goes in twice; then the handset turns back to the stage's own place in its own time
-  let press = 0, tint = 0, soft = 0;
+  let press = 0, tint = 0, soft = 0, keyN = 0;
   if (K1 >= 0 && !still) { const app = smooth(clamp((pos - (K1 - 0.82)) / 0.66)), leave = 1 - smooth(clamp((pos - K1 - 0.06) / 0.4)), n = app * leave * (on === K1 ? 1 - settle(clock - 2.6) : on < K1 ? 1 : 0);
     if (on === K1) press = Math.max(dip(clock, 1.35), dip(clock, 1.85));
-    if (n > 0.001) { const zs = narrow ? 1.3 : num.keyz, ryK = -1.18, kx = 3.75 * Math.cos(ryK) * zs;
+    keyN = n; if (n > 0.001) { const zs = narrow ? 1.3 : num.keyz, ryK = -1.18, kx = 3.75 * Math.cos(ryK) * zs;
       P = { ...P, s: lerp(P.s, zs, n), ry: lerp(P.ry, ryK, n), rx: lerp(P.rx, 0.05, n), rz: lerp(P.rz, 0, n), x: lerp(P.x, (narrow ? 1.2 : x0 + side + (way === 'arc' || way === 'box' ? 0.6 : 2.4)) - kx, n), y: lerp(P.y, y0 - 1.25 * zs * (narrow ? 0.4 : 0.92), n) };
-      if (lay.xray !== 'off') { P.scan = Math.max(P.scan || 0, n); P.wire = (P.wire || 0) * (1 - n); P.glass = (P.glass || 0) * (1 - n); tint = n; soft = n; solid *= 1 - n; P.face = Math.max(0.26 * n, solid); P.xr = lerp(P.xr, 0.42, n); } } }
+      tint = n; if (lay.xray !== 'off') { P.scan = Math.max(P.scan || 0, n); P.wire = (P.wire || 0) * (1 - n); P.glass = (P.glass || 0) * (1 - n); tint = n; soft = n; solid *= 1 - n; P.face = Math.max(0.26 * n, solid); P.xr = lerp(P.xr, 0.42, n); } } }
+  // the touch on the key, as on the first site (its own mark, .agent-tap): a finger's soft mark comes to the key from the side, presses
+  // twice and goes; a fine ring leaves it at each press
+  { const OUTE = (x) => 1 - (1 - clamp(x)) ** 3, kOn = on === K1 && keyN > 0.02, fin = keyN * (on === K1 ? OUTE((clock - 0.3) / 0.8) * (1 - OUTE((clock - 2.3) / 0.6)) : on < K1 ? 0.8 : 0); tapEl.style.visibility = fin > 0.01 || kOn ? 'visible' : 'hidden';
+    if (fin > 0.01 || kOn) { const kp = h.phone.project(3.75 + 0.06, 1.25, 0), ts = tapEl.style; ts.transform = `translate3d(${kp.x.toFixed(1)}px, ${kp.y.toFixed(1)}px, 0) scale(${(0.7 + 0.3 * P.s).toFixed(3)})`; ts.setProperty('--r1', (on === K1 ? OUTE((clock - 1.35) / 0.95) : 1).toFixed(3)); ts.setProperty('--r2', (on === K1 ? OUTE((clock - 1.85) / 0.95) : 1).toFixed(3)); ts.setProperty('--dip', press.toFixed(3)); ts.setProperty('--finger', fin.toFixed(3)); } }
   for (const k of ['xo', 'cx', 'cy', 'foc', 'see', 'solid']) delete P[k];
   // the light (lit): even · a pool of it passing over the handset as the page is read · the edges lit from behind, the face dark (rim) ·
   // low · the rim with a glint on an edge (flare). The ground's light goes round with the page
@@ -282,5 +294,7 @@ h.onFrame = (time, dt) => {
   else if (lit === 'rim' || lit === 'flare') { P.light = 0.3; P.rim = 2.1; P.env = pos * 0.5 + 1.2; } else if (lit === 'low') { P.light = 0.8; P.rim = 1.5; P.env = pos * 0.4; }
   h.phone.flare = lit === 'flare' ? 1 : 0;
   if (way === 'box') { const keyOn = c.side && clock < 2.75; box.frame(i, dt, keyOn ? 'key' : c.part, keyOn ? 'Side key' : c.pname, { at: lay.boxat, type: lay.boxtype, line: lay.boxline, cps: num.bxt }); }
+  // the hand (round 88): it shows every touch of the run, by the run's own clock
+  hand.frame(clock, lay.hand !== 'off' && !still, lay.handlook, num.hsz);
   h.phone.keyTint = tint; h.phone.soft = soft; h.phone.pale = soft > 0 ? 1 : 0; h.phone.solid = solid; h.phone.press(press); h.pose = P;
 };
