@@ -145,9 +145,10 @@ if (typeof document !== 'undefined') for (const [name, [cx, cy, a, b, reach]] of
 export const STUDIOS = ['off', ...Object.keys(BACKDROPS)]; registerLayouts('studio', STUDIOS); state.studioGrain = num('studioGrain', 24, 0, 70);
 state.studioDark = num('studioDark', 0, 0, 90); state.studioOval = num('studioOval', 0, 0, 100); state.studioTex = num('studioTex', 0, 0, 100);   // darker · darker toward the edges · coarser grain
 const studioLight = (S) => !!BACKDROPS[S.studio] && BACKDROPS[S.studio].lum * (1 - S.studioDark / 100) * (1 - S.studioOval / 400) > 0.5;
-export const WEBS = ['own', 'truffle', 'grid']; registerLayouts('web', WEBS);
-const WEBSTATE = { truffle: { mode: 'white', wash: 'off', type: 'diatype', corners: 'soft', grain: 'off', cgrain: 0, hero: 'b', words: 'a', herosub: 'on' }, grid: { mode: 'white', wash: 'off', type: 'mono', corners: 'square', grain: 'off', cgrain: 0, hero: 'b', words: 'a', herosub: 'on' } };
-const eff = () => { const S = WEBSTATE[state.web] ? { ...state, ...WEBSTATE[state.web] } : state; return studioLight(S) ? { ...S, washTone: 100 } : S; };   // (a light studio ground: light cards with dark ink on it)
+export const WEBS = ['own', 'grid', 'dark', 'truffle']; registerLayouts('web', WEBS);
+// (round 80) the opening and the demo are left as the look has them; an identity sets what the page is after them
+const WEBSTATE = { truffle: { mode: 'white', wash: 'off', type: 'favorit', corners: 'soft', grain: 'off', cgrain: 0 }, grid: { mode: 'white', wash: 'off', type: 'mono', corners: 'square', grain: 'off', cgrain: 0 }, dark: { wash: 'sky', type: 'favorit', corners: 'soft' } };
+const eff = () => { let S = WEBSTATE[state.web] ? { ...state, ...WEBSTATE[state.web] } : state; if (state.web === 'dark' && !BACKDROPS[S.studio]) S = { ...S, studio: 'ovaldark' };   /* (the dark identity stands on a studio ground: the one chosen, or the dark oval) */ return studioLight(S) ? { ...S, washTone: 100 } : S; };   // (a light studio ground: light cards with dark ink on it)
 export const OSLOOKS = ['page', ...Object.keys(OSTHEMES), 'custom']; registerLayouts('os', OSLOOKS);
 const OSKEYS = [['osPaper', 'paper', 'background'], ['osBox', 'box', 'widgets'], ['osInk', 'ink', 'text and pictures'], ['osAcc', 'acc', 'accent']];
 for (const [k, f] of OSKEYS) state[k] = /^#[0-9a-f]{6}$/i.test(saved[k] || '') ? saved[k] : OSTHEMES.black[f];

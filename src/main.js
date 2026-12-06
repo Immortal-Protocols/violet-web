@@ -5,6 +5,7 @@ import { ground } from './ground.js';
 import { onLook, lookPanel, SCANS, MODES, registerLayouts, layoutKeys, osTheme } from './look.js';
 import { scenes } from './scenes.js';
 import { mountSections } from './sections/index.js';
+import { mountV2 } from './v2.js';
 import { SECURITY } from './content.js';
 import { sky } from './sky.js';
 import { reward } from './reward.js';
@@ -191,7 +192,7 @@ function stage() {
     // Four seconds after Missions was pressed in the Store the page goes on to the missions, once, and only if the reader has not touched the page since.
     // It is the one place where the page moves without the reader.
     { const at = demo.marks().miss; if (z.t < at - 1) missAt = 0; else if (!missAt && z.t >= at) missAt = performance.now();
-      if (missAt && !wentOn && z.t >= demo.marks().mpick + 0.9 && userAt < missAt && !calmPage) { const b = secA.getBoundingClientRect(), to = document.getElementById('build'); wentOn = true; if (to && b.top <= 0 && b.bottom >= innerHeight) { ranOnce = true; trim(); requestAnimationFrame(() => glideTo(to)); } } }
+      if (missAt && !wentOn && z.t >= demo.marks().mpick + 0.9 && userAt < missAt && !calmPage) { const b = secA.getBoundingClientRect(), to = ['grid', 'dark', 'truffle'].includes(document.documentElement.dataset.web) ? document.getElementById('v-missions') : document.getElementById('build'); wentOn = true;   /* (in an identity of round 80 the missions are a part of their own) */ if (to && b.top <= 0 && b.bottom >= innerHeight) { ranOnce = true; trim(); requestAnimationFrame(() => glideTo(to)); } } }
     fx(z.t); tapSet(z); };
 
   // the words of an act's chapters: in place while their chapter is read, drifting up and out between
@@ -265,7 +266,7 @@ function stage() {
 ground(); lookPanel();
 const phone = stage(); window.violet = { phone };
 const views = scenes(onLook);
-mountSections({ views, phone }).then(sectionSettings);
+mountSections({ views, phone }).then(sectionSettings); mountV2(document.getElementById('v2'));
 // the bar: clear over the opening, on a little of the ground's colour over everything after it, and in the tones of the part under it
 { const bar = $('.bar'), tone = $('.tone'), st = $('#hero'), ag = $('#agent'); let was = ''; const set = () => { const r = tone ? tone.getBoundingClientRect() : { top: 9e9, bottom: 9e9 }, sb = ag && ag.dataset.ground === 'sky' ? ag.getBoundingClientRect().bottom : st.getBoundingClientRect().bottom,   /* (the sky goes on behind the agent's section: the bar stays as it is over the opening until that section has passed) */
   k = `${sb < 60 ? 1 : 0}${r.top < 30 && r.bottom > 30 ? 'grey' : sb >= 60 ? `hero-${st.dataset.v || 'a'}` : ''}`; if (k === was) return; was = k; bar.classList.toggle('over', k[0] === '1'); bar.dataset.tone = k.slice(1); }; addEventListener('scroll', set, { passive: true }); set(); }
