@@ -13,11 +13,11 @@ export const POSE = { x: 0, y: 0, z: 0, s: 1, rx: 0, ry: 0, rz: 0, glass: 0, lif
 
 export function handset(canvas, { fix = null } = {}) {
   const phone = createPhone(canvas, { shadows: false }), play = screenPlayer(); phone.skipIntro();
-  const api = { phone, pose: {}, t: 0, onFrame: null, look: null };
+  const api = { phone, pose: {}, t: 0, onFrame: null, look: null, idle: false };   // (idle: nothing is drawn; for a handset that is out of view)
   onLook((L) => { const Lk = fix ? fix(L) : L; api.look = Lk; phone.setMode(Lk); setAccent(Lk.accent, Lk.ground); phone.osTheme(osTheme()); setThemed(!!osTheme()); phone.light = L.layouts.light || 'studio'; phone.frost = L.layouts.xray === 'glass' ? 1 : 0; });
   let sized = ''; const size = () => { const w = canvas.clientWidth, h = canvas.clientHeight, key = `${w}x${h}`; if (w && h && key !== sized) { sized = key; phone.resize(w, h); } };
   phone.onScreen = (c) => play(c, api.t);
-  frame((time, dt) => { size(); if (api.onFrame) api.onFrame(time, dt); Object.assign(phone.target, POSE, api.pose); phone.rawScreen(true); phone.glare = 0.1; phone.redrawScreen(); phone.frame(dt); });
+  frame((time, dt) => { if (api.idle) return; size(); if (api.onFrame) api.onFrame(time, dt); Object.assign(phone.target, POSE, api.pose); phone.rawScreen(true); phone.glare = 0.1; phone.redrawScreen(); phone.frame(dt); });
   return api;
 }
 

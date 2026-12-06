@@ -8,12 +8,12 @@
 //                           linger: seconds at a card's end before the next · cap: a headline and sentence under the row (s.h, s.p) })
 import { $, $$, clamp, lerp, still, frame } from './kit.js';
 
-export function swipe(sec, SL, { card, len = () => 6, first = null, draw = null, progress = false, linger = 0.1, cap = true } = {}) {
+export function swipe(sec, SL, { card, len = () => 6, first = null, draw = null, progress = false, linger = 0.1, cap = true, ctl = true, auto = true, onPlace = null } = {}) {   // (ctl: the pill and the key · auto: the next card comes by itself · onPlace(f): told the row's place)
   sec.innerHTML = `<div class="v-row">${SL.map((s, i) => `<figure class="v-card" data-i="${i}">${card(s, i)}</figure>`).join('')}</div>
     ${cap ? '<div class="v-cap" aria-live="polite"><h3 class="v-h"></h3><p class="v-p"></p></div>' : ''}
-    <div class="v-ctl"><div class="v-pill" role="group" aria-label="Choose a card"><i class="v-slide" aria-hidden="true"></i>${SL.map((s, i) => `<button type="button" data-i="${i}">${s.name}</button>`).join('')}</div><button type="button" class="v-pause" aria-pressed="false" aria-label="Hold the cards"><i></i><i></i></button></div>`;
+    <div class="v-ctl"${ctl ? '' : ' hidden'}><div class="v-pill" role="group" aria-label="Choose a card"><i class="v-slide" aria-hidden="true"></i>${SL.map((s, i) => `<button type="button" data-i="${i}">${s.name}</button>`).join('')}</div><button type="button" class="v-pause" aria-pressed="false" aria-label="Hold the cards"><i></i><i></i></button></div>`;
   const row = $('.v-row', sec), cards = $$('.v-card', row), keys = $$('.v-pill button', sec), mark = $('.v-slide', sec), pause = $('.v-pause', sec), hEl = $('.v-h', sec), pEl = $('.v-p', sec);
-  let cur = -1, clock = 0, hold = 0, paused = still, seen = false, byHand = 0, did = false, at = '';
+  let cur = -1, clock = 0, hold = 0, paused = still || !auto, seen = false, byHand = 0, did = false, at = '';
   const show = (i, move = true) => { i = (i + SL.length) % SL.length; if (i === cur) return; cur = i; clock = 0; hold = 0; cards.forEach((c, k) => c.classList.toggle('on', k === i)); keys.forEach((b, k) => b.classList.toggle('on', k === i)); if (hEl) { hEl.textContent = SL[i].h; pEl.innerHTML = SL[i].p; }
     if (move && row.clientWidth) { byHand = performance.now() + 900; const c = cards[i]; row.scrollTo({ left: c.offsetLeft - (row.clientWidth - c.offsetWidth) / 2, behavior: still ? 'auto' : 'smooth' }); } };
   // the row's place as a card's number with every step between; the cards and the pill's mark follow it
@@ -21,7 +21,7 @@ export function swipe(sec, SL, { card, len = () => 6, first = null, draw = null,
     const m = row.scrollLeft + w / 2, c0 = cards[0].offsetLeft + cards[0].offsetWidth / 2, step = cards.length > 1 ? cards[1].offsetLeft - cards[0].offsetLeft : 1, f = clamp((m - c0) / step, 0, SL.length - 1);
     cards.forEach((c, k) => c.style.setProperty('--f', (1 - Math.min(1, Math.abs(k - f))).toFixed(3)));
     const a = Math.floor(f), b = Math.min(SL.length - 1, a + 1), t = f - a; mark.style.transform = `translateX(${lerp(keys[a].offsetLeft, keys[b].offsetLeft, t).toFixed(1)}px)`; mark.style.width = `${lerp(keys[a].offsetWidth, keys[b].offsetWidth, t).toFixed(1)}px`;
-    if (performance.now() > byHand) show(Math.round(f), false); };
+    if (onPlace) onPlace(f); if (performance.now() > byHand) show(Math.round(f), false); };
   new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen && !did) { did = true; if (first) first(cards); } }, { threshold: 0.15 }).observe(row);
   show(0, false);
   keys.forEach((b, i) => b.addEventListener('click', () => show(i))); cards.forEach((c, i) => c.addEventListener('click', () => show(i)));

@@ -8,7 +8,7 @@ html[data-web='kit'] .k-part { display: grid; } html[data-web='kit'] .k-sec { di
 html[data-web='kit'] :is(#v-security, #v-missions) { display: none; }
 html[data-web='kit'] #v2 { --kg: #8d8d8d; --kc: #f2f2f2; --kc2: #e9e9e9; --ka: #c9463d; }   /* (the white ground's accent is its ink; the first of a column is in the red of the owner's picture) */
 
-.k-part { justify-items: center; padding: clamp(96px, 10vw, 168px) var(--pad) 0; text-align: center; }
+.k-part { grid-template-columns: minmax(0, 1fr); justify-items: center; padding: clamp(96px, 10vw, 168px) var(--pad) 0; text-align: center; }
 .k-part + .v-two { margin-top: clamp(96px, 10vw, 168px); }
 #v2 .k-h { max-width: 15.5em; font-size: clamp(32px, 3.3vw, 52px); font-weight: 400; letter-spacing: -0.028em; line-height: 1.08; text-wrap: balance; }
 .k-g { max-width: 31em; margin-top: clamp(20px, 2.2vw, 34px); font-size: clamp(22px, 2.25vw, 35px); letter-spacing: -0.015em; line-height: 1.17; color: var(--kg); text-wrap: pretty; }
@@ -24,7 +24,6 @@ html[data-web='kit'] .v-key.quiet { background: var(--kc2); color: var(--vi); }
 .k-pic canvas, .k-ic canvas { display: block; image-rendering: pixelated; }
 .k-cable { position: relative; width: 132px; height: 4px; margin: 0 -6px 16px; background: #c4c4c4; }
 .k-cable::after { content: ''; position: absolute; left: 50%; bottom: 0; width: 26px; height: 26px; border: 4px solid #c4c4c4; border-radius: 50%; transform: translateX(-50%); }
-.k-pic.three { align-items: center; } .k-pic.three .k-cable { width: 64px; margin: 0 14px; } .k-pic.three .k-cable::after { display: none; }
 html[data-web='kit'] .v-swipe { padding-top: clamp(32px, 3.4vw, 52px); }
 
 /* ── the slide-through in this identity: the words at the card's left edge, the pill at its right edge */
@@ -34,22 +33,47 @@ html[data-web='kit'] .v-card { border-radius: 10px; }
 html[data-web='kit'] .v-cap { justify-items: start; min-height: 7.4em; margin-top: 28px; padding: 0 0 0 calc((100vw - min(1120px, 78vw)) / 2); text-align: left; }
 html[data-web='kit'] .v-ctl { margin-top: 28px; padding-right: calc((100vw - min(1120px, 78vw)) / 2); }
 
-/* ── security's slide-through, three ways */
+/* ── security's slide-through, three ways. The handset seen through (.k-live) stands over the row and stays while the cards go by */
+html[data-web='kit'] .k-sec { position: relative; display: block; }
+.k-secrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
+.k-live { position: absolute; z-index: 2; left: 0; top: 0; display: block; width: 100%; height: 60vh; pointer-events: none; }
 html[data-web='kit'] .k-sec .v-card { background: var(--kc); }
-.k-sec .v-card .k-big { position: absolute; left: 50%; top: 50%; --kpx: 16; display: block; aspect-ratio: auto; border-radius: 0; image-rendering: pixelated; transform: translate(-50%, -50%); }
 .k-in { display: none; }
 .k-in h3 { font-weight: 500; letter-spacing: -0.02em; line-height: 1.1; } .k-in p { color: var(--kg); text-wrap: pretty; }
-.k-keys { margin-top: -56px; padding-bottom: 20px; }
+.k-keys { margin-top: 22px; }
+.k-sec + .k-keys { margin-top: -56px; padding-bottom: 20px; }
 /* b: three narrower cards in view, the words in the card */
-html[data-web='kit'] .k-sec[data-v='b'], html[data-web='kit'] .k-sec[data-v='c'] { display: block; }
-.k-sec[data-v='b'] .v-row { --cw: min(470px, 33vw); gap: 14px; } .k-sec[data-v='b'] .v-card { height: min(60vh, 540px); min-height: 400px; }
-.k-sec[data-v='b'] .v-card .k-big { left: 30px; top: 30px; --kpx: 6; transform: none; }
+.k-sec[data-v='b'] .v-row { --cw: min(470px, 33vw); gap: 14px; } .k-sec[data-v='b'] .v-card { height: min(64vh, 580px); min-height: 440px; }
 .k-sec[data-v='b'] .k-in { position: absolute; left: 30px; right: 30px; bottom: 28px; display: grid; gap: 10px; text-align: left; } .k-sec[data-v='b'] .k-in h3 { font-size: clamp(22px, 1.9vw, 28px); } .k-sec[data-v='b'] .k-in p { font-size: clamp(16px, 1.25vw, 18px); line-height: 1.38; }
-.k-sec:is([data-v='b'], [data-v='c']) .v-cap { display: none; } html[data-web='kit'] .k-sec:is([data-v='b'], [data-v='c']) .v-ctl { justify-content: center; padding-right: 0; }
-/* c: wide black cards, the words large at the left, the pictogram at the right */
+.k-sec:is([data-v='b'], [data-v='c']) .v-cap { display: none; } html[data-web='kit'] .k-sec:is([data-v='b'], [data-v='c']) .v-ctl { grid-column: 1 / -1; justify-content: center; padding-right: 0; }
+/* c: wide black cards, the words large at the left, the handset at the right */
 html[data-web='kit'] .k-sec[data-v='c'] .v-card { background: #0b0b0b; color: #ffffff; }
-.k-sec[data-v='c'] .v-card .k-big { left: auto; right: 11%; --kp: #ffffff; transform: translateY(-50%); }
-.k-sec[data-v='c'] .k-in { position: absolute; left: 7%; top: 50%; display: grid; gap: clamp(14px, 1.6vw, 24px); width: 46%; text-align: left; transform: translateY(-50%); } .k-sec[data-v='c'] .k-in h3 { font-size: clamp(30px, 3.3vw, 52px); font-weight: 400; letter-spacing: -0.03em; line-height: 1.04; } .k-sec[data-v='c'] .k-in p { max-width: 24em; font-size: clamp(17px, 1.4vw, 21px); line-height: 1.4; color: #9c9c9c; }
+.k-sec[data-v='c'] .k-in { position: absolute; left: 7%; top: 50%; display: grid; gap: clamp(14px, 1.6vw, 24px); width: 44%; text-align: left; transform: translateY(-50%); } .k-sec[data-v='c'] .k-in h3 { font-size: clamp(30px, 3.3vw, 52px); font-weight: 400; letter-spacing: -0.03em; line-height: 1.04; } .k-sec[data-v='c'] .k-in p { max-width: 24em; font-size: clamp(17px, 1.4vw, 21px); line-height: 1.4; color: #9c9c9c; }
+
+/* ── the parts that are set in more than one way (kmis, ktog): only the one chosen is there */
+.k-va, .k-vb, .k-vc { display: none !important; }
+[data-v='a'] > .k-va { display: grid !important; } [data-v='b'] > .k-vb, [data-v='c'] > .k-vc { display: block !important; } [data-v='c'] > ol.k-vc { display: grid !important; }
+/* a row to push through inside a part: over the whole window's width */
+html[data-web='kit'] .k-swipe { justify-self: stretch; margin: clamp(56px, 6vw, 96px) calc(-1 * var(--pad)) 0; padding: 0; text-align: left; }
+.k-swipe .v-ctl { justify-content: center; margin-top: 26px; padding: 0; }
+/* missions b: a card a kind; its name large at the left, its missions as rows */
+html[data-web='kit'] .k-swipe .v-card { background: var(--kc); cursor: default; }
+.k-swipe .v-card canvas { position: static; width: auto; height: auto; aspect-ratio: auto; border-radius: 0; transform: none; }   /* (the first slide-through's cards hold a screen; these hold block pictures) */
+.k-vb .v-card { display: grid; grid-template-columns: minmax(0, 0.42fr) minmax(0, 1fr); gap: 0 clamp(20px, 3vw, 56px); height: auto; min-height: 0; padding: clamp(26px, 2.8vw, 44px); }
+.k-kind { font-size: clamp(40px, 4.6vw, 76px); font-weight: 400; letter-spacing: -0.04em; line-height: 0.98; }
+.k-rows { display: grid; align-content: start; gap: 7px; }
+.k-rowc.k-card { min-height: 88px; background: #ffffff; }
+/* missions c and builders b: narrow cards, several in view */
+.k-swipe.narrow .v-row { --cw: min(330px, 26vw); gap: 10px; padding: 0 var(--pad); scroll-snap-type: x proximity; scroll-padding: 0 var(--pad); } .k-swipe.narrow .v-card { height: min(52vh, 440px); min-height: 380px; opacity: 1; transform: none; scroll-snap-align: start; }   /* (they begin at the page's left edge and are all equally there) */
+.k-tall { position: absolute; inset: 0; display: grid; grid-template-rows: 1fr auto auto auto auto; justify-items: start; gap: 8px; padding: 26px 26px 24px; color: var(--vi); }
+.k-tall canvas { display: block; image-rendering: pixelated; }
+.k-tall .k-pt { font-size: clamp(34px, 2.9vw, 44px); } .k-tall strong { margin-top: 4px; font-size: clamp(18px, 1.4vw, 21px); font-weight: 500; letter-spacing: -0.012em; line-height: 1.2; }
+.k-txt { min-height: 2.7em; font-size: 16px; line-height: 1.35; color: var(--kg); } .k-tall .v-key { margin-top: 10px; }
+.k-swipe.narrow .v-card:first-child .k-pt { color: var(--ka); } .k-swipe.narrow .v-card:first-child .v-key { background: var(--ka); color: #ffffff; }
+/* builders c: a list */
+.k-list { grid-template-columns: minmax(0, 1fr); width: min(100%, 980px); margin-top: clamp(48px, 5vw, 80px); text-align: left; box-shadow: inset 0 1px 0 var(--vr); }
+.k-list li { display: grid; grid-template-columns: 35px minmax(8em, 0.7fr) minmax(0, 1.3fr) auto; align-items: center; gap: 0 clamp(16px, 2vw, 32px); min-height: 84px; box-shadow: inset 0 -1px 0 var(--vr); }
+.k-list strong { font-size: clamp(19px, 1.6vw, 24px); font-weight: 500; letter-spacing: -0.015em; } .k-list span { font-size: clamp(16px, 1.2vw, 18px); color: var(--kg); } .k-list li.first .k-pt { color: var(--ka); }
 
 /* ── the missions: three columns of cards */
 .k-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px clamp(16px, 2.2vw, 44px); width: min(100%, 1560px); margin-top: clamp(56px, 6vw, 96px); text-align: left; }
@@ -75,8 +99,9 @@ a.k-card:active { transform: scale(0.99); }
   html[data-web='kit'] .v-swipe { grid-template-columns: minmax(0, 1fr); } html[data-web='kit'] .v-cap { padding: 0 7vw; }
   html[data-web='kit'] .v-ctl { justify-content: flex-start; padding: 0 7vw; }
   .k-cable { width: 84px; } .k-pic.three .k-cable { width: 28px; margin: 0 10px; } .k-card { grid-template-columns: 40px minmax(0, 1fr) auto; } .k-made { max-width: 7em; font-size: 14px; }
-  .k-sec[data-v='b'] .v-row { --cw: 78vw; } .k-sec .v-card .k-big { --kpx: 10; }
-  .k-sec[data-v='c'] .v-card .k-big { right: 50%; top: 30%; --kpx: 8; transform: translate(50%, -50%); } .k-sec[data-v='c'] .k-in { left: 22px; right: 22px; top: auto; bottom: 22px; width: auto; transform: none; } .k-sec[data-v='c'] .k-in h3 { font-size: 26px; } .k-sec[data-v='c'] .k-in p { font-size: 15px; }
+  .k-sec[data-v='b'] .v-row { --cw: 78vw; }
+  .k-sec[data-v='c'] .k-in { left: 22px; right: 22px; top: auto; bottom: 22px; width: auto; transform: none; } .k-secrow { grid-template-columns: minmax(0, 1fr); }
+  .k-vb .v-card { grid-template-columns: minmax(0, 1fr); gap: 18px; } .k-swipe.narrow .v-row { --cw: 70vw; } .k-list li { grid-template-columns: 35px minmax(0, 1fr) auto; } .k-list span { display: none; } .k-sec[data-v='c'] .k-in h3 { font-size: 26px; } .k-sec[data-v='c'] .k-in p { font-size: 15px; }
   .v-pill button { padding: 0 12px; font-size: 15px; }
 }
 
