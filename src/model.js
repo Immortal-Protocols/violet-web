@@ -185,14 +185,16 @@ export function buildPhone({ anisotropy = 8 } = {}) {
   // light another, what is coloured the accent. Which is ground and which is ink depends on whether the picture shown is a
   // light screen or a dark one (tone() looks, now and then).
   const toneOne = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); toneOne.needsUpdate = true;   // (until the phone has looked: a light picture)
-  const scrU = { uScrInk: { value: new THREE.Color(0x0b0b0b) }, uScrPaper: { value: new THREE.Color(0xe4e4e4) }, uTone: { value: toneOne }, uScrAcc: { value: new THREE.Color(0xff6200) }, uScrOn: { value: 0 } };
-  scrM.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, scrU); sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform vec3 uScrInk, uScrPaper, uScrAcc; uniform float uScrOn; uniform sampler2D uTone;\nvoid main() {').replace('#include <map_fragment>', `#include <map_fragment>
+  const scrU = { uScrInk: { value: new THREE.Color(0x0b0b0b) }, uScrPaper: { value: new THREE.Color(0xe4e4e4) }, uTone: { value: toneOne }, uScrAcc: { value: new THREE.Color(0xff6200) }, uScrOn: { value: 0 }, uShade: { value: 0 }, uPoolY: { value: 0.7 }, uThG: { value: new THREE.Color(0) }, uThB: { value: new THREE.Color(0) }, uThI: { value: new THREE.Color(0xffffff) }, uThOn: { value: 0 } };
+  scrM.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, scrU); sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform vec3 uScrInk, uScrPaper, uScrAcc, uThG, uThB, uThI; uniform float uScrOn, uShade, uPoolY, uThOn; uniform sampler2D uTone;\nvoid main() {').replace('#include <map_fragment>', `#include <map_fragment>
     { vec3 c0 = diffuseColor.rgb; float l = dot(c0, vec3(.3, .59, .11)), sat = max(c0.r, max(c0.g, c0.b)) - min(c0.r, min(c0.g, c0.b));
       float lt = step(.5, texture2D(uTone, vec2(.5)).r);                                    // a light picture (1) or a dark one (0): the phone keeps that in a texture of one point
-      vec3 t = mix(mix(uScrPaper, uScrInk, lt), mix(uScrInk, uScrPaper, lt), smoothstep(.015, .74, l)); t = mix(t, uScrAcc, smoothstep(.16, .4, sat)); diffuseColor.rgb = mix(c0, t, uScrOn); }`); };
-  let seenN = 0, lookNow = null, rawOn = false;
+      vec3 t = mix(mix(uScrPaper, uScrInk, lt), mix(uScrInk, uScrPaper, lt), smoothstep(.015, .74, l)); if (uThOn > .5) t = mix(mix(uThG, uThB, smoothstep(.014, .034, l)), uThI, smoothstep(.05, .3, l));   /* (round 80: what is lighter than a widget is ink, whole: the widgets' colour is not in the text and the pictures) */   // (round 76) a grade of the screen's own: the dark screens' ground, their widgets (a step lighter in the picture), their ink
+      t = mix(t, uScrAcc, smoothstep(.16, .4, sat)); diffuseColor.rgb = mix(c0, t, uScrOn); }
+    { float d = abs(vMapUv.y - uPoolY); diffuseColor.rgb *= mix(1., .08, smoothstep(.2, .74, d) * uShade); }`); };   // (round 75: the pool of light)
+  let seenN = 0, lookNow = null, rawOn = false, themeNow = null;
   const lookUp = () => { if (!lookNow) return; const L = lookNow, g = new THREE.Color(L.ground), ink = new THREE.Color(L.v.ink), paper = g.clone().convertLinearToSRGB().lerp((L.dark ? ink.clone() : new THREE.Color('#ffffff')).convertLinearToSRGB(), L.dark ? 0.1 : 0.45).convertSRGBToLinear();
-    scrU.uScrAcc.value.set(L.accent); scrU.uScrOn.value = rawOn ? 0 : 1; scrU.uScrPaper.value.copy(paper); scrU.uScrInk.value.copy(ink); };
+    scrU.uScrAcc.value.set(L.accent); scrU.uScrOn.value = rawOn && !themeNow ? 0 : 1; scrU.uScrPaper.value.copy(paper); scrU.uScrInk.value.copy(ink); scrU.uThOn.value = themeNow ? 1 : 0; if (themeNow) { scrU.uThG.value.set(themeNow.paper); scrU.uThB.value.set(themeNow.box || themeNow.paper); scrU.uThI.value.set(themeNow.ink); scrU.uScrInk.value.set(themeNow.paper); scrU.uScrPaper.value.set(themeNow.ink);   /* (the system's screens here are dark pictures: what is dark in them takes the grade's ground, what is light its ink) */ scrU.uScrAcc.value.set(themeNow.acc); } };   /* (round 75: a grade of the screen's own: ground, ink, accent) */
   const scr = new THREE.Mesh(flat(SW, SH, 0.62), scrM); scr.position.set(0, SY, D / 2 + 0.005);
   const hole = new THREE.Mesh(new THREE.CircleGeometry(0.17, 28), new THREE.MeshBasicMaterial({ color: 0x020202, transparent: true })); hole.position.set(0, SY + SH / 2 - 0.42, D / 2 + 0.008);
   const eye = new THREE.Mesh(new THREE.CircleGeometry(0.075, 20), new THREE.MeshBasicMaterial({ color: 0x0c1022, transparent: true })); eye.position.set(0, SY + SH / 2 - 0.42, D / 2 + 0.009);
@@ -217,9 +219,9 @@ export function buildPhone({ anisotropy = 8 } = {}) {
     const g = new THREE.PlaneGeometry(2.15, 0.2); g.rotateY(Math.PI); const o = new THREE.Mesh(g, std({ map: t, color: 0xffffff, metalness: 0, roughness: 0.7, depthWrite: false }, THREE.MeshStandardMaterial, shell)); o.rotation.z = -Math.PI / 2; o.position.set(IX - RING - 0.36, IY, z0 - 0.003); rings.add(o); }
 
   return { group, solid, shell, bodyG, backG, parts: { frame, cover, rings, display, body, glass, back, scr, hole, eye, ear, shine, power: keys.power, volume: keys.volume },
-    screen: { canvas: scv, ctx: sc, tex: screenTex, mat: scrM, look(L) { lookNow = L; lookUp(); },
+    screen: { canvas: scv, ctx: sc, tex: screenTex, mat: scrM, look(L) { lookNow = L; lookUp(); }, theme(t) { themeNow = t || null; lookUp(); }, shade(a, y) { scrU.uShade.value = a; scrU.uPoolY.value = y; },
       // raw(true): the picture in its own colours (the agent's run is drawn in the system's own; it is not taken into the page's look)
-      raw(v) { if (v === rawOn) return; rawOn = v; scrU.uScrOn.value = v ? 0 : lookNow ? 1 : 0; scrM.color.set(v ? 0xffffff : 0xe4e4e4); },
+      raw(v) { if (v === rawOn) return; rawOn = v; scrU.uScrOn.value = v && !themeNow ? 0 : lookNow ? 1 : 0; scrM.color.set(v ? 0xffffff : 0xe4e4e4); },
       toneDue(each) { if (rawOn) return false; return !(seenN++ % 24) || !!each; },   // whether it is time to look (never while the picture keeps its own colours: its tone is not used then)
       toneTex(t) { scrU.uTone.value = t; } }, back: { canvas: work, ctx: wc, tex: backTex, touch() { backTex.needsUpdate = true; } } };
 }

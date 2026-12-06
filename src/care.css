@@ -1,0 +1,58 @@
+/* /care/ (round 77), toward oem.care: a pale ground, grey pills, circles, one very large light statement, small notes at the edges.
+   The look's sans, a little open; no gradient in the type. */
+html:has(.cr-page) { background: #fafafa; }
+.cr-page { --ground: #fafafa; --ink: #0a0a0a; --ink-2: rgba(10, 10, 10, 0.58); --pill: #e7e7e7; --acc: #d0342c; --pad: clamp(16px, 2.3vw, 46px); background: #fafafa; color: var(--ink); font-size: 16px; line-height: 1.4; letter-spacing: 0.01em; }
+.cr-page #stage { position: fixed; z-index: 2; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.cr { position: static; z-index: auto; }
+
+/* the head: pills at both sides, the mark in the middle */
+.cr-head { position: fixed; z-index: 10; left: 0; right: 0; top: 0; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 26px var(--pad) 0; pointer-events: none; }
+.cr-pills { display: flex; gap: 10px; pointer-events: auto; } .cr-right { justify-content: flex-end; }
+.cr-pills a { display: inline-flex; align-items: center; height: 38px; padding: 0 15px; border-radius: 999px; background: var(--pill); font-size: 15px; letter-spacing: 0.03em; transition: background-color 160ms var(--out), color 160ms var(--out); }
+.cr-pills a:last-child:not(:only-child) { font-variant-numeric: tabular-nums; }
+@media (hover: hover) and (pointer: fine) { .cr-pills a:hover, .cr-m:hover { background: var(--ink); color: #fff; } }
+.cr-mark { display: grid; place-items: center; width: 44px; height: 44px; pointer-events: auto; } .cr-mark canvas { display: block; width: 27px; height: 27px; image-rendering: pixelated; }
+
+/* the opening: the handset in a circle, two notes */
+.cr-open { position: relative; z-index: 1; display: grid; place-items: center; height: 100vh; height: 100svh; min-height: 620px; padding-top: 40px; }
+.cr-orb { width: min(74vh, 82vw, 760px); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(90% 90% at 42% 30%, #dfe7ec 0%, #b9cad5 48%, #8ba3b3 100%); }
+.cr-note { position: absolute; z-index: 3; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 20px 9px 16px; border-radius: 18px; background: var(--pill); font-size: 15px; line-height: 1.25; }
+.cr-note i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--acc); } .cr-note small { display: block; font-size: 11px; letter-spacing: 0.02em; color: var(--ink-2); }
+.cr-note-a { left: var(--pad); top: 92px; background: color-mix(in srgb, var(--acc) 22%, #fafafa); } .cr-note-a i { background: #fff; }
+.cr-note-b { right: var(--pad); bottom: 28px; }
+
+/* the statement */
+.cr-say { position: relative; z-index: 3; display: grid; justify-items: center; gap: clamp(36px, 5vw, 80px); padding: clamp(72px, 10vw, 150px) var(--pad) clamp(96px, 12vw, 190px); background: #fafafa; text-align: center; }
+.cr-say h1 { max-width: 16.5em; font-size: clamp(34px, 5.8vw, 86px); font-weight: 300; letter-spacing: 0.02em; line-height: 1.16; text-wrap: balance; }
+.cr-say h1 a { color: rgba(10, 10, 10, 0.2); white-space: nowrap; transition: color 160ms var(--out); } @media (hover: hover) and (pointer: fine) { .cr-say h1 a:hover { color: var(--ink); } }
+.cr-btn { display: inline-flex; align-items: center; gap: 22px; height: 64px; padding: 0 9px 0 34px; border-radius: 999px; background: #a9a9a9; color: #fff; font-size: 15px; letter-spacing: 0.04em; transition: background-color 160ms var(--out), transform 140ms var(--out); }
+.cr-btn i { position: relative; width: 46px; height: 46px; border-radius: 50%; background: #6f6f6f; } .cr-btn i::before, .cr-btn i::after { content: ''; position: absolute; left: 50%; top: 50%; width: 13px; height: 1.5px; margin: -0.75px 0 0 -6.5px; background: #fff; } .cr-btn i::after { transform: rotate(90deg); }
+.cr-btn:active { transform: scale(0.97); } @media (hover: hover) and (pointer: fine) { .cr-btn:hover { background: var(--ink); } }
+
+/* the demo: a wide field and a circle */
+.cr-demo { position: relative; z-index: 3; display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: start; gap: clamp(16px, 2.4vw, 44px); padding: 0 var(--pad) clamp(96px, 12vw, 190px); background: #fafafa; }
+.cr-demo figure { margin: 0; } .cr-demo figcaption { max-width: 30em; margin-top: 18px; font-size: 15px; color: var(--ink-2); } .cr-demo figcaption b { display: block; font-weight: 400; color: var(--ink); }
+.cr-wide { position: relative; } .cr-wide::before { content: ''; display: block; aspect-ratio: 16 / 10.5; border-radius: clamp(28px, 4vw, 64px); background: linear-gradient(165deg, #e6ecef 0%, #b6c8d3 100%); }
+.cr-wide canvas { position: absolute; left: 50%; top: 5%; height: calc((100% - 62px) * 0.9); aspect-ratio: 720 / 1600; border-radius: clamp(14px, 1.6vw, 26px); transform: translateX(-50%); }
+.cr-round > div { position: relative; aspect-ratio: 1; border-radius: 50%; overflow: hidden; background: #1f1d1c; }
+.cr-round canvas { position: absolute; left: 50%; top: -6%; width: 78%; transform: translateX(-50%); }
+
+/* the missions: a cloud of pills */
+.cr-miss { position: relative; z-index: 3; display: grid; justify-items: center; gap: 18px; padding: 0 var(--pad) clamp(96px, 12vw, 170px); background: #fafafa; text-align: center; }
+.cr-miss h2 { font-size: clamp(30px, 4vw, 60px); font-weight: 300; letter-spacing: 0.02em; line-height: 1.1; }
+.cr-miss p { max-width: 30em; color: var(--ink-2); } .cr-miss p .link { color: inherit; text-transform: none; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+.cr-cloud { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; max-width: 1180px; margin-top: 28px; }
+.cr-m { font-size: var(--fs, 18px); display: inline-flex; align-items: center; gap: 0.5em; padding: 0.5em 0.9em 0.52em 0.7em; border-radius: 999px; background: var(--pill); line-height: 1.1; letter-spacing: 0.015em; transition: background-color 160ms var(--out), color 160ms var(--out); }
+.cr-m i, .cr-key span i { flex: none; width: 0.42em; height: 0.42em; border-radius: 50%; background: var(--ink); }
+[data-k='Apps'] > i { background: var(--acc); } [data-k='Security'] > i { background: #7d8f9b; }
+.cr-m b { font-family: var(--mono); font-size: 0.6em; font-weight: 400; letter-spacing: 0; opacity: 0.6; }
+.cr-key { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 26px; margin-top: 34px; font-size: 14px; color: var(--ink-2); } .cr-key span { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; } .cr-key span i { width: 8px; height: 8px; } .cr-key .cr-btn { margin-left: 14px; }
+.cr-foot { position: relative; z-index: 3; display: flex; flex-wrap: wrap; gap: 10px 28px; padding: 30px var(--pad) 40px; background: #fafafa; font-size: 14px; color: var(--ink-2); } .cr-foot span:first-child { margin-right: auto; color: var(--ink); }
+
+@media (max-width: 820px) {
+  .cr-head { padding-top: 14px; } .cr-pills { gap: 6px; } .cr-pills a { height: 34px; padding: 0 12px; font-size: 14px; } .cr-pills a:first-child, .cr-right a:first-child { display: none; }
+  .cr-note-a { top: 64px; } .cr-note { font-size: 14px; }
+  .cr-demo { grid-template-columns: minmax(0, 1fr); } .cr-round { width: 76%; justify-self: center; }
+  .cr-m { font-size: calc(var(--fs, 18px) * 0.6 + 4px); }
+  .cr-btn { height: 56px; padding-left: 26px; } .cr-btn i { width: 40px; height: 40px; }
+}
