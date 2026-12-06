@@ -1,0 +1,78 @@
+/* /slides/ (round 77), after truffle.net: white, one quiet weight, the look's sans for what is read, monospace small capitals for keys and
+   for what is counted. Sizes: 13 (mono), 17 (text), 26 (a part's name), 34 (the opening). Hairlines, 4 px keys, 12 px cards, much air. */
+html:has(.sl-page) { background: #fff; }
+.sl-page { --ground: #ffffff; --ink: #0a0a0a; --ink-2: rgba(10, 10, 10, 0.62); --ink-3: rgba(10, 10, 10, 0.42); --rule: rgba(10, 10, 10, 0.14); --soft: rgba(10, 10, 10, 0.05); --acc: #d0342c; --pad: clamp(18px, 2vw, 28px); background: #fff; color: var(--ink); font-size: 17px; line-height: 1.5; }
+.sl-page #stage { position: fixed; z-index: 2; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.sl { position: static; z-index: auto; }   /* (the stage lies between the page's plain parts and the ones with a ground of their own) */
+.sl-hero, .sl-inside { position: relative; z-index: 1; }
+.sl :is(h1, h2) { font-size: 26px; font-weight: 400; letter-spacing: -0.02em; line-height: 1.15; text-wrap: balance; }
+
+/* keys: a small black plate, monospace small capitals; the price a step lighter on it */
+.sl-key { display: inline-flex; align-items: center; gap: 10px; height: 36px; padding: 0 14px; border-radius: 4px; background: var(--ink); color: #fff; font-family: var(--mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; transition: opacity 140ms var(--out), transform 140ms var(--out); }
+.sl-key b { font-weight: 400; opacity: 0.62; } .sl-key:active { transform: scale(0.97); }
+.sl-key.sl-light { background: rgba(255, 255, 255, 0.72); color: var(--ink); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+@media (hover: hover) and (pointer: fine) { .sl-key:hover { opacity: 0.82; } }
+
+/* the opening: the name small, the line, the handset alone (the stage draws it), the key and one sentence at the foot */
+.sl-hero { position: relative; display: grid; grid-template-rows: auto auto 1fr auto; justify-items: center; height: 100vh; height: 100svh; min-height: 640px; padding: 26px var(--pad) 28px; text-align: center; }
+.sl-word { font-size: 20px; letter-spacing: -0.02em; }
+.sl-hero h1 { margin-top: 6px; font-size: clamp(28px, 2.6vw, 36px); }
+.sl-buy { grid-row: 4; display: grid; justify-items: center; gap: 14px; } .sl-buy p { color: var(--ink); }
+
+/* the bar the key becomes */
+.sl-bar { position: fixed; z-index: 20; left: 50%; top: 14px; display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 6px; width: min(460px, 100vw - 28px); height: 56px; padding: 0 8px 0 18px; border-radius: 8px; background: rgba(12, 12, 12, 0.86); color: #fff; transform: translateX(-50%); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); visibility: hidden; }
+.sl-bar.on { visibility: visible; }
+.sl-mark { font-size: 20px; letter-spacing: -0.02em; }
+.sl-bar .sl-key { background: rgba(255, 255, 255, 0.16); }
+.sl-menu { display: grid; place-content: center; gap: 4px; width: 40px; height: 40px; border-radius: 4px; } .sl-menu i { width: 4px; height: 4px; background: #fff; }
+.sl-list { position: absolute; left: 0; right: 0; top: 62px; display: grid; padding: 8px; border-radius: 8px; background: rgba(12, 12, 12, 0.92); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.sl-list a { display: flex; align-items: center; height: 40px; padding: 0 10px; border-radius: 4px; font-size: 16px; } .sl-list a + a { box-shadow: 0 -1px 0 rgba(255, 255, 255, 0.1); }
+@media (hover: hover) and (pointer: fine) { .sl-list a:hover, .sl-menu:hover { background: rgba(255, 255, 255, 0.1); } }
+
+/* the demo: large cards to push through, the next one showing at each edge; under them one line, one sentence, the pill */
+.sl-slides { position: relative; z-index: 3; padding: 24px 0 clamp(72px, 9vw, 128px); background: #fff; }
+.sl-row { --cw: min(1100px, 78vw); display: flex; gap: 22px; padding: 0 calc((100vw - var(--cw)) / 2); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; } .sl-row::-webkit-scrollbar { display: none; }
+.sl-card { flex: none; display: grid; place-items: center; width: var(--cw); height: min(72vh, calc(var(--cw) * 0.66)); min-height: 420px; margin: 0; border-radius: 12px; background: var(--bg); overflow: hidden; scroll-snap-align: center; cursor: pointer; opacity: 0.55; transition: opacity 320ms var(--out); }
+.sl-card.on { opacity: 1; cursor: default; }
+.sl-card { position: relative; } .sl-card canvas { position: absolute; left: 50%; top: 6%; display: block; width: auto; height: 88%; aspect-ratio: 720 / 1600; transform: translateX(-50%); border-radius: clamp(14px, 1.6vw, 24px); }
+.sl-cap { display: grid; justify-items: center; gap: 10px; min-height: 124px; margin-top: 30px; padding: 0 var(--pad); text-align: center; }
+.sl-cap p { max-width: 27em; color: var(--ink-2); text-wrap: pretty; } .sl-cap p .link, .sl-left p .link { color: inherit; text-transform: none; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+.sl-ctl { display: flex; justify-content: center; gap: 10px; margin-top: 22px; }
+.sl-pill { display: flex; align-items: center; gap: 2px; height: 48px; padding: 0 6px; border-radius: 999px; background: #f2f2f2; }
+.sl-pill button { display: grid; place-items: center; min-width: 36px; height: 36px; padding: 0 2px; border-radius: 999px; font-size: 15px; transition: background-color 220ms var(--out), padding 220ms var(--out); }
+.sl-pill button span { display: none; } .sl-pill button::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--ink); }
+.sl-pill button.on { padding: 0 16px; background: #e2e2e2; } .sl-pill button.on span { display: inline; } .sl-pill button.on::before { display: none; }
+.sl-pause { display: flex; align-items: center; justify-content: center; gap: 4px; width: 48px; height: 48px; border-radius: 50%; background: #f2f2f2; } .sl-pause i { width: 4px; height: 14px; background: var(--ink); }
+.sl-pause[aria-pressed='true'] i:last-child { display: none; } .sl-pause[aria-pressed='true'] i:first-child { width: 0; height: 0; background: none; border-left: 12px solid var(--ink); border-top: 8px solid transparent; border-bottom: 8px solid transparent; }
+
+/* inside: the handset seen through on a soft field */
+.sl-inside { position: relative; display: grid; place-items: end center; height: min(110vh, 980px); padding-bottom: 36px; background: radial-gradient(120% 90% at 50% 46%, #e9eef0 0%, #d6e0e5 46%, #a9c0cc 100%); }
+.sl-inside .sl-key { position: relative; z-index: 3; }
+
+/* the rest: the part's name at the left, a table with hairlines at the right */
+.sl-two { scroll-margin-top: 0; position: relative; z-index: 3; display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.5fr); gap: 24px clamp(24px, 4vw, 72px); padding: clamp(72px, 8vw, 112px) var(--pad); background: #fff; }
+.sl-two + .sl-two { box-shadow: inset 0 1px 0 var(--rule); }
+.sl-two:nth-of-type(even) { background: #f6f6f6; }
+.sl-left { display: grid; align-content: start; justify-items: start; gap: 14px; max-width: 24em; } .sl-left p { color: var(--ink-2); }
+.sl-price { font-size: 26px; letter-spacing: -0.02em; color: var(--ink) !important; }
+.sl-tr { display: grid; grid-template-columns: minmax(0, 0.42fr) minmax(0, 1fr); gap: 4px 24px; padding: 16px 0; box-shadow: inset 0 1px 0 var(--rule); color: var(--ink-2); }
+.sl-table > :last-child { box-shadow: inset 0 1px 0 var(--rule), inset 0 -1px 0 var(--rule); }
+.sl-th { color: var(--ink); }
+.sl-mi { grid-template-columns: minmax(0, 1fr) 84px 76px 52px; align-items: baseline; transition: background-color 140ms var(--out); }
+.sl-k, .sl-pt, .sl-go, .sl-label, .sl-foot { font-family: var(--mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+.sl-pt { text-align: right; color: var(--ink); } .sl-go { text-align: right; color: var(--ink); opacity: 0.35; transition: opacity 140ms var(--out); }
+@media (hover: hover) and (pointer: fine) { .sl-mi:hover { background: var(--soft); } .sl-mi:hover .sl-go { opacity: 1; } }
+.sl-label { margin: 44px 0 10px; color: var(--ink-2); }
+.sl-lead .sl-tr { grid-template-columns: 28px minmax(0, 1fr) 96px; padding: 10px 0; }
+.sl-note { margin-top: 14px; font-size: 14px; color: var(--ink-3); }
+.sl-faq details { box-shadow: inset 0 1px 0 var(--rule); } .sl-faq details:last-child { box-shadow: inset 0 1px 0 var(--rule), inset 0 -1px 0 var(--rule); }
+.sl-faq summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 0; cursor: pointer; list-style: none; } .sl-faq summary::-webkit-details-marker { display: none; }
+.sl-faq summary i { flex: none; width: 8px; height: 8px; border-right: 1.5px solid var(--ink); border-bottom: 1.5px solid var(--ink); transform: translateY(-2px) rotate(45deg); transition: transform 220ms var(--out); } .sl-faq details[open] summary i { transform: translateY(2px) rotate(225deg); }
+.sl-faq details p { max-width: 36em; padding: 0 0 20px; color: var(--ink-2); }
+.sl-foot { position: relative; z-index: 3; display: flex; flex-wrap: wrap; gap: 10px 28px; padding: 40px var(--pad) 48px; background: #fff; box-shadow: inset 0 1px 0 var(--rule); color: var(--ink-2); } .sl-foot span:first-child { margin-right: auto; color: var(--ink); }
+
+@media (max-width: 820px) {
+  .sl-row { --cw: 86vw; gap: 12px; } .sl-card { height: 64vh; }
+  .sl-two { grid-template-columns: minmax(0, 1fr); } .sl-tr { grid-template-columns: minmax(0, 1fr); } .sl-mi { grid-template-columns: minmax(0, 1fr) auto auto; } .sl-mi .sl-k { display: none; }
+  .sl-lead .sl-tr { grid-template-columns: 28px minmax(0, 1fr) 96px; }
+}

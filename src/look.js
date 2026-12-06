@@ -88,6 +88,7 @@ const FIRST = { hero: 'd', words: 'e', security: 'd', can: 'b', build: 'o', boar
 state.cgrain = Math.max(0, Math.min(60, +(q.get('cgrain') ?? saved.cgrain ?? 0) || 0)); let tileOf = -1;
 // the opening's ground: its hue turned (degrees), the strength of its colour and its lightness (per cent), a blur (px)
 const num = (k, d, lo, hi) => { const v = +(q.get(k.toLowerCase()) ?? saved[k] ?? d); return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d; };
+state.hue = num('hue', -1, -1, 360); state.hueSat = num('hueSat', 82, 0, 100);   // (round 77) the active colour by hand: a hue (-1: the look's own accent) and how strong it is
 state.skyHue = num('skyHue', 21, -180, 180); state.skySat = num('skySat', 75, 0, 220); state.skyLight = num('skyLight', 100, 50, 150); state.skyBlur = num('skyBlur', 0, 0, 30);
 function containerGrain(v) { const d = document.documentElement; d.dataset.cgrain = v > 0 ? '1' : '0'; if (v === tileOf || v <= 0) return; tileOf = v;
   const n = 200, cv = document.createElement('canvas'); cv.width = cv.height = n; const c = cv.getContext('2d'), im = c.createImageData(n, n), a = im.data;
@@ -146,10 +147,11 @@ export const CURVES = ['off', 'on'], AFTERS = ['veil', 'flat', 'return', 'flip']
 state.washTone = num('washTone', 0, 0, 100);   // how light the cards are on the whole-page ground: 0 the dark ink, 100 the light one
 state.washVeil = num('washVeil', 29, 0, 80); state.washBox = num('washBox', 42, 0, 95); state.washBlur = num('washBlur', 14, 0, 40);
 
+const hslHex = (h, s, l) => { s /= 100; l /= 100; const k = (n) => (n + h / 30) % 12, a = s * Math.min(l, 1 - l), f = (n) => Math.round(255 * (l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1)))).toString(16).padStart(2, '0'); return `#${f(0)}${f(8)}${f(4)}`; };
 export function look() { const S = eff();
-  const m = MODES.find((x) => x.id === (S.wash === 'sky' ? 'black' : S.mode)), a = ACCENTS.find((x) => x.id === S.accent), acc = m.mono ? m.v.ink : !m.dark && a.id === 'bone' ? m.v.ink : a.v;
+  const m = MODES.find((x) => x.id === (S.wash === 'sky' ? 'black' : S.mode)), a = ACCENTS.find((x) => x.id === S.accent), acc0 = m.mono ? m.v.ink : !m.dark && a.id === 'bone' ? m.v.ink : a.v, acc = S.hue >= 0 ? hslHex(S.hue, S.hueSat, 52) : acc0;
   const lum = ((h) => { const n = parseInt(h.slice(1), 16); return (0.3 * (n >> 16 & 255) + 0.59 * (n >> 8 & 255) + 0.11 * (n & 255)) / 255; })(acc);
-  return { ...m, accentId: a.id, ground: m.v.ground, accent: acc, onAccent: m.mono ? m.v.ground : lum > 0.42 ? '#0c0c0c' : '#f2f1ec', pure: acc, scan: S.scan, grain: S.grain, corners: S.corners, layouts: Object.fromEntries(Object.keys(LAYOUTS).map((k) => [k, S[k]])) };
+  return { ...m, accentId: a.id, ground: m.v.ground, accent: acc, onAccent: m.mono && S.hue < 0 ? m.v.ground : lum > 0.42 ? '#0c0c0c' : '#f2f1ec', pure: acc, scan: S.scan, grain: S.grain, corners: S.corners, layouts: Object.fromEntries(Object.keys(LAYOUTS).map((k) => [k, S[k]])) };
 }
 function apply() { const S = eff();
   const L = look(), s = document.documentElement.style, d = document.documentElement.dataset;
@@ -197,6 +199,7 @@ export function lookPanel() {
         <p>look</p><div class="look-words" data-k="theme">${THEMES.map((t) => `<button type="button" data-v="${t.id}">${t.name}</button>`).join('')}</div>
         <p>ground</p><div class="look-row" data-k="mode">${MODES.map((m) => `<button type="button" data-v="${m.id}" title="${m.name}" aria-label="${m.name}" style="--sw:${m.v.ground};--sw2:${m.v.ink}"></button>`).join('')}</div>
         <p>accent</p><div class="look-row" data-k="accent">${ACCENTS.map((a) => `<button type="button" data-v="${a.id}" title="${a.name}" aria-label="${a.name}" style="--sw:${a.v};--sw2:${a.v}"></button>`).join('')}</div>
+        ${slide('hue', 'active colour by hand (far left: the look\'s own)', -1, 360)}${slide('hueSat', 'how strong', 0, 100)}
       </details>
       <details open><summary>the website</summary>
         <p>variant</p>${words('web', WEBS)}
@@ -217,7 +220,7 @@ export function lookPanel() {
   { const fields = [...el.querySelectorAll('.look-fields input')], now = () => osTheme() || { paper: '#1f1d1c', box: '#353431', ink: '#f3f2ed', acc: look().accent };
     el.querySelector('.look-fields').addEventListener('input', (e) => { const t = now(), patch = { os: 'custom' }; for (const [k, f] of OSKEYS) patch[k] = t[f]; patch[e.target.dataset.c] = e.target.value; setLook(patch); });
     onLook(() => { const t = now(); fields.forEach((i) => { const f = OSKEYS.find(([k]) => k === i.dataset.c)[1]; if (document.activeElement !== i && /^#[0-9a-f]{6}$/i.test(t[f])) i.value = t[f]; }); }); }
-  const SLIDES = ['skyHue', 'skySat', 'skyLight', 'skyBlur', 'washVeil', 'washBox', 'washTone', 'washBlur', 'cgrain'];
+  const SLIDES = ['skyHue', 'skySat', 'skyLight', 'skyBlur', 'washVeil', 'washBox', 'washTone', 'washBlur', 'cgrain', 'hue', 'hueSat'];
   for (const k of SLIDES) { const sl = el.querySelector('#' + k); sl.addEventListener('input', (e) => setLook({ [k]: +e.target.value })); sl.addEventListener('dblclick', () => { const d = { skyHue: 0, skyBlur: 0, washVeil: 29, washBox: 42, washTone: 0, washBlur: 14, cgrain: 0 }[k] ?? 100; sl.value = d; setLook({ [k]: d }); }); }
   // presets: the whole look as it is now, kept under a name (in this browser); pressed, it comes back; the small key beside it takes it away
   const PKEY = 'violet-presets', box = el.querySelector('#look-presets'), esc = (v) => String(v).replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`); let presets = []; try { presets = JSON.parse(localStorage.getItem(PKEY) || '[]'); } catch { /* none kept */ } if (!Array.isArray(presets)) presets = [];
