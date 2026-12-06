@@ -6,13 +6,13 @@
      grid     after the owner's picture of a studio's page: monospace, graph paper, flat grey blocks, hard keys, rows with a mark at their head
    The first site's own sections are put away while one of them is on (its order stays, at the end). */
 #v2, .v-bar { display: none; }
-html:is([data-web='grid'], [data-web='dark'], [data-web='truffle']) #v2 { display: block; }
-html:is([data-web='grid'], [data-web='dark'], [data-web='truffle']) :is(#build, #board, #kernel, #uses, #duo, #laser, .tone) { display: none; }
+html:is([data-web='grid'], [data-web='dark'], [data-web='truffle'], [data-web='kit']) #v2 { display: block; }
+html:is([data-web='grid'], [data-web='dark'], [data-web='truffle'], [data-web='kit']) :is(#build, #board, #kernel, #uses, #duo, #laser, .tone) { display: none; }
 
 #v2 { --pad: clamp(18px, 2.4vw, 40px); --vh: clamp(34px, 3.7vw, 58px); --vc: clamp(28px, 2.7vw, 42px); --vt: clamp(18px, 1.35vw, 20px); --vm: 13px; position: relative; z-index: 2; background: var(--vg); color: var(--vi); font-size: var(--vt); line-height: 1.5; }
 #v2 h2 { font-size: var(--vh); font-weight: 300; letter-spacing: -0.035em; line-height: 1.04; text-wrap: balance; }
 #v2 .link { color: inherit; text-transform: none; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
-html[data-web='truffle'] #v2 { --vg: #ffffff; --vi: #0a0a0a; --vi2: rgba(10, 10, 10, 0.62); --vr: rgba(10, 10, 10, 0.14); --vsoft: rgba(10, 10, 10, 0.05); --vpill: #f1f1f1; --vpillon: #e0e0e0; --vkey: #0a0a0a; --vkeyink: #ffffff; }
+html:is([data-web='truffle'], [data-web='kit']) #v2 { --vg: #ffffff; --vi: #0a0a0a; --vi2: rgba(10, 10, 10, 0.62); --vr: rgba(10, 10, 10, 0.14); --vsoft: rgba(10, 10, 10, 0.05); --vpill: #f1f1f1; --vpillon: #e0e0e0; --vkey: #0a0a0a; --vkeyink: #ffffff; }
 html[data-web='dark'] #v2 { --vg: transparent; --vi: #f2f1ec; --vi2: rgba(242, 241, 236, 0.68); --vr: rgba(242, 241, 236, 0.16); --vsoft: rgba(242, 241, 236, 0.07); --vpill: rgba(242, 241, 236, 0.1); --vpillon: rgba(242, 241, 236, 0.22); --vkey: #f2f1ec; --vkeyink: #0a0a0a; }
 html[data-web='grid'] #v2 { --vg: #f4f4f4; --vi: #111111; --vi2: #111111; --vr: #cdcdcd; --vsoft: #e6e6e6; --vpill: #dcdcdc; --vpillon: #111111; --vkey: #d2d2d2; --vkeyink: #111111; --vh: 15px; --vc: 15px; --vt: 15px; --vm: 15px; font-family: var(--mono); letter-spacing: -0.01em;
   background: linear-gradient(#e2e2e2 1px, transparent 1px) 0 0 / 100% 20px, linear-gradient(90deg, #e2e2e2 1px, transparent 1px) 0 0 / 20px 100%, #f4f4f4; }
@@ -26,7 +26,7 @@ html[data-web='grid'] #v2 { --vg: #f4f4f4; --vi: #111111; --vi2: #111111; --vr: 
 .v-card img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }   /* (round 81: a picture fills its card) */
 .v-photos .v-card { background: #111111 !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 .v-photos .v-pill button.on { background: linear-gradient(90deg, var(--vpillon) calc(var(--p, 0) * 100%), color-mix(in srgb, var(--vpillon) 50%, transparent) 0); }   /* (how long the picture still stays) */
-html[data-web='truffle'] .v-card:nth-child(1) { background: linear-gradient(165deg, #eceeef, #d3dade); } html[data-web='truffle'] .v-card:nth-child(2) { background: linear-gradient(165deg, #efeeeb, #dcd9d2); } html[data-web='truffle'] .v-card:nth-child(3) { background: linear-gradient(165deg, color-mix(in srgb, var(--accent) 9%, #f1efee), color-mix(in srgb, var(--accent) 22%, #e3dfdd)); } html[data-web='truffle'] .v-card:nth-child(4) { background: linear-gradient(165deg, #e8eef2, #c9d8e2); } html[data-web='truffle'] .v-card:nth-child(5) { background: linear-gradient(165deg, #e9efe4, #cfdcc4); }
+html:is([data-web='truffle'], [data-web='kit']) .v-card:nth-child(1) { background: linear-gradient(165deg, #eceeef, #d3dade); } html:is([data-web='truffle'], [data-web='kit']) .v-card:nth-child(2) { background: linear-gradient(165deg, #efeeeb, #dcd9d2); } html:is([data-web='truffle'], [data-web='kit']) .v-card:nth-child(3) { background: linear-gradient(165deg, color-mix(in srgb, var(--accent) 9%, #f1efee), color-mix(in srgb, var(--accent) 22%, #e3dfdd)); } html:is([data-web='truffle'], [data-web='kit']) .v-card:nth-child(4) { background: linear-gradient(165deg, #e8eef2, #c9d8e2); } html:is([data-web='truffle'], [data-web='kit']) .v-card:nth-child(5) { background: linear-gradient(165deg, #e9efe4, #cfdcc4); }
 html[data-web='dark'] .v-card { background: rgba(8, 10, 12, 0.42); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
 html[data-web='grid'] .v-card { border-radius: 0; background: #dcdcdc; } html[data-web='grid'] .v-card canvas { border-radius: 6px; }
 .v-cap { display: grid; justify-items: center; align-content: start; gap: 12px; min-height: 9.2em; margin-top: 36px; padding: 0 var(--pad); text-align: center; }
@@ -77,8 +77,8 @@ html[data-web='grid'] .hero-word { font-size: 9.4vw; letter-spacing: -0.07em; te
 html[data-web='grid'] .mark { font-family: var(--mono); font-size: 15px; font-weight: 400; letter-spacing: -0.01em; text-transform: uppercase; }
 
 /* ── the header after truffle.net (dark, truffle): the first site's order key at the head is put away; the bar comes once the opening is left */
-html:is([data-web='dark'], [data-web='truffle']) .bar .buy { display: none; }
-html:is([data-web='dark'], [data-web='truffle']) .v-bar { position: fixed; z-index: 45; left: 50%; top: 14px; display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 6px; width: min(460px, 100vw - 28px); height: 56px; padding: 0 8px 0 18px; border-radius: 8px; background: rgba(12, 12, 12, 0.86); color: #fff; transform: translateX(-50%); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); visibility: hidden; }
+html:is([data-web='dark'], [data-web='truffle'], [data-web='kit']) .bar .buy { display: none; }
+html:is([data-web='dark'], [data-web='truffle'], [data-web='kit']) .v-bar { position: fixed; z-index: 45; left: 50%; top: 14px; display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 6px; width: min(460px, 100vw - 28px); height: 56px; padding: 0 8px 0 18px; border-radius: 8px; background: rgba(12, 12, 12, 0.86); color: #fff; transform: translateX(-50%); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); visibility: hidden; }
 .v-bar.on { visibility: visible !important; }
 .v-mark { font-size: 20px; letter-spacing: -0.02em; } .v-bar .v-key { height: 36px; background: rgba(255, 255, 255, 0.16); color: #fff; font-size: 12px; }
 .v-menu { display: grid; place-content: center; gap: 4px; width: 40px; height: 40px; border-radius: 4px; } .v-menu i { width: 4px; height: 4px; background: #fff; }

@@ -40,12 +40,12 @@ export function mountV2(root) {
   // (round 81) a card is a picture and stays six seconds; without them it is the handset's screen playing its part of the run
   const cardsUp = (SL, photo) => { const sec = $('#v-demo', root); sec.classList.toggle('v-photos', photo);
     sec.innerHTML = `<div class="v-row">${SL.map((s, i) => `<figure class="v-card" data-i="${i}">${photo ? `<img src="${s.src}" alt="" decoding="async" style="object-position:${s.at}">` : '<canvas width="720" height="1600" aria-hidden="true"></canvas>'}</figure>`).join('')}</div>
-      <div class="v-cap" aria-live="polite"><h2 class="v-h"></h2><p class="v-p"></p></div>
+      <div class="v-cap" aria-live="polite"><p class="v-n"></p><h2 class="v-h"></h2><p class="v-p"></p></div>
       <div class="v-ctl"><div class="v-pill" role="group" aria-label="Choose a card">${SL.map((s, i) => `<button type="button" data-i="${i}" aria-label="${s.name}"><span>${s.name}</span></button>`).join('')}</div><button type="button" class="v-pause" aria-pressed="false" aria-label="Hold the cards"><i></i><i></i></button></div>`;
-    const row = $('.v-row', sec), cards = $$('.v-card', row), ctx = photo ? [] : cards.map((c) => c.firstChild.getContext('2d')), plays = photo ? [] : cards.map(() => screenPlayer()), keys = $$('.v-pill button', sec), pause = $('.v-pause', sec), hEl = $('.v-h', sec), pEl = $('.v-p', sec), len = (s) => (photo ? 6 : s.t[1] - s.t[0]);
+    const row = $('.v-row', sec), cards = $$('.v-card', row), ctx = photo ? [] : cards.map((c) => c.firstChild.getContext('2d')), plays = photo ? [] : cards.map(() => screenPlayer()), keys = $$('.v-pill button', sec), pause = $('.v-pause', sec), hEl = $('.v-h', sec), pEl = $('.v-p', sec), nEl = $('.v-n', sec), len = (s) => (photo ? 6 : s.t[1] - s.t[0]);
     let cur = -1, clock = 0, hold = 0, paused = still, seen = false, byHand = 0, drawn = photo;
     new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen && !drawn) { drawn = true; SL.forEach((s, i) => plays[i](ctx[i], (s.t[0] + s.t[1]) / 2)); } }, { threshold: 0.2 }).observe(row);
-    const show = (i, move = true) => { i = (i + SL.length) % SL.length; if (i === cur) return; cur = i; clock = 0; hold = 0; cards.forEach((c, k) => c.classList.toggle('on', k === i)); keys.forEach((b, k) => { b.classList.toggle('on', k === i); b.style.removeProperty('--p'); }); hEl.textContent = SL[i].h; pEl.innerHTML = SL[i].p;
+    const show = (i, move = true) => { i = (i + SL.length) % SL.length; if (i === cur) return; cur = i; clock = 0; hold = 0; cards.forEach((c, k) => c.classList.toggle('on', k === i)); keys.forEach((b, k) => { b.classList.toggle('on', k === i); b.style.removeProperty('--p'); }); hEl.textContent = SL[i].h; pEl.innerHTML = SL[i].p; nEl.textContent = `${String(i + 1).padStart(2, '0')} / ${String(SL.length).padStart(2, '0')}`;
       if (move && row.clientWidth) { byHand = performance.now() + 900; const c = cards[i]; row.scrollTo({ left: c.offsetLeft - (row.clientWidth - c.offsetWidth) / 2, behavior: still ? 'auto' : 'smooth' }); } };
     show(0, false);
     keys.forEach((b, i) => b.addEventListener('click', () => show(i))); cards.forEach((c, i) => c.addEventListener('click', () => show(i)));
@@ -56,14 +56,14 @@ export function mountV2(root) {
   { const probe = new Image(); probe.onload = () => cardsUp(PHOTOS, true); probe.onerror = () => cardsUp(SLIDES, false); probe.src = PHOTOS[0].src; }
 
   // the header after truffle.net (dark and truffle): the bar comes when the opening is left; out of the order key's place if that is in view
-  { const bar = document.createElement('div'); bar.className = 'v-bar'; bar.innerHTML = `<a class="v-mark" href="#top">violet</a><a class="v-key" href="#order">order <b>$${ORDER.price}</b></a><button type="button" class="v-menu" aria-expanded="false" aria-label="The parts of the page"><i></i><i></i><i></i></button><nav class="v-list" hidden>${[['agent', 'the demo'], ['v-demo', 'what it does'], ['v-security', 'security'], ['v-missions', 'missions'], ['v-questions', 'questions'], ['order', 'order']].map(([id, name]) => `<a href="#${id}">${name}</a>`).join('')}</nav>`;
+  { const bar = document.createElement('div'); bar.className = 'v-bar'; bar.innerHTML = `<a class="v-mark" href="#top">violet</a><a class="v-key" href="#order">order <b>$${ORDER.price}</b></a><button type="button" class="v-menu" aria-expanded="false" aria-label="The parts of the page"><i></i><i></i><i></i></button><nav class="v-list" hidden>${[['agent', 'the demo'], ['v-demo', 'what it does'], ['v-security', 'security'], ['v-missions', 'missions'], ['v-questions', 'questions'], ['order', 'order']].map(([id, name]) => `<a href="#${id}" data-kit="#${id.replace('v-security', 'k-math').replace('v-missions', 'k-missions')}">${name}</a>`).join('')}</nav>`;
     document.body.append(bar); const menu = $('.v-menu', bar), list = $('.v-list', bar); let on = false;
-    const wants = () => ['dark', 'truffle'].includes(document.documentElement.dataset.web) && scrollY > innerHeight * 0.55;
+    const wants = () => ['dark', 'truffle', 'kit'].includes(document.documentElement.dataset.web) && scrollY > innerHeight * 0.55;
     const set = () => { const want = wants(); if (want === on) return; on = want; bar.classList.toggle('on', on);
       if (on && !still) { const key = $('.ch-hero .key.buy'), r = key ? key.getBoundingClientRect() : null, b = bar.getBoundingClientRect(), from = r && r.width && r.bottom > 0 && r.top < innerHeight ? `inset(${Math.max(0, r.top - b.top)}px ${Math.max(0, b.right - r.right)}px ${Math.max(0, b.bottom - r.bottom)}px ${Math.max(0, r.left - b.left)}px round 4px)` : 'inset(0 44% 0 44% round 8px)';
         bar.animate([{ clipPath: from, opacity: 0.4 }, { clipPath: 'inset(0 0 0 0 round 8px)', opacity: 1 }], { duration: 420, easing: OUT }); }
       if (!on) { list.hidden = true; menu.setAttribute('aria-expanded', 'false'); } };
     addEventListener('scroll', set, { passive: true }); new MutationObserver(set).observe(document.documentElement, { attributes: true, attributeFilter: ['data-web'] }); set();
     menu.addEventListener('click', () => { const open = list.hidden; list.hidden = !open; menu.setAttribute('aria-expanded', String(open)); });
-    list.addEventListener('click', () => { list.hidden = true; menu.setAttribute('aria-expanded', 'false'); }); }
+    list.addEventListener('click', (e) => { const a = e.target.closest('a[data-kit]'); if (a && document.documentElement.dataset.web === 'kit' && a.dataset.kit !== a.getAttribute('href')) { e.preventDefault(); location.hash = a.dataset.kit; } list.hidden = true; menu.setAttribute('aria-expanded', 'false'); }); }
 }

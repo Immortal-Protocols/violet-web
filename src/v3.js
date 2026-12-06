@@ -18,10 +18,10 @@ const ALL = MISSIONS.flatMap((k) => k.items.map((m) => ({ ...m, kind: k.kind }))
 const BLOCK = 250;   // points a block of a builder's bar stands for
 
 // a block picture on its canvas: as large as the canvas is set to be (a whole number of pixels a cell), in the ink of its place
-function paint(cv, i = 0) { const px = +cv.dataset.s, st = iconStyle(), d = Math.min(2, devicePixelRatio || 1); cv.style.width = cv.style.height = `${px}px`; if (cv.width !== px * d) cv.width = cv.height = px * d;
+export function paint(cv, i = 0) { const px = +cv.dataset.s, st = iconStyle(), d = Math.min(2, devicePixelRatio || 1); cv.style.width = cv.style.height = `${px}px`; if (cv.width !== px * d) cv.width = cv.height = px * d;
   const c = cv.getContext('2d'); c.clearRect(0, 0, px * d, px * d); c.fillStyle = css('--ti', cv) || css('--ink', cv); drawRows(c, frame(cv.dataset.px, i, st), 0, 0, px * d, st); }
 const playing = new WeakMap();
-function play(cv) { const f = frames(cv.dataset.px); if (still || !moves() || !f || f.length < 2) return; clearTimeout(playing.get(cv)); let i = 1; const step = () => { if (!cv.isConnected) return; if (i < f.length) { paint(cv, i++); playing.set(cv, setTimeout(step, 1000 / fps(cv.dataset.px))); } else paint(cv, 0); }; step(); }
+export function play(cv) { const f = frames(cv.dataset.px); if (still || !moves() || !f || f.length < 2) return; clearTimeout(playing.get(cv)); let i = 1; const step = () => { if (!cv.isConnected) return; if (i < f.length) { paint(cv, i++); playing.set(cv, setTimeout(step, 1000 / fps(cv.dataset.px))); } else paint(cv, 0); }; step(); }
 
 export function mountV3(root) {
   if (!root) return;
