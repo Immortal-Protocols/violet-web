@@ -212,13 +212,14 @@ html[data-og='light'] .one-parts i { border-color: #ffffff; mix-blend-mode: diff
 /* (round 94) the points counted beside the handset, and the dots that go from the app to the count */
 .one-pts { position: fixed; z-index: 3; inset: 0; visibility: hidden; pointer-events: none; }
 .one-pts span { position: absolute; left: 0; top: 0; display: flex; align-items: baseline; gap: 0.18em; font-size: clamp(44px, 4.6vw, 76px); font-weight: 300; letter-spacing: -0.04em; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink); }
-.one-pts small { font-size: 0.3em; letter-spacing: 0; color: color-mix(in srgb, var(--ink) 62%, transparent); }
+.one-pts small { font-size: 0.42em; letter-spacing: 0; color: color-mix(in srgb, var(--ink) 62%, transparent); }
 .one-pts i { position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; background: var(--accent); opacity: 0; }
 html[data-way='box'] .one-pts span { font-family: var(--mono); font-size: 34px; letter-spacing: -0.02em; }
 
 /* (round 95) the box of the part that is spoken of (the kernel, Sentinel's) · the back's designs · the makers in the words' box */
 .one-parts i { transition: border-color 300ms var(--out); } .one-parts i[data-m='1'] { border-color: var(--accent); border-width: 2px; }
-.one-backs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: min(100%, 236px); margin-top: 16px; pointer-events: auto; } .one-backs[hidden] { display: none; }
+.one-backs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: min(100%, 236px); margin-top: 16px; pointer-events: auto; }
+.bx-say .one-backs { opacity: 0; filter: blur(8px); transition: opacity 240ms var(--out), filter 240ms var(--out); } .bx-say.typed .one-backs { opacity: 1; filter: blur(0); transition: opacity 620ms var(--out) 160ms, filter 720ms var(--out) 160ms; }
 .one-backs button { aspect-ratio: 640 / 1456; border-radius: 7px; background: var(--box) center / cover no-repeat; filter: brightness(1.7) contrast(1.4); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 26%, transparent); transition: box-shadow 180ms var(--out), transform 140ms var(--out); } .one-backs button.on { box-shadow: inset 0 0 0 2px var(--ink); } .one-backs button:active { transform: scale(0.97); }
 html[data-way='box'] .one-backs button { border-radius: 0; }
 .bx-feed { display: none; margin: 4px 0 0; padding: 0; list-style: none; } html[data-boxfeed='on'] .bx-say.typed .bx-feed { display: grid; gap: 2px; }
@@ -227,3 +228,19 @@ html[data-boxlook='solid'] .bx-feed b { color: var(--ground); } html[data-boxloo
 html[data-way='box'] .bx-say .key.hot { background: var(--ink); color: var(--ground); } @media (hover: hover) and (pointer: fine) { html[data-way='box'] .bx-say .key.hot:hover { background: color-mix(in srgb, var(--ink) 84%, var(--ground)); } }
 html[data-way='box'][data-boxlook='solid'] .bx-say .key.hot { background: var(--ground); color: var(--ink); }
 @media (max-width: 700px) { .one-backs { grid-template-columns: repeat(8, 1fr); width: 100%; gap: 5px; margin-top: 12px; } .one-backs button { border-radius: 4px; } }
+
+/* (round 96) a stage that takes more of the scroll · the proof's rules written by hand · what you get · the count of points in the way "box" */
+html:not([data-way='run']) .one-ch[style*='--long'] { height: calc(var(--n-pace, 1.4) * var(--long) * 100vh); height: calc(var(--n-pace, 1.4) * var(--long) * 100svh); }
+.bx-eq { display: block; width: min(100%, 320px); height: auto; margin: 0.95em 0 0.15em; overflow: visible; color: var(--ink); }
+.bx-eq path { stroke: currentColor; stroke-dasharray: 1.1; stroke-dashoffset: 1.1; }
+.bx-say.on.typed .bx-eq path { animation: bx-ink calc(var(--d) * 1ms) cubic-bezier(0.4, 0, 0.3, 1) calc(var(--at) * 1ms) forwards; }
+@keyframes bx-ink { to { stroke-dashoffset: 0; } }
+html[data-boxlook='solid'] .bx-eq { color: var(--ground); }
+.bx-get { display: grid; gap: 0.5em; margin: 0.95em 0 1.05em; padding: 0; list-style: none; }
+.bx-get li { display: grid; grid-template-columns: 6.6em 1fr; gap: 0 1em; opacity: 0; filter: blur(6px); transition: opacity 240ms var(--out), filter 240ms var(--out); }
+.bx-say.typed .bx-get li { opacity: 1; filter: blur(0); transition: opacity 560ms var(--out) calc(var(--i) * 110ms + 180ms), filter 660ms var(--out) calc(var(--i) * 110ms + 180ms); }
+.bx-get b { font-weight: 400; color: var(--ink); } .bx-get span { color: color-mix(in srgb, var(--ink) 66%, transparent); }
+html[data-boxlook='solid'] .bx-get b { color: var(--ground); } html[data-boxlook='solid'] .bx-get span { color: color-mix(in srgb, var(--ground) 70%, var(--ink)); }
+html[data-way='box'] .one-pts span { padding: 0.28em 0.5em 0.3em; box-shadow: inset 0 0 0 1px var(--ink); transform-origin: 50% 50%; }
+@media (prefers-reduced-motion: reduce) { .bx-eq path { stroke-dashoffset: 0; animation: none !important; } .bx-get li, .bx-say .one-backs { filter: none; } }
+.bx-say[data-get] p { display: none; }

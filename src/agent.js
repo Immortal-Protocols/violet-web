@@ -586,17 +586,40 @@ export function frameAt(t, start = 'side', view = 'list', talk = 'left', game = 
 
 // (round 77) the run's screen for any page: const play = screenPlayer(); play(ctx, t) draws the screen at the run's moment t (0 … RUNTIMES.len)
 // into a 720 × 1600 context (the handset's own screen, or any canvas of that size)
-// (round 95) the leaderboard: the people who build Violet and their points (an example, as on the page), and you going up it as your 300
-// points arrive. u 0…1 through the whole of it: the list comes · your points are counted up · your row goes past the one above it
-const BOARD = [['emre.k', 5300], ['maya-r', 3700], ['anika.s', 2425], ['you', 2200], ['tobi-w', 1850], ['lucia.m', 1525], ['kenji-o', 1200], ['sam.ade', 975]];
-function boardScreen(c, u) { const t = u * 5; c.fillStyle = dk('G'); c.fillRect(0, 0, W, H); if (ok(P.store)) c.drawImage(P.store, 0, 0, W, 96, 0, 0, W, 96);
+// (round 96) the leaderboard: everyone who builds Violet (an example, as on the page), you among them. t: seconds since it came.
+// Its moments are BOARD_T, which the page shares: your points come from outside as dots (n of them, the first landing at start + fly,
+// then one every gap), your row goes over the one above it at scoop, the key at the foot is pressed at press.
+export const BOARD_T = { n: 16, start: 1.0, gap: 0.12, fly: 0.75, scoop: 3.95, press: 6.35, len: 7.4 };
+const BOARD = [['emre.k', 5300], ['maya-r', 3700], ['anika.s', 2425], ['you', 2200], ['tobi-w', 1850], ['lucia.m', 1525], ['kenji-o', 1200], ['sam.ade', 975], ['ines-p', 775], ['hao.l', 650], ['nora-v', 475], ['dmitri.z', 350], ['priya-n', 300]];
+const ORD = (n) => n + (n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th');
+// the portraits: the placeholders of the page's own leaderboard (public/people/list.json; not in the repository, and then there are none)
+const FACES = []; let facesAsked = false;
+function askFaces() { if (facesAsked || typeof fetch === 'undefined') return; facesAsked = true;
+  fetch('/people/list.json').then((r) => (r.ok ? r.json() : [])).then((l) => { (Array.isArray(l) ? l : []).slice(0, 14).forEach((f, i) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.decoding = 'async'; im.src = f.src; const [px = '50%', py = '50%'] = String(f.pos || '').split(' '); FACES[i] = { im, px: parseFloat(px) / 100 || 0.5, py: parseFloat(py) / 100 || 0.5, zoom: f.zoom || 1 }; }); }).catch(() => {}); }
+function face(c, f, x, y, sz, letter, me) { c.save(); box(c, x, y, sz, sz, sz * 0.2); c.fillStyle = dk('FIELD'); c.fill(); c.clip();
+  if (f && ok(f.im)) { const k = Math.max(sz / f.im.naturalWidth, sz / f.im.naturalHeight) * f.zoom, dw = f.im.naturalWidth * k, dh = f.im.naturalHeight * k; try { c.filter = 'grayscale(1)'; } catch { /* drawn in its colours then */ } c.drawImage(f.im, x + (sz - dw) * f.px, y + (sz - dh) * f.py, dw, dh); try { c.filter = 'none'; } catch { /* */ } }
+  else { c.fillStyle = me ? HOT : dk('INK2'); font(c, sz * 0.46, 400); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(letter, x + sz / 2, y + sz / 2 + 2); }
+  c.restore(); }
+function boardScreen(c, t) { askFaces(); const B = BOARD_T; c.fillStyle = dk('G'); c.fillRect(0, 0, W, H); if (ok(P.store)) c.drawImage(P.store, 0, 0, W, 96, 0, 0, W, 96);
   c.fillStyle = dk('INK'); font(c, 62, 300); c.textBaseline = 'alphabetic'; c.textAlign = 'left'; c.fillText('Leaderboard', 48, 178); font(c, 30); c.fillStyle = dk('INK2'); c.fillText('Everyone who builds Violet', 48, 236);
-  const add = smooth(clamp((t - 1.3) / 1.2)), up = sp(t - 2.9, 1, 0.55), pts = Math.round(2200 + 300 * add);
-  BOARD.forEach(([name, p0], i) => { const me = name === 'you', sw = me ? -up : i === 2 ? up : 0, y = 300 + 136 * (i + sw), inn = sp(t - 0.12 - 0.05 * i, 1, 0.5); if (inn <= 0) return; c.save(); c.globalAlpha = clamp(inn * 1.4); c.translate(0, (1 - inn) * 60);
-    box(c, 24, y, 672, 128, 12); c.fillStyle = dk('BOX'); c.fill(); if (me) { c.strokeStyle = HOT; c.lineWidth = 4; box(c, 26, y + 2, 668, 124, 11); c.stroke(); }
-    const rank = me ? (up > 0.5 ? 3 : 4) : i === 2 ? (up > 0.5 ? 4 : 3) : i + 1; c.textBaseline = 'middle'; c.textAlign = 'left'; font(c, 34); c.fillStyle = dk('INK2'); c.fillText(String(rank), 56, y + 66); font(c, 40); c.fillStyle = dk('INK'); c.fillText(name, 124, y + 66);
-    c.textAlign = 'right'; font(c, 40, 300); c.fillStyle = me ? HOT : dk('INK'); c.fillText((me ? pts : p0).toLocaleString('en-US'), 628, y + 66); c.textAlign = 'left'; font(c, 24); c.fillStyle = dk('INK2'); c.fillText('pt', 638, y + 72); c.restore(); });
-  if (t > 1.1 && t < 2.9) { const k = clamp((t - 1.1) / 1.8); c.globalAlpha = Math.sin(k * Math.PI); font(c, 34); c.textBaseline = 'middle'; c.textAlign = 'right'; c.fillStyle = HOT; c.fillText('+300', 470, 300 + 136 * 3 + 66 - 12 * smooth(k)); c.globalAlpha = 1; } c.textAlign = 'left'; c.textBaseline = 'alphabetic'; }
+  let landed = 0, last = -9; for (let q = 0; q < B.n; q++) { const at = B.start + q * B.gap + B.fly, k = clamp((t - at) / 0.1); landed += k; if (k > 0) last = at; }
+  const pts = Math.round(2200 + (300 * landed) / B.n), pulse = last > 0 && landed < B.n + 1 ? Math.exp(-(t - last) * 9) : 0, up = sp(t - B.scoop, 0.82, 0.62), hit = t - B.scoop - 0.46, lift = Math.sin(Math.PI * clamp((t - B.scoop) / 0.62));
+  const rowY = (k) => (k === 0 ? 290 : 430 + (k - 1) * 100), rowH = (k) => (k === 0 ? 132 : 92);
+  const row = (i, y) => { const [name, p0] = BOARD[i], me = name === 'you', first = i === 0, h = rowH(first ? 0 : 1), inn = sp(t - 0.1 - 0.035 * i, 1, 0.45); if (inn <= 0) return;
+    const place = me ? (up > 0.5 ? 3 : 4) : i === 2 ? (up > 0.5 ? 4 : 3) : i + 1, far = place > 10; c.save(); c.globalAlpha = clamp(inn * 1.4) * (far ? 0.6 : 1); c.translate(0, (1 - inn) * 46); if (far) { try { c.filter = 'blur(5px)'; } catch { /* */ } }
+    if (me && lift > 0.002) { const g = 1 + 0.024 * lift; c.translate(360, y + h / 2); c.scale(g, g); c.translate(-360, -(y + h / 2)); }
+    box(c, 24, y, 672, h, 14); c.fillStyle = dk(first ? 'FILL' : 'BOX'); c.fill(); if (me) { c.strokeStyle = HOT; c.lineWidth = 4 + 3 * Math.max(pulse, lift); box(c, 26, y + 2, 668, h - 4, 12); c.stroke(); if (hit > 0 && hit < 0.7) { c.globalAlpha *= 0.3 * (1 - hit / 0.7) ** 2; c.fillStyle = HOT; box(c, 24, y, 672, h, 14); c.fill(); c.globalAlpha = clamp(inn * 1.4); } }
+    const cy = y + h / 2, fs = first ? 92 : 64; c.textBaseline = 'middle'; c.textAlign = 'left'; font(c, first ? 34 : 28); c.fillStyle = first || me ? dk('INK') : dk('INK2'); c.fillText(ORD(place), 48, cy + 1);
+    face(c, me ? null : FACES[i > 3 ? i - 1 : i], 132, cy - fs / 2, fs, name[0].toUpperCase(), me);
+    font(c, first ? 46 : 38); c.fillStyle = dk('INK'); c.fillText(name, 132 + fs + 26, cy + 1);
+    c.textAlign = 'right'; font(c, (first ? 46 : 38) * (me ? 1 + 0.07 * pulse : 1), 300); c.fillStyle = me ? HOT : dk('INK'); c.fillText((me ? pts : p0).toLocaleString('en-US'), 636, cy + 1); c.textAlign = 'left'; font(c, 22); c.fillStyle = dk('INK2'); c.fillText('pt', 646, cy + 7); c.restore(); };
+  for (let i = 0; i < BOARD.length; i++) { if (i === 3) continue; row(i, i === 2 ? lerp(rowY(2), rowY(3), up) : rowY(i)); } row(3, lerp(rowY(3), rowY(2), up));
+  // more of them under the tenth, lost in the ground; then the key
+  c.fillStyle = dk('G'); for (let q = 0; q < 14; q++) { c.globalAlpha = ((q + 1) / 14) ** 1.6; c.fillRect(0, 1318 + q * 9, W, 10); } c.globalAlpha = 1; c.fillRect(0, 1444, W, H - 1444);
+  { const inn = sp(t - 0.55, 1, 0.5), pr = clamp((t - B.press) / 0.14) * (1 - clamp((t - B.press - 0.3) / 0.3)); if (inn > 0) { c.save(); c.globalAlpha = clamp(inn * 1.4); c.translate(0, (1 - inn) * 46); const g = 1 - 0.022 * pr; c.translate(360, 1500); c.scale(g, g); c.translate(-360, -1500);
+      box(c, 24, 1440, 672, 120, 16); c.fillStyle = HOT; c.fill(); if (pr > 0) { c.globalAlpha *= 0.22 * pr; c.fillStyle = '#000'; c.fill(); c.globalAlpha = clamp(inn * 1.4); }
+      c.fillStyle = NIGHT; c.textBaseline = 'middle'; c.textAlign = 'left'; font(c, 44); c.fillText('Start a mission', 60, 1502); c.textAlign = 'right'; font(c, 34, 300); c.fillText('+ pt', 660, 1502); c.restore(); } }
+  c.textAlign = 'left'; c.textBaseline = 'alphabetic'; }
 
 export function screenPlayer({ game = 'raid' } = {}) {
   const S = { start: 'side', E: edge(33), R: ring(90) }; S.R.view = 'list'; S.R.bars = { h: Array.from({ length: WAVE }, (_, i) => (i < 5 ? 0 : 0.5 + 0.45 * Math.sin(i * 1.7) * Math.sin(i * 0.6))), l: 0.34, acc: 0 }; S.R.talk = 'centre'; S.game = game; S.R.game = game;

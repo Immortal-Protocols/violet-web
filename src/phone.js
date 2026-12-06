@@ -28,7 +28,7 @@ void main(){ vec4 lp = vec4(position, 1.); vec3 n = normal; vU = uv;
   #endif
   vec4 wp = modelMatrix * lp; vL = (uInv * wp).xyz; vec4 mv = viewMatrix * wp;
   vN = normalize(normalMatrix * n); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`;
-const DF = `uniform float uBandY, uBandT, uBandAmt, uZ0, uZ1, uSelA, uSelB, uSelMix, uXr, uId, uK, uUseMap; uniform sampler2D tMap;
+const DF = `uniform float uBandY, uBandT, uBandAmt, uZ0, uZ1, uSelA, uSelB, uSelMix, uXr, uId, uK, uUseMap, uChip, uChipSel; uniform sampler2D tMap;
 varying vec3 vN; varying vec3 vV; varying vec3 vL; varying vec2 vU;
 void main(){ float zz = (vL.z + .46) / .92; if (zz < uZ0 || zz > uZ1) discard;                 // 0 at the back, 1 at the glass
   float f = pow(1. - abs(dot(normalize(vN), normalize(vV))), 2.6);
@@ -36,7 +36,7 @@ void main(){ float zz = (vL.z + .46) / .92; if (zz < uZ0 || zz > uZ1) discard;  
   if (uUseMap > .5) d = uK * (.003 + .06 * texture2D(tMap, vU).r + .1 * f);                    // what is inside a board, a chip, the battery
   d *= uXr;
   float x = (vL.y - uBandY) / uBandT, band = exp(-x * x) * uBandAmt;
-  float sel = uId < .5 ? 0. : (abs(uId - uSelA) < .5 ? 1. - uSelMix : 0.) + (abs(uId - uSelB) < .5 ? uSelMix : 0.);
+  float sel = uId < .5 ? 0. : (abs(uId - uSelA) < .5 ? 1. - uSelMix : 0.) + (abs(uId - uSelB) < .5 ? uSelMix : 0.); sel = max(sel, uChip * uChipSel);
   gl_FragColor = vec4(d * (1. + band * 1.6), d * band * 1.3, d * sel * 3., 0.); }`;
 const PF = `uniform sampler2D tD; uniform float uFace, uVeil, uAmt, uPalA, uPalB, uWipe, uDark, uGain, uSpotAmt, uRing, uRingAmt, uSelOn, uMelt, uFrost, uSlide; uniform vec2 uTexel, uSpot, uCtr; uniform vec3 uInk, uHot; varying vec2 vUv;
 vec3 ramp(float t, vec3 a, vec3 b, vec3 c, vec3 d, vec3 e){ t = clamp(t, 0., 1.) * 4.; return t < 1. ? mix(a, b, t) : t < 2. ? mix(b, c, t - 1.) : t < 3. ? mix(c, d, t - 2.) : mix(d, e, t - 3.); }
@@ -117,9 +117,9 @@ export function createPhone(canvas, { shadows = true } = {}) {
   const parts = []; let partsMoved = false;
   for (const n of ['frame', 'low', 'battery', 'pcb', 'board', 'lids', 'cams']) { const g = I.A[n]; if (!g) continue; const cells = new Map(); for (const o of g.children) { if (o === I.die) continue; const k = `${Math.round(o.position.x / 1.5)}_${Math.round(o.position.y / 1.45)}`; if (!cells.has(k)) cells.set(k, []); cells.get(k).push(o); }
     [...cells.values()].sort((a, b) => b[0].position.y - a[0].position.y).forEach((list) => { const r = list.map((o) => { if (o.geometry && !o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); return (o.geometry && o.geometry.boundingSphere ? o.geometry.boundingSphere.radius : 0.3) * Math.max(o.scale.x, o.scale.y); }), size = Math.max(...r);
-      parts.push({ list, home: list.map((o) => [o.position.clone(), o.scale.clone(), o.rotation.z]), r, size, w: Math.max(3.6, Math.min(10.5, 10.8 - size * 2.1)), e: 0, v: 0, in: true, seen: false, ids: [...new Set(list.map((o) => o.userData.x && o.userData.x.id).filter((x) => x != null))] }); }); }
+      parts.push({ list, home: list.map((o) => [o.position.clone(), o.scale.clone(), o.rotation.z]), r, size, w: Math.max(2.5, Math.min(5.2, 6.0 - size * 1.15)), e: 0, v: 0, in: true, seen: false, ids: [...new Set(list.map((o) => o.userData.x && o.userData.x.id).filter((x) => x != null))] }); }); }
   // the kernel's die goes with its chip (it is lit there when the handset is taken apart)
-  { const sp0 = parts.find((p) => p.list.some((o) => Math.abs(o.position.x - SOC.x) < 0.7 && Math.abs(o.position.y - SOC.y) < 0.7)); if (sp0 && I.die && !sp0.list.includes(I.die)) { sp0.list.push(I.die); sp0.home.push([I.die.position.clone(), I.die.scale.clone(), I.die.rotation.z]); sp0.r.push(0.8); sp0.kernel = true; } }
+  { const sp0 = parts.find((p) => p.list.some((o) => Math.abs(o.position.x - SOC.x) < 0.7 && Math.abs(o.position.y - SOC.y) < 0.7)); if (sp0 && I.die && !sp0.list.includes(I.die)) { sp0.list.push(I.die); sp0.home.push([I.die.position.clone(), I.die.scale.clone(), I.die.rotation.z]); sp0.r.push(0.8); sp0.kernel = true; sp0.list.forEach((o) => { if (o !== I.die) o.userData.x = { ...(o.userData.x || {}), chip: 1 }; }); } }   /* (chip: the processor, which a view can pick out by itself: api.chip) */
   // two lamps close to the open back, so that flat parts shade from one end to the other
   const lampA = new THREE.PointLight(0xffe6cc, 0, 0, 2), lampB = new THREE.PointLight(0xcfe0ff, 0, 0, 2); lampA.position.set(-5.2, 9.5, -5.4); lampB.position.set(5.6, -8, -4.6); turn.add(lampA, lampB);
   // what a display is made of behind its glass: seen only when the handset is apart
@@ -158,8 +158,8 @@ export function createPhone(canvas, { shadows = true } = {}) {
   curtain.rotation.x = -Math.PI / 2; curtain.scale.set(1, 13, 1); curtain.visible = false; turn.add(curtain);
 
   // ── the scanner's picture: density into a target, then through a palette onto the stage
-  const DG = { uInv: { value: new THREE.Matrix4() }, uBandY: { value: 0 }, uBandT: { value: 0.42 }, uBandAmt: { value: 0 }, uZ0: { value: -1 }, uZ1: { value: 2 }, uSelA: { value: 0 }, uSelB: { value: 0 }, uSelMix: { value: 0 }, uXr: { value: 1 } };
-  const dens = (x = {}) => new THREE.ShaderMaterial({ uniforms: { ...DG, uId: { value: x.id || 0 }, uK: { value: x.k ?? 1 }, uUseMap: { value: x.map ? 1 : 0 }, tMap: { value: x.map || null } }, vertexShader: DV, fragmentShader: DF, ...ADD });
+  const DG = { uInv: { value: new THREE.Matrix4() }, uBandY: { value: 0 }, uBandT: { value: 0.42 }, uBandAmt: { value: 0 }, uZ0: { value: -1 }, uZ1: { value: 2 }, uSelA: { value: 0 }, uSelB: { value: 0 }, uSelMix: { value: 0 }, uXr: { value: 1 }, uChipSel: { value: 0 } };
+  const dens = (x = {}) => new THREE.ShaderMaterial({ uniforms: { ...DG, uId: { value: x.id || 0 }, uChip: { value: x.chip ? 1 : 0 }, uK: { value: x.k ?? 1 }, uUseMap: { value: x.map ? 1 : 0 }, tMap: { value: x.map || null } }, vertexShader: DV, fragmentShader: DF, ...ADD });
   const xray = []; I.group.traverse((o) => { if (!o.isMesh) return; const x = o.userData.x || {}; if (x.k === 0) return; o.userData.xm = dens(x); o.layers.enable(1); xray.push(o); });
   const shellScan = new THREE.Group(); { const m = new THREE.Mesh(P.bodyG, dens({ k: 1 })), b = new THREE.Mesh(P.backG, dens({ k: 0.5 })); b.position.z = -D / 2; shellScan.add(m, b); shellScan.traverse((o) => o.layers.set(1)); turn.add(shellScan); }
   const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false, samples: 4 });
@@ -278,20 +278,17 @@ export function createPhone(canvas, { shadows = true } = {}) {
     // handset fast and long to settle; back in with a soft landing; a large part slower than a small one. A part that lands or leaves
     // tells the page (api.onSeat: its size, +1 in or -1 out), so the handset can answer it
     { const ap = Math.min(1, api.apart || 0), n = parts.length, b = (1 - ap) * (n + 1.6), sp = api.apartDepth || 7.5, hh = Math.min(dt || 0.016, 0.05), steps = Math.max(1, Math.ceil(hh / 0.008)), hs = hh / steps; let live = ap > 0.0005;
-      if (live || partsMoved) { for (let i = 0; i < n; i++) { const p = parts[i], to = ap > 0.0005 ? 1 - sm((b - i) / 1.6) : 0, zeta = to > p.e ? 0.24 : 0.6;   /* (round 95: longer in settling) */ for (let q = 0; q < steps; q++) { p.v += (p.w * p.w * (to - p.e) - 2 * zeta * p.w * p.v) * hs; p.e += p.v * hs; }
+      if (live || partsMoved) { for (let i = 0; i < n; i++) { const p = parts[i], to = ap > 0.0005 && !(p.kernel && api.apartKeep) ? 1 - sm((b - i) / 1.6) : 0, om = to > p.e ? p.w : p.w * 1.45;   /* (round 96: no bounce at all: softly off, and long in coming to rest; back in a little quicker. api.apartKeep: the kernel's part stays in the handset) */ for (let q = 0; q < steps; q++) { p.v += (om * om * (to - p.e) - 2 * om * p.v) * hs; p.e += p.v * hs; }
           if (Math.abs(p.e - to) < 0.0004 && Math.abs(p.v) < 0.004) { p.e = to; p.v = 0; } else live = true;
           const inNow = p.e < 0.07; if (inNow !== p.in) { p.in = inNow; if (api.onSeat && p.seen) api.onSeat(p.size, inNow ? 1 : -1); } p.seen = true;
-          // (round 95) scattered: every part has a place of its own in the room in front of the handset's back (its place in the row gives its depth, the
-          // rest is its own); "wide" (api.apartStyle) is that room larger, the parts turned a little as they hang there
-          const wide = api.apartStyle === 'wide' ? 1.8 : 1, rr = (q) => { const x = Math.sin((i + 1) * 12.9898 + q * 78.233) * 43758.5453; return x - Math.floor(x); }, dx = (rr(1) - 0.5) * 5.4 * wide * p.e, dy = (rr(2) - 0.5) * 5.6 * wide * p.e, dz = (-0.6 + ((i + 0.5) / n) * sp * 1.25 + (rr(3) - 0.5) * 3.6) * wide * p.e, tw = (rr(4) - 0.5) * (wide > 1 ? 0.9 : 0.22) * p.e;
-          // (the kernel's part, when the handset is only taken apart and not strewn wide, stays over its own place, a little way out: the view is on it)
-          const off = p.kernel && wide === 1 ? [0, 0, 2.6 * p.e, 0] : [dx, dy, dz, tw]; p.off = off;
-          for (let q = 0; q < p.list.length; q++) { const o = p.list[q], hm = p.home[q]; o.position.set(hm[0].x + off[0], hm[0].y + off[1], hm[0].z + off[2]); o.rotation.z = hm[2] + off[3]; } }
+          // straight out, in their order (round 96; the owner: nothing strewn, nothing turned): each part's place in the row is its depth
+          const wide = api.apartStyle === 'wide' ? 1.35 : 1, z = ((i + 0.5) / n - 0.5) * 2 * sp * wide * p.e;
+          for (let q = 0; q < p.list.length; q++) { const o = p.list[q], hm = p.home[q]; o.position.set(hm[0].x * (1 + p.e * 0.1), hm[0].y * (1 + p.e * 0.1), hm[0].z + z); } }
         partsMoved = live; DG.uZ0.value = live ? -80 : -1; DG.uZ1.value = live ? 80 : 2; } }
     I.die.material.opacity = sm(s.focus) * lit * fade; I.pulse.uT.value = t; I.pulse.uAmt.value = s.pulse * lit;
     const wo = Math.max(sm((wr - 0.3) / 0.7), s.edge * 0.5) * lit; if (wo > 0.004 && !wired) wireUp(); wireM.opacity = wo * 0.8; wireHot.opacity = wo; if (wired) for (const l of wires) l.visible = wo > 0.004;
     // the laser
-    const lz = s.laser; if (lz > 0.002 && lit > 0.5) { paintLaser(Math.min(1, lz)); const on = lz < 0.998 && lz > 0.012 ? 1 : 0; curtainU.uA.value += (on - curtainU.uA.value) * k; curtain.visible = curtainU.uA.value > 0.01; const yy = FH / 2 - Math.min(1, lz) * FH; curtain.position.set(0, yy, -D / 2 - islandH(IX, yy) - 0.01); }
+    const lz = api.laser != null ? api.laser : s.laser; if (lz > 0.002 && lit > 0.5) { paintLaser(Math.min(1, lz)); const on = lz < 0.998 && lz > 0.012 ? 1 : 0; curtainU.uA.value += (on - curtainU.uA.value) * k; curtain.visible = curtainU.uA.value > 0.01; const yy = FH / 2 - Math.min(1, lz) * FH; curtain.position.set(0, yy, -D / 2 - islandH(IX, yy) - 0.01); }
     else { curtain.visible = false; if (lasered >= 0 && lz <= 0.002) { lasered = -1; paint(design); } }
 
     // the scanner's picture
@@ -306,7 +303,7 @@ export function createPhone(canvas, { shadows = true } = {}) {
       Object.assign(alert, { on: s.alert > 0.5 && at < 4.6 && at > 0.25, phase: at < 1.9 ? 'seen' : held && at < 3.3 ? 'held' : 'done', i: ai, x: p.x, y: p.y });
       DG.uInv.value.copy(inv.copy(turn.matrixWorld).invert()); DG.uBandAmt.value = s.band; DG.uBandT.value = api.bandT || 0.42; DG.uBandY.value = api.bandY != null ? api.bandY : still ? 2 : Math.sin(t * 0.62) * (H / 2 + 0.7);   /* (bandY: a view may say where the band stands) */
       const hl = Math.max(0, s.hl), ha = Math.floor(hl); DG.uSelA.value = ha; DG.uSelB.value = ha + 1; DG.uSelMix.value = sm(hl - ha); DG.uXr.value = s.xr; PU.uSelOn.value = Math.min(1, hl);
-      if (api.sel) { DG.uSelA.value = api.sel[0]; DG.uSelB.value = api.sel[1]; DG.uSelMix.value = sm(api.sel[2]); PU.uSelOn.value = api.sel[3] ?? 1; }
+      if (api.sel) { DG.uSelA.value = api.sel[0]; DG.uSelB.value = api.sel[1]; DG.uSelMix.value = sm(api.sel[2]); PU.uSelOn.value = api.sel[3] ?? 1; } { const ch = Math.max(0, Math.min(1, api.chip || 0)); DG.uChipSel.value = ch; PU.uSelOn.value = Math.max(PU.uSelOn.value, ch); }
       PU.uGain.value = 5 * (1 - 0.42 * Math.max(0, Math.min(1, api.soft || 0)));   // (api.soft: the drawing fainter, so one thing in it can be pointed at)
       PU.uMelt.value = Math.max(0, Math.min(1, api.melt || 0));
       PU.uAmt.value = sm(s.scan) * s.a * rise; PU.uFace.value = s.face; { const want = pin >= 0 ? pin : Math.round(target.pal); if (want !== PU.uPalB.value) { if (PU.uWipe.value < 0.5 || PU.uAmt.value < 0.05) { PU.uPalB.value = want; if (PU.uAmt.value < 0.05) { PU.uPalA.value = want; PU.uWipe.value = 1; } } else { PU.uPalA.value = PU.uPalB.value; PU.uPalB.value = want; PU.uWipe.value = 0; } } PU.uWipe.value = Math.min(1, PU.uWipe.value + dt / 1.1); }
@@ -341,7 +338,7 @@ export function createPhone(canvas, { shadows = true } = {}) {
   // points at that key while the handset is seen through (api.keyTint 0…1)
   const keyTintM = new THREE.MeshBasicMaterial({ color: 0xff6200, transparent: true, opacity: 0, toneMapped: false, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), keyTint = new THREE.Mesh(P.parts.power.geometry, keyTintM); keyTint.scale.set(1.5, 1.06, 3);   /* (round 93: larger, the owner: "not highlighted enough") */ keyTint.visible = false; P.parts.power.add(keyTint);   // (a little proud of the real key, so it is seen from the front too)
   const api = { osTheme: (t) => P.screen.theme(t), light: 'studio', lightAt: 0.3, target, state: s, frame, resize, pointer, sky, turnBy, orientAmt: 0, front: 1, glare: 1, rawScreen: (v) => P.screen.raw(!!v), press: (v) => { P.parts.power.position.x = KEYX - 0.07 * Math.max(0, Math.min(1, v)); }, setDesign, addDesign, setScreens, replay, film, scrub, setMode, project, designCanvas: (i) => cvs[i], back: P.back, rules: I.etch, alert, apart, canvas,
-    get design() { return design; }, get designs() { return cvs.length; }, onDesign: null, onScreen: null, veil: 0, sel: null, spot: null, bandY: null, keyTint: 0, keyInk: false, flare: 0, turn, after: null, apart: 0, apartDepth: 7.5, onSeat: null, bandT: 0.42, apartStyle: '', partIds: parts.map((p) => p.ids), partKernel: parts.findIndex((p) => p.kernel), hide: false, partCount: parts.length,
+    get design() { return design; }, get designs() { return cvs.length; }, onDesign: null, onScreen: null, veil: 0, sel: null, spot: null, bandY: null, keyTint: 0, keyInk: false, flare: 0, turn, after: null, apart: 0, apartDepth: 7.5, onSeat: null, bandT: 0.42, apartStyle: '', apartKeep: false, chip: 0, laser: null, partIds: parts.map((p) => p.ids), partKernel: parts.findIndex((p) => p.kernel), hide: false, partCount: parts.length,
     // where every part is on the window now: out[i] = [left, top, right, bottom, how far it is out (0…1)]
     partRect(i, out) { const p = parts[i]; if (!p) return null; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, z = 0; for (let q = 0; q < p.list.length; q++) { const o = p.list[q], r = p.r[q]; x0 = Math.min(x0, o.position.x - r); y0 = Math.min(y0, o.position.y - r); x1 = Math.max(x1, o.position.x + r); y1 = Math.max(y1, o.position.y + r); z += o.position.z / p.list.length; } out[0] = x0; out[1] = y0; out[2] = x1; out[3] = y1; out[4] = z; return out; },   // (a part's place now, in the handset's own measure: for the mark that goes with it)
     partBoxes(out) { for (let i = 0; i < parts.length; i++) { const p = parts[i]; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let q = 0; q < p.list.length; q++) { const o = p.list[q], r = p.r[q], a = project(o.position.x - r, o.position.y + r, o.position.z), b = project(o.position.x + r, o.position.y - r, o.position.z); x0 = Math.min(x0, a.x, b.x); y0 = Math.min(y0, a.y, b.y); x1 = Math.max(x1, a.x, b.x); y1 = Math.max(y1, a.y, b.y); } out[i] = [x0, y0, x1, y1, Math.max(0, p.e)]; } return parts.length; },

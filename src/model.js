@@ -117,7 +117,8 @@ export const DESIGNS = [
     c.fillStyle = mark(0.7); c.beginPath(); c.arc(cx, cy, 11, 0, 7); c.fill();
   } },
 ];
-export function wordmark(c) { c.save(); c.fillStyle = PLATE; c.fillRect(TW / 2 - 70, TH - 118, 140, 46); c.fillStyle = mark(0.5); c.font = '500 31px "Space Grotesk Variable", sans-serif'; c.textAlign = 'center'; c.letterSpacing = '-1px'; c.fillText('violet', TW / 2, TH - 84); c.restore(); }
+export const MARK = { on: true };   // (a page may leave the word off the back: MARK.on = false before the handset is made)
+export function wordmark(c) { if (!MARK.on) return; c.save(); c.fillStyle = PLATE; c.fillRect(TW / 2 - 70, TH - 118, 140, 46); c.fillStyle = mark(0.5); c.font = '500 31px "Space Grotesk Variable", sans-serif'; c.textAlign = 'center'; c.letterSpacing = '-1px'; c.fillText('violet', TW / 2, TH - 84); c.restore(); }
 export function drawDesign(d) {
   const cv = document.createElement('canvas'); cv.width = TW; cv.height = TH; const c = cv.getContext('2d');
   c.fillStyle = PLATE; c.fillRect(0, 0, TW, TH); c.save(); d.draw(c); c.restore(); wordmark(c);
