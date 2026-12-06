@@ -365,48 +365,7 @@ html[data-heading='3'] :is(.board-xd, .board-xe) .board-h, html[data-heading='3'
 #board .board-loop .board-card:first-child .board-pts { color: var(--ink); } #board .board-loop .board-card.on .board-pts { color: var(--accent); }
 #board .board-card.board-yours .board-pts { color: var(--on-accent); }
 
-/* two layouts with the others at the left and right of the first (the owner: "they should be to the left and right side")
-   s  one row over the whole page: the first in the middle, the tallest and widest; each place further out a step lower and narrower
-   t  the first three large in the middle; everyone after them as small plates in two wings */
-.board-stage, .board-wings { padding: 0 var(--m); }
-.board-stage, .board-trio { --bh: clamp(360px, 32vw, 470px); display: flex; align-items: flex-end; justify-content: center; gap: var(--seam); }
-.board-st { flex: 1 1 0; min-width: 0; } #board .board-st .board-card { width: 100%; height: calc(var(--bh) - 190px); }
-#board .board-st .board-card:first-child .board-pts { color: var(--ink); } #board .board-st0 .board-card .board-pts { color: var(--accent); }
-.board-st0 { flex-grow: 1.5; } #board .board-st0 .board-card { height: var(--bh); }
-.board-st1 { flex-grow: 1.22; } #board .board-st1 .board-card { height: calc(var(--bh) - 62px); }
-.board-st2 { flex-grow: 1.04; } #board .board-st2 .board-card { height: calc(var(--bh) - 124px); }
-.board-st3 { flex-grow: 0.9; }
-/* a narrow card: the name and the points one under the other, what they built left out, the place as its number's words in a smaller plate */
-#board :is(.board-st2, .board-st3) .board-card { grid-template-columns: minmax(0, 1fr); padding-bottom: 16px; }
-#board :is(.board-st2, .board-st3) .board-card h3 { grid-column: 1; grid-row: 2; font-size: clamp(17px, 1.5vw, 22px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-#board :is(.board-st2, .board-st3) .board-card .board-pts { grid-column: 1; grid-row: 3; padding: 0 12px; margin-top: 4px; text-align: left; } #board :is(.board-st2, .board-st3) .board-card .board-pts b { font-size: clamp(17px, 1.5vw, 22px); }
-#board :is(.board-st2, .board-st3) .board-card :is(.board-built, .board-made) { display: none; }
-#board :is(.board-st2, .board-st3) .board-card .board-face { margin-bottom: 12px; }
-#board .board-st0 .board-card h3 { font-size: clamp(28px, 2.8vw, 42px); } #board .board-st0 .board-card .board-pts b { font-size: clamp(34px, 3.4vw, 52px); }
-#board .board-st1 .board-card h3 { font-size: clamp(21px, 2vw, 30px); } #board .board-st1 .board-card .board-pts b { font-size: clamp(20px, 1.9vw, 28px); }
-#board .board-st1 .board-built li { padding: 6px 11px; font-size: 13px; }
-/* t */
-.board-wings { display: grid; grid-template-columns: minmax(170px, 0.62fr) minmax(0, 3fr) minmax(170px, 0.62fr); align-items: end; gap: var(--seam); max-width: 1480px; margin-inline: auto; }
-.board-wing { display: grid; gap: var(--seam); min-width: 0; }
-.board-trio { --bh: clamp(380px, 34vw, 500px); }
-#board .board-mini { position: relative; display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 0 12px; padding: 14px 16px 14px 14px; border-radius: var(--r); color: inherit; }
-#board .board-mini .board-face { grid-row: 1 / 3; width: 44px; height: 44px; }
-#board .board-mini h3 { grid-column: 2; grid-row: 1; font-size: 17px; font-weight: 400; letter-spacing: -0.01em; line-height: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#board .board-mini .board-pts { grid-column: 2; grid-row: 2; font-size: 13px; line-height: 18px; text-align: left; color: var(--ink-2); } #board .board-mini .board-pts b { margin-right: 3px; font-size: 15px; font-weight: 400; letter-spacing: 0; color: var(--ink); }
-#board .board-mini .board-place { grid-column: 3; grid-row: 1 / 3; font-size: 26px; font-weight: 300; letter-spacing: -0.04em; line-height: 1; color: var(--ink-3); font-variant-numeric: tabular-nums; }
-#board .board-mini.board-yours { background: var(--accent); } #board .board-mini.board-yours :is(h3, .board-pts, .board-pts b) { color: var(--on-accent); } #board .board-mini.board-yours .board-place { color: var(--on-accent); opacity: 0.7; }
-/* s: in the one row every card is narrow: the name, and under it the points (on one line they ran into each other) */
-#board .board-stage .board-card { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto auto auto; }
-#board .board-stage .board-card h3 { grid-column: 1; grid-row: 2; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#board .board-stage .board-card .board-pts { grid-column: 1; grid-row: 3; margin-top: 4px; padding: 0 12px; text-align: left; }
-#board .board-stage .board-card :is(.board-built, .board-made) { grid-row: 4; }
-#board .board-stage .board-st1 .board-card :is(.board-built, .board-made) { display: none; }
-#board .board-stage .board-st0 .board-card .board-pts b { font-size: clamp(30px, 3vw, 44px); }
-
 /* ── round 69: points are in the accent on every card; s: every place a height of its own (the second and third were one height: "it looks like a
    pyramid"), smaller corners; t is gone */
 #board .board-card .board-pts, #board .board-card:first-child .board-pts, #board .board-loop .board-card:first-child .board-pts, #board .board-st .board-card:first-child .board-pts { color: var(--accent); }
 #board .board-card.board-yours .board-pts { color: var(--on-accent); }
-#board .board-stage .board-st .board-card { height: calc(var(--bh) - var(--drop, 0px)); border-radius: 26px; }
-#board .board-stage .board-card .board-face { border-radius: 17px; }
-#board .board-stage .board-rank { top: 18px; left: 18px; }

@@ -74,12 +74,13 @@ if (!saved.d6) for (const k of ['share', 'boxes', 'board', 'build', 'order', 'he
 if (!saved.d9) delete saved.game;   // the shooter became the first game (the game kept before is forgotten once)
 if (!saved.d8) delete saved.sky;   // and its ground is r (the greyer j): the ground kept before is forgotten once
 if (!saved.d7) for (const k of ['wash', 'washAfter', 'curve']) delete saved[k];   // round 54: the owner's "set 2" became the first look
+if (!saved.d10) for (const k of ['build', 'board', 'boardname', 'heading', 'pboard', 'pbuild', 'porder', 'order', 'says', 'ptsfx', 'psteps', 'skip', 'steps', 'flow', 'cam', 'game', 'share', 'makers', 'boxes', 'drive', 'talk', 'kernel', 'proof', 'ktext']) delete saved[k];   // round 72: the owner's choices of 6 Dec are the first ones; what was kept for them before is forgotten once
 if (!saved.f2) delete saved.flow;   // and the flow chosen before "push" became the first (round 46)
 const pick = (k, list, d) => { const v = q.get(k) || saved[k] || d; return list.includes(v) ? v : d; };
 const th = THEMES.find((t) => t.id === q.get('theme'));
 const state = { mode: th ? th.mode : pick('mode', MODES.map((m) => m.id), 'plan3'), accent: th ? th.accent : pick('accent', ACCENTS.map((a) => a.id), 'brick'),   /* (the owner's look of 5 Dec: the ground of plan 3, the accent Oxide light) */ scan: pick('scan', SCANS, 'auto'), grain: pick('grain', GRAINS, 'fine'), corners: pick('corners', CORNERS, 'round') };
 // the layouts the owner chose (round twelve); any other section starts on its first
-const FIRST = { hero: 'd', words: 'e', security: 'd', can: 'b', build: 'g', board: 'e', heading: '3', order: 'a', source: 'h', type: 'favorit', steps: 'b', flow: 'push', sky: 'r', makers: 'both', cam: 'moves', talk: 'centre', boxes: 'ahead', share: 'pills', drive: 'time', wash: 'sky', washAfter: 'return', curve: 'on', game: 'raid' };
+const FIRST = { hero: 'd', words: 'e', security: 'd', can: 'b', build: 'o', board: 'f', boardname: 'leaderboard', heading: '3',   /* (round 72: build o, board f, "Leaderboard.": the owner's screenshots of 6 Dec) */ order: 'a', source: 'h', type: 'favorit', steps: 'b', flow: 'push', sky: 'r', makers: 'both', cam: 'moves', talk: 'centre', boxes: 'ahead', share: 'pills', drive: 'time', wash: 'sky', washAfter: 'return', curve: 'on', game: 'raid' };
 // grain in the containers: 0 none … 60 strong; a tile of specks made once for each strength
 state.cgrain = Math.max(0, Math.min(60, +(q.get('cgrain') ?? saved.cgrain ?? 0) || 0)); let tileOf = -1;
 // the opening's ground: its hue turned (degrees), the strength of its colour and its lightness (per cent), a blur (px)
@@ -88,7 +89,7 @@ state.skyHue = num('skyHue', 0, -180, 180); state.skySat = num('skySat', 100, 0,
 function containerGrain(v) { const d = document.documentElement; d.dataset.cgrain = v > 0 ? '1' : '0'; if (v === tileOf || v <= 0) return; tileOf = v;
   const n = 200, cv = document.createElement('canvas'); cv.width = cv.height = n; const c = cv.getContext('2d'), im = c.createImageData(n, n), a = im.data;
   for (let i = 0; i < a.length; i += 4) { const l = Math.random() < 0.5 ? 0 : 255, r = (Math.random() + Math.random()) / 2; a[i] = a[i + 1] = a[i + 2] = l; a[i + 3] = Math.round(r * r * v * 2.4); } c.putImageData(im, 0, 0); d.style.setProperty('--cgrain', `url(${cv.toDataURL('image/png')})`); }
-state.t2 = 1; state.s2 = 1; state.f2 = 1; state.d5 = 1; state.d6 = 1; state.d7 = 1; state.d8 = 1; state.d9 = 1;
+state.d10 = 1; state.t2 = 1; state.s2 = 1; state.f2 = 1; state.d5 = 1; state.d6 = 1; state.d7 = 1; state.d8 = 1; state.d9 = 1;
 export function registerLayouts(key, list) { LAYOUTS[key] = list; state[key] = pick(key, list, FIRST[key] || list[0]); }
 
 // the faces to try the page in (those installed on this Mac; none is shipped): chosen in the look menu

@@ -81,11 +81,7 @@ const pad = (d) => `<button type="button" class="paddle${d < 0 ? ' back' : ''}" 
 // the people after the third, small: the mark or photograph, the name, the points, the place
 const mini = (p, i) => wrap(p, 'cbox board-mini', `${pic(p)}<h3>${esc(p.name)}</h3><span class="board-pts"><b>${fmt(points(p))}</b> pt</span><span class="board-place">${i + 1}</span>`);
 const YOU = (n) => `<a class="cbox board-mini board-yours" href="#build"><i class="board-face board-plus" aria-hidden="true"></i><h3>you?</h3><span class="board-pts"><b>0</b> pt</span><span class="board-place">${n}</span></a>`;
-// round 65: two layouts with the others at the left and right of the first (the owner: "they should be to the left and right side")
-const SIDE = [5, 3, 1, 0, 2, 4, 6];   // one row, by place: the sixth, the fourth, the second, the first, the third, the fifth, the seventh
 const body = {
-  // s: one row over the whole page, the first in the middle, tallest and widest; every place further out is a step lower and narrower, to both sides
-  s() { const all = people().slice(0, 7); return `<div class="board-stage">${SIDE.filter((i) => all[i]).map((i) => `<div class="board-st board-st${Math.ceil(i / 2)} rise" style="--d:${Math.ceil(i / 2) * 90}ms;--drop:${[0, 54, 96, 136, 170, 200, 226][i]}px">${person(all[i], i)}</div>`).join('')}</div>`; },
   // f: the first in the middle, the second at the left, the third at the right, and so on outward: it begins on the first
   // and can be pushed either way without end (the row is laid three times; at rest it steps back into its middle copy)
   f() { const all = people().slice(0, 9), left = all.filter((_, i) => i % 2 === 1).reverse(), right = all.filter((_, i) => i && i % 2 === 0), seq = [...left, all[0], ...right], one = seq.map((p) => person(p, all.indexOf(p))).join('');
@@ -115,13 +111,13 @@ const body = {
 const HEAD = `<header class="board-say rise"><h2 class="board-h">Top contributors.</h2><p class="body">Everyone who builds a part of Violet earns points for it.</p>
   <div class="board-mode"><button type="button" class="chip board-demo"></button><span class="board-note">an example of how it could look</span></div><div class="layouts" data-layouts="board"></div><div class="layouts" data-layouts="pboard" data-label="phone"></div><div class="layouts named" data-layouts="boardname" data-label="title"></div><div class="layouts" data-layouts="heading" data-label="heading"></div></header>`;
 // the section's heading: "Built together." or "Leaderboard." (round 63: the owner wants to see both)
-registerLayouts('boardname', ['built', 'leaderboard']); let nameV = 'built';
+registerLayouts('boardname', ['leaderboard', 'built']); let nameV = 'leaderboard';
 // on a phone the section has its own choice among its layouts, f first (round 58; the owner: "for mobile, layout F is probably the best")
 registerLayouts('pboard', ['d', 'f', 'e', 'h']);   // (round 65: d first; the owner: "on phone D, I really like this")
 
 export default {
   id: 'board',
-  layouts: ['e', 'f', 's', 'h', 'd'],
+  layouts: ['f', 'e'],   // (round 72: a wide page ships with these two; h and d are a phone's, below)
   mount(el, ctx) {
     // grain over the portraits, as film has it (one tile of specks, made once): so they are not flat
     { const n = 256, cv = document.createElement('canvas'); cv.width = cv.height = n; const c = cv.getContext('2d'), im = c.createImageData(n, n), a = im.data;
@@ -144,13 +140,13 @@ export default {
         row.addEventListener('scroll', () => { clearTimeout(timer); timer = setTimeout(() => { if (on < 0) return; const copy = Math.floor(on / n); if (copy !== 1) { row.style.scrollSnapType = 'none'; row.style.scrollBehavior = 'auto'; row.scrollLeft += (1 - copy) * span(); row.style.scrollSnapType = ''; row.style.scrollBehavior = ''; mark(); } }, 140); }, { passive: true }); }
       row.addEventListener('scroll', mark, { passive: true }); new ResizeObserver(mark).observe(row); mark(); pads.forEach((b) => b.addEventListener('click', () => to(on + +b.dataset.d * (mid ? 1 : 2)))); if (mid) cards.forEach((c, i) => c.addEventListener('click', (e) => { if (i !== on) { e.preventDefault(); to(i); } })); };
     const fill = () => { const box = $('.board-body', el); if (!box) return; box.innerHTML = (body[cur] || body.a)(); wire(); $('.board-demo', el).textContent = demo ? 'as it is today' : 'as it could look'; $('.board-note', el).hidden = !demo; rise(el); };
-    let desk = 'e', ph = 'd', shownV = '';
-    const render = (v) => { cur = body[v] ? v : 'a'; el.innerHTML = `<div class="board-${'defghs'.includes(cur) ? 'x' + (cur === 'f' ? 'd' : 'ghs'.includes(cur) ? 'e' : cur) : cur}">${'defghs'.includes(cur) ? HEAD.replace('Top contributors.', nameV === 'leaderboard' ? 'Leaderboard.' : 'Built together.').replace('<p class="body">Everyone who builds a part of Violet earns points for it.</p>', '') : HEAD}<div class="board-body"></div></div>`; fill();
+    let desk = 'f', ph = 'd', shownV = '';
+    const render = (v) => { cur = body[v] ? v : 'a'; el.innerHTML = `<div class="board-${'defgh'.includes(cur) ? 'x' + (cur === 'f' ? 'd' : 'gh'.includes(cur) ? 'e' : cur) : cur}">${'defgh'.includes(cur) ? HEAD.replace('Top contributors.', nameV === 'leaderboard' ? 'Leaderboard.' : 'Built together.').replace('<p class="body">Everyone who builds a part of Violet earns points for it.</p>', '') : HEAD}<div class="board-body"></div></div>`; fill();
       facesReady.then(() => { if (FACES.length && el.isConnected && !el.dataset.faced) { el.dataset.faced = '1'; fill(); } });
       $('.board-demo', el).addEventListener('click', () => { demo = !demo; fill(); if (!demo) ask().then(() => { if (!demo) fill(); }); }); };
     const show = () => { const v = innerWidth < 821 && document.documentElement.dataset.narrow !== 'before' ? ph : desk; el.dataset.v = v; if (v === shownV) return false; shownV = v; render(v); return true; };
     ctx.onLayout((v) => { desk = v; show(); });
-    ctx.onLook((L) => { ph = L.layouts.pboard || 'd'; const n = L.layouts.boardname || 'built'; if (n !== nameV) { nameV = n; shownV = ''; } if (show()) { layoutKeys(el); rise(el); } });
+    ctx.onLook((L) => { ph = L.layouts.pboard || 'd'; const n = L.layouts.boardname || 'leaderboard'; if (n !== nameV) { nameV = n; shownV = ''; } if (show()) { layoutKeys(el); rise(el); } });
     // "be on it" goes to the open parts
     // a look whose accent is its ink (the lilac one): the leader's bar is then drawn in the ground's colour
     ctx.onLook(() => { el.toggleAttribute('data-mono', css('--accent', el) === css('--ink', el)); });

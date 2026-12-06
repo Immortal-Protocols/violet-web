@@ -191,7 +191,7 @@ function stage() {
     // Four seconds after Missions was pressed in the Store the page goes on to the missions, once, and only if the reader has not touched the page since.
     // It is the one place where the page moves without the reader.
     { const at = demo.marks().miss; if (z.t < at - 1) missAt = 0; else if (!missAt && z.t >= at) missAt = performance.now();
-      if (missAt && !wentOn && z.t >= at + 4 && userAt < missAt && !calmPage) { const b = secA.getBoundingClientRect(), to = document.getElementById('build'); wentOn = true; if (to && b.top <= 0 && b.bottom >= innerHeight) { ranOnce = true; trim(); requestAnimationFrame(() => glideTo(to)); } } }
+      if (missAt && !wentOn && z.t >= demo.marks().mpick + 0.9 && userAt < missAt && !calmPage) { const b = secA.getBoundingClientRect(), to = document.getElementById('build'); wentOn = true; if (to && b.top <= 0 && b.bottom >= innerHeight) { ranOnce = true; trim(); requestAnimationFrame(() => glideTo(to)); } } }
     fx(z.t); tapSet(z); };
 
   // the words of an act's chapters: in place while their chapter is read, drifting up and out between
