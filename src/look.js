@@ -1,3 +1,4 @@
+import { BACKDROPS } from './backdrops.js';
 // The look of the site: a ground, an accent, how strong the film grain is, the scan's colours, and which layout each
 // section that has more than one is shown in. Chosen in a small panel and kept in this browser.
 // A link can set them too: ?theme=paper  or  ?mode=coal&accent=pink&grain=fine&uses=b&store=c
@@ -132,9 +133,12 @@ export const OSTHEMES = {
   graphite: { paper: '#2b2c2e', box: '#3d3e41', ink: '#ecebe6', acc: '#ff5a14' }, black: { paper: '#000000', box: '#1d1d1f', ink: '#f2f1ec', acc: '#e03a2f' }, ink: { paper: '#050505', box: '#171717', ink: '#f2f1ec', acc: '#ffffff' },
   violet: { paper: '#1a1526', box: '#2c2342', ink: '#ece8f7', acc: '#a98bff' }, amber: { paper: '#120d05', box: '#261c0b', ink: '#ffb648', acc: '#ff7a1a' } };
 // (round 76) a variant of the whole website: what it sets stands in place of the look's own choices while it is on
+// (round 79) a studio ground in place of the sky: one of the owner's nine (src/backdrops.js), out of focus, with grain
+export const STUDIOS = ['off', ...Object.keys(BACKDROPS)]; registerLayouts('studio', STUDIOS); state.studioGrain = num('studioGrain', 24, 0, 70);
+const studioLight = (S) => !!BACKDROPS[S.studio] && BACKDROPS[S.studio].lum > 0.5;
 export const WEBS = ['own', 'truffle', 'grid']; registerLayouts('web', WEBS);
 const WEBSTATE = { truffle: { mode: 'white', wash: 'off', type: 'diatype', corners: 'soft', grain: 'off', cgrain: 0, hero: 'b', words: 'a', herosub: 'on' }, grid: { mode: 'white', wash: 'off', type: 'mono', corners: 'square', grain: 'off', cgrain: 0, hero: 'b', words: 'a', herosub: 'on' } };
-const eff = () => (WEBSTATE[state.web] ? { ...state, ...WEBSTATE[state.web] } : state);
+const eff = () => { const S = WEBSTATE[state.web] ? { ...state, ...WEBSTATE[state.web] } : state; return studioLight(S) ? { ...S, washTone: 100 } : S; };   // (a light studio ground: light cards with dark ink on it)
 export const OSLOOKS = ['page', ...Object.keys(OSTHEMES), 'custom']; registerLayouts('os', OSLOOKS);
 const OSKEYS = [['osPaper', 'paper', 'background'], ['osBox', 'box', 'widgets'], ['osInk', 'ink', 'text and pictures'], ['osAcc', 'acc', 'accent']];
 for (const [k, f] of OSKEYS) state[k] = /^#[0-9a-f]{6}$/i.test(saved[k] || '') ? saved[k] : OSTHEMES.black[f];
@@ -148,8 +152,18 @@ state.washTone = num('washTone', 0, 0, 100);   // how light the cards are on the
 state.washVeil = num('washVeil', 29, 0, 80); state.washBox = num('washBox', 42, 0, 95); state.washBlur = num('washBlur', 14, 0, 40);
 
 const hslHex = (h, s, l) => { s /= 100; l /= 100; const k = (n) => (n + h / 30) % 12, a = s * Math.min(l, 1 - l), f = (n) => Math.round(255 * (l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1)))).toString(16).padStart(2, '0'); return `#${f(0)}${f(8)}${f(4)}`; };
+// the studio ground: one fixed layer behind the page (not on the pages that have a ground of their own), the tiny picture out of focus, grain over it
+let studioGrainImg = '';
+function studioGround(S) {
+  const b = BACKDROPS[S.studio], own = document.body && document.body.matches('.sl-page, .cr-page, .gr-page'), d = document.documentElement.dataset; let el = document.getElementById('studio-bg');
+  d.studio = b && !own ? S.studio : 'off'; if (!b || own || !document.body) { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'studio-bg'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = '<i></i><b></b>'; document.body.prepend(el);
+    if (!studioGrainImg) { const n = 256, cv = document.createElement('canvas'); cv.width = cv.height = n; const c = cv.getContext('2d'), im = c.createImageData(n, n), a = im.data; for (let i = 0; i < a.length; i += 4) { const v = 128 + ((Math.random() + Math.random() + Math.random()) / 3 - 0.5) * 220; a[i] = a[i + 1] = a[i + 2] = Math.max(0, Math.min(255, v)); a[i + 3] = 255; } c.putImageData(im, 0, 0); studioGrainImg = `url(${cv.toDataURL('image/png')})`; }
+    el.style.setProperty('--grain-img', studioGrainImg); }
+  el.firstChild.style.backgroundImage = `url(${b.src})`; el.style.setProperty('--sg', (S.studioGrain / 100).toFixed(2));
+}
 export function look() { const S = eff();
-  const m = MODES.find((x) => x.id === (S.wash === 'sky' ? 'black' : S.mode)), a = ACCENTS.find((x) => x.id === S.accent), acc0 = m.mono ? m.v.ink : !m.dark && a.id === 'bone' ? m.v.ink : a.v, acc = S.hue >= 0 ? hslHex(S.hue, S.hueSat, 52) : acc0;
+  const m = MODES.find((x) => x.id === (studioLight(S) ? 'paper' : S.wash === 'sky' ? 'black' : S.mode)), a = ACCENTS.find((x) => x.id === S.accent), acc0 = m.mono ? m.v.ink : !m.dark && a.id === 'bone' ? m.v.ink : a.v, acc = S.hue >= 0 ? hslHex(S.hue, S.hueSat, 52) : acc0;
   const lum = ((h) => { const n = parseInt(h.slice(1), 16); return (0.3 * (n >> 16 & 255) + 0.59 * (n >> 8 & 255) + 0.11 * (n & 255)) / 255; })(acc);
   return { ...m, accentId: a.id, ground: m.v.ground, accent: acc, onAccent: m.mono && S.hue < 0 ? m.v.ground : lum > 0.42 ? '#0c0c0c' : '#f2f1ec', pure: acc, scan: S.scan, grain: S.grain, corners: S.corners, layouts: Object.fromEntries(Object.keys(LAYOUTS).map((k) => [k, S[k]])) };
 }
@@ -160,7 +174,7 @@ function apply() { const S = eff();
   { const m = /^#([0-9a-f]{6})$/i.exec(L.v.ink || ''); if (m) { const n = parseInt(m[1], 16), c = `${n >> 16}, ${(n >> 8) & 255}, ${n & 255}`; s.setProperty('--soft', `rgba(${c}, 0.05)`); s.setProperty('--soft-2', `rgba(${c}, 0.09)`); } }
   if (S.wash === 'sky') { const b = S.washBox / 100, tn = S.washTone / 100, mx = (lo, hi) => Math.round(lo + (hi - lo) * tn), rgb = `${mx(10, 242)}, ${mx(14, 241)}, ${mx(18, 236)}`; s.setProperty('--soft', `rgba(${rgb}, ${b.toFixed(3)})`); s.setProperty('--soft-2', `rgba(${rgb}, ${Math.min(0.97, b + 0.16).toFixed(3)})`); s.setProperty('--box', `rgba(${rgb}, ${b.toFixed(3)})`); s.setProperty('--wash-veil', (S.washVeil / 100).toFixed(3)); s.setProperty('--wash-blur', `${S.washBlur}px`); } else s.removeProperty('--box-wash');
   d.washblur = S.wash === 'sky' && S.washBlur > 0 ? '1' : '0'; d.washbox = S.wash === 'sky' && S.washTone > 52 ? 'light' : 'dark';
-  face(S.type); { const f = [S.skyHue ? `hue-rotate(${S.skyHue}deg)` : '', S.skySat !== 100 ? `saturate(${S.skySat / 100})` : '', S.skyLight !== 100 ? `brightness(${S.skyLight / 100})` : '', S.skyBlur ? `blur(${S.skyBlur}px)` : ''].filter(Boolean).join(' '); s.setProperty('--sky-filter', f || 'none'); s.setProperty('--sky-zoom', S.skyBlur ? (1 + S.skyBlur / 240).toFixed(3) : '1'); } containerGrain(S.cgrain); d.mode = L.id; d.wash = S.wash || 'off'; d.dark = L.dark ? '1' : '0'; d.corners = L.corners; d.icons = S.icons; d.web = S.web; for (const k in LAYOUTS) document.querySelectorAll(`[data-layout="${k}"]`).forEach((el) => { el.dataset.v = S[k]; });
+  face(S.type); { const f = [S.skyHue ? `hue-rotate(${S.skyHue}deg)` : '', S.skySat !== 100 ? `saturate(${S.skySat / 100})` : '', S.skyLight !== 100 ? `brightness(${S.skyLight / 100})` : '', S.skyBlur ? `blur(${S.skyBlur}px)` : ''].filter(Boolean).join(' '); s.setProperty('--sky-filter', f || 'none'); s.setProperty('--sky-zoom', S.skyBlur ? (1 + S.skyBlur / 240).toFixed(3) : '1'); } containerGrain(S.cgrain); d.mode = L.id; d.wash = S.wash || 'off'; d.dark = L.dark ? '1' : '0'; d.corners = L.corners; d.icons = S.icons; d.web = S.web; studioGround(S); for (const k in LAYOUTS) document.querySelectorAll(`[data-layout="${k}"]`).forEach((el) => { el.dataset.v = S[k]; });
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', L.ground);
   for (const fn of listeners) fn(L);
 }
@@ -187,7 +201,7 @@ export function lookPanel() {
         <button type="button" class="look-copy" id="lookCopy">copy this look as text</button>
       </details>
       <details open><summary>background</summary>
-        <p>picture</p>${words('sky', SKIES)}<p>motion</p>${words('skymove', MOVES)}<p>curve of a globe</p>${words('curve', CURVES)}
+        <p>studio ground, in place of the sky</p>${words('studio', STUDIOS)}${slide('studioGrain', 'its grain', 0, 70)}<p>picture</p>${words('sky', SKIES)}<p>motion</p>${words('skymove', MOVES)}<p>curve of a globe</p>${words('curve', CURVES)}
         ${slide('skyHue', 'colour feel', -180, 180)}${slide('skySat', 'saturation', 0, 220)}${slide('skyLight', 'light', 50, 150)}${slide('skyBlur', 'blur', 0, 30)}
       </details>
       <details open><summary>background behind the whole page</summary>
@@ -220,7 +234,7 @@ export function lookPanel() {
   { const fields = [...el.querySelectorAll('.look-fields input')], now = () => osTheme() || { paper: '#1f1d1c', box: '#353431', ink: '#f3f2ed', acc: look().accent };
     el.querySelector('.look-fields').addEventListener('input', (e) => { const t = now(), patch = { os: 'custom' }; for (const [k, f] of OSKEYS) patch[k] = t[f]; patch[e.target.dataset.c] = e.target.value; setLook(patch); });
     onLook(() => { const t = now(); fields.forEach((i) => { const f = OSKEYS.find(([k]) => k === i.dataset.c)[1]; if (document.activeElement !== i && /^#[0-9a-f]{6}$/i.test(t[f])) i.value = t[f]; }); }); }
-  const SLIDES = ['skyHue', 'skySat', 'skyLight', 'skyBlur', 'washVeil', 'washBox', 'washTone', 'washBlur', 'cgrain', 'hue', 'hueSat'];
+  const SLIDES = ['skyHue', 'skySat', 'skyLight', 'skyBlur', 'washVeil', 'washBox', 'washTone', 'washBlur', 'cgrain', 'hue', 'hueSat', 'studioGrain'];
   for (const k of SLIDES) { const sl = el.querySelector('#' + k); sl.addEventListener('input', (e) => setLook({ [k]: +e.target.value })); sl.addEventListener('dblclick', () => { const d = { skyHue: 0, skyBlur: 0, washVeil: 29, washBox: 42, washTone: 0, washBlur: 14, cgrain: 0 }[k] ?? 100; sl.value = d; setLook({ [k]: d }); }); }
   // presets: the whole look as it is now, kept under a name (in this browser); pressed, it comes back; the small key beside it takes it away
   const PKEY = 'violet-presets', box = el.querySelector('#look-presets'), esc = (v) => String(v).replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`); let presets = []; try { presets = JSON.parse(localStorage.getItem(PKEY) || '[]'); } catch { /* none kept */ } if (!Array.isArray(presets)) presets = [];

@@ -1322,3 +1322,11 @@ html[data-web='grid'] .build-tri { grid-template-columns: minmax(0, 1fr) !import
 .bd-grain { mix-blend-mode: overlay; opacity: var(--g, 0.2); }
 .bd-grain::before { content: ''; position: absolute; inset: -256px; background: var(--grain-img) 0 0 / 256px 256px; animation: grain-step 0.5s steps(1, end) infinite; }
 @media (prefers-reduced-motion: reduce) { .bd-grain::before { animation: none; } }
+
+/* ── round 79: a studio ground in place of the sky (look › background › studio ground): the tiny picture out of focus, grain over it */
+#studio-bg { position: fixed; z-index: 0; inset: 0; overflow: hidden; pointer-events: none; background: #151515; }
+#studio-bg i { position: absolute; inset: -7%; background: center / 100% 100% no-repeat; filter: blur(30px); }   /* (the whole picture over the whole window, whatever their shapes: its top stays the top, its floor the floor) */
+#studio-bg b { position: absolute; inset: -256px; background: var(--grain-img) 0 0 / 256px 256px; mix-blend-mode: overlay; opacity: var(--sg, 0.3); animation: grain-step 0.5s steps(1, end) infinite; }
+@media (prefers-reduced-motion: reduce) { #studio-bg b { animation: none; } }
+html[data-studio]:not([data-studio='off']) :is(.hero-media .sky, .hero-grain, .bd-sky, .bd-grain, .mz-sky, .mz-grain) { visibility: hidden !important; }
+html[data-studio]:not([data-studio='off']) .hero-media { background: none !important; } html[data-studio]:not([data-studio='off']) .hero-media::after, html[data-studio]:not([data-studio='off']) .hero-media::before { opacity: 0 !important; }
