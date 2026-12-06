@@ -213,11 +213,12 @@ html[data-og='light'] .one-parts i { border-color: #ffffff; mix-blend-mode: diff
 .one-pts { position: fixed; z-index: 3; inset: 0; visibility: hidden; pointer-events: none; }
 .one-pts span { position: absolute; left: 0; top: 0; display: flex; align-items: baseline; gap: 0.18em; font-size: clamp(44px, 4.6vw, 76px); font-weight: 300; letter-spacing: -0.04em; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink); }
 .one-pts small { font-size: 0.42em; letter-spacing: 0; color: color-mix(in srgb, var(--ink) 62%, transparent); }
-.one-pts i { position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; background: var(--accent); opacity: 0; }
+.one-pts i { position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; background: currentColor; opacity: 0; }   /* (round 98: in the words' colour) */
+.one-pts span::after { content: ''; position: absolute; inset: 0; background: currentColor; opacity: calc(var(--pop, 0) * 0.3); pointer-events: none; }
 html[data-way='box'] .one-pts span { font-family: var(--mono); font-size: 34px; letter-spacing: -0.02em; }
 
 /* (round 95) the box of the part that is spoken of (the kernel, Sentinel's) · the back's designs · the makers in the words' box */
-.one-parts i { transition: border-color 300ms var(--out); } .one-parts i[data-m='1'] { border-color: var(--accent); border-width: 2px; }
+.one-parts i { transition: border-color 300ms var(--out); } .one-parts i[data-m='1'] { border-color: var(--hi, var(--accent)); border-width: 2px; }
 .one-backs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: min(100%, 236px); margin-top: 16px; pointer-events: auto; }
 .bx-say .one-backs { opacity: 0; filter: blur(8px); transition: opacity 240ms var(--out), filter 240ms var(--out); } .bx-say.typed .one-backs { opacity: 1; filter: blur(0); transition: opacity 620ms var(--out) 160ms, filter 720ms var(--out) 160ms; }
 .one-backs button { aspect-ratio: 640 / 1456; border-radius: 7px; background: var(--box) center / cover no-repeat; filter: brightness(1.7) contrast(1.4); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 26%, transparent); transition: box-shadow 180ms var(--out), transform 140ms var(--out); } .one-backs button.on { box-shadow: inset 0 0 0 2px var(--ink); } .one-backs button:active { transform: scale(0.97); }
@@ -245,7 +246,11 @@ html[data-way='box'] .one-pts span { padding: 0.28em 0.5em 0.3em; box-shadow: in
 
 /* (round 97) the count's box in the lines' own colour · the finger on the screen as glass · Sentinel's rows · the order's box with more room */
 .one-tap.glass b { background: color-mix(in srgb, #ffffff 30%, transparent); -webkit-backdrop-filter: blur(7px) saturate(1.3); backdrop-filter: blur(7px) saturate(1.3); box-shadow: inset 0 0 0 1px color-mix(in srgb, #ffffff 62%, transparent); }
-.one-tap.glass i { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, #ffffff 85%, transparent); }
-.bx-no li { grid-template-columns: 7.4em 1fr; } .bx-no .bx-note { display: block; color: color-mix(in srgb, var(--ink) 66%, transparent); }
-.bx-say[data-get] .bx-get { gap: 0.85em; margin: 1.25em 0 1.5em; } .bx-say[data-get] .key { font-size: 1.14em; padding: 0.66em 1.3em 0.7em; }
-.bx-say:has(.bx-no) p { display: none; }
+.one-tap.glass i { display: none; }
+.one-tap.glass b { opacity: var(--finger, 0); transform: translate3d(0, calc((1 - var(--finger, 0)) * 16px), 0) scale(calc((0.8 + 0.2 * var(--finger, 0)) * (1 - 0.2 * var(--dip, 0)))); }
+/* (round 98) the order's box as a sheet: each thing on its own line with what it is under it, hairlines between, the key across the foot */
+.bx-say[data-get] .bx-get { justify-self: stretch; gap: 0; margin: 1em 0 1.25em; } .bx-say[data-get] .bx-get li { grid-template-columns: 1fr; gap: 0.2em; padding: 0.78em 0 0.82em; border-top: 1px solid color-mix(in srgb, var(--ink) 30%, transparent); } .bx-say[data-get] .bx-get li:last-child { border-bottom: 1px solid color-mix(in srgb, var(--ink) 30%, transparent); }
+.bx-say[data-get] .key { justify-self: stretch; text-align: center; font-size: 1.14em; padding: 0.78em 1.3em 0.82em; }
+/* (round 98) a filled key's words stand against the words' colour, whatever the ground is · a box without a sentence */
+html[data-way='box'][data-ink='white'] .bx-say .key.hot { color: #0a0a0a; } html[data-way='box'][data-ink='black'] .bx-say .key.hot { color: #ffffff; }
+.bx-say p:empty { display: none; }

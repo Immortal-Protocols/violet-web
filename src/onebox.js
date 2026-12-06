@@ -17,13 +17,13 @@ import { SOC } from './inside.js';
 const scr = (u0, v0, u1, v1) => [-SW / 2 + SW * u0, SY + SH / 2 - SH * v1, -SW / 2 + SW * u1, SY + SH / 2 - SH * v0, D / 2];
 export const PARTS = {
   all: [-W / 2, -H / 2, W / 2, H / 2, 0], key: [W / 2 - 0.5, 0.45, W / 2 + 0.35, 2.05, 0], screen: scr(0, 0, 1, 1),
-  agent: scr(0.24, 0.26, 0.76, 0.5), app: scr(0.02, 0.048, 0.98, 0.152), menu: scr(0.33, 0.105, 0.985, 0.28), code: scr(0.05, 0.44, 0.95, 0.94), game: scr(0.05, 0.1, 0.95, 0.8), add: scr(0.03, 0.5, 0.97, 0.705), head: scr(0.04, 0.085, 0.96, 0.2), list: scr(0.04, 0.27, 0.96, 0.86), row: scr(0.04, 0.268, 0.96, 0.362), board: scr(0.025, 0.09, 0.975, 0.985), you: scr(0.03, 0.326, 0.97, 0.45), bstart: scr(0.033, 0.9, 0.967, 0.975), addkey: scr(0.05, 0.612, 0.95, 0.7),
+  agent: scr(0.24, 0.26, 0.76, 0.5), app: scr(0.02, 0.048, 0.98, 0.152), menu: scr(0.33, 0.105, 0.985, 0.28), code: scr(0.05, 0.44, 0.95, 0.94), game: scr(0.05, 0.1, 0.95, 0.8), add: scr(0.03, 0.5, 0.97, 0.705), head: scr(0.04, 0.085, 0.96, 0.2), list: scr(0.04, 0.27, 0.96, 0.86), row: scr(0.04, 0.268, 0.96, 0.362), board: scr(0.025, 0.09, 0.975, 0.985), you: scr(0.03, 0.326, 0.97, 0.515), bstart: scr(0.033, 0.9, 0.967, 0.975), addkey: scr(0.05, 0.612, 0.95, 0.7),
   chip: [SOC.x - 1.15, SOC.y - 1.15, SOC.x + 1.15, SOC.y + 1.15, SOC.z],
 };
 const GLYPHS = 'abcdefghkmnopqrstuvwxyz0123456789/_';
 
 export function boxWay(host, CH, phone) {
-  host.innerHTML = `<svg class="bx-wire" aria-hidden="true"><polyline fill="none"/><rect width="5" height="5"/></svg><div class="bx-t" aria-hidden="true"><b></b><i></i><i></i><i></i><i></i><u></u></div><div class="bx-says">${CH.map((c, i) => `<div class="bx-say" data-i="${i}" data-side="${c.say[0] < 0.5 ? 'l' : 'r'}" style="--fx:${c.say[0]};--fy:${c.say[1]}"><${i ? 'h2' : 'h1'} aria-label="${c.h}"></${i ? 'h2' : 'h1'}><p>${c.p}</p>${c.key ? `<a class="key ${c.key[2] || ''}" href="${c.key[1]}">${c.key[0]}</a>` : ''}</div>`).join('')}</div>`;
+  host.innerHTML = `<svg class="bx-wire" aria-hidden="true"><polyline fill="none"/><rect width="5" height="5"/></svg><div class="bx-t" aria-hidden="true"><b></b><i></i><i></i><i></i><i></i><u></u></div><div class="bx-says">${CH.map((c, i) => `<div class="bx-say" data-i="${i}" data-side="${c.say[0] < 0.5 ? 'l' : 'r'}" style="--fx:${c.say[0]};--fy:${c.say[1]}"><${i ? 'h2' : 'h1'} aria-label="${c.h}"></${i ? 'h2' : 'h1'}><p>${c.bp ?? c.p}</p>${c.key ? `<a class="key ${c.key[2] || ''}" href="${c.key[1]}">${c.key[0]}</a>` : ''}</div>`).join('')}</div>`;
   const tEl = $('.bx-t', host), name = $('b', tEl), wire = $('.bx-wire polyline', host), dot = $('.bx-wire rect', host), says = $$('.bx-say', host), heads = says.map((s) => s.firstElementChild);
   let glide = 0, on = -1, part = '', r = null, typed = 0, shown = '', sayRect = null, label = '', at = '', by = null, tick = 0, tail = '';
   const rectOf = (p) => { const [x0, y0, x1, y1, z] = PARTS[p] || PARTS.all, zs = p === 'all' ? [-D / 2, D / 2] : [z]; let a = 1e9, b = 1e9, c = -1e9, d = -1e9;
