@@ -218,8 +218,8 @@ function home2(c, k, t, base, liquid, held = 0, under = null) {
   if (liquid) { c.fillStyle = dk('G'); c.fillRect(697, 80, 23, 1340); c.scale(2, 2); bump(c, { out: 10.4, half: 24, shoulder: 27, cy: 298 }); c.scale(0.5, 0.5); c.fillStyle = '#000'; c.fill(); for (let i = -1; i <= 1; i++) dot(c, 2 * (360 - 10.4 * 0.56), 2 * (298 + i * 7), 2.7, HOT); }
   if (under) under();   // (the app on its way into the tile is drawn here: over Home, under its own tile)
   const a = smooth((k - 0.62) / 0.34); if (a <= 0) return; const sc = (1 + 0.018 * Math.sin(Math.PI * clamp((t - T.close - 0.86) / 0.55))) * (1 - 0.045 * held), glow = clamp(1 - (t - T.close - 1.0) / 2.6); c.save(); c.translate(360, 162); c.scale(sc, sc); c.translate(-360, -162); c.globalAlpha = clamp(a * 1.6);
-  c.fillStyle = dk('BOX'); box(c, 24, 80, 672, 164, 12); c.fill(); if (glow > 0 || held > 0) { c.globalAlpha = clamp(a * 1.6) * Math.max(0.5 * smooth(glow), 0.4 * held); c.fillStyle = dk('FILL'); box(c, 24, 80, 672, 164, 12); c.fill(); c.globalAlpha = clamp(a * 1.6); } font(c, 34); c.fillStyle = dk('INK2'); c.textBaseline = 'alphabetic'; c.fillText(APP, 56, 134); icon(c, APP, 56, 164, 11, dk('INK2'));
-  dot(c, 656, 122, 9 + 2 * Math.sin(t * 4), HOT); font(c, 24); c.fillStyle = dk('INK3'); c.textAlign = 'right'; c.fillText('new', 636, 130); c.textAlign = 'left'; c.restore();
+  c.fillStyle = MINE ? HOT : dk('BOX'); box(c, 24, 80, 672, 164, 12); c.fill(); if (glow > 0 || held > 0) { c.globalAlpha = clamp(a * 1.6) * Math.max(0.5 * smooth(glow), 0.4 * held); c.fillStyle = dk('FILL'); box(c, 24, 80, 672, 164, 12); c.fill(); c.globalAlpha = clamp(a * 1.6); } font(c, 34); c.fillStyle = MINE ? NIGHT : dk('INK2'); c.textBaseline = 'alphabetic'; c.fillText(APP, 56, 134); icon(c, APP, 56, 164, 11, MINE ? NIGHT : dk('INK2'));
+  dot(c, 656, 122, 9 + 2 * Math.sin(t * 4), MINE ? NIGHT : HOT); font(c, 24); c.fillStyle = MINE ? NIGHT : dk('INK3'); c.textAlign = 'right'; c.fillText('new', 636, 130); c.textAlign = 'left'; c.restore();
   for (const d of [0]) { const r = clamp((t - T.close - 0.8 - d) / 1.0); if (r > 0 && r < 1) { c.globalAlpha = (1 - r) * 0.85; c.strokeStyle = HOT; c.lineWidth = 5; box(c, 24 - OUT(r) * 22, 80 - OUT(r) * 22, 672 + OUT(r) * 44, 164 + OUT(r) * 44, 12 + OUT(r) * 22); c.stroke(); c.globalAlpha = 1; } }
 }
 
@@ -344,14 +344,14 @@ const note = (c, text, k) => { if (k <= 0.003) return; font(c, 26); const w = c.
 // one bar of the Store's list, as the list "All" sets it: the picture of dots, the name, under it who made it, the key
 function bar(c, y, app, k, t, age = 9) {
   const a = clamp(k * 1.5), fillK = app.mine ? clamp((t - SH.mine - 0.3) / (SH.popped - SH.mine - 0.3)) : 1, busy = app.mine && fillK < 1, since = t - SH.popped, pop = app.mine && since > 0 ? Math.sin(clamp(since / 0.5) * Math.PI) * 0.04 : 0;
-  c.save(); c.globalAlpha = a; if (age < 1.4) { const z = 0.84 + 0.16 * sp(age, 0.68, 0.3); c.translate(360, y + 64); c.scale(z, z); c.translate(-360, -(y + 64)); } if (pop > 0) { c.translate(360, y + 64); c.scale(1 + pop, 1 + pop); c.translate(-360, -(y + 64)); } box(c, 24, y, 672, 128, 12); c.fillStyle = dk('BOX'); c.fill();
+  c.save(); c.globalAlpha = a; if (age < 1.4) { const z = 0.84 + 0.16 * sp(age, 0.68, 0.3); c.translate(360, y + 64); c.scale(z, z); c.translate(-360, -(y + 64)); } if (pop > 0) { c.translate(360, y + 64); c.scale(1 + pop, 1 + pop); c.translate(-360, -(y + 64)); } const hot = MINE && app.mine; box(c, 24, y, 672, 128, 12); c.fillStyle = hot && !busy ? HOT : dk('BOX'); c.fill();
   if (app.mine && since > 0 && since < 1.4) { c.globalAlpha = a * 0.55 * (1 - smooth(since / 1.4)); c.fillStyle = dk('FILL'); box(c, 24, y, 672, 128, 12); c.fill(); c.globalAlpha = a; }
-  if (busy && fillK > 0) { c.save(); box(c, 24, y, 672, 128, 12); c.clip(); c.fillStyle = dk('FILL'); c.fillRect(24, y, 672 * (0.12 * OUT(fillK * 4) + 0.88 * INOUT(fillK)), 128); c.restore(); }
+  if (busy && fillK > 0) { c.save(); box(c, 24, y, 672, 128, 12); c.clip(); c.fillStyle = hot ? HOT : dk('FILL'); c.fillRect(24, y, 672 * (0.12 * OUT(fillK * 4) + 0.88 * INOUT(fillK)), 128); c.restore(); }
   if (!app.mine && age < 1.5) { c.globalAlpha = a * 0.5 * (1 - smooth(age / 1.5)); c.fillStyle = dk('FILL'); box(c, 24, y, 672, 128, 12); c.fill(); c.globalAlpha = a; }
   if (!app.mine && age < 2.8) { const al = clamp(age / 0.3) * (1 - smooth((age - 2.2) / 0.6)); c.globalAlpha = a * al; font(c, 24); c.fillStyle = HOT; c.textAlign = 'right'; c.textBaseline = 'alphabetic'; c.fillText('new', 548, y + 72); c.textAlign = 'left'; dot(c, 568, y + 64, 8, HOT); c.globalAlpha = a; }
-  const ink = app.mine ? dk('INK') : dk('INK3'); if (app.icon) dots16(c, app.icon, 56, y + 32, 4, 1.55, ink); else icon(c, app.name, 58, y + 34, 12, ink);
-  font(c, fit(c, 'Weather', 131.5)); c.fillStyle = dk('INK'); c.textBaseline = 'alphabetic'; c.fillText(app.name, 153, y + 63);
-  font(c, fit(c, 'by the agent', 127.5)); c.fillStyle = dk('INK2'); c.fillText(`by ${app.by}`, 153, y + 91);
+  const ink = hot && !busy ? NIGHT : app.mine ? dk('INK') : dk('INK3'); if (app.icon) dots16(c, app.icon, 56, y + 32, 4, 1.55, ink); else icon(c, app.name, 58, y + 34, 12, ink);
+  font(c, fit(c, 'Weather', 131.5)); c.fillStyle = hot && !busy ? NIGHT : dk('INK'); c.textBaseline = 'alphabetic'; c.fillText(app.name, 153, y + 63);
+  font(c, fit(c, 'by the agent', 127.5)); c.fillStyle = hot && !busy ? NIGHT : dk('INK2'); c.fillText(`by ${app.by}`, 153, y + 91);
   c.fillStyle = dk('FIELD'); box(c, 593, y + 26, 78, 76, 10); c.fill();
   if (busy) { c.strokeStyle = dk('INK2'); c.lineWidth = 3.5; c.lineCap = 'round'; c.beginPath(); c.arc(632, y + 64, 12, t * 7, t * 7 + 4.4); c.stroke(); }
   else if (app.mine && since < 1.5) { c.globalAlpha = a * clamp(since / 0.14); dot(c, 632, y + 64, 22 * (0.5 + 0.5 * spring(since / 0.55, 0.24)), HOT); c.globalAlpha = a; tick(c, 632, y + 64, OUT((since - 0.12) / 0.36), NIGHT, 1.2); }   // it has arrived: the system's check, as when something has been fetched
@@ -589,7 +589,10 @@ export function frameAt(t, start = 'side', view = 'list', talk = 'left', game = 
 // (round 96) the leaderboard: everyone who builds Violet (an example, as on the page), you among them. t: seconds since it came.
 // Its moments are BOARD_T, which the page shares: your points come from outside as dots (n of them, the first landing at start + fly,
 // then one every gap), your row goes over the one above it at scoop, the key at the foot is pressed at press.
-export const BOARD_T = { n: 16, start: 1.0, gap: 0.12, fly: 0.75, scoop: 3.95, press: 6.35, len: 7.4 };
+export const BOARD_T = { n: 16, start: 1.0, gap: 0.12, fly: 0.75, scoop: 3.95, key: 5.3, press: 7.6, len: 8.9 };   /* (key: the view goes to the key at the foot) */
+// (round 97) what a page may ask of the screens: the app you made in the accent wherever it is shown (MINE); portraits drawn as negatives,
+// because a light grade turns the screen's dark and light round and they must come out of it as they are (NEG)
+let MINE = false, NEG = false; export function setMineTint(v) { MINE = !!v; } export function setScreenNeg(v) { NEG = !!v; }
 const BOARD = [['emre.k', 5300], ['maya-r', 3700], ['anika.s', 2425], ['you', 2200], ['tobi-w', 1850], ['lucia.m', 1525], ['kenji-o', 1200], ['sam.ade', 975], ['ines-p', 775], ['hao.l', 650], ['nora-v', 475], ['dmitri.z', 350], ['priya-n', 300]];
 const ORD = (n) => n + (n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th');
 // the portraits: the placeholders of the page's own leaderboard (public/people/list.json; not in the repository, and then there are none)
@@ -597,25 +600,25 @@ const FACES = []; let facesAsked = false;
 function askFaces() { if (facesAsked || typeof fetch === 'undefined') return; facesAsked = true;
   fetch('/people/list.json').then((r) => (r.ok ? r.json() : [])).then((l) => { (Array.isArray(l) ? l : []).slice(0, 14).forEach((f, i) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.decoding = 'async'; im.src = f.src; const [px = '50%', py = '50%'] = String(f.pos || '').split(' '); FACES[i] = { im, px: parseFloat(px) / 100 || 0.5, py: parseFloat(py) / 100 || 0.5, zoom: f.zoom || 1 }; }); }).catch(() => {}); }
 function face(c, f, x, y, sz, letter, me) { c.save(); box(c, x, y, sz, sz, sz * 0.2); c.fillStyle = dk('FIELD'); c.fill(); c.clip();
-  if (f && ok(f.im)) { const k = Math.max(sz / f.im.naturalWidth, sz / f.im.naturalHeight) * f.zoom, dw = f.im.naturalWidth * k, dh = f.im.naturalHeight * k; try { c.filter = 'grayscale(1)'; } catch { /* drawn in its colours then */ } c.drawImage(f.im, x + (sz - dw) * f.px, y + (sz - dh) * f.py, dw, dh); try { c.filter = 'none'; } catch { /* */ } }
+  if (f && ok(f.im)) { const k = Math.max(sz / f.im.naturalWidth, sz / f.im.naturalHeight) * f.zoom, dw = f.im.naturalWidth * k, dh = f.im.naturalHeight * k; const was = c.filter; try { c.filter = NEG ? 'grayscale(1) invert(1)' : 'grayscale(1)'; } catch { /* drawn in its colours then */ } c.drawImage(f.im, x + (sz - dw) * f.px, y + (sz - dh) * f.py, dw, dh); try { c.filter = was || 'none'; } catch { /* */ } }
   else { c.fillStyle = me ? HOT : dk('INK2'); font(c, sz * 0.46, 400); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(letter, x + sz / 2, y + sz / 2 + 2); }
   c.restore(); }
 function boardScreen(c, t) { askFaces(); const B = BOARD_T; c.fillStyle = dk('G'); c.fillRect(0, 0, W, H); if (ok(P.store)) c.drawImage(P.store, 0, 0, W, 96, 0, 0, W, 96);
-  c.fillStyle = dk('INK'); font(c, 62, 300); c.textBaseline = 'alphabetic'; c.textAlign = 'left'; c.fillText('Leaderboard', 48, 178); font(c, 30); c.fillStyle = dk('INK2'); c.fillText('Everyone who builds Violet', 48, 236);
+  c.fillStyle = dk('INK'); font(c, 62, 300); c.textBaseline = 'alphabetic'; c.textAlign = 'left'; c.fillText('Leaderboard', 48, 168); font(c, 30); c.fillStyle = dk('INK2'); c.fillText('Everyone who builds Violet', 48, 222);
   let landed = 0, last = -9; for (let q = 0; q < B.n; q++) { const at = B.start + q * B.gap + B.fly, k = clamp((t - at) / 0.1); landed += k; if (k > 0) last = at; }
   const pts = Math.round(2200 + (300 * landed) / B.n), pulse = last > 0 && landed < B.n + 1 ? Math.exp(-(t - last) * 9) : 0, up = sp(t - B.scoop, 0.82, 0.62), hit = t - B.scoop - 0.46, lift = Math.sin(Math.PI * clamp((t - B.scoop) / 0.62));
-  const rowY = (k) => (k === 0 ? 290 : 430 + (k - 1) * 100), rowH = (k) => (k === 0 ? 132 : 92);
+  const rowY = (k) => (k === 0 ? 268 : 418 + (k - 1) * 104), rowH = (k) => (k === 0 ? 136 : 92);   /* (round 97: more room between the rows) */
   const row = (i, y) => { const [name, p0] = BOARD[i], me = name === 'you', first = i === 0, h = rowH(first ? 0 : 1), inn = sp(t - 0.1 - 0.035 * i, 1, 0.45); if (inn <= 0) return;
     const place = me ? (up > 0.5 ? 3 : 4) : i === 2 ? (up > 0.5 ? 4 : 3) : i + 1, far = place > 10; c.save(); c.globalAlpha = clamp(inn * 1.4) * (far ? 0.6 : 1); c.translate(0, (1 - inn) * 46); if (far) { try { c.filter = 'blur(5px)'; } catch { /* */ } }
     if (me && lift > 0.002) { const g = 1 + 0.024 * lift; c.translate(360, y + h / 2); c.scale(g, g); c.translate(-360, -(y + h / 2)); }
     box(c, 24, y, 672, h, 14); c.fillStyle = dk(first ? 'FILL' : 'BOX'); c.fill(); if (me) { c.strokeStyle = HOT; c.lineWidth = 4 + 3 * Math.max(pulse, lift); box(c, 26, y + 2, 668, h - 4, 12); c.stroke(); if (hit > 0 && hit < 0.7) { c.globalAlpha *= 0.3 * (1 - hit / 0.7) ** 2; c.fillStyle = HOT; box(c, 24, y, 672, h, 14); c.fill(); c.globalAlpha = clamp(inn * 1.4); } }
-    const cy = y + h / 2, fs = first ? 92 : 64; c.textBaseline = 'middle'; c.textAlign = 'left'; font(c, first ? 34 : 28); c.fillStyle = first || me ? dk('INK') : dk('INK2'); c.fillText(ORD(place), 48, cy + 1);
-    face(c, me ? null : FACES[i > 3 ? i - 1 : i], 132, cy - fs / 2, fs, name[0].toUpperCase(), me);
-    font(c, first ? 46 : 38); c.fillStyle = dk('INK'); c.fillText(name, 132 + fs + 26, cy + 1);
+    const cy = y + h / 2, fs = first ? 92 : 64; c.textBaseline = 'middle'; c.textAlign = 'left'; font(c, first ? 34 : 28); c.fillStyle = first || me ? dk('INK') : dk('INK2'); c.fillText(ORD(place), 52, cy + 1);
+    face(c, me ? null : FACES[i > 3 ? i - 1 : i], 144, cy - fs / 2, fs, name[0].toUpperCase(), me);
+    font(c, first ? 46 : 38); c.fillStyle = dk('INK'); c.fillText(name, 144 + fs + 30, cy + 1);
     c.textAlign = 'right'; font(c, (first ? 46 : 38) * (me ? 1 + 0.07 * pulse : 1), 300); c.fillStyle = me ? HOT : dk('INK'); c.fillText((me ? pts : p0).toLocaleString('en-US'), 636, cy + 1); c.textAlign = 'left'; font(c, 22); c.fillStyle = dk('INK2'); c.fillText('pt', 646, cy + 7); c.restore(); };
   for (let i = 0; i < BOARD.length; i++) { if (i === 3) continue; row(i, i === 2 ? lerp(rowY(2), rowY(3), up) : rowY(i)); } row(3, lerp(rowY(3), rowY(2), up));
   // more of them under the tenth, lost in the ground; then the key
-  c.fillStyle = dk('G'); for (let q = 0; q < 14; q++) { c.globalAlpha = ((q + 1) / 14) ** 1.6; c.fillRect(0, 1318 + q * 9, W, 10); } c.globalAlpha = 1; c.fillRect(0, 1444, W, H - 1444);
+  c.fillStyle = dk('G'); for (let q = 0; q < 14; q++) { c.globalAlpha = ((q + 1) / 14) ** 1.6; c.fillRect(0, 1336 + q * 8, W, 9); } c.globalAlpha = 1; c.fillRect(0, 1444, W, H - 1444);
   { const inn = sp(t - 0.55, 1, 0.5), pr = clamp((t - B.press) / 0.14) * (1 - clamp((t - B.press - 0.3) / 0.3)); if (inn > 0) { c.save(); c.globalAlpha = clamp(inn * 1.4); c.translate(0, (1 - inn) * 46); const g = 1 - 0.022 * pr; c.translate(360, 1500); c.scale(g, g); c.translate(-360, -1500);
       box(c, 24, 1440, 672, 120, 16); c.fillStyle = HOT; c.fill(); if (pr > 0) { c.globalAlpha *= 0.22 * pr; c.fillStyle = '#000'; c.fill(); c.globalAlpha = clamp(inn * 1.4); }
       c.fillStyle = NIGHT; c.textBaseline = 'middle'; c.textAlign = 'left'; font(c, 44); c.fillText('Start a mission', 60, 1502); c.textAlign = 'right'; font(c, 34, 300); c.fillText('+ pt', 660, 1502); c.restore(); } }

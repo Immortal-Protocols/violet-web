@@ -17,7 +17,7 @@ import { SOC } from './inside.js';
 const scr = (u0, v0, u1, v1) => [-SW / 2 + SW * u0, SY + SH / 2 - SH * v1, -SW / 2 + SW * u1, SY + SH / 2 - SH * v0, D / 2];
 export const PARTS = {
   all: [-W / 2, -H / 2, W / 2, H / 2, 0], key: [W / 2 - 0.5, 0.45, W / 2 + 0.35, 2.05, 0], screen: scr(0, 0, 1, 1),
-  agent: scr(0.24, 0.26, 0.76, 0.5), app: scr(0.02, 0.048, 0.98, 0.152), menu: scr(0.33, 0.105, 0.985, 0.28), code: scr(0.05, 0.44, 0.95, 0.94), game: scr(0.05, 0.1, 0.95, 0.8), add: scr(0.03, 0.5, 0.97, 0.705), head: scr(0.04, 0.085, 0.96, 0.2), list: scr(0.04, 0.27, 0.96, 0.86), row: scr(0.04, 0.268, 0.96, 0.362), board: scr(0.025, 0.09, 0.975, 0.985), you: scr(0.03, 0.331, 0.97, 0.452), bstart: scr(0.033, 0.9, 0.967, 0.975),
+  agent: scr(0.24, 0.26, 0.76, 0.5), app: scr(0.02, 0.048, 0.98, 0.152), menu: scr(0.33, 0.105, 0.985, 0.28), code: scr(0.05, 0.44, 0.95, 0.94), game: scr(0.05, 0.1, 0.95, 0.8), add: scr(0.03, 0.5, 0.97, 0.705), head: scr(0.04, 0.085, 0.96, 0.2), list: scr(0.04, 0.27, 0.96, 0.86), row: scr(0.04, 0.268, 0.96, 0.362), board: scr(0.025, 0.09, 0.975, 0.985), you: scr(0.03, 0.326, 0.97, 0.45), bstart: scr(0.033, 0.9, 0.967, 0.975), addkey: scr(0.05, 0.612, 0.95, 0.7),
   chip: [SOC.x - 1.15, SOC.y - 1.15, SOC.x + 1.15, SOC.y + 1.15, SOC.z],
 };
 const GLYPHS = 'abcdefghkmnopqrstuvwxyz0123456789/_';
@@ -25,7 +25,7 @@ const GLYPHS = 'abcdefghkmnopqrstuvwxyz0123456789/_';
 export function boxWay(host, CH, phone) {
   host.innerHTML = `<svg class="bx-wire" aria-hidden="true"><polyline fill="none"/><rect width="5" height="5"/></svg><div class="bx-t" aria-hidden="true"><b></b><i></i><i></i><i></i><i></i><u></u></div><div class="bx-says">${CH.map((c, i) => `<div class="bx-say" data-i="${i}" data-side="${c.say[0] < 0.5 ? 'l' : 'r'}" style="--fx:${c.say[0]};--fy:${c.say[1]}"><${i ? 'h2' : 'h1'} aria-label="${c.h}"></${i ? 'h2' : 'h1'}><p>${c.p}</p>${c.key ? `<a class="key ${c.key[2] || ''}" href="${c.key[1]}">${c.key[0]}</a>` : ''}</div>`).join('')}</div>`;
   const tEl = $('.bx-t', host), name = $('b', tEl), wire = $('.bx-wire polyline', host), dot = $('.bx-wire rect', host), says = $$('.bx-say', host), heads = says.map((s) => s.firstElementChild);
-  let on = -1, part = '', r = null, typed = 0, shown = '', sayRect = null, label = '', at = '', by = null, tick = 0, tail = '';
+  let glide = 0, on = -1, part = '', r = null, typed = 0, shown = '', sayRect = null, label = '', at = '', by = null, tick = 0, tail = '';
   const rectOf = (p) => { const [x0, y0, x1, y1, z] = PARTS[p] || PARTS.all, zs = p === 'all' ? [-D / 2, D / 2] : [z]; let a = 1e9, b = 1e9, c = -1e9, d = -1e9;
     for (const zz of zs) for (const [x, y] of [[x0, y0], [x1, y0], [x0, y1], [x1, y1]]) { const q = phone.project(x, y, zz); a = Math.min(a, q.x); b = Math.min(b, q.y); c = Math.max(c, q.x); d = Math.max(d, q.y); } return [a - 7, b - 7, c + 7, d + 7]; };
   return {
@@ -34,16 +34,16 @@ export function boxWay(host, CH, phone) {
     frame(i, dt, want, wantName, o) {
       if (o.at !== at) { at = o.at; on = -1; by = null; says.forEach((s) => { s.style.translate = ''; }); }
       if (i !== on) { on = i; typed = 0; shown = ''; by = null; sayRect = null;
-        says.forEach((s, k) => { const d = i - k, past = at === 'log' && k < i; s.classList.toggle('on', k === i); s.dataset.d = d >= 0 && d < 4 ? d : ''; s.classList.toggle('typed', past); heads[k].textContent = past ? CH[k].h : ''; }); }
-      if (want !== part || wantName !== label) { part = want; label = wantName; name.textContent = wantName; tEl.classList.remove('lock'); void tEl.offsetWidth; tEl.classList.add('lock'); }
+        says.forEach((s, k) => { const d = i - k, past = at === 'log' && k < i; s.classList.toggle('on', k === i); s.dataset.d = d >= 0 && d < 4 ? d : ''; s.classList.toggle('typed', past); heads[k].textContent = past ? CH[k].bh || CH[k].h : ''; }); }
+      if (want !== part || wantName !== label) { if (want !== part && r) glide = 1.5; part = want; label = wantName; name.textContent = wantName; tEl.classList.remove('lock'); void tEl.offsetWidth; tEl.classList.add('lock'); }
       // the headline comes: typed letter by letter, word by word, decoded out of other letters, or there at once; then the sentence
-      const full = CH[i].h, hd = heads[i];
+      const full = CH[i].bh || CH[i].h, hd = heads[i];   /* (bh: a headline for the box alone, where the mark already says the name) */
       if (typed < full.length) { typed = still || o.type === 'fade' ? full.length : Math.min(full.length, typed + dt * (o.type === 'words' ? o.cps * 0.7 : o.cps)); let n = Math.floor(typed);
         if (o.type === 'words' && typed < full.length) n = Math.max(0, full.lastIndexOf(' ', n));
         let txt = full.slice(0, n); if (o.type === 'decode' && n < full.length) { if (++tick % 4 === 0 || !tail) tail = Array.from({ length: 3 }, () => GLYPHS[(Math.random() * GLYPHS.length) | 0]).join(''); txt += [...tail].map((g, q) => (n + q >= full.length ? '' : full[n + q] === ' ' ? ' ' : g)).join(''); }
         if (typed >= full.length) { txt = full; says[i].classList.add('typed'); sayRect = null; } if (txt !== shown) { hd.textContent = txt; shown = txt; } }
       // the mark goes to its part: nearly at once while it stays on it (the handset moves), gliding when the part changes
-      const to = rectOf(part), k = r ? 1 - Math.exp(-dt * 11) : 1; r = r ? r.map((v, j) => v + (to[j] - v) * k) : to;
+      glide = Math.max(0, glide - dt); const to = rectOf(part), k = r ? 1 - Math.exp(-dt * (glide > 0 ? 3.0 : 11)) : 1;   /* (round 97: slowly from one part to the next, so the box is seen to grow or to close on it) */ r = r ? r.map((v, j) => v + (to[j] - v) * k) : to;
       tEl.style.translate = `${r[0].toFixed(1)}px ${r[1].toFixed(1)}px`; tEl.style.width = `${Math.max(8, r[2] - r[0]).toFixed(1)}px`; tEl.style.height = `${Math.max(8, r[3] - r[1]).toFixed(1)}px`;
       // the words by the mark: at the side of it that the stage's words are on, going with it
       if (at === 'by') { const el = says[i], w = el.offsetWidth, hh = el.offsetHeight, right = CH[i].say[0] >= 0.5, x = clamp(right ? r[2] + 30 : r[0] - 30 - w, 16, innerWidth - w - 16), y = clamp(r[1], 84, Math.max(84, innerHeight - hh - 70));

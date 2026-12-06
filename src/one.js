@@ -28,14 +28,17 @@ import { ground } from './ground.js';
 import { onLook, lookPanel, registerLayouts, layoutKeys, setLook, MODES } from './look.js';
 import { BACKDROPS } from './backdrops.js';
 import { BACKS } from './patterns.js';
-import { drawDesign, MARK } from './model.js';
+import { drawDesign, MARK, SCREEN } from './model.js';
+// (round 97) the screen's picture twice as large where the handset is shown large on a dense display (its letters were soft and heavy); ?scr=1 … 2 says otherwise
+{ const q = parseFloat(new URLSearchParams(location.search).get('scr')); SCREEN.k = Number.isFinite(q) ? q : innerWidth >= 1000 && (window.devicePixelRatio || 1) >= 1.5 ? 2 : innerWidth >= 1000 ? 1.5 : 1; }
+setMineTint(true);   // (the app you made stands in the accent on Home and in the Store, so it is known again)
 MARK.on = false;   // (round 96, the owner: no word at the foot of the back on this page)
 import { handset, backdrop } from './handset.js';
 import { drawRows, still as rowsOf } from './pixels.js';
 import { field, TONES, FIELDS, RD } from './field.js';
 import { boxWay, PARTS } from './onebox.js';
 import { SOC } from './inside.js';
-import { FEED, BOARD_T } from './agent.js';
+import { FEED, BOARD_T, setMineTint, setScreenNeg } from './agent.js';
 
 const R = registerLayouts;
 R('way', ['left', 'pills', 'arc', 'big', 'run', 'box']);
@@ -75,21 +78,21 @@ const T = 6.2832;
 const CH = [
   { id: 'phone', nav: 'the phone', h: 'Built different.', p: 'The open-source phone your agent builds.', key: ['order · $199', '/#order', 'hot'], t: [0, 0.5], cam: { s: 0.98, ry: 0.42, rx: 0.03 } },
   { id: 'ask', nav: 'any app', h: 'Any app you want.', p: 'Press the side key twice and say it.', t: [0.6, 8.6], cam: { s: 1.26, y: 1.2, ry: 0.3 }, ico: 'messages', side: true },
-  { id: 'write', nav: 'your agent', h: 'Your agent writes it.', p: 'The coding agent you already use, on your Mac.', t: [8.6, 14.6], cam: { s: 1.36, y: -0.9, ry: 0.2 }, ico: 'notes', marks: [[0, 'agent', 'Your agent'], [9.75, 'code', 'Code']] },
-  { id: 'build', nav: 'in seconds', h: 'Built in seconds.', p: 'It compiles 100 times faster than iOS and Android.', t: [14.6, 21.4], cam: { s: 1.16, ry: 0.1 }, ico: 'build', marks: [[0, 'code', 'Building'], [16.45, 'game', 'Game']] },
-  { id: 'home', nav: 'in minutes', h: 'Your own app in minutes.', p: 'On your Home screen, from asking for it to using it.', t: [21.4, 25.2], cam: { s: 1.3, y: -2.2, ry: 0.02 }, ico: 'pixels' },
-  { id: 'share', nav: 'share it', h: 'Share it with everyone.', p: 'One press makes it open source and puts it in the Store.', t: [25.2, 35.0], cam: { s: 1.3, y: -2.0, ry: -0.06 }, ico: 'globe', o: 0.25, marks: [[0, 'app', 'Your app'], [27.0, 'menu', 'Open source it'], [29.3, 'screen', 'Store'], [30.5, 'add', 'Add to the Store']] },
-  { id: 'points', nav: 'earn points', h: 'Contribute and earn points.', p: 'Build a part of Violet and earn points for it.', t: [35.0, 40.6], cam: { s: 1.2, y: 0.8, ry: -0.14 }, ico: 'trail', pts: 300 },
+  { id: 'write', nav: 'your agent', h: 'Your agent writes it.', p: 'The coding agent you already use, on your Mac.', t: [8.6, 14.6], cam: { s: 1.36, y: -0.9, ry: 0.2 }, ico: 'notes', marks: [[0, 'agent', 'Your agent'], [8.95, 'screen', 'Your agent'], [10.35, 'code', 'Code']] },
+  { id: 'build', nav: 'in seconds', h: 'Built in seconds.', p: 'It compiles 100 times faster than iOS and Android.', t: [14.6, 21.4], cam: { s: 1.16, ry: 0.1 }, ico: 'build', marks: [[0, 'code', 'Code'], [16.45, 'game', 'Game']] },
+  { id: 'home', nav: 'in minutes', h: 'Your own app in minutes.', p: 'On your Home screen, from asking for it to using it.', t: [21.4, 25.2], cam: { s: 1.3, y: -2.2, ry: 0.02 }, ico: 'pixels', up: 1.5 },
+  { id: 'share', nav: 'share it', h: 'Share it with everyone.', p: 'One press makes it open source and puts it in the Store.', t: [25.2, 35.0], cam: { s: 1.3, y: -2.0, ry: -0.06 }, ico: 'globe', o: 0.25, marks: [[0, 'app', 'Your app'], [27.0, 'menu', 'Open source it'], [29.3, 'screen', 'Store', { z: 0.82 }], [30.5, 'add', 'Add to the Store', { z: 0.82 }]] },
+  { id: 'points', nav: 'earn points', h: 'Contribute and earn points.', p: 'Build a part of Violet and earn points for it.', t: [35.0, 43.9], hold: 40.6, cam: { s: 1.2, y: 0.8, ry: -0.14 }, ico: 'trail', pts: 300 },
   // (round 95) the leaderboard, on the handset: your 300 points take you past the one above you (drawn by src/agent.js, boardScreen; its own clock 60 … 65)
-  { id: 'rank', nav: 'leaderboard', h: 'Climb the leaderboard.', p: 'Your points put you among everyone who builds Violet.', t: [60, 60 + BOARD_T.len], cam: { s: 1.2, y: 0.2, ry: -0.1 }, board: true, o: 0.3, marks: [[0, 'board', 'Leaderboard', 0], [60 + BOARD_T.scoop - 0.4, 'you', 'Your place', 0], [60 + BOARD_T.press - 1.1, 'bstart', 'Start a mission', 0]] },   /* (a mark with 0 at its end is shown, and the view stays where it is) */
-  { id: 'missions', nav: 'missions', h: 'Start a mission.', p: BUILD.body, key: ['all missions', '/missions/', 'quiet'], t: [47.0, 56.4], cam: { s: 1.3, y: -1.0, ry: -0.1 }, o: 0.2, long: 1.7, ico: 'compass', slow: 0.62, marks: [[0, 'list', 'Missions'], [47.9, 'row', 'A mission'], [50.2, 'agent', 'Your agent']] },
+  { id: 'rank', nav: 'leaderboard', h: 'Climb the leaderboard.', p: 'Your points put you among everyone who builds Violet.', t: [60, 60 + BOARD_T.len], cam: { s: 1.2, y: 0.2, ry: -0.1 }, board: true, o: 0.3, marks: [[0, 'board', 'Leaderboard', 0], [60 + BOARD_T.scoop - 0.4, 'you', 'Your place', 0], [60 + BOARD_T.key, 'bstart', 'Start a mission', { f: 0, dy: 3.6 }]] },   /* (a mark with 0 at its end is shown, and the view stays where it is) */
+  { id: 'missions', nav: 'missions', h: 'Start a mission.', p: BUILD.body, key: ['all missions', '/missions/', 'quiet'], t: [48.2, 56.4], cam: { s: 1.3, y: -1.0, ry: -0.1 }, o: 0.2, long: 1.7, ico: 'compass', slow: 0.5, marks: [[0, 'list', 'Missions'], [48.45, 'row', 'A camera app'], [50.2, 'agent', 'Your agent']] },
   // security, told in four steps (round 91): the claim, then the three things behind it, each shown in the handset seen through: the
   // kernel on its chip (near, the die lit, light going out from it), Sentinel (its own parts picked out), the Shield (the scanner's
   // sheet passing through, and what it catches; as the setting "shield" says)
   { id: 'math', nav: 'security', h: 'The most mathematically verified consumer OS in the world.', p: 'Built by you, secured by math.', t: [50.2, 50.2], cam: { s: 1.02, ry: -0.5, scan: 1, xr: 0.7 }, ico: 'files' },
   { id: 'kernel', nav: 'the kernel', h: 'A kernel of proof.', p: MATH.cards[1].text, t: [50.2, 50.2], cam: { s: 1.75, ry: -0.2, rx: 0.06, scan: 1, xr: 0.55, focus: 1, pulse: 1, cx: SOC.x, cy: SOC.y, foc: 1 }, sel: 4 },
-  { id: 'sentinel', nav: 'sentinel', h: 'Sentinel.', p: SECURITY.layers[1].text, t: [50.2, 50.2], cam: { s: 1.12, ry: 0.44, rx: 0.04, scan: 1, xr: 0.7 }, chip: true },
-  { id: 'shield', nav: 'the shield', h: 'Violet Shield.', p: MATH.cards[2].text, t: [50.2, 50.2], cam: { s: 1.05, ry: -0.42, rx: 0.05, scan: 1, xr: 0.85, band: 1 }, sel: 3 },
+  { id: 'sentinel', nav: 'sentinel', h: 'Sentinel.', bh: 'Decides what every app may touch.', p: SECURITY.layers[1].text, t: [50.2, 50.2], cam: { s: 1.12, ry: 0.44, rx: 0.04, scan: 1, xr: 0.7 }, chip: true },
+  { id: 'shield', nav: 'the shield', h: 'Violet Shield.', bh: 'Watches what leaves and enters the phone.', p: MATH.cards[2].text, t: [50.2, 50.2], cam: { s: 1.05, ry: -0.42, rx: 0.05, scan: 1, xr: 0.85, band: 1 }, sel: 3 },
   { id: 'back', nav: 'your back', h: 'Design your phone’s back.', p: 'Choose a design, and a laser marks it into the back.', t: [50.2, 50.2], cam: { s: 1.02, ry: -T / 2 + 0.36, rx: 0.04 } },
   { id: 'order', nav: 'order', h: ORDER.head, p: `$${ORDER.price}. ${ORDER.has.map((x) => x[0]).join(', ')}.`, key: ['order · $199', '/#order', 'hot'], t: [0.2, 0.2], cam: { s: 0.98, ry: -T + 0.34, rx: 0.03 } },
 ];
@@ -322,12 +325,19 @@ function pillsAt(pos, dt) { const mv = lay.pmove, ramp = lay.pfade === 'ramp' ||
 function unstyle() { wheelOn = pillsOn2 = false; pty = 0; navOl.style.translate = pol.style.translate = ''; [...navLi, ...pills].forEach((li) => { li.style.transform = li.style.opacity = ''; }); }
 
 const air = field(), box = boxWay($('#one-box'), CH, { project: (x, y, z) => h.phone.project(x, y, z) });
-// (round 96) in the kernel's box: the proof's two rules (as the scanner shows them on the battery's can), written by hand in ink, stroke by stroke
-{ const EQ = [['M12 10C11 24 13 39 11 54', 0], ['M41 17C29 14 22 30 25 43C28 55 43 54 47 40C51 27 45 15 37 17', 110], ['M60 10C61 26 59 41 61 54', 110], ['M101 21L80 33L102 44', 160], ['M80 54L102 53', 50], ['M119 23L128 14C127 28 128 42 127 54', 160],
-    ['M176 54L190 15L204 54', 460], ['M181 41L199 40', 50], ['M179 6L203 5', 70], ['M222 54C220 8 254 8 252 54', 160], ['M271 54C272 40 270 28 271 15', 160], ['M271 16C294 11 295 35 272 34', 40], ['M305 29L325 28', 160], ['M305 41L325 40', 50], ['M353 20C340 19 336 48 351 50C366 51 368 22 352 20', 160], ['M367 11L338 59', 50]];
-  const ki = CH.findIndex((x) => x.id === 'kernel'), host = $(`.bx-say[data-i="${ki}"]`), LEN = [44, 96, 44, 49, 22, 52, 84, 18, 24, 104, 39, 52, 20, 20, 92, 56];
-  if (host) { let at = 420; const paths = EQ.map(([d, wait], q) => { at += wait; const dur = Math.round(150 + LEN[q] * 5.2), o = `<path d="${d}" pathLength="1" stroke-width="${(2.3 + 0.9 * ((q * 5) % 4) / 3).toFixed(2)}" style="--at:${at};--d:${dur}"/>`; at += dur; return o; }).join('');
-    host.firstElementChild.insertAdjacentHTML('afterend', `<svg class="bx-eq" viewBox="0 0 384 64" role="img" aria-label="|O| ≤ 1 and A ∩ P = ∅"><defs><filter id="bx-ink" x="-6%" y="-25%" width="112%" height="150%"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.8" xChannelSelector="R" yChannelSelector="G"/></filter></defs><g filter="url(#bx-ink)" fill="none" stroke-linecap="round" stroke-linejoin="round">${paths}</g></svg>`); } }
+// in the kernel's box: the proof's two rules (as the scanner shows them on the battery's can), written by hand, stroke by stroke.
+// (round 97) As chalk on a board: quicker, rougher, the line broken by the board's grain. The page draws it (eqDraw), by the time the
+// stage has been on and by how far the scroll is into it, whichever is further: who scrolls on quickly still sees it written
+const eqPaths = []; let eqTotal = 1;
+{ const EQ = [['M12 10C11 24 13 39 11 54', 0], ['M41 17C29 14 22 30 25 43C28 55 43 54 47 40C51 27 45 15 37 17', 60], ['M60 10C61 26 59 41 61 54', 60], ['M101 21L80 33L102 44', 90], ['M80 54L102 53', 30], ['M119 23L128 14C127 28 128 42 127 54', 90],
+    ['M176 54L190 15L204 54', 260], ['M181 41L199 40', 30], ['M179 6L203 5', 40], ['M222 54C220 8 254 8 252 54', 90], ['M271 54C272 40 270 28 271 15', 90], ['M271 16C294 11 295 35 272 34', 25], ['M305 29L325 28', 90], ['M305 41L325 40', 30], ['M353 20C340 19 336 48 351 50C366 51 368 22 352 20', 90], ['M367 11L338 59', 30]];
+  const ki = CH.findIndex((x) => x.id === 'kernel'), host = $(`.bx-say[data-i="${ki}"]`), LEN = [44, 96, 44, 49, 22, 52, 84, 18, 24, 104, 39, 52, 20, 20, 92, 56], AT = [];
+  if (host) { let at = 0; const paths = EQ.map(([d, wait], q) => { at += wait; const dur = Math.round(70 + LEN[q] * 2.6); AT.push([at, dur]); at += dur; return `<path d="${d}" pathLength="1" stroke-width="${(3.1 + 1.3 * ((q * 5) % 4) / 3).toFixed(2)}"/>`; }).join(''); eqTotal = at;
+    host.firstElementChild.insertAdjacentHTML('afterend', `<svg class="bx-eq" viewBox="0 0 384 64" role="img" aria-label="|O| ≤ 1 and A ∩ P = ∅"><defs><filter id="bx-ink" x="-6%" y="-25%" width="112%" height="150%"><feTurbulence type="fractalNoise" baseFrequency="1.15" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="4.4" xChannelSelector="R" yChannelSelector="G" result="d"/><feTurbulence type="fractalNoise" baseFrequency="1.7" numOctaves="1" seed="3" result="g"/><feColorMatrix in="g" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 -3.1 2.05" result="grain"/><feComposite in="d" in2="grain" operator="in"/></filter></defs><g filter="url(#bx-ink)" fill="none" stroke-linecap="round" stroke-linejoin="round">${paths}</g></svg>`);
+    $$('.bx-eq path', host).forEach((el, q) => eqPaths.push([el, AT[q][0], AT[q][1], ''])); } }
+const eqDraw = (ms) => { for (const e of eqPaths) { const v = (1.1 * (1 - clamp((ms - e[1]) / e[2]))).toFixed(3); if (v !== e[3]) { e[3] = v; e[0].style.strokeDashoffset = v; } } };
+// (round 97) in Sentinel's box: what it stands before, and its answer
+{ const si = CH.findIndex((x) => x.id === 'sentinel'), host = $(`.bx-say[data-i="${si}"]`); if (host) { const ul = document.createElement('ul'); ul.className = 'bx-get bx-no'; ul.innerHTML = ['camera', 'microphone', 'files', 'the port'].map((a, q) => `<li style="--i:${q}"><b>${a}</b><span>no</span></li>`).join('') + '<li style="--i:4" class="bx-note">without a clear yes</li>'; host.append(ul); } }
 // (round 96) in the order's box: what you get, row by row (the order's own words)
 { const oi = CH.findIndex((x) => x.id === 'order'), host = $(`.bx-say[data-i="${oi}"]`); if (host) { const ul = document.createElement('ul'); ul.className = 'bx-get'; ul.innerHTML = ORDER.has.map(([a, b], q) => `<li style="--i:${q}"><b>${a}</b><span>${b}</span></li>`).join(''); (host.querySelector('.key') || host.lastElementChild).before(ul); host.dataset.get = '1'; } }
 const feedLis = [];
@@ -367,8 +377,10 @@ const backsPlace = () => { const host = way === 'box' ? $(`.bx-say[data-i="${BI}
   if (!backsDrawn) { backsDrawn = true; [...backsEl.children].forEach((b, k) => { try { const src = drawDesign(BACKS[k]), cv = document.createElement('canvas'); cv.width = 96; cv.height = 218; cv.getContext('2d').drawImage(src, 0, 0, 96, 218); b.style.backgroundImage = `url(${cv.toDataURL('image/png')})`; } catch { /* a design that cannot be drawn keeps an empty key */ } }); }
   box.resize(); arcAt = ''; requestAnimationFrame(measure); };
 const heroEl = document.createElement('div'); heroEl.className = 'one-hero'; heroEl.setAttribute('aria-hidden', 'true'); heroEl.textContent = 'Built different'; document.body.append(heroEl);
+// (round 97) presses on the screen that the page shows with its own finger, as glass: the stage, the part, the moment
+const TAPS = [['share', 'addkey', 34.82], ['rank', 'bstart', 60 + BOARD_T.press], ['missions', 'row', 49.3]]; let tapGlass = false;
 const tapEl = document.createElement('div'); tapEl.className = 'agent-tap one-tap'; tapEl.setAttribute('aria-hidden', 'true'); tapEl.innerHTML = '<i></i><i></i><b></b>'; document.body.append(tapEl);
-let on = -1, clock = 0, arcPos = 0, arcVel = 0, kick = 0, kickV = 0, ptsWas = '', markOn = -1, mcx = 0, mcy = 0, kernelW = 0, backsOn = -1, boardHit = false; const MSI = CH.findIndex((x) => x.id === 'missions'), RI = CH.findIndex((x) => x.board), PI2 = CH.findIndex((x) => x.pts); const HOLD = parseFloat(new URLSearchParams(location.search).get('clock'));
+let on = -1, clock = 0, arcPos = 0, arcVel = 0, kick = 0, kickV = 0, ptsWas = '', markOn = -1, mcx = 0, mcy = 0, kernelW = 0, eqT = 0, negAt = 0, markDy = 0, markZ = 1; const mS = [0, 0, 0, 1], mV = [0, 0, 0, 0], KI = CH.findIndex((x) => x.id === 'kernel'); let backsOn = -1, boardHit = false; const MSI = CH.findIndex((x) => x.id === 'missions'), RI = CH.findIndex((x) => x.board), PI2 = CH.findIndex((x) => x.pts); const HOLD = parseFloat(new URLSearchParams(location.search).get('clock'));
 h.onFrame = (time, dt) => {
   const W = innerWidth, H = innerHeight, narrow = W < 821, runWay = way === 'run';
   // the page's place with every step between (0 … N-1): the stage that lies over the window's head, and how far the window is into it.
@@ -383,8 +395,10 @@ h.onFrame = (time, dt) => {
   if (Number.isFinite(HOLD)) clock = HOLD;   // (a link with ?clock=35 holds the run at that moment: for looking at one touch)
   // a mission that is started: the agent again, with the mission's request on it (the run's own agent screen, at its moments 5.25 … 8.3)
   // (round 96: and that agent stays on the screen through security, until the back)
-  { const own = c.id === 'missions' && clock > 50.2, tail = own || (i > MSI && i < N - 1); h.t = own ? lerp(5.25, 8.3, clamp((clock - 50.2) / 4.4)) : tail ? 8.3 : c.board ? (clock - c.t[0] < 1.2 ? 40.6 : 47.0) : clock;   /* (under the leaderboard: the Store as the points left it) */ if (h.play && h.play.S && h.play.S.R) { h.play.S.R.wish = tail ? 'Build a camera app' : null; h.play.S.board = c.board ? Math.max(0, clock - c.t[0]) : null; } }
+  { const own = c.id === 'missions' && clock > 50.2, tail = own || (i > MSI && i < N - 1); h.t = own ? lerp(7.75, 8.3, clamp((clock - 50.2) / 4.4)) : tail ? 8.3 : c.board ? (clock - c.t[0] < 1.2 ? 40.6 : 48.2) : c.hold ? Math.min(clock, c.hold) : clock;   /* (round 97: the mission's words are there at once; under the leaderboard as it goes, the missions already; a stage may hold the screen while its own clock runs on) */   /* (under the leaderboard: the Store as the points left it) */ if (h.play && h.play.S && h.play.S.R) { h.play.S.R.wish = tail ? 'Build a camera app' : null; h.play.S.board = c.board ? Math.max(0, clock - c.t[0]) : null; } }
   const tb = on === RI ? clock - CH[RI].t[0] : -1;   // (the leaderboard's own seconds)
+  if (eqPaths.length && way === 'box') { eqT = on === KI ? eqT + dt : 0; eqDraw(still ? 1e6 : Math.abs(pos - KI) < 1 ? Math.max(eqT * 1000 - 500, eqTotal * clamp((pos - KI + 0.28) / 0.5)) : 0); }
+  setScreenNeg(!!h.phone.screenNeg);
   if (on === BI) { backsPlace(); const d = h.phone.design; if (d !== backsOn) { backsOn = d; [...backsEl.children].forEach((x, k) => x.classList.toggle('on', k === d)); } }
   // the dial (arcmove): with the page, every step of the scroll a step of the dial · or one by one (as at first, round 90): the dial goes
   // to the stage that is on by itself, softly begun and softly ended, whatever the scroll does in between (so nothing of the page's own
@@ -392,18 +406,23 @@ h.onFrame = (time, dt) => {
   if (way === 'arc' && !narrow) { const to = Math.round(pos); if (lay.arcmove === 'with page' || still) { arcPos = pos; arcVel = 0; } else { const w = 10.5, n = Math.max(1, Math.ceil(dt / 0.012)), d2 = Math.min(dt, 0.1) / n; for (let q = 0; q < n; q++) { arcVel += (w * w * (to - arcPos) - 2 * w * arcVel) * d2; arcPos += arcVel * d2; } if (Math.abs(to - arcPos) < 0.0006 && Math.abs(arcVel) < 0.002) { arcPos = to; arcVel = 0; } } arc(arcPos); } else if (runWay) run(i);
   if ((way === 'left' || way === 'big') && lay.lnav === 'wheel' && !narrow) wheel(pos); else if (wheelOn) unstyle();
   if (way === 'pills' && !narrow) pillsAt(pos, dt); else if (pillsOn2) unstyle();
-  const C = camAt(pos), [xs, nearMax, yk, y0 = 0, zoom = 1] = stand(), x0 = xs + (narrow ? 0 : num.px), sway = still ? 0 : 0.008 * Math.sin(time * 0.6),   /* (round 95: it swayed four times as much, always; the screen's letters shimmered with it) */ s = Math.min(C.s * zoom, nearMax * (/macro/.test(lay.cam) ? 1.3 : 1));
+  const C = camAt(pos), [xs, nearMax, yk, y0 = 0, zoom0 = 1] = stand(), zoom = zoom0 * (narrow ? 1 : markZ), x0 = xs + (narrow ? 0 : num.px), sway = still ? 0 : 0.008 * Math.sin(time * 0.6),   /* (round 95: it swayed four times as much, always; the screen's letters shimmered with it) */ s = Math.min(C.s * zoom, nearMax * (/macro/.test(lay.cam) ? 1.3 : 1));
   // (round 95) the view goes to what the mark is on: on a stage with several marks the part in the middle of the view is the one marked now
   // Between two stages it goes from the last thing marked in the one to the first thing marked in the other (round 96: it went to the
   // next stage's own part first and came back, which was seen as the handset going up, down and up again)
-  { const tab = CAMS[lay.cam] || CAMS.orbit, jj = clamp(Math.floor(pos), 0, N - 2), tt = smooth(clamp((pos - jj - 0.14) / 0.72));
-    const fo = (q) => { const cq = CH[q], m = cq.marks ? (q === i ? mk : q < i ? cq.marks[cq.marks.length - 1] : cq.marks[0]) : null, pp = m && m[3] !== 0 && m[1] !== 'screen' && m[1] !== 'all' ? PARTS[m[1]] : null; return pp ? [(pp[0] + pp[2]) / 2, (pp[1] + pp[3]) / 2] : [tab[q].cx, tab[q].cy]; };
-    const cur = fo(i); if (markOn !== i) { markOn = i; mcx = cur[0]; mcy = cur[1]; } { const k = still ? 1 : 1 - Math.exp(-dt * 2.2); mcx += (cur[0] - mcx) * k; mcy += (cur[1] - mcy) * k; }
-    const a = jj === i ? [mcx, mcy] : fo(jj), b = jj + 1 === i ? [mcx, mcy] : fo(jj + 1); C.cx = lerp(a[0], b[0], tt); C.cy = lerp(a[1], b[1], tt); }
+  { const tab = CAMS[lay.cam] || CAMS.orbit, jj = clamp(Math.floor(pos), 0, N - 2), tt = smooth(clamp((pos - jj - 0.14) / 0.72)), opt = (m) => (m && typeof m[3] === 'object' ? m[3] : m && m[3] === 0 ? { f: 0 } : {});
+    const fo = (q) => { const cq = CH[q], m = cq.marks ? (q === i ? mk : q < i ? cq.marks[cq.marks.length - 1] : cq.marks[0]) : null, pp = m && opt(m).f !== 0 && m[1] !== 'screen' && m[1] !== 'all' ? PARTS[m[1]] : null; return pp ? [(pp[0] + pp[2]) / 2, (pp[1] + pp[3]) / 2] : [tab[q].cx, tab[q].cy]; };
+    // (round 97) on a spring that does not overshoot (it went at once and stopped short): the part in the middle, and what a mark asks
+    // besides: dy the handset higher, z it smaller or larger
+    const cur = fo(i), o = opt(mk), to = [cur[0], cur[1], o.dy || 0, o.z || 1]; if (markOn !== i) { markOn = i; mS[0] = to[0]; mS[1] = to[1]; mV[0] = mV[1] = 0; }
+    { const w = 2.7, hh = Math.min(dt, 0.05), n = Math.max(1, Math.ceil(hh / 0.008)), hs = hh / n; for (let k = 0; k < 4; k++) { if (still) { mS[k] = to[k]; mV[k] = 0; continue; } for (let q = 0; q < n; q++) { mV[k] += (w * w * (to[k] - mS[k]) - 2 * w * mV[k]) * hs; mS[k] += mV[k] * hs; } } }
+    const a = jj === i ? mS : fo(jj), b = jj + 1 === i ? mS : fo(jj + 1), near = 1 - smooth(clamp((Math.abs(pos - i) - 0.3) / 0.2)); C.cx = lerp(a[0], b[0], tt); C.cy = lerp(a[1], b[1], tt);
+    markDy = mS[2] * near + lerp(CH[jj].up || 0, CH[jj + 1].up || 0, tt); markZ = lerp(1, mS[3], near); }
   // in the way "box" the handset stands at the other side of the words' box
   const j = clamp(Math.floor(pos), 0, N - 2), side = way === 'box' && lay.boxat === 'sides' ? lerp(CH[j].say[0] < 0.5 ? 2.3 : -2.3, CH[j + 1].say[0] < 0.5 ? 2.3 : -2.3, smooth(pos - j)) : way === 'box' && lay.boxat === 'log' ? 3.2 : 0;
   let P = narrow ? { ...C, x: 0, y: (runWay ? 5.2 : 2.8) + C.y * (runWay ? 0.2 : 0.5), s: Math.min(runWay ? 0.58 : 0.95, C.s * (runWay ? 0.5 : 0.68)), ry: C.ry + sway }
     : { ...C, x: x0 + side + C.xo - C.cx * s * 0.7 * C.foc, y: y0 + C.y * yk * (1 - C.foc) - C.cy * s * C.foc * (y0 ? 0.15 : 1), s, ry: C.ry + sway };
+  if (!narrow) P.y += markDy;   // (a stage or a mark may ask for the handset a little higher)
   // "big" from behind (round 91): the page opens with the words large behind the handset, which stands in the middle; with the first
   // scroll it goes to its place at the right and the words of the stages come at the left
   // (with the handset put together at the start, what follows the start begins after it: p0)
@@ -423,10 +442,10 @@ h.onFrame = (time, dt) => {
     // (round 96) apart: from the claim on, its parts straight out in their order, the handset seen from its side so the whole row is in
     // the window; then near the kernel, whose part stays in the handset; then the processor (Sentinel); and in the turn to the
     // Shield, not before it, the parts come back in. SECV, a stage: turn, tilt, how near, how much the chip is in the middle, how far aside
-    h.phone.apartKeep = pos > MATHI - 1.2;
-    if (lay.secview === 'apart' && !narrow) { const q = pos - MATHI, SECV = [[-1.14, 0.15, 1.0, 0, 1.2], [-1.0, 0.1, 1.5, 1, 1.9], [-1.22, 0.17, 1.2, 0.7, 1.7], [-2.3, 0.06, 1.0, 0, 0]];
+    h.phone.apartKeep = pos > MATHI - 1.2; h.phone.apartDepth = pos > MATHI - 1.2 && pos < SHI + 0.5 ? 9.6 : 7.5;
+    if (lay.secview === 'apart' && !narrow) { const q = pos - MATHI, tabS = CAMS[lay.cam] || CAMS.orbit, bk = tabS[SHI + 1], SECV = [[-1.3, 0.16, 0.94, 0, 1.2], [-1.06, 0.1, 1.5, 1, 1.9], [-1.3, 0.17, 1.2, 0.7, 1.7], [-2.52, 0.06, 1.0, 0, 0], [bk.ry, bk.rx, Math.min(bk.s, nearMax), 0, 0, bk.rz, bk.y * yk]];
       apart = Math.max(apart, smooth(clamp((q + 0.62) / 0.5)) * (1 - smooth(clamp((q - 2.2) / 0.5))));
-      if (q > -1 && q < 4) { const jq = Math.floor(q), tq = smooth(clamp((q - jq - 0.14) / 0.72)), far = way === 'box' ? side * 1.1 : 0, at = (S) => (S ? { ry: S[0], rx: S[1], rz: 0, s: S[2], x: x0 + side + far * S[4] - S[3] * SOC.x * Math.cos(S[0]) * S[2], y: y0 - S[3] * SOC.y * S[2] * 0.92 } : P), A = at(SECV[jq]), B2 = at(SECV[jq + 1]);
+      if (q > -1 && q < 4) { const jq = Math.floor(q), tq = smooth(clamp((q - jq - 0.14) / 0.72)), far = way === 'box' ? side * 1.1 : 0, at = (S) => (S ? { ry: S[0], rx: S[1], rz: S[5] || 0, s: S[2], x: x0 + side + far * S[4] - S[3] * SOC.x * Math.cos(S[0]) * S[2], y: y0 + (S[6] || 0) - S[3] * SOC.y * S[2] * 0.92 } : P), A = at(SECV[jq]), B2 = at(SECV[jq + 1]);
         for (const k2 of ['ry', 'rx', 'rz', 's', 'x', 'y']) P[k2] = lerp(A[k2], B2[k2], tq); } } }
   // taken apart: turned so its depth is seen, and a little farther off; in the way "box" every part can have a box of its own
   // the handset answers every part that lands in it or leaves it: a small push it swings back from (more for a large part)
@@ -438,7 +457,7 @@ h.onFrame = (time, dt) => {
       for (let q = 0; q < n; q++) { const [x0b, y0b, x1b, y1b, e] = partBuf[q], st = partEls[q].style; const selN = CH[on].sel || (CH[on].chip ? 4 : 0), mine = selN && (selN === 4 ? q === h.phone.partKernel : (h.phone.partIds[q] || []).includes(selN)); st.opacity = (x1b - x0b > W * 0.24 || y1b - y0b > H * 0.34 ? 0 : smooth(clamp(e * 2)) * (selN ? (mine ? (selN === 4 && lay.boxmark !== 'off' ? 0 : 1) : 0.14) : 0.8)).toFixed(3);   /* (the kernel's part has the mark for a box) */ if (partEls[q].dataset.m !== (mine ? '1' : '')) partEls[q].dataset.m = mine ? '1' : '';   /* (not round the few very large parts: their boxes would cover the rest) */ st.translate = `${(x0b - 3).toFixed(1)}px ${(y0b - 3).toFixed(1)}px`; st.width = `${Math.max(4, x1b - x0b + 6).toFixed(1)}px`; st.height = `${Math.max(4, y1b - y0b + 6).toFixed(1)}px`; } }
     if (want !== partsOn) { partsOn = want; partsEl.style.visibility = want ? 'visible' : 'hidden'; } }
   if (c.id === 'missions' && clock > 50.2 && Math.abs(pos - i) < 0.5) { const tw = smooth(clamp((clock - 50.2) / 0.9)) * (1 - smooth(clamp((Math.abs(pos - i) - 0.3) / 0.2))); P.ry = lerp(P.ry, 0.1, tw); P.rx = lerp(P.rx, 0.02, tw); P.rz = lerp(P.rz, 0, tw); }
-  if (laserT > 0) { laserT += dt / 2.6; h.phone.laser = Math.min(1, laserT); if (laserT > 1.12 || on !== BI) { laserT = 0; h.phone.laser = null; } }
+  if (laserT > 0) { laserT += dt / 3.2; h.phone.laserStyle = 'burn'; h.phone.laser = Math.min(1, laserT); if (laserT > 1.12 || on !== BI) { laserT = 0; h.phone.laser = null; } }
   if (on === RI) { const hitAt = BOARD_T.scoop + 0.46; if (tb < hitAt) boardHit = false; else if (!boardHit) { boardHit = true; if (!still) kickV += 2.4; } }
   if (runWay && lay.runmove === 'drift' && !narrow) { P.y += 1.3 * Math.sin(pos * 2.1); P.x += 0.5 * Math.cos(pos * 1.3); P.rz += 0.06 * Math.sin(pos * 1.7); }
   // seen through, as the scanner's picture, a line drawing or glass
@@ -457,8 +476,9 @@ h.onFrame = (time, dt) => {
         P.scan = Math.max(P.scan || 0, sk); P.wire = (P.wire || 0) * (1 - sk); P.glass = (P.glass || 0) * (1 - sk); tint = sk; soft = sk * 0.55; solid = Math.max(solid * (1 - sk), lit); P.face = Math.max(lerp(0.3, 1, wake) * (here ? 1 : 0), solid, 0.26 * sk); P.xr = lerp(P.xr, 0.7, sk); clearScr = here && clock < 3.6; keyGlow = sk; } } }
   // the touch on the key, as on the first site (its own mark, .agent-tap): a finger's soft mark comes to the key from the side, presses
   // twice and goes; a fine ring leaves it at each press
-  { const OUTE = (x) => 1 - (1 - clamp(x)) ** 3, kOn = on === K1 && keyN > 0.02, fin = keyN * (on === K1 ? OUTE((clock - 0.3) / 0.8) * (1 - OUTE((clock - 2.3) / 0.6)) : on < K1 ? 0.8 : 0); const bfin = on === RI && !narrow ? OUTE((tb - BOARD_T.press + 0.9) / 0.6) * (1 - OUTE((tb - BOARD_T.press - 0.55) / 0.4)) : 0; tapEl.style.visibility = fin > 0.01 || kOn || bfin > 0.01 ? 'visible' : 'hidden';
-    if (bfin > 0.01) { const pb = PARTS.bstart, kp = h.phone.project((pb[0] + pb[2]) / 2, (pb[1] + pb[3]) / 2, pb[4]), ts = tapEl.style, r = OUTE((tb - BOARD_T.press) / 0.9); ts.transform = `translate3d(${kp.x.toFixed(1)}px, ${kp.y.toFixed(1)}px, 0) scale(${(0.9 + 0.5 * P.s).toFixed(3)})`; ts.setProperty('--r1', r.toFixed(3)); ts.setProperty('--r2', '0'); ts.setProperty('--dip', (clamp((tb - BOARD_T.press) / 0.14) * (1 - clamp((tb - BOARD_T.press - 0.3) / 0.3))).toFixed(3)); ts.setProperty('--finger', bfin.toFixed(3)); }
+  { const OUTE = (x) => 1 - (1 - clamp(x)) ** 3, kOn = on === K1 && keyN > 0.02, fin = keyN * (on === K1 ? OUTE((clock - 0.3) / 0.8) * (1 - OUTE((clock - 2.3) / 0.6)) : on < K1 ? 0.8 : 0); let tp = null; if (!narrow) for (const [st, part, at] of TAPS) if (CH[on].id === st) { const x = (st === 'rank' ? tb + CH[RI].t[0] : clock) - at, f = OUTE((x + 1.0) / 0.6) * (1 - OUTE((x - 0.6) / 0.4)); if (f > 0.01) tp = [part, x, f]; }
+    tapEl.style.visibility = fin > 0.01 || kOn || tp ? 'visible' : 'hidden'; if (!!tp !== tapGlass) { tapGlass = !!tp; tapEl.classList.toggle('glass', tapGlass); }
+    if (tp) { const pb = PARTS[tp[0]], kp = h.phone.project((pb[0] + pb[2]) / 2, (pb[1] + pb[3]) / 2, pb[4]), ts = tapEl.style; ts.transform = `translate3d(${kp.x.toFixed(1)}px, ${kp.y.toFixed(1)}px, 0) scale(${(0.9 + 0.5 * P.s).toFixed(3)})`; ts.setProperty('--r1', OUTE(tp[1] / 0.9).toFixed(3)); ts.setProperty('--r2', OUTE((tp[1] - 0.16) / 0.9).toFixed(3)); ts.setProperty('--dip', (clamp(tp[1] / 0.14) * (1 - clamp((tp[1] - 0.3) / 0.3))).toFixed(3)); ts.setProperty('--finger', tp[2].toFixed(3)); }
     if (fin > 0.01 || kOn) { const kp = h.phone.project(3.75 + 0.06, 1.25, 0), ts = tapEl.style; ts.transform = `translate3d(${kp.x.toFixed(1)}px, ${kp.y.toFixed(1)}px, 0) scale(${(0.9 + 0.5 * P.s).toFixed(3)})`; ts.setProperty('--r1', (on === K1 ? OUTE((clock - 1.35) / 0.95) : 1).toFixed(3)); ts.setProperty('--r2', (on === K1 ? OUTE((clock - 1.85) / 0.95) : 1).toFixed(3)); ts.setProperty('--dip', press.toFixed(3)); ts.setProperty('--finger', fin.toFixed(3)); } }
   for (const k of ['xo', 'cx', 'cy', 'foc', 'see', 'solid']) delete P[k];
   // the light (lit): even · a pool of it passing over the handset as the page is read · the edges lit from behind, the face dark (rim) ·
@@ -471,7 +491,7 @@ h.onFrame = (time, dt) => {
   if (way === 'box') { const keyOn = c.side && clock < 2.75; box.frame(i, dt, keyOn ? 'key' : mk ? mk[1] : c.part, keyOn ? 'Side key' : mk ? mk[2] : c.pname, { at: lay.boxat, type: lay.boxtype, line: lay.boxline, cps: num.bxt }); }
   // the points: while the app goes into the Store they are counted beside the handset, a stream of dots going from the app to the count.
   // (round 96) They stay there into the leaderboard, and there go from the count into your row, the count emptying as your row fills
-  { const B = BOARD_T, ND = ptsDots.length, T0 = 35.4, GAP = 0.2, FLY = 1.05, w = PI2 < 0 || narrow ? 0 : pos < PI2 ? 1 - smooth(clamp((PI2 - pos) / 0.5)) : on < RI ? 1 : on === RI ? 1 - smooth(clamp((tb - (B.start + ND * B.gap + B.fly + 0.15)) / 0.5)) : 0, vis = w > 0.02 ? '1' : ''; if (vis !== ptsWas) { ptsWas = vis; ptsEl.style.visibility = vis ? 'visible' : 'hidden'; }
+  { const B = BOARD_T, ND = ptsDots.length, T0 = 39.0, GAP = 0.2, FLY = 1.05,   /* (round 97: once the app is in the Store's list, not before) */ w = PI2 < 0 || narrow ? 0 : pos < PI2 ? 1 - smooth(clamp((PI2 - pos) / 0.5)) : on < RI ? 1 : on === RI ? 1 - smooth(clamp((tb - (B.start + ND * B.gap + B.fly + 0.15)) / 0.5)) : 0, vis = w > 0.02 ? '1' : ''; if (vis !== ptsWas) { ptsWas = vis; ptsEl.style.visibility = vis ? 'visible' : 'hidden'; }
     if (vis) { const pr = PARTS.row, ry0 = (pr[1] + pr[3]) / 2, from = h.phone.project((pr[0] + pr[2]) / 2, ry0, pr[4]), e1 = h.phone.project(3.75, ry0, 0), e2 = h.phone.project(-3.75, ry0, 0), cs = CH[Math.min(on, RI)], textLeft = way === 'left' || way === 'big' || way === 'run' || (way === 'arc' && lay.arcat === 'left') || (way === 'pills' && lay.pat === 'left') || (way === 'box' && cs.say[0] < 0.5), sx = textLeft ? 1 : -1, tx = textLeft ? Math.max(e1.x, e2.x) + 48 : Math.min(e1.x, e2.x) - 48, ty = from.y;
       const py = PARTS.you, to = h.phone.project(lerp(py[0], py[2], 0.8), lerp(py[1], py[3], 0.25), py[4]); let inN = 0, lastIn = -9, outN = 0;
       ptsDots.forEach((d, q) => { let x = 0, y = 0, o = 0; const hgt = 24 + 26 * (((q * 7) % 5) / 4);

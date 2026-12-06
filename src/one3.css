@@ -114,7 +114,7 @@ html[data-boxat='log'] .bx-say[data-d='1'] { opacity: 0.5; } html[data-boxat='lo
 /* ── (round 88) the words' colour (ink): the ground's own, or white, black, grey, the accent, or one chosen with the colour well. It is
    set on the words' own parts, so the settings and the keys keep theirs */
 html[data-ink='white'] { --tc: #ffffff; } html[data-ink='black'] { --tc: #0a0a0a; } html[data-ink='grey'] { --tc: #8d8d8d; } html[data-ink='accent'] { --tc: var(--accent); } html[data-ink='own'] { --tc: var(--tc-own, #ffffff); }
-html[data-ink]:not([data-ink='auto']) :is(.one-caps, .one-arc, .one-pills, .one-box, .one-ch, #one-nav) { --ink: var(--tc); color: var(--tc); }
+html[data-ink]:not([data-ink='auto']) :is(.one-caps, .one-arc, .one-pills, .one-box, .one-ch, #one-nav, .one-pts) { --ink: var(--tc); color: var(--tc); }
 .one-col input { width: 34px; height: 22px; padding: 0; border: 0; background: none; }
 /* the touch on the side key (the first site's own mark): over the handset, under the words */
 .one-tap { z-index: 2; }
@@ -233,14 +233,19 @@ html[data-way='box'][data-boxlook='solid'] .bx-say .key.hot { background: var(--
 html:not([data-way='run']) .one-ch[style*='--long'] { height: calc(var(--n-pace, 1.4) * var(--long) * 100vh); height: calc(var(--n-pace, 1.4) * var(--long) * 100svh); }
 .bx-eq { display: block; width: min(100%, 320px); height: auto; margin: 0.95em 0 0.15em; overflow: visible; color: var(--ink); }
 .bx-eq path { stroke: currentColor; stroke-dasharray: 1.1; stroke-dashoffset: 1.1; }
-.bx-say.on.typed .bx-eq path { animation: bx-ink calc(var(--d) * 1ms) cubic-bezier(0.4, 0, 0.3, 1) calc(var(--at) * 1ms) forwards; }
-@keyframes bx-ink { to { stroke-dashoffset: 0; } }
 html[data-boxlook='solid'] .bx-eq { color: var(--ground); }
 .bx-get { display: grid; gap: 0.5em; margin: 0.95em 0 1.05em; padding: 0; list-style: none; }
 .bx-get li { display: grid; grid-template-columns: 6.6em 1fr; gap: 0 1em; opacity: 0; filter: blur(6px); transition: opacity 240ms var(--out), filter 240ms var(--out); }
 .bx-say.typed .bx-get li { opacity: 1; filter: blur(0); transition: opacity 560ms var(--out) calc(var(--i) * 110ms + 180ms), filter 660ms var(--out) calc(var(--i) * 110ms + 180ms); }
 .bx-get b { font-weight: 400; color: var(--ink); } .bx-get span { color: color-mix(in srgb, var(--ink) 66%, transparent); }
 html[data-boxlook='solid'] .bx-get b { color: var(--ground); } html[data-boxlook='solid'] .bx-get span { color: color-mix(in srgb, var(--ground) 70%, var(--ink)); }
-html[data-way='box'] .one-pts span { padding: 0.28em 0.5em 0.3em; box-shadow: inset 0 0 0 1px var(--ink); transform-origin: 50% 50%; }
-@media (prefers-reduced-motion: reduce) { .bx-eq path { stroke-dashoffset: 0; animation: none !important; } .bx-get li, .bx-say .one-backs { filter: none; } }
+html[data-way='box'] .one-pts span { padding: 0.28em 0.5em 0.3em; box-shadow: inset 0 0 0 1px currentColor; transform-origin: 50% 50%; }
+@media (prefers-reduced-motion: reduce) { .bx-get li, .bx-say .one-backs { filter: none; } }
 .bx-say[data-get] p { display: none; }
+
+/* (round 97) the count's box in the lines' own colour · the finger on the screen as glass · Sentinel's rows · the order's box with more room */
+.one-tap.glass b { background: color-mix(in srgb, #ffffff 30%, transparent); -webkit-backdrop-filter: blur(7px) saturate(1.3); backdrop-filter: blur(7px) saturate(1.3); box-shadow: inset 0 0 0 1px color-mix(in srgb, #ffffff 62%, transparent); }
+.one-tap.glass i { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, #ffffff 85%, transparent); }
+.bx-no li { grid-template-columns: 7.4em 1fr; } .bx-no .bx-note { display: block; color: color-mix(in srgb, var(--ink) 66%, transparent); }
+.bx-say[data-get] .bx-get { gap: 0.85em; margin: 1.25em 0 1.5em; } .bx-say[data-get] .key { font-size: 1.14em; padding: 0.66em 1.3em 0.7em; }
+.bx-say:has(.bx-no) p { display: none; }

@@ -117,7 +117,8 @@ export const DESIGNS = [
     c.fillStyle = mark(0.7); c.beginPath(); c.arc(cx, cy, 11, 0, 7); c.fill();
   } },
 ];
-export const MARK = { on: true };   // (a page may leave the word off the back: MARK.on = false before the handset is made)
+export const MARK = { on: true };
+export const SCREEN = { k: 1 };   // (round 97) how many times 720 × 1600 the screen's picture is drawn at: a page that shows the handset large sets 2 before it is made   // (a page may leave the word off the back: MARK.on = false before the handset is made)
 export function wordmark(c) { if (!MARK.on) return; c.save(); c.fillStyle = PLATE; c.fillRect(TW / 2 - 70, TH - 118, 140, 46); c.fillStyle = mark(0.5); c.font = '500 31px "Space Grotesk Variable", sans-serif'; c.textAlign = 'center'; c.letterSpacing = '-1px'; c.fillText('violet', TW / 2, TH - 84); c.restore(); }
 export function drawDesign(d) {
   const cv = document.createElement('canvas'); cv.width = TW; cv.height = TH; const c = cv.getContext('2d');
@@ -179,7 +180,7 @@ export function buildPhone({ anisotropy = 8 } = {}) {
 
   // display: the glass, the picture under it, the camera's hole, and the glass's own reflections over the picture
   const glass = mesh(flat(FW, FH, R - B), std({ color: 0x030304, metalness: 0, roughness: 0.05, clearcoat: 1, clearcoatRoughness: 0.02 }, THREE.MeshPhysicalMaterial), display, false); glass.position.z = D / 2 + 0.002;
-  const scv = document.createElement('canvas'); scv.width = 720; scv.height = 1600; const sc = scv.getContext('2d'); sc.fillStyle = '#0b0b0b'; sc.fillRect(0, 0, 720, 1600);
+  const scv = document.createElement('canvas'), scK = Math.max(1, Math.min(2, SCREEN.k || 1)); scv.width = 720 * scK; scv.height = 1600 * scK; const sc = scv.getContext('2d'); if (scK !== 1) sc.scale(scK, scK);   /* (everything drawn into it keeps the measure 720 × 1600) */ sc.fillStyle = '#0b0b0b'; sc.fillRect(0, 0, 720, 1600);
   const screenTex = new THREE.CanvasTexture(scv); screenTex.colorSpace = THREE.SRGBColorSpace; screenTex.anisotropy = anisotropy;
   const scrM = new THREE.MeshBasicMaterial({ map: screenTex, color: 0xe4e4e4, toneMapped: false, transparent: true });
   // The system's screens are shown in the colours of the page's look: what is dark in the picture takes one colour, what is
@@ -220,7 +221,7 @@ export function buildPhone({ anisotropy = 8 } = {}) {
     const g = new THREE.PlaneGeometry(2.15, 0.2); g.rotateY(Math.PI); const o = new THREE.Mesh(g, std({ map: t, color: 0xffffff, metalness: 0, roughness: 0.7, depthWrite: false }, THREE.MeshStandardMaterial, shell)); o.rotation.z = -Math.PI / 2; o.position.set(IX - RING - 0.36, IY, z0 - 0.003); rings.add(o); }
 
   return { group, solid, shell, bodyG, backG, parts: { frame, cover, rings, display, body, glass, back, scr, hole, eye, ear, shine, power: keys.power, volume: keys.volume },
-    screen: { canvas: scv, ctx: sc, tex: screenTex, mat: scrM, look(L) { lookNow = L; lookUp(); }, theme(t) { themeNow = t || null; lookUp(); }, shade(a, y) { scrU.uShade.value = a; scrU.uPoolY.value = y; },
+    screen: { canvas: scv, ctx: sc, tex: screenTex, mat: scrM, neg() { const lum = (c) => 0.3 * c.r + 0.59 * c.g + 0.11 * c.b; return scrU.uScrOn.value > 0.5 && (scrU.uThOn.value > 0.5 ? lum(scrU.uThG.value) > lum(scrU.uThI.value) : lum(scrU.uScrPaper.value) > lum(scrU.uScrInk.value)); },   /* (whether a dark picture's dark comes out light here: a picture that must stay as it is has to be given as its negative) */ look(L) { lookNow = L; lookUp(); }, theme(t) { themeNow = t || null; lookUp(); }, shade(a, y) { scrU.uShade.value = a; scrU.uPoolY.value = y; },
       // raw(true): the picture in its own colours (the agent's run is drawn in the system's own; it is not taken into the page's look)
       raw(v) { if (v === rawOn) return; rawOn = v; scrU.uScrOn.value = v && !themeNow ? 0 : lookNow ? 1 : 0; scrM.color.set(v ? 0xffffff : 0xe4e4e4); },
       toneDue(each) { if (rawOn) return false; return !(seenN++ % 24) || !!each; },   // whether it is time to look (never while the picture keeps its own colours: its tone is not used then)
