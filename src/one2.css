@@ -135,9 +135,7 @@ html[data-way='box']:not([data-pfont='sans']) .one-box { font-family: var(--pf);
 html[data-boxgap='tight'] .one-box { --bl: 1.26; --bp: 10px 13px 11px; } html[data-boxgap='airy'] .one-box { --bl: 1.64; --bp: 24px 27px 26px; }
 .bx-t { position: absolute; left: 0; top: 0; box-sizing: border-box; border: 1px solid var(--ink); }
 .bx-t b { position: absolute; left: -1px; bottom: calc(100% + 7px); font-size: var(--bs); font-weight: 400; letter-spacing: -0.02em; line-height: 1; white-space: nowrap; color: var(--ink); }
-html[data-boxmark='off'] :is(.bx-t, .bx-line), html[data-boxline='off'] .bx-line { display: none; }
 html[data-way='box'][data-og='light'] .bx-t { border-color: #ffffff; mix-blend-mode: difference; } html[data-way='box'][data-og='light'] .bx-t b { color: #ffffff; }   /* (on a light ground the box is dark on the ground and light where it lies on the handset) */
-.bx-line { position: absolute; left: 0; top: 0; width: 1px; height: 1px; background: var(--ink); transform-origin: 0 50%; transition: opacity 300ms var(--out); }
 .bx-say { position: absolute; left: calc(var(--fx) * 100vw); top: calc(var(--fy) * 100vh); display: grid; justify-items: start; gap: calc(var(--bl) * 0.5em); box-sizing: border-box; width: min(28vw, 27em); padding: var(--bp); border: 1px solid var(--ink); font-size: var(--bs); line-height: var(--bl); letter-spacing: -0.02em; visibility: hidden; }
 .bx-say.on { visibility: visible; pointer-events: auto; }
 .bx-say :is(h1, h2, p) { min-height: calc(var(--bl) * 1em); font: inherit; letter-spacing: inherit; color: var(--ink); text-wrap: pretty; }
@@ -160,5 +158,5 @@ html[data-boxin='draw'] :is(.bx-t.lock, .bx-say.on) { animation: bx-draw 620ms v
   html[data-way='run'] .one-run { width: auto; margin: 0 var(--m); font-size: 30px; }
   html[data-way='run'] body::before { content: ''; position: fixed; z-index: 1; left: 0; right: 0; top: 0; height: 52vh; background: linear-gradient(var(--og, var(--ground)) 90%, transparent); pointer-events: none; }
   html[data-way='run'] .one-page #stage { z-index: 2; }
-  .bx-say { left: var(--m); right: var(--m); top: auto; bottom: 84px; width: auto; } .bx-line { display: none; }
+  .bx-say { left: var(--m); right: var(--m); top: auto; bottom: 84px; width: auto; }
 }

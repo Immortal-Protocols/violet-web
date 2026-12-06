@@ -41,7 +41,7 @@ export const TONES = {
   blue: { base: '#c6dde5', ink: '#ffffff', light: 1 },   // the light "technical blue": the page's ink is dark on it
 };
 export const FIELDS = ['matte', 'flow', 'mosaic', 'beam'];
-const GRAIN = { off: 0, fine: 0.045, film: 0.085, heavy: 0.15 };
+const GRAIN = { off: 0, fine: 0.045, soft: 0.064, film: 0.085, heavy: 0.15 };   // (soft, round 87: between fine and film)
 
 export function field() {
   const cv = document.createElement('canvas'); cv.id = 'field'; cv.setAttribute('aria-hidden', 'true'); cv.hidden = true; document.body.prepend(cv);

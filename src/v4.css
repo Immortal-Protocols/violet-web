@@ -101,6 +101,14 @@ html[data-web='kit'] .k-swipe .v-card { background: var(--kc); cursor: default; 
 .k-duo .v-card :is(.k-shot, .k-ph) { position: absolute; left: auto; bottom: auto; right: 9%; top: 8%; width: auto; height: 84%; aspect-ratio: 720 / 1600; border-radius: clamp(14px, 1.6vw, 24px); object-fit: cover; }
 .k-duo .v-card .k-ph { right: 7%; top: 12%; width: 36%; height: 76%; aspect-ratio: auto; border-radius: 8px; }
 
+/* (round 87) the slide-through for the rest: the kernel's two numbers at a card's right; the uses as rows; the handset seen through */
+.k-slot { display: none; } html[data-web='kit'] .k-slot { display: block; margin-top: clamp(96px, 10vw, 168px); }
+.k-duo .k-in.wide { width: 50%; } .k-duo .k-in.wide dl > div { grid-template-columns: minmax(9em, 0.62fr) minmax(0, 1fr); padding: 10px 0; font-size: clamp(15px, 1.1vw, 17px); }
+.k-nums2 { position: absolute; right: 7%; top: 50%; display: grid; gap: clamp(26px, 3vw, 48px); width: 36%; text-align: left; transform: translateY(-50%); }
+.k-nums2 > div { display: grid; gap: 10px; } .k-nums2 b { font-size: clamp(46px, 5.6vw, 92px); font-weight: 300; letter-spacing: -0.055em; line-height: 0.95; font-variant-numeric: tabular-nums; } .k-nums2 .theirs b { color: #c2c2c2; }
+.k-nums2 span { font-size: clamp(16px, 1.25vw, 19px); line-height: 1.3; color: var(--kg); } .k-nums2 .ours span { color: var(--vi); }
+.k-duo .v-card .k-ph.k-seen { top: 6%; height: 88%; background: none; }
+
 /* ── the back: the real editor in a frame */
 .k-frame { justify-self: stretch; height: min(86vh, 900px); min-height: 560px; margin-top: clamp(48px, 5vw, 80px); overflow: hidden; border-radius: 10px; background: var(--kc); } .k-frame iframe { display: block; width: 100%; height: 100%; border: 0; }
 
@@ -130,6 +138,7 @@ a.k-card:active { transform: scale(0.99); }
   .k-cable { width: 84px; } .k-pic.three .k-cable { width: 28px; margin: 0 10px; } .k-card { grid-template-columns: 40px minmax(0, 1fr) auto; } .k-made { max-width: 7em; font-size: 14px; }
   .k-sec[data-v='b'] .v-row { --cw: 78vw; }
   .k-sec[data-v='c'] .k-in { left: 22px; right: 22px; top: auto; bottom: 22px; width: auto; transform: none; } .k-secrow { grid-template-columns: minmax(0, 1fr); }
+  .k-nums2 { left: 22px; right: 22px; top: auto; bottom: 22px; width: auto; transform: none; } .k-duo .k-in.wide { width: auto; }
   .k-nums { grid-template-columns: minmax(0, 1fr); } .k-duo .k-in { left: 22px; right: 22px; top: 22px; width: auto; transform: none; } .k-duo .v-card { height: auto; min-height: 640px; } .k-duo .v-card :is(.k-shot, .k-ph) { display: none; }
   .k-vb .v-card { grid-template-columns: minmax(0, 1fr); gap: 18px; } .k-swipe.narrow .v-row { --cw: 70vw; } .k-list li { grid-template-columns: 35px minmax(0, 1fr) auto; } .k-list span { display: none; } .k-sec[data-v='c'] .k-in h3 { font-size: 26px; } .k-sec[data-v='c'] .k-in p { font-size: 15px; }
   .v-pill button { padding: 0 12px; font-size: 15px; }

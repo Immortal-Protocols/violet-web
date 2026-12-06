@@ -97,6 +97,11 @@ export function createPhone(canvas, { shadows = true } = {}) {
 
   const root = new THREE.Group(), turn = new THREE.Group(); root.add(turn); scene.add(root); root.rotation.order = 'XYZ';
   const P = buildPhone({ anisotropy: aniso }); turn.add(P.group);
+  // (round 87) a glint on the handset's edge (api.flare 0…1): a soft core and a long thin streak, added to the picture where the edge that is
+  // turned to the reader catches the light from behind; strongest when the handset is turned far, gone when it is seen through
+  const glint = (() => { const cv = document.createElement('canvas'); cv.width = 512; cv.height = 128; const c = cv.getContext('2d'); let g = c.createRadialGradient(256, 64, 0, 256, 64, 60); g.addColorStop(0, 'rgba(255,250,240,1)'); g.addColorStop(0.18, 'rgba(255,244,226,0.5)'); g.addColorStop(1, 'rgba(255,240,220,0)'); c.fillStyle = g; c.fillRect(0, 0, 512, 128);
+    g = c.createLinearGradient(0, 0, 512, 0); g.addColorStop(0, 'rgba(255,246,232,0)'); g.addColorStop(0.5, 'rgba(255,246,232,0.9)'); g.addColorStop(1, 'rgba(255,246,232,0)'); c.fillStyle = g; c.globalCompositeOperation = 'lighter'; c.fillRect(0, 62, 512, 4); c.globalAlpha = 0.35; c.fillRect(0, 59, 512, 10);
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, blending: THREE.AdditiveBlending, transparent: true, opacity: 0, depthTest: false, depthWrite: false, toneMapped: false })); sp.scale.set(8, 2, 1); sp.renderOrder = 60; sp.visible = false; turn.add(sp); return sp; })();
   const cvs = DESIGNS.map(drawDesign); P.back.ctx.drawImage(cvs[0], 0, 0); P.back.touch();
   const coverGlass = new Set(); for (const g of [P.parts.cover, P.parts.rings]) g.traverse((o) => { if (o.material && P.shell.includes(o.material)) coverGlass.add(o.material); });
   // the glass that the back becomes: nothing of its own colour, only what it reflects
@@ -246,6 +251,7 @@ export function createPhone(canvas, { shadows = true } = {}) {
     lampA.intensity = 44 * gl * s.s * s.s * (1 - 0.45 * ex) * Lk; lampB.intensity = 30 * gl * s.s * s.s * (1 - 0.45 * ex) * Lk;
     // the shell: solid, or glass, or gone while the scanner's picture stands in its place; as a drawing its surfaces only hide what is behind them
     const lit = Math.max(0, 1 - s.scan * 1.6) * s.a; if (wr > 0.002 && !wired) wireUp();
+    { const fl = Math.max(0, Math.min(1, api.flare || 0)) * lit * (0.2 + 0.8 * Math.abs(Math.sin(ry))) * (still ? 1 : 0.9 + 0.1 * Math.sin(t * 1.3)); glint.visible = fl > 0.01; if (glint.visible) { glint.material.opacity = fl * 0.6; glint.position.set((Math.sin(ry) < 0 ? 1 : -1) * W / 2, H / 2 - 1.6, 0); } }
     const only = wr >= 0.5, fade = only ? 1 : 1 - wr * 2, vis = (m, o, dw) => { m.colorWrite = !only; m.opacity = only ? 1 : o * fade; m.depthWrite = only ? true : dw; };
     for (const m of P.solid) vis(m, lit, lit > 0.6);
     for (const m of P.shell) { const g = gl * (coverGlass.has(m) ? 1 - ex : 1); vis(m, lit * (1 - g * 0.94), lit > 0.6 && g < 0.3); }
@@ -306,7 +312,7 @@ export function createPhone(canvas, { shadows = true } = {}) {
   // points at that key while the handset is seen through (api.keyTint 0…1)
   const keyTintM = new THREE.MeshBasicMaterial({ color: 0xff6200, transparent: true, opacity: 0, toneMapped: false, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), keyTint = new THREE.Mesh(P.parts.power.geometry, keyTintM); keyTint.scale.set(1.1, 1.02, 2.4); keyTint.visible = false; P.parts.power.add(keyTint);   // (a little proud of the real key, so it is seen from the front too)
   const api = { osTheme: (t) => P.screen.theme(t), light: 'studio', lightAt: 0.3, target, state: s, frame, resize, pointer, sky, turnBy, orientAmt: 0, front: 1, glare: 1, rawScreen: (v) => P.screen.raw(!!v), press: (v) => { P.parts.power.position.x = KEYX - 0.07 * Math.max(0, Math.min(1, v)); }, setDesign, addDesign, setScreens, replay, film, scrub, setMode, project, designCanvas: (i) => cvs[i], back: P.back, rules: I.etch, alert, apart, canvas,
-    get design() { return design; }, get designs() { return cvs.length; }, onDesign: null, onScreen: null, veil: 0, sel: null, spot: null, bandY: null, keyTint: 0, soft: 0, melt: 0, pale: 0, solid: 0, toneEach: false, shadow: true, skipIntro() { intro = 1; }, pinPalette(i) { pin = i; }, turnTo(a) { spin = a; },
+    get design() { return design; }, get designs() { return cvs.length; }, onDesign: null, onScreen: null, veil: 0, sel: null, spot: null, bandY: null, keyTint: 0, flare: 0, soft: 0, melt: 0, pale: 0, solid: 0, toneEach: false, shadow: true, skipIntro() { intro = 1; }, pinPalette(i) { pin = i; }, turnTo(a) { spin = a; },
     snap() { for (const n in s) s[n] = target[n]; }, redrawScreen() { sDirty = true; },
     repaint() { DESIGNS.forEach((d, i) => { cvs[i] = drawDesign(d); }); lasered = -1; paint(design); } };
   return api;

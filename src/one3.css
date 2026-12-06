@@ -1,0 +1,114 @@
+/* "Phone all the way", what round 87 added (src/one.js, src/onebox.js), after the owner's review of 7 Dec: numbers as sliders (sizes,
+   widths, spacings, the stage's length), more ways to set the arc, the pills, "left", "big", the running text and the boxes.
+   What was there before is in one.css and one2.css. A number n is on the page as --n-key. */
+
+/* ── the settings sheet: sliders beside the choices */
+.one-set { max-width: min(900px, 62vw); max-height: 58vh; }
+.one-num { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 10px; border-radius: 10px; background: var(--box); font-family: var(--mono); font-size: 12px; color: var(--ink-3); }
+.one-num input { width: 96px; accent-color: var(--ink); } .one-num output { min-width: 2.8em; text-align: right; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.one-set.shut .one-num, .one-set .one-num[class*='only-'] { display: none; }
+html[data-way='left'] .one-set:not(.shut) .only-left, html[data-way='big'] .one-set:not(.shut) .only-big, html:is([data-way='left'], [data-way='big']) .one-set:not(.shut) :is(.only-caps, .only-font) { display: inline-flex; }
+
+/* ── a stage's length in scroll (pace): more than a screen, so the handset has time to turn; the last one is a screen */
+html:not([data-way='run']) .one-ch { height: calc(var(--n-pace, 1.4) * 100vh); height: calc(var(--n-pace, 1.4) * 100svh); }
+html:not([data-way='run']) .one-ch:last-of-type { height: 100vh; height: 100svh; }
+
+/* ── left: sizes, the measure (so where a line breaks), the two spacings and the height are numbers. The sentence belongs to the
+   headline (near it), the key stands off from both ("everything looks the same" was one measure three times) */
+@media (min-width: 821px) {
+  html[data-way='left'] .one-say { top: calc(var(--n-ltop) * 1vh); width: calc(min(35vw, 540px) * var(--n-lw)); }
+  html[data-way='left'] .one-say :is(h1, h2) { font-size: calc(clamp(40px, 4.3vw, 70px) * var(--n-lsz)); }
+  html[data-way='left'] .one-say p { max-width: calc(22em * var(--n-lw)); margin-top: calc(var(--n-lgap) * 1px); font-size: calc(clamp(17px, 1.3vw, 20px) * var(--n-lsub)); }
+  html[data-way='left'] .one-say .key { margin-top: calc(var(--n-lkey) * 1px); }
+  html[data-way='big'] .one-say { top: calc(var(--n-btop) * 1vh); width: calc(min(44vw, 900px) * var(--n-bw)); }
+  html[data-way='big'] .one-say :is(h1, h2) { font-size: calc(clamp(46px, 5.9vw, 102px) * var(--n-bsz)); line-height: var(--n-blh); }
+}
+html[data-tweight='400']:is([data-way='left'], [data-way='big']) .one-say :is(h1, h2) { font-weight: 400; } html[data-tweight='500']:is([data-way='left'], [data-way='big']) .one-say :is(h1, h2) { font-weight: 500; letter-spacing: -0.045em; }
+html:not([data-pfont='sans']):is([data-way='left'], [data-way='big']) .one-say :is(h1, h2) { font-family: var(--pf); }
+html[data-way='big'][data-bigtext='2'] .one-say p { display: block; max-width: 24em; font-size: clamp(18px, 1.5vw, 24px); }
+html[data-way='big'][data-bigcase='upper'] .one-say :is(h1, h2) { text-transform: uppercase; letter-spacing: -0.035em; }
+/* how the words come (tin): out of a blur as one block · word by word out of a blur · word by word, rising */
+html[data-way='left']:is([data-tin='words'], [data-tin='rise']) .one-say > :is(h1, h2), html[data-way='left']:is([data-tin='words'], [data-tin='rise']) .one-say.on > :is(h1, h2) { opacity: 1; filter: none; transform: none; transition: none; }
+html[data-way='left']:is([data-tin='words'], [data-tin='rise']) .one-say .w { opacity: 0; filter: blur(14px); transform: translate3d(0, 0.14em, 0); transition: opacity 200ms var(--out), filter 200ms var(--out), transform 200ms var(--out); }
+html[data-way='left']:is([data-tin='words'], [data-tin='rise']) .one-say.on .w { opacity: 1; filter: blur(0); transform: none; transition: opacity 620ms var(--out) calc(90ms + var(--i) * 60ms), filter 780ms var(--out) calc(90ms + var(--i) * 60ms), transform 780ms var(--out) calc(90ms + var(--i) * 60ms); }
+html:is([data-way='left'], [data-way='big'])[data-tin='rise'] .one-say:not(.on) .w { filter: none; transform: translate3d(0, 0.55em, 0); }
+html:is([data-way='left'], [data-way='big'])[data-tin='rise'] .one-say.on .w { filter: none; transition: opacity 420ms var(--out) calc(60ms + var(--i) * 46ms), transform 760ms var(--out) calc(60ms + var(--i) * 46ms); }
+html[data-way='big'][data-tin='blur'] .one-say .w, html[data-way='big'][data-tin='blur'] .one-say.on .w { opacity: 1; filter: none; transform: none; transition: none; }
+html[data-way='big'][data-tin='blur'] .one-say > :is(h1, h2) { opacity: 0; filter: blur(14px); transform: translate3d(0, 12px, 0); transition: opacity 240ms var(--out), filter 240ms var(--out), transform 240ms var(--out); }
+html[data-way='big'][data-tin='blur'] .one-say.on > :is(h1, h2) { opacity: 1; filter: blur(0); transform: none; transition: opacity 640ms var(--out) 120ms, filter 760ms var(--out) 120ms, transform 760ms var(--out) 120ms; }
+@media (prefers-reduced-motion: reduce) { html .one-say .w, html .one-say.on .w { filter: none !important; transform: none !important; } }
+/* the stages at the right of "left" (lnav): the ladder as it was · a wheel that turns with the page · dots · names alone · nothing */
+html[data-way='left'][data-lnav='none'] .one-nav { display: none; }
+html[data-way='left'][data-lnav='dots'] .one-nav span { display: none; } html[data-way='left'][data-lnav='dots'] .one-nav a { height: 20px; }
+html[data-way='left'][data-lnav='dots'] .one-nav a i { width: 5px; height: 5px; border-radius: 50%; transform-origin: 50% 50%; } html[data-way='left'][data-lnav='dots'] .one-nav a.on i { transform: scale(2); }
+html[data-way='left'][data-lnav='names'] .one-nav i { display: none; } html[data-way='left'][data-lnav='names'] .one-nav a.on span { transform: none; } html[data-way='left'][data-lnav='names'] .one-nav { font-size: 14px; }
+html[data-way='left'][data-lnav='wheel'] .one-nav { font-size: 14px; } html[data-way='left'][data-lnav='wheel'] .one-nav li { transform-origin: 100% 50%; } html[data-way='left'][data-lnav='wheel'] .one-nav a.on span { transform: translateX(-12px); }
+
+/* ── the running text: size and measure are numbers; how its words are reached (runfx); what becomes of the read ones (runpast) */
+html[data-way='run'] .one-run { width: calc(min(42vw, 860px) * var(--n-rw)); font-size: calc(clamp(30px, 3.35vw, 56px) * var(--n-rsz)); }
+html[data-way='run'][data-runset='small'] .one-run { width: calc(min(30vw, 500px) * var(--n-rw)); font-size: calc(clamp(21px, 1.85vw, 30px) * var(--n-rsz)); }
+@media (min-width: 821px) { html[data-way='run'][data-runat='centre'] .one-run { width: calc(min(66vw, 1100px) * var(--n-rw)); } }
+html[data-runfx='blur'] .one-run .w { opacity: 0.12; filter: blur(7px); transition: opacity 520ms var(--out), filter 640ms var(--out); } html[data-runfx='blur'] .one-run .w.lit { opacity: 1; filter: blur(0); }
+html[data-runfx='rise'] .one-run .w { display: inline-block; opacity: 0; transform: translate3d(0, 0.34em, 0); transition: opacity 420ms var(--out), transform 640ms var(--out); } html[data-runfx='rise'] .one-run .w.lit { opacity: 1; transform: none; }
+html[data-runpast='gone'] .one-ch.past .one-run { opacity: 0; transition: opacity 520ms var(--out); } html[data-runpast='stay'] .one-ch.past .one-run .w.lit { opacity: 1; }
+html[data-runpic='off'] .one-ic { display: none; }
+@media (prefers-reduced-motion: reduce) { .one-run .w { filter: none !important; transform: none !important; } }
+@media (max-width: 820px) { html[data-way='run'] .one-run { width: auto; font-size: 30px; } }
+
+/* ── the pills: size, the open one's headline, their roundness, the gap between them and the row's width are numbers */
+html[data-way] .one-pills, html[data-way][data-arcset='pills'] .one-arc { --ps: calc(var(--n-psz) * 1px); }
+html[data-way='pills'] .one-pills { gap: calc(var(--n-pgap) * 1em); width: calc(min(38vw, 500px) * var(--n-pw)); }
+.one-pills a, html[data-arcset='pills'] .arc-in { border-radius: calc(var(--n-prad) * 1em); }
+html[data-plook='block'] .one-pills a, html[data-arcset='pills'][data-plook='block'] .arc-in { border-radius: 0; }
+html[data-way='pills'] .one-pills li.on strong, html[data-way][data-arcset='pills'] .arc-it.here h2 { font-size: calc(var(--n-pon) * 1em); }
+@media (max-width: 820px) { html[data-way='pills'] .one-pills { width: auto; } }
+
+/* ── arc: the size, the sentence's size and the measure are numbers; the sentence can be left out (arctext) */
+.one-arc { --as: var(--n-asz, 1); }
+html[data-arcat] .arc-in { max-width: calc(min(33vw, 540px) * var(--n-aw)); } html[data-arcat='right'] .arc-in { max-width: calc(min(27vw, 430px) * var(--n-aw)); } html[data-arcset='mono'][data-arcat] .arc-in { max-width: calc(min(30vw, 430px) * var(--n-aw)); } html[data-arcset='pills'][data-arcat] .arc-in { max-width: calc(min(34vw, 500px) * var(--n-aw)); }
+.arc-more { width: calc(min(30vw, 440px) * var(--n-aw)); } .arc-more p { font-size: calc(clamp(17px, 1.3vw, 20px) * (0.4 + 0.6 * var(--as)) * var(--n-asub)); }
+html[data-arcset='mono'] .arc-more p { font-size: calc(14px * var(--n-asub)); }
+html[data-arctext='1'] .arc-more p { display: none; }
+
+/* ── box: size, line height, padding, the words' box's width are numbers */
+.one-box { --bs: calc(var(--n-bxs) * 1px); --bl: var(--n-bxl); --bp: calc(var(--n-bxp) * 0.94px) calc(var(--n-bxp) * 1.12px) calc(var(--n-bxp) * 1.06px); }
+.bx-say { width: min(46vw, calc(var(--n-bxw) * 1em)); }
+html[data-boxtext='1'] .bx-say p { display: none; }
+/* the place where it is being written (boxcur): a block · a bar · a line under · nothing */
+html[data-boxcur='bar'] .bx-say.on:not(.typed) :is(h1, h2)::after { width: 2px; margin-left: 0.18em; } html[data-boxcur='under'] .bx-say.on:not(.typed) :is(h1, h2)::after { width: 0.6em; height: 2px; vertical-align: -0.12em; } html[data-boxcur='none'] .bx-say :is(h1, h2)::after { display: none !important; }
+/* the keys in the boxes' own language (and the order key at the head of the window): a line round the words, in the same face and size */
+html[data-way='box'] .bx-say .key, html[data-way='box'] .bar .key.buy { height: auto; min-height: 0; padding: 0.44em 0.85em 0.48em; border-radius: 0; background: none; box-shadow: inset 0 0 0 1px var(--ink); color: var(--ink); font: inherit; font-family: var(--mono); letter-spacing: -0.02em; line-height: 1.2; text-transform: none; transition: background-color 160ms var(--out), color 160ms var(--out); }
+html[data-way='box'] .bar .key.buy { font-size: 14px; } html[data-way='box'] .bar .key.buy b { font-weight: 400; color: inherit; } html[data-way='box']:not([data-pfont='sans']) :is(.bx-say .key, .bar .key.buy) { font-family: var(--pf); }
+@media (hover: hover) and (pointer: fine) { html[data-way='box'] :is(.bx-say .key, .bar .key.buy):hover { background: var(--ink); color: var(--ground); } }
+/* the mark on the handset (boxmark): a whole box · its corners · its corners and a cross in its middle */
+.bx-t { color: var(--ink); } html[data-way='box'][data-og='light'] .bx-t { color: #ffffff; }
+.bx-t i, .bx-t u { position: absolute; display: none; }
+html:is([data-boxmark='corners'], [data-boxmark='cross']) .bx-t { border-color: transparent !important; }
+html:is([data-boxmark='corners'], [data-boxmark='cross']) .bx-t i { display: block; width: 13px; height: 13px; border: 0 solid currentColor; }
+.bx-t i:nth-of-type(1) { left: -1px; top: -1px; border-width: 1px 0 0 1px !important; } .bx-t i:nth-of-type(2) { right: -1px; top: -1px; border-width: 1px 1px 0 0 !important; } .bx-t i:nth-of-type(3) { left: -1px; bottom: -1px; border-width: 0 0 1px 1px !important; } .bx-t i:nth-of-type(4) { right: -1px; bottom: -1px; border-width: 0 1px 1px 0 !important; }
+html[data-boxmark='cross'] .bx-t u { left: 50%; top: 50%; display: block; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; background: linear-gradient(currentColor 0 0) 50% 50% / 100% 1px no-repeat, linear-gradient(currentColor 0 0) 50% 50% / 1px 100% no-repeat; }
+/* the joining line */
+.bx-wire { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; transition: opacity 300ms var(--out); } .bx-wire polyline { stroke: var(--ink); stroke-width: 1; } .bx-wire rect { fill: var(--ink); }
+html[data-boxmark='off'] :is(.bx-t, .bx-wire), html[data-boxline='off'] .bx-wire { display: none; }
+/* the words' box (boxlook): a line · glass · corners alone · filled with the ink, the words in the ground's colour */
+html[data-boxlook='corners'] .bx-say { border-color: transparent; background: linear-gradient(var(--ink) 0 0) 0 0 / 14px 1px, linear-gradient(var(--ink) 0 0) 0 0 / 1px 14px, linear-gradient(var(--ink) 0 0) 100% 0 / 14px 1px, linear-gradient(var(--ink) 0 0) 100% 0 / 1px 14px, linear-gradient(var(--ink) 0 0) 0 100% / 14px 1px, linear-gradient(var(--ink) 0 0) 0 100% / 1px 14px, linear-gradient(var(--ink) 0 0) 100% 100% / 14px 1px, linear-gradient(var(--ink) 0 0) 100% 100% / 1px 14px; background-repeat: no-repeat; }
+html[data-boxlook='solid'] .bx-say { background: var(--ink); } html[data-boxlook='solid'] .bx-say :is(h1, h2) { color: var(--ground); } html[data-boxlook='solid'] .bx-say p { color: color-mix(in srgb, var(--ground) 72%, var(--ink)); }
+html[data-boxlook='solid'] .bx-say.on:not(.typed) :is(h1, h2)::after { background: var(--ground); } html[data-way='box'][data-boxlook='solid'] .bx-say .key { box-shadow: inset 0 0 0 1px var(--ground); color: var(--ground); }
+/* how the two come in (boxin): out of a soft blur · a little too large, settling · from small, growing to their size · from the side ·
+   opening from their middle line. (The mark and the box by it are put in their place with "translate", so growing happens about their
+   own middle) */
+@keyframes bx-up { from { opacity: 0; filter: blur(6px); scale: 0.86; } } @keyframes bx-slide-l { from { opacity: 0; filter: blur(8px); transform: translateX(-36px); } } @keyframes bx-slide-r { from { opacity: 0; filter: blur(8px); transform: translateX(36px); } }
+@keyframes bx-unfold { from { opacity: 0.3; clip-path: inset(50% -4px 50% -4px); } to { opacity: 1; clip-path: inset(-44px -4px -4px -4px); } }
+html[data-boxin='up'] :is(.bx-t.lock, .bx-say.on) { animation: bx-up 760ms cubic-bezier(0.2, 1.2, 0.32, 1) both; }
+html[data-boxin='slide'] :is(.bx-t.lock, .bx-say.on) { animation: bx-slide-r 720ms var(--out) both; } html[data-boxin='slide'] .bx-say.on[data-side='l'] { animation-name: bx-slide-l; }
+html[data-boxin='unfold'] :is(.bx-t.lock, .bx-say.on) { animation: bx-unfold 640ms var(--out) both; }
+/* where the words stand (boxat): at the sides · by the mark, going with it · a log at the window's foot, a line a stage */
+.bx-says { display: contents; }
+html[data-boxat='by'] .bx-say { left: 0; top: 0; }
+html[data-boxat='log'] .bx-says { position: absolute; left: calc(var(--m) + clamp(0px, 3.4vw, 56px)); bottom: 13vh; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+html[data-boxat='log'] .bx-say { position: static; display: none; width: auto; max-width: min(42vw, calc(var(--n-bxw) * 1.25em)); visibility: visible; }
+html[data-boxat='log'] .bx-say:is([data-d='0'], [data-d='1'], [data-d='2'], [data-d='3']) { display: grid; }
+html[data-boxat='log'] .bx-say:not(.on) { padding-block: calc(var(--n-bxp) * 0.5px); animation: none; transition: opacity 420ms var(--out); } html[data-boxat='log'] .bx-say:not(.on) :is(p, .key) { display: none; }
+html[data-boxat='log'] .bx-say[data-d='1'] { opacity: 0.5; } html[data-boxat='log'] .bx-say[data-d='2'] { opacity: 0.28; } html[data-boxat='log'] .bx-say[data-d='3'] { opacity: 0.13; }
+@media (prefers-reduced-motion: reduce) { .bx-t.lock, .bx-say.on { animation: none !important; } }
+@media (max-width: 820px) { .bx-say { width: auto; } .bx-wire { display: none; } html[data-boxat] .bx-say { translate: none !important; } html[data-boxat='log'] .bx-says { left: var(--m); right: var(--m); bottom: 84px; } }
