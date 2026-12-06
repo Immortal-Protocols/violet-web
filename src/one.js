@@ -374,7 +374,7 @@ const dip = (t, a) => { const u = Math.sin(clamp((t - a) / 0.44) * Math.PI); ret
 const note = (lost) => { let el = $('#one-nogl'); if (!el) { el = document.createElement('p'); el.id = 'one-nogl'; el.className = 'one-nogl'; el.innerHTML = '<span></span><button type="button">reload</button>'; el.lastChild.addEventListener('click', () => location.reload()); document.body.append(el); }
   el.firstChild.textContent = lost ? 'The browser took the phone’s 3D picture away from this tab (too many open tabs draw one). Close other tabs of this site, then reload.' : 'This browser gives the page no 3D picture right now, so the phone cannot be drawn. Quit and reopen the browser (or use its Relaunch key), then reload.'; };
 let h;
-try { h = handset($('#stage'), { fix }); const cv = $('#stage'); cv.addEventListener('webglcontextlost', () => note(true)); cv.addEventListener('webglcontextrestored', () => location.reload()); }
+try { h = handset($('#stage'), { fix, maxPixels: (() => { const q = parseFloat(new URLSearchParams(location.search).get('px')); return (Number.isFinite(q) ? q : 2.3) * 1e6; })() });   /* (round 99: 2.3 million points at most; ?px=5 for all of them) */ const cv = $('#stage'); cv.addEventListener('webglcontextlost', () => note(true)); cv.addEventListener('webglcontextrestored', () => location.reload()); }
 catch (e) { console.error(e); note(false); h = { phone: { project: () => ({ x: -999, y: -999 }), press() {} }, pose: {}, t: 0, onFrame: null }; let was = 0; frame((time) => { const dt = Math.min(0.1, was ? time - was : 0.016); was = time; if (h.onFrame) h.onFrame(time, dt); }); }
 const ptsEl = document.createElement('div'); ptsEl.className = 'one-pts'; ptsEl.setAttribute('aria-hidden', 'true'); ptsEl.innerHTML = '<span><b>0</b><small>pt</small></span>' + '<i></i>'.repeat(BOARD_T.n * 3);   /* (a square and two of its trail) */ document.body.append(ptsEl); const ptsNum = ptsEl.querySelector('b'), ptsDots = [...ptsEl.querySelectorAll('i')];
 const partsEl = document.createElement('div'), partEls = [], partBuf = []; partsEl.className = 'one-parts'; partsEl.setAttribute('aria-hidden', 'true'); document.body.append(partsEl); let partsOn = false;
@@ -390,7 +390,10 @@ const heroEl = document.createElement('div'); heroEl.className = 'one-hero'; her
 const TAPS = [['share', 'addkey', 34.82], ['rank', 'bstart', 60 + BOARD_T.press], ['missions', 'row', 49.3]]; let tapGlass = false;
 const tapEl = document.createElement('div'); tapEl.className = 'agent-tap one-tap'; tapEl.setAttribute('aria-hidden', 'true'); tapEl.innerHTML = '<i></i><i></i><b></b>'; document.body.append(tapEl);
 let on = -1, clock = 0, arcPos = 0, arcVel = 0, kick = 0, kickV = 0, ptsWas = '', markOn = -1, mcx = 0, mcy = 0, kernelW = 0, eqT = 0, negAt = 0, markDy = 0, markZ = 1, show = -1, hurry = false; const mS = [0, 0, 0, 1], mV = [0, 0, 0, 0], KI = CH.findIndex((x) => x.id === 'kernel'); let backsOn = -1, boardHit = false; const MSI = CH.findIndex((x) => x.id === 'missions'), RI = CH.findIndex((x) => x.board), PI2 = CH.findIndex((x) => x.pts); const HOLD = parseFloat(new URLSearchParams(location.search).get('clock'));
+let slowT = 0, slowN = 0, slowSum = 0;
 h.onFrame = (time, dt) => {
+  // (round 99) if frames still come late (under about 50 a second over two seconds), the handset is drawn a step coarser, once at a time
+  if (dt < 0.2 && h.ease) { slowT += dt; slowN++; slowSum += dt; if (slowT > 2) { if (slowSum / slowN > 0.0195) h.ease(); slowT = slowN = slowSum = 0; } }
   const W = innerWidth, H = innerHeight, narrow = W < 821, runWay = way === 'run';
   // the page's place with every step between (0 … N-1): the stage that lies over the window's head, and how far the window is into it.
   // (The running text is read lower: there it is the stage under the reading line)
@@ -406,7 +409,7 @@ h.onFrame = (time, dt) => {
   const c = CH[i], len = c.t[1] - c.t[0], mk = c.marks ? c.marks.filter((m) => clock >= m[0]).pop() : null;
   if (i !== on) { on = i; clock = c.t[0]; [links, says, pills].forEach((list) => list.forEach((x, k) => x.classList.toggle('on', k === i))); document.documentElement.dataset.ch = c.id; }
   // the handset plays the stage once it is there (a long one a little faster), then waits at its end
-  if (len > 0 && clock < c.t[1] && (still || pos > i - (c.side ? 0.1 : 0.42))) clock = Math.min(c.t[1], clock + (still ? len : dt * (hurry ? 1.6 : 1) * (c.slow || 1) * (len / clamp(len, 2.4, 7))));
+  if (len > 0 && clock < c.t[1] && (still || pos > i - (c.side ? 0.3 : 0.42))) clock = Math.min(c.t[1], clock + (still ? len : dt * (hurry ? 1.6 : 1) * (c.slow || 1) * (len / clamp(len, 2.4, 7))));
   if (Number.isFinite(HOLD)) clock = HOLD;   // (a link with ?clock=35 holds the run at that moment: for looking at one touch)
   // a mission that is started: the agent again, with the mission's request on it (the run's own agent screen, at its moments 5.25 … 8.3)
   // (round 96: and that agent stays on the screen through security, until the back)
