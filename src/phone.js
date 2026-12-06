@@ -84,6 +84,9 @@ export function createPhone(canvas, { shadows = true } = {}) {
   key.castShadow = shadows; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02; key.shadow.radius = 4;
   Object.assign(key.shadow.camera, { left: -13, right: 13, top: 13, bottom: -13, near: 1, far: 80 });
   scene.add(key, key.target, rimA, rimA.target, rimB, rimB.target, fill);
+  // (round 75) a pool of light: one lamp with a soft edge, aimed at a part of the handset; with it on, the studio is turned far down, so what the pool
+  // does not reach stands in shadow. Where it is aimed is api.lightAt (0 the head, 1 the foot): still, or passing as the page is scrolled.
+  const pool = new THREE.SpotLight(0xfff3e2, 0, 0, 0.3, 1, 0); scene.add(pool, pool.target); let shade = 0, poolAt = 0.3;
   const lights = [[key, 1.7, [-9, 11, 20], 0], [rimA, 4.2, [13, 8, -12], 1], [rimB, 4.4, [-15, -3, -8], 1]];
 
   const root = new THREE.Group(), turn = new THREE.Group(); root.add(turn); scene.add(root); root.rotation.order = 'XYZ';
@@ -231,6 +234,9 @@ export function createPhone(canvas, { shadows = true } = {}) {
     const Lk = s.light, gl = sm(s.glass), ex = sm(s.ex), wr = sm(s.wire);
     for (const [l, i, o, isRim] of lights) { l.intensity = i * (isRim ? Math.max(Lk, s.rim) : Lk) * (darkMode ? 1 : 0.8); l.position.set(s.x + o[0], s.y + o[1], o[2]); l.target.position.set(s.x, s.y, 0); }
     fill.intensity = ((darkMode ? 0.16 : 0.9) + gl * 0.35) * Lk; scene.environmentIntensity = Math.max(0.03, ((darkMode ? 1 : 1.25) + gl * 0.2) * Math.max(Lk, s.rim * 0.5)); scene.environmentRotation.y = t * 0.07 + s.env; renderer.toneMappingExposure = 1.05 + gl * 0.12;
+    { const want = api.light === 'studio' ? 0 : 1; shade += (want - shade) * 0.06; if (shade > 0.003) { const at = api.light === 'sweep' ? api.lightAt : 0.3 + 0.06 * Math.sin(t * 0.3); poolAt += (at - poolAt) * 0.08; const py = s.y + (6.4 - 12.8 * poolAt) * s.s;
+        key.intensity *= 1 - 0.9 * shade; rimA.intensity *= 1 - 0.5 * shade; rimB.intensity *= 1 - 0.62 * shade; fill.intensity *= 1 - 0.85 * shade; scene.environmentIntensity *= 1 - 0.74 * shade;
+        pool.position.set(s.x - 8 * s.s, py + 7 * s.s, 17); pool.target.position.set(s.x + 0.6 * s.s, py, 0); pool.angle = 0.3 * Math.min(1.4, Math.max(0.6, s.s)); pool.intensity = 9 * shade * Lk; P.screen.shade(shade, 1 - poolAt); } else { pool.intensity = 0; P.screen.shade(0, 0.7); } }
     lampA.intensity = 44 * gl * s.s * s.s * (1 - 0.45 * ex) * Lk; lampB.intensity = 30 * gl * s.s * s.s * (1 - 0.45 * ex) * Lk;
     // the shell: solid, or glass, or gone while the scanner's picture stands in its place; as a drawing its surfaces only hide what is behind them
     const lit = Math.max(0, 1 - s.scan * 1.6) * s.a; if (wr > 0.002 && !wired) wireUp();
@@ -292,7 +298,7 @@ export function createPhone(canvas, { shadows = true } = {}) {
   // the side key by itself in the accent: one flat colour, no light on it and nothing glowing round it. For when the page
   // points at that key while the handset is seen through (api.keyTint 0…1)
   const keyTintM = new THREE.MeshBasicMaterial({ color: 0xff6200, transparent: true, opacity: 0, toneMapped: false, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), keyTint = new THREE.Mesh(P.parts.power.geometry, keyTintM); keyTint.scale.set(1.1, 1.02, 2.4); keyTint.visible = false; P.parts.power.add(keyTint);   // (a little proud of the real key, so it is seen from the front too)
-  const api = { target, state: s, frame, resize, pointer, sky, turnBy, orientAmt: 0, front: 1, glare: 1, rawScreen: (v) => P.screen.raw(!!v), press: (v) => { P.parts.power.position.x = KEYX - 0.07 * Math.max(0, Math.min(1, v)); }, setDesign, addDesign, setScreens, replay, film, scrub, setMode, project, designCanvas: (i) => cvs[i], back: P.back, rules: I.etch, alert, apart, canvas,
+  const api = { osTheme: (t) => P.screen.theme(t), light: 'studio', lightAt: 0.3, target, state: s, frame, resize, pointer, sky, turnBy, orientAmt: 0, front: 1, glare: 1, rawScreen: (v) => P.screen.raw(!!v), press: (v) => { P.parts.power.position.x = KEYX - 0.07 * Math.max(0, Math.min(1, v)); }, setDesign, addDesign, setScreens, replay, film, scrub, setMode, project, designCanvas: (i) => cvs[i], back: P.back, rules: I.etch, alert, apart, canvas,
     get design() { return design; }, get designs() { return cvs.length; }, onDesign: null, onScreen: null, veil: 0, sel: null, spot: null, bandY: null, keyTint: 0, soft: 0, melt: 0, pale: 0, solid: 0, toneEach: false, shadow: true, skipIntro() { intro = 1; }, pinPalette(i) { pin = i; }, turnTo(a) { spin = a; },
     snap() { for (const n in s) s[n] = target[n]; }, redrawScreen() { sDirty = true; },
     repaint() { DESIGNS.forEach((d, i) => { cvs[i] = drawDesign(d); }); lasered = -1; paint(design); } };

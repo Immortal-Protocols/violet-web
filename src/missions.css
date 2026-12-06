@@ -1,6 +1,7 @@
-/* The missions' own page (/missions/): a directory and, beside it, the leaderboard as a list. Built from the site's own parts: containers
-   made by their fill and 8 px apart, chips, keys, the pill with the sliding mark, the dot pictures; the type sizes of the design system.
-   Everything is set on the landing page's sky, as it stands behind the missions there. */
+/* The missions' own page (/missions/), as a tool: a rail at the left to narrow the missions down, a search field that stays in view, one dense
+   list with its columns named. It fills the window (it is not a centred column). Built from the site's parts: containers made by their fill,
+   keys, the pixel pictures; soft corners; the type sizes of the design system (12 to 13 for print, 14 to 15 for text, 17 for a name).
+   Set on the landing page's sky, as it stands behind the missions there. */
 
 /* ── the ground */
 .mz-sky, .mz-grain { position: fixed; z-index: 0; left: 0; right: 0; top: 0; height: 100vh; height: 100lvh; overflow: hidden; pointer-events: none; }
@@ -9,118 +10,100 @@
 .mz-grain { mix-blend-mode: overlay; opacity: var(--g, 0.2); }
 .mz-grain::before { content: ''; position: absolute; inset: -256px; background: var(--grain-img) 0 0 / 256px 256px; animation: grain-step 0.5s steps(1, end) infinite; }
 @media (prefers-reduced-motion: reduce) { .mz-grain::before { animation: none; } }
-html[data-wash='sky'][data-washblur='1'] :is(.mz-row, .mz-top, .mz-who) { -webkit-backdrop-filter: blur(var(--wash-blur, 14px)); backdrop-filter: blur(var(--wash-blur, 14px)); }
+html[data-wash='sky'][data-washblur='1'] :is(.mz-row, .mz-search, .mz-sort, .mz-filters, .mz-leaders, .mz-none) { -webkit-backdrop-filter: blur(var(--wash-blur, 14px)); backdrop-filter: blur(var(--wash-blur, 14px)); }
 
-/* ── the page */
+/* ── the page: a rail and the list, as wide as the window */
 .mz-page { min-height: 100vh; }
-.mz-page .bar .buy { margin-left: 0; }
 .mz-page .foot { color: color-mix(in srgb, var(--ink) 64%, transparent); }
-.mz { position: relative; z-index: 1; width: min(1280px, 100% - 2 * var(--m)); margin: 0 auto; padding: calc(var(--bar) + clamp(44px, 6vw, 92px)) 0 clamp(96px, 11vw, 168px); }
-.mz :is(h1, h2, h3) { text-wrap: balance; }
+.mz { --quiet: color-mix(in srgb, var(--ink) 70%, transparent); position: relative; z-index: 1; display: grid; grid-template-columns: 248px minmax(0, 1fr); align-items: start; gap: 0 clamp(24px, 2.8vw, 48px); max-width: 1760px; margin: 0 auto; padding: calc(var(--bar) + 20px) var(--m) clamp(96px, 10vw, 160px); }
+.mz h2 { font-size: 13px; font-weight: 400; letter-spacing: 0; line-height: 1.2; color: var(--quiet); }
 
-/* the head: the name of the page and the owner's sentence at the left; three figures at the right, on the sentence's last line */
-.mz-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 28px 48px; margin-bottom: clamp(40px, 4.6vw, 72px); }
-.mz-head h1 { font-size: clamp(52px, 6.8vw, 104px); font-weight: 300; letter-spacing: -0.055em; line-height: 0.94; }
-.mz-head .body { margin-top: clamp(18px, 1.8vw, 28px); max-width: 27em; color: color-mix(in srgb, var(--ink) 84%, transparent); }
-.mz-head .body .link { color: inherit; text-transform: none; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
-.mz-facts { display: flex; gap: var(--seam); }
-.mz-facts li { display: grid; align-content: start; gap: 8px; min-width: 150px; padding: 18px 20px 18px; }
-.mz-facts b { font-size: clamp(28px, 2.6vw, 38px); font-weight: 300; letter-spacing: -0.035em; line-height: 1; font-variant-numeric: tabular-nums; }
-.mz-facts span { font-size: 14px; line-height: 1.2; color: var(--ink-2); }
+/* ── the rail: what the page is, the ways to narrow the list down, and the leaders, small */
+.mz-rail { position: sticky; top: calc(var(--bar) + 20px); display: grid; gap: 8px; max-height: calc(100vh - var(--bar) - 28px); overflow-y: auto; scrollbar-width: none; } .mz-rail::-webkit-scrollbar { display: none; }
+.mz-rail h1 { margin-top: 8px; font-size: 40px; font-weight: 300; letter-spacing: -0.045em; line-height: 1; }
+.mz-lede { margin: 6px 0 10px; font-size: 15px; line-height: 1.45; color: color-mix(in srgb, var(--ink) 82%, transparent); text-wrap: pretty; }
+.mz-lede .link { color: inherit; text-transform: none; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+.mz-filters, .mz-leaders { display: grid; gap: 12px; padding: 14px 8px 8px; border-radius: var(--r); background: var(--soft); }
+.mz-group { display: grid; gap: 2px; }
+.mz-group h2, .mz-leaders h2 { margin: 0 12px 6px; }
+.mz-f { display: flex; align-items: center; justify-content: space-between; gap: 10px; height: 34px; padding: 0 12px; border-radius: calc(var(--r) * 0.72); font-size: 15px; line-height: 1; color: var(--ink); text-align: left; transition: background-color 140ms var(--out), color 140ms var(--out); }
+.mz-f i { font-style: normal; font-size: 13px; color: var(--quiet); font-variant-numeric: tabular-nums; }
+.mz-f[aria-pressed='true'] { background: var(--ink); color: var(--ground); } .mz-f[aria-pressed='true'] i { color: inherit; opacity: 0.66; }
+.mz-f[data-none] { opacity: 0.42; }
+.mz-f:active { transform: scale(0.98); }
+@media (hover: hover) and (pointer: fine) { .mz-f:not([aria-pressed='true']):hover { background: var(--soft-2); } }
+.mz-leaders { gap: 0; padding-bottom: 12px; }
+.mz-leaders li { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; height: 26px; padding: 0 12px; font-size: 14px; line-height: 1; }
+.mz-leaders li span { font-size: 12px; color: var(--quiet); font-variant-numeric: tabular-nums; } .mz-leaders li:first-child span { color: var(--accent); }
+.mz-leaders li b { font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mz-leaders li i { font-style: normal; font-size: 13px; color: var(--quiet); font-variant-numeric: tabular-nums; }
+.mz-more { justify-self: start; margin: 10px 12px 0; font-size: 13px; color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
 
-/* the directory at the left, the leaderboard at the right: the right column stays in view while the left is read */
-.mz-cols { display: grid; grid-template-columns: minmax(0, 1fr) clamp(340px, 29vw, 400px); gap: clamp(28px, 3.4vw, 56px); align-items: start; }
-.mz-lead { display: none; }
+/* ── the search and the order of the list: they stay in view */
+.mz-main { --cols: 44px minmax(0, 1fr) 84px 88px 204px; min-width: 0; }
+.mz-tools { position: sticky; z-index: 5; top: var(--bar); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 8px 0; }
+.mz-search { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; gap: 14px; height: 56px; padding: 0 14px 0 20px; border-radius: var(--r); background: var(--soft-2); cursor: text; }
+.mz-search:focus-within { outline: 2px solid color-mix(in srgb, var(--ink) 78%, transparent); outline-offset: -2px; }
+.mz-search canvas { display: block; width: 18px; height: 18px; }
+.mz-search input { min-width: 0; height: 100%; font-size: 18px; letter-spacing: -0.01em; color: var(--ink); outline: none; -webkit-appearance: none; appearance: none; }
+.mz-search input::placeholder { color: var(--quiet); opacity: 1; } .mz-search input::-webkit-search-cancel-button { -webkit-appearance: none; }
+.mz-search kbd { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 7px; background: color-mix(in srgb, var(--ink) 10%, transparent); font: 13px/1 var(--mono); color: var(--quiet); }
+.mz-search:focus-within kbd { visibility: hidden; } @media (pointer: coarse) { .mz-search kbd { display: none; } }
+.mz-sort { position: relative; display: flex; align-items: center; gap: 10px; height: 56px; padding: 0 8px 0 18px; border-radius: var(--r); background: var(--soft-2); font-size: 14px; color: var(--quiet); }
+.mz-sort select { height: 40px; padding: 0 34px 0 12px; border: 0; border-radius: calc(var(--r) * 0.72); background: color-mix(in srgb, var(--ink) 10%, transparent); font: inherit; font-size: 15px; color: var(--ink); -webkit-appearance: none; appearance: none; cursor: pointer; }
+.mz-sort::after { content: ''; position: absolute; right: 22px; top: 50%; width: 7px; height: 7px; border-right: 1.5px solid var(--ink); border-bottom: 1.5px solid var(--ink); transform: translateY(-70%) rotate(45deg); pointer-events: none; }
+.mz-chips { display: none; }
+.mz-count { margin: 10px 4px 14px; font-size: 14px; color: var(--quiet); font-variant-numeric: tabular-nums; } .mz-count b { font-weight: 400; color: var(--ink); }
+.mz-count .mz-clear { margin-left: 10px; font-size: 14px; color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
 
-/* ── the pill: all, or one kind */
-.mz-tools { display: flex; min-height: 54px; margin-bottom: 20px; }
-.mz-pill { display: inline-flex; gap: 4px; padding: 5px; border-radius: var(--r-pill); background: var(--soft); }
-.mz-pill .chip { height: 44px; padding: 0 22px; font-size: 16px; cursor: pointer; }
-
-/* ── a dot picture on a tile, as an app has its icon */
-.mz-tile { display: grid; place-items: center; flex: none; width: 56px; aspect-ratio: 1; border-radius: calc(var(--r) * 0.66); background: var(--soft-2); }
-.mz-tile canvas { display: block; width: 60%; aspect-ratio: 1; }
-
-/* ── the mission with the most points, large */
-.mz-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 1fr auto; grid-template-areas: 'chip tile' 'say tile' 'foot tile'; gap: 0 32px; min-height: 296px; padding: clamp(22px, 2.2vw, 32px); border-radius: var(--r-media); background: var(--soft-2); color: var(--ink); transition: background-color 220ms var(--out); }
-.mz-top > .chip { grid-area: chip; justify-self: start; background: color-mix(in srgb, var(--ink) 12%, transparent); color: var(--ink); -webkit-backdrop-filter: none; backdrop-filter: none; }
-.mz-top-say { grid-area: say; align-self: end; padding: 28px 0 26px; }
-.mz-top h2 { font-size: clamp(28px, 3vw, 44px); font-weight: 300; letter-spacing: -0.04em; line-height: 1.04; max-width: 13em; }
-.mz-top p { margin-top: 12px; max-width: 27em; font-size: clamp(16px, 1.25vw, 19px); line-height: 1.4; color: var(--ink-2); text-wrap: pretty; }
-.mz-top-foot { grid-area: foot; display: flex; align-items: center; gap: 22px; }
-.mz-top .mz-pts { font-size: 16px; }
-.mz-top .mz-pts b { margin-right: 6px; font-size: clamp(40px, 3.6vw, 56px); line-height: 1; color: var(--accent); }
-.mz-tile-big { grid-area: tile; align-self: center; width: clamp(150px, 15vw, 216px); border-radius: var(--r-media); background: var(--soft); }
-.mz-tile-big canvas { width: 54%; }
-
-/* ── a kind: its name, how much is in it, and its missions as rows */
-.mz-kind > header { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin: clamp(40px, 3.8vw, 60px) 6px 16px; }
-.mz-list[data-one] .mz-kind > header { margin-top: 12px; }
-.mz-kind h2, .mz-side-head h2 { font-size: clamp(26px, 2.5vw, 36px); font-weight: 300; letter-spacing: -0.035em; line-height: 1; }
-.mz-kind > header p { font-size: 14px; color: color-mix(in srgb, var(--ink) 72%, transparent); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.mz-kind ul { display: grid; gap: var(--seam); }
-.mz-row { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; align-items: center; gap: 0 18px; min-height: 84px; padding: 14px 18px 14px 14px; border-radius: var(--r); background: var(--soft); color: var(--ink); transition: background-color 220ms var(--out); }
-.mz-what h3 { font-size: clamp(17px, 1.3vw, 20px); font-weight: 400; letter-spacing: -0.015em; line-height: 1.25; }
-.mz-what p { margin-top: 3px; font-size: 15px; line-height: 1.35; color: var(--ink-2); text-wrap: pretty; }
-.mz-end { display: flex; align-items: center; gap: 18px; }
-.mz-pts { font-size: 13px; color: var(--ink-3); white-space: nowrap; }
-.mz-pts b { margin-right: 4px; font-size: 26px; font-weight: 300; letter-spacing: -0.03em; color: var(--ink); font-variant-numeric: tabular-nums; transition: color 220ms var(--out); }
-.mz-row .mz-pts { min-width: 78px; text-align: right; }
-.mz-row .key { transition: background-color 220ms var(--out), color 220ms var(--out), transform 140ms var(--out); }
-.mz-row:active .key, .mz-top:active .key { transform: scale(0.97); }
+/* ── the list: its columns are named once, every mission is one row */
+.mz-cols { display: grid; grid-template-columns: var(--cols); gap: 0 16px; padding: 0 14px 8px 12px; font-size: 12px; color: var(--quiet); } .mz-cols span:nth-child(1) { grid-column: 1 / 3; } .mz-cols span:nth-child(3) { text-align: right; }
+.mz-list { display: grid; gap: 4px; }
+.mz-row { display: grid; grid-template-columns: var(--cols); align-items: center; gap: 0 16px; min-height: 68px; padding: 10px 14px 10px 12px; border-radius: var(--r); background: var(--soft); transition: background-color 140ms var(--out); }
+.mz-tile { display: grid; place-items: center; width: 44px; height: 44px; border-radius: calc(var(--r) * 0.72); background: var(--soft-2); }
+.mz-tile canvas { display: block; image-rendering: pixelated; }
+.mz-what { min-width: 0; }
+.mz-what h3 { font-size: 17px; font-weight: 400; letter-spacing: -0.012em; line-height: 1.25; }
+.mz-what p { margin-top: 2px; font-size: 14px; line-height: 1.35; color: color-mix(in srgb, var(--ink) 66%, transparent); text-wrap: pretty; }
+.mz mark { padding: 0 1px; border-radius: 3px; background: var(--accent); color: var(--on-accent); }
+.mz-kind { font-size: 14px; color: var(--quiet); }
+.mz-pts { text-align: right; font-size: 13px; color: var(--ink-3); white-space: nowrap; }
+.mz-pts b { margin-right: 3px; font-size: 24px; font-weight: 300; letter-spacing: -0.03em; color: var(--ink); font-variant-numeric: tabular-nums; }
+.mz-donep { font-size: 14px; color: var(--quiet); }
+.mz-acts { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+.mz-row .key { border-radius: calc(var(--r) * 0.72); transition: background-color 140ms var(--out), color 140ms var(--out), opacity 140ms var(--out), transform 140ms var(--out); }
+.mz-row .mz-copy { background: transparent; color: var(--quiet); } .mz-row.cur .mz-copy { background: color-mix(in srgb, var(--ink) 10%, transparent); color: var(--ink); }
+.mz-row .mz-copy.said { background: var(--ink); color: var(--ground); }
+.mz-row.cur { background: var(--soft-2); } .mz-row.cur .mz-start { background: var(--accent); color: var(--on-accent); }
 @media (hover: hover) and (pointer: fine) {
-  .mz-row:hover { background: var(--soft-2); } .mz-row:hover .key { background: var(--accent); color: var(--on-accent); opacity: 1; } .mz-row:hover .mz-pts b { color: var(--accent); }
-  .mz-top:hover .key { opacity: 0.86; } a.mz-who:hover { background: var(--soft-2); }
+  .mz-row:hover .mz-copy, .mz-row:focus-within .mz-copy { background: color-mix(in srgb, var(--ink) 10%, transparent); color: var(--ink); }
+  .mz-row:hover { background: var(--soft-2); } .mz-row:hover .mz-start { background: var(--accent); color: var(--on-accent); opacity: 1; }
 }
+.mz-built h3 { color: color-mix(in srgb, var(--ink) 78%, transparent); } .mz-built canvas { opacity: 0.7; }
+.mz-tick { position: relative; width: 24px; height: 24px; margin-right: 8px; border-radius: 50%; background: var(--soft-2); color: color-mix(in srgb, var(--ink) 78%, transparent); }
+.mz-tick::before { content: ''; position: absolute; left: 9px; top: 6px; width: 5px; height: 9px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(42deg); }
+.mz-none { display: grid; justify-items: center; padding: 64px 24px; border-radius: var(--r); background: var(--soft); text-align: center; }
+.mz .mz-none h2 { font-size: 24px; font-weight: 300; letter-spacing: -0.03em; color: var(--ink); } .mz-none p { margin: 8px 0 22px; font-size: 15px; color: var(--quiet); }
 
-/* what is built already: quiet, no container, two columns */
-.mz-done ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 32px; }
-.mz-was { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 7px 6px; }
-.mz-tile-s { width: 40px; border-radius: calc(var(--r) * 0.5); background: var(--soft); } .mz-tile-s canvas { opacity: 0.72; }
-.mz-was h3 { font-size: 16px; font-weight: 400; letter-spacing: -0.01em; line-height: 1.25; color: color-mix(in srgb, var(--ink) 78%, transparent); }
-.mz-tick { position: relative; width: 22px; height: 22px; border-radius: 50%; background: var(--soft-2); color: color-mix(in srgb, var(--ink) 78%, transparent); }
-.mz-tick::before { content: ''; position: absolute; left: 8px; top: 5px; width: 5px; height: 9px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(42deg); }
-
-/* ── the leaderboard, a list: place, who, how many missions, points */
-.mz-side { align-self: stretch; scroll-margin-top: calc(var(--bar) + 12px); } #missions { scroll-margin-top: calc(var(--bar) + 12px); }
-@media (min-width: 1001px) and (min-height: 860px) { .mz-stick { position: sticky; top: calc(var(--bar) + 12px); } }
-.mz-side-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 54px; margin: 0 6px 20px; }
-.mz-demo { position: relative; cursor: pointer; } .mz-demo::after { content: ''; position: absolute; inset: -8px; }
-.mz-ranks { display: grid; gap: var(--seam); }
-.mz-who { display: grid; grid-template-columns: 28px 40px minmax(0, 1fr) auto; align-items: center; gap: 0 12px; min-height: 64px; padding: 10px 18px 10px 14px; border-radius: var(--r); background: var(--soft); color: var(--ink); transition: background-color 220ms var(--out); }
-.mz-place { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--soft-2); font-size: 13px; line-height: 1; color: color-mix(in srgb, var(--ink) 78%, transparent); font-variant-numeric: tabular-nums; }
-.mz-place.mz-first { background: var(--accent); color: var(--on-accent); }
-.mz-page .mz-who .board-face, .mz-page .mz-lead .board-face { width: 40px; height: 40px; }
-.mz-page .board-photo::after { display: none; }
-.mz-name { min-width: 0; }
-.mz-name h3 { font-size: 17px; font-weight: 400; letter-spacing: -0.015em; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mz-name p { margin-top: 2px; font-size: 13px; line-height: 1.3; color: var(--ink-2); text-wrap: balance; }
-.mz-who .mz-pts b { font-size: 22px; color: var(--accent); }
-.mz-you .board-plus { background: var(--accent); color: var(--on-accent); }
-.mz-you .mz-pts b { color: var(--ink-3); }
-.mz-note { margin: 16px 6px 0; max-width: 32em; font-size: 13px; line-height: 1.45; color: color-mix(in srgb, var(--ink) 72%, transparent); text-wrap: pretty; }
-
-/* ── one column: the leaderboard comes after the directory, and a strip at the head says who leads and goes there */
+/* ── a narrow window: no rail; the ways to narrow the list down are one row of chips under the search, the leaders come after the list */
 @media (max-width: 1000px) {
-  .mz-head { grid-template-columns: minmax(0, 1fr); align-items: start; margin-bottom: 8px; }
-  .mz-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .mz-facts li { min-width: 0; }
-  .mz-lead:not([hidden]) { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; margin-bottom: 36px; padding: 12px 20px 12px 12px; color: var(--ink); }
-  .mz-faces { display: flex; gap: 4px; } .mz-page .mz-lead .board-face { width: 36px; height: 36px; }
-  .mz-chev { width: 10px; height: 10px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: translateY(-3px) rotate(45deg); }
-  .mz-cols { grid-template-columns: minmax(0, 1fr); gap: 72px; }
+  .mz { grid-template-columns: minmax(0, 1fr); padding-top: calc(var(--bar) + 16px); }
+  .mz-rail { display: contents; } .mz-filters { display: none; }
+  .mz-rail h1 { order: 1; } .mz-lede { order: 2; margin-bottom: 10px; } .mz-main { order: 3; --cols: 44px minmax(0, 1fr) 76px 84px auto; } .mz-leaders { order: 4; margin-top: 40px; }
+  .mz-chips { display: flex; gap: 6px; margin: 0 calc(-1 * var(--m)); padding: 2px var(--m) 4px; overflow-x: auto; scrollbar-width: none; } .mz-chips::-webkit-scrollbar { display: none; }
+  .mz-chips .mz-group { display: contents; } .mz-chips h2 { display: none; }
+  .mz-chips .mz-f { flex: none; gap: 8px; height: 36px; padding: 0 12px; background: var(--soft-2); font-size: 14px; white-space: nowrap; } .mz-chips .mz-f[aria-pressed='true'] { background: var(--ink); }
+  .mz-chips .mz-group + .mz-group .mz-f:first-of-type { margin-left: 10px; }
+  .mz-copy { display: none; }
 }
-@media (max-width: 600px) {
-  .mz { padding-top: calc(var(--bar) + 40px); }
-  .mz-facts li { gap: 6px; padding: 14px 14px 15px; } .mz-facts b { font-size: 26px; } .mz-facts span { font-size: 12.5px; }
-  .mz-pill .chip { padding: 0 16px; font-size: 15px; }
-  .mz-top { grid-template-areas: 'chip tile' 'say say' 'foot foot'; min-height: 0; padding: 18px 18px 20px; }
-  .mz-tile-big { align-self: start; width: 72px; border-radius: calc(var(--r) * 0.9); }
-  .mz-top-say { padding: 14px 0 22px; } .mz-top-foot { justify-content: space-between; }
-  .mz-row { grid-template-columns: 48px minmax(0, 1fr) auto; gap: 0 14px; padding: 14px 14px 14px 12px; }
-  .mz-row .mz-tile { width: 48px; border-radius: calc(var(--r) * 0.58); }
-  .mz-what p { font-size: 14px; }
-  .mz-end { display: grid; justify-items: end; gap: 7px; } .mz-row .mz-pts { min-width: 0; } .mz-row .mz-pts b { font-size: 22px; } .mz-row .key.small { height: 32px; padding: 0 14px; }
-  .mz-done ul { grid-template-columns: minmax(0, 1fr); }
-  .mz-who { padding-right: 16px; }
+@media (max-width: 700px) {
+  .mz-rail h1 { font-size: 36px; }
+  .mz-search { height: 52px; gap: 12px; padding: 0 12px 0 16px; } .mz-search input { font-size: 17px; }
+  .mz-sort { height: 52px; padding: 0 6px; } .mz-sort span { display: none; } .mz-sort select { max-width: 138px; font-size: 14px; }
+  .mz-cols { display: none; }
+  .mz-main { --cols: 44px minmax(0, 1fr) auto; }
+  .mz-row { grid-template-rows: auto auto; gap: 6px 12px; padding: 12px 12px 12px 12px; }
+  .mz-tile { grid-row: 1 / 3; align-self: start; } .mz-what { grid-row: 1 / 3; } .mz-kind { display: none; }
+  .mz-pts { grid-column: 3; grid-row: 1; align-self: end; } .mz-pts b { font-size: 22px; } .mz-acts { grid-column: 3; grid-row: 2; align-self: start; }
+  .mz-built .mz-pts { grid-row: 1 / 3; align-self: center; } .mz-built .mz-acts { display: none; }
+  .mz-row .key.small { height: 32px; padding: 0 14px; }
 }

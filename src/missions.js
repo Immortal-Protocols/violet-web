@@ -1,20 +1,22 @@
-// The missions' own page (/missions/): a directory, as a store lists its apps. Every mission has the system's dot picture on a tile, its name,
-// one sentence that says what it is, the points it brings and a key to start. They stand in their three kinds (apps, OS, security), the most
-// points first; a pill chooses one kind; the mission with the most points stands large at the head. What is built already is listed last, quiet.
-// Beside the directory (under it on a phone) the leaderboard is a list: place, who, how many missions, points; the last place is open.
-// The words and the missions come from content.js; the people from the leaderboard section (an example, said so, with a key to how it is today).
-// The page's ground is the landing page's: the sky as it stands behind the missions there, still, under the same veil and grain.
+// The missions' own page (/missions/), as a tool (round 75; the first one, round 74, was a centred page to look at: "this should be a super
+// functional tool"). One list of every mission, and three ways to get to the one you want:
+//   search   a field over the list ("/" goes to it); every word must be in the name, the sentence or the kind; what matched is marked; a match
+//            in the name comes first; arrow keys go through the results, Enter starts the one that is marked, Escape empties the field
+//   narrow   kind, status (open, completed, all) and points, each with the number of missions it would leave: in a rail at the left, as a row
+//            of chips on a narrow page
+//   sort     most points, fewest points, name, kind
+// What is asked for is kept in the address, so a search can be sent to somebody. Every open mission has two keys: "start" (the repository)
+// and "copy prompt" (the mission as a sentence to give to an AI: the owner's "point your AI at our repo", made a press).
+// The leaders stand small at the foot of the rail, as five lines, with the way to the leaderboard on the landing page.
 import { BUILD, MISSIONS } from './content.js';
-import { $, $$, css, dotPicture, dotFrames, liquid, rise, still, REPO, OUT } from './kit.js';
+import { $, $$, css, REPO } from './kit.js';
 import { ground } from './ground.js';
 import { onLook, lookPanel } from './look.js';
 import { sky } from './sky.js';
+import { iconStyle, drawIcon, drawRows, hollow } from './pixels.js';
 import { boardData } from './sections/board.js';
 
-const { EX, MADE, face, ask, facesReady, faces, real } = boardData;
 const fmt = (n) => Math.round(n).toLocaleString('en-US'), esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-const ALL = MISSIONS.flatMap((k) => k.items), SUM = ALL.reduce((s, m) => s + m.pts, 0), TOP = ALL.reduce((a, b) => (b.pts > a.pts ? b : a)), DONE = BUILD.done || [];
-const KEYS = ['All', ...MISSIONS.map((k) => k.kind)];
 
 // ── the ground: the sky of the landing page, as far "flat" as it is behind the missions there, with the film's grain over it
 { const host = document.createElement('div'), grain = document.createElement('div'); host.className = 'mz-sky'; grain.className = 'mz-grain'; host.setAttribute('aria-hidden', 'true'); grain.setAttribute('aria-hidden', 'true'); document.body.prepend(host, grain);
@@ -22,61 +24,73 @@ const KEYS = ['All', ...MISSIONS.map((k) => k.kind)];
   for (let i = 0; i < d.length; i += 4) { const l = r() * 150; d[i] = 128 + l + r() * 46; d[i + 1] = 128 + l + r() * 30; d[i + 2] = 128 + l + r() * 52; d[i + 3] = 255; } c.putImageData(im, 0, 0); grain.style.setProperty('--grain-img', `url(${cv.toDataURL('image/png')})`);
   let g = 26; try { g = +(localStorage.getItem('violet-grain') ?? 26); } catch { /* private window */ } grain.style.setProperty('--g', (g / 100 * 0.8).toFixed(3));
   onLook((L) => { const on = L.layouts.wash === 'sky'; host.hidden = grain.hidden = !on; air.mode('abcdefghijklm_opqr'.indexOf(L.layouts.sky)); air.curve(L.layouts.curve === 'on'); air.move(false); air.after(0.7, 0); air.set(on); air.move(L.layouts.skymove !== 'off'); }); }
-ground(); lookPanel(); onLook((L) => { document.documentElement.dataset.type = L.layouts.type; });   // (the look's type face, as the landing page sets it)
+ground(); lookPanel(); onLook((L) => { document.documentElement.dataset.type = L.layouts.type; });
 { const bar = $('.bar'), set = () => bar.classList.toggle('over', scrollY > 8); addEventListener('scroll', set, { passive: true }); set(); }
 
-// ── a dot picture on a tile: it stands whole and still, and plays once when its mission is pointed at or reached with the keyboard
-const redraws = new Set();
-function icon(cv) {
-  const p = dotFrames(cv.dataset.dots); if (!p) return; const full = p.frames[0]; let timer = 0;   // (at rest: its first frame, the icon as it stands on Home)
-  const draw = (fr = full) => { const s = Math.round(cv.clientWidth * Math.min(devicePixelRatio || 1, 2)); if (!s) return; if (cv.width !== s) cv.width = cv.height = s; const c = cv.getContext('2d'), q = s / p.grid; c.clearRect(0, 0, s, s); c.fillStyle = css(cv.dataset.ink || '--ink', cv);
-    fr.forEach((row, y) => { for (let x = 0; x < p.grid; x++) if (row[x] === '#') { c.beginPath(); c.arc((x + 0.5) * q, (y + 0.5) * q, q * p.radius, 0, 7); c.fill(); } }); };
-  new ResizeObserver(() => draw()).observe(cv); redraws.add(() => draw());
-  cv.play = () => { if (still || p.frames.length < 2) return; clearTimeout(timer); let f = 1; const step = () => { if (f < p.frames.length) { draw(p.frames[f++]); timer = setTimeout(step, 1000 / p.fps); } else draw(); }; step(); };
+// ── what there is: the open missions, and what is built already (its kinds put under the three: apps, security, and everything else the OS)
+const DONE = BUILD.done || [], KINDS = MISSIONS.map((k) => k.kind);
+const ITEMS = [...MISSIONS.flatMap((k) => k.items.map((m) => ({ ...m, kind: k.kind, done: false }))), ...DONE.map(([name, what, dots, text]) => ({ name, dots, text, pts: 0, kind: what === 'apps' ? 'Apps' : what === 'security' ? 'Security' : 'OS', done: true }))];
+ITEMS.forEach((m, i) => { m.i = i; m.hay = `${m.name} ${m.text} ${m.kind}`.toLowerCase(); });
+const RANGES = [['500', '500 and more', (p) => p >= 500], ['300', '300 to 499', (p) => p >= 300 && p < 500], ['0', 'under 300', (p) => p < 300]], STATUS = [['open', 'open'], ['done', 'completed'], ['all', 'all']];
+const SORT = { pts: (a, b) => a.done - b.done || b.pts - a.pts, low: (a, b) => a.done - b.done || a.pts - b.pts, name: (a, b) => a.name.localeCompare(b.name), kind: (a, b) => KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind) || a.done - b.done || b.pts - a.pts };
+
+// ── what is asked for: kept in the address
+const S = { q: '', kinds: new Set(), status: 'open', pts: new Set(), sort: 'pts', cur: -1 };
+{ const u = new URLSearchParams(location.search); S.q = (u.get('q') || '').slice(0, 80); for (const k of (u.get('kind') || '').split(',')) { const v = KINDS.find((x) => x.toLowerCase() === k.toLowerCase()); if (v) S.kinds.add(v); }
+  if (STATUS.some(([v]) => v === u.get('status'))) S.status = u.get('status'); for (const p of (u.get('points') || '').split(',')) if (RANGES.some(([v]) => v === p)) S.pts.add(p); if (SORT[u.get('sort')]) S.sort = u.get('sort'); }
+const keep = () => { const u = new URLSearchParams(); if (S.q.trim()) u.set('q', S.q.trim()); if (S.kinds.size) u.set('kind', [...S.kinds].join(',').toLowerCase()); if (S.status !== 'open') u.set('status', S.status); if (S.pts.size) u.set('points', [...S.pts].join(',')); if (S.sort !== 'pts') u.set('sort', S.sort); const q = u.toString(); history.replaceState(null, '', q ? `?${q}` : location.pathname); };
+const words = () => S.q.toLowerCase().split(/\s+/).filter(Boolean);
+// does a mission pass what is asked for (skip: leave one group out, to count what a choice in that group would give)
+const pass = (m, skip) => { if (!words().every((w) => m.hay.includes(w))) return false; if (skip !== 'status' && S.status !== 'all' && (S.status === 'done') !== m.done) return false; if (skip !== 'kind' && S.kinds.size && !S.kinds.has(m.kind)) return false;
+  if (skip !== 'pts' && S.pts.size && (m.done || ![...S.pts].some((id) => RANGES.find((r) => r[0] === id)[2](m.pts)))) return false; return true; };
+const narrowed = () => S.kinds.size || S.pts.size || S.status !== 'open' || S.q.trim();
+
+// ── the pictures: in the look's way of drawing (blocks first), on whole pixels
+function paint(cv) { const st = iconStyle(), px = st === 'cells' || st === 'dots' ? 32 : 27, d = Math.min(2, devicePixelRatio || 1); cv.style.width = cv.style.height = `${px}px`; cv.width = cv.height = px * d; const c = cv.getContext('2d'); c.fillStyle = css('--ink', cv); drawIcon(c, cv.dataset.px, 0, 0, px * d, st); }
+const GLASS = ['.####....', '#....#...', '#....#...', '#....#...', '#....#...', '.####....', '.....##..', '......##.', '.......##'];
+const glass = () => { const cv = $('#mz-glass'), st = iconStyle(), d = Math.min(2, devicePixelRatio || 1); cv.width = cv.height = 18 * d; const c = cv.getContext('2d'); c.fillStyle = css('--ink', cv); drawRows(c, st === 'line' ? hollow(GLASS, 2) : GLASS, 0, 0, 18 * d, st === 'line' || st === 'dots' ? 'block' : st); };
+
+// ── the page
+$('#mz-lede').innerHTML = BUILD.body;
+const list = $('#mz-list'), count = $('#mz-count'), none = $('#mz-none'), field = $('#mz-q'), sortEl = $('#mz-sort');
+list.insertAdjacentHTML('beforebegin', '<div class="mz-cols" aria-hidden="true"><span>mission</span><span>kind</span><span>points</span><span></span></div>');
+field.value = S.q; sortEl.value = S.sort;
+// a text with what was searched for marked in it
+const marked = (s) => { const w = words().map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')); if (!w.length) return esc(s); return s.split(new RegExp(`(${w.join('|')})`, 'gi')).map((part, i) => (i % 2 ? `<mark>${esc(part)}</mark>` : esc(part))).join(''); };
+const row = (m, n) => `<li><article class="mz-row${m.done ? ' mz-built' : ''}${n === S.cur ? ' cur' : ''}" data-n="${n}"><span class="mz-tile"><canvas data-px="${m.dots}" aria-hidden="true"></canvas></span><div class="mz-what"><h3>${marked(m.name)}</h3><p>${marked(m.text)}</p></div><span class="mz-kind">${m.kind}</span>${m.done
+  ? '<span class="mz-pts mz-donep">built</span><span class="mz-acts"><i class="mz-tick" role="img" aria-label="built"></i></span>'
+  : `<span class="mz-pts"><b>${fmt(m.pts)}</b> pt</span><span class="mz-acts"><button type="button" class="key small quiet mz-copy" data-i="${m.i}">copy prompt</button><a class="key small quiet mz-start" href="${REPO}" rel="noopener">start</a></span>`}</article></li>`;
+const fkey = (g, v, label, n, on) => `<button type="button" class="mz-f" data-g="${g}" data-v="${v}" aria-pressed="${on}"${n || on ? '' : ' data-none'}><span>${label}</span><i>${n}</i></button>`;
+let shown = [];
+function render() {
+  // the rail and the chips: each choice with the number of missions it would leave
+  const groups = `<div class="mz-group"><h2>kind</h2>${KINDS.map((k) => fkey('kind', k, k, ITEMS.filter((m) => m.kind === k && pass(m, 'kind')).length, S.kinds.has(k))).join('')}</div>`
+    + `<div class="mz-group"><h2>status</h2>${STATUS.map(([v, label]) => fkey('status', v, label, ITEMS.filter((m) => (v === 'all' || (v === 'done') === m.done) && pass(m, 'status')).length, S.status === v)).join('')}</div>`
+    + `<div class="mz-group"><h2>points</h2>${RANGES.map(([v, label, fn]) => fkey('pts', v, label, ITEMS.filter((m) => !m.done && fn(m.pts) && pass(m, 'pts')).length, S.pts.has(v))).join('')}</div>`;
+  $('#mz-filters').innerHTML = groups; $('#mz-chips').innerHTML = groups;
+  const w = words(), inName = (m) => (w.length && w.every((x) => m.name.toLowerCase().includes(x)) ? 0 : 1);
+  shown = ITEMS.filter((m) => pass(m)).sort((a, b) => inName(a) - inName(b) || SORT[S.sort](a, b)); if (S.cur >= shown.length) S.cur = shown.length - 1;
+  list.innerHTML = shown.map(row).join(''); $$('canvas[data-px]', list).forEach(paint);
+  const sum = shown.reduce((s, m) => s + m.pts, 0); count.innerHTML = `<b>${shown.length}</b> ${shown.length === 1 ? 'mission' : 'missions'}${sum ? ` · ${fmt(sum)} pt to earn` : ''}${narrowed() ? ' <button type="button" class="mz-clear">clear</button>' : ''}`;
+  none.hidden = shown.length > 0; list.hidden = !shown.length; $('.mz-cols').hidden = !shown.length; if (!shown.length) none.innerHTML = `<h2>Nothing matches${S.q.trim() ? ` “${esc(S.q.trim())}”` : ''}.</h2><p>Try another word, or take the filters away.</p><button type="button" class="key small quiet mz-clear">clear</button>`;
+  keep();
 }
-onLook(() => requestAnimationFrame(() => redraws.forEach((fn) => fn())));
+const clear = () => { S.q = ''; field.value = ''; S.kinds.clear(); S.pts.clear(); S.status = 'open'; S.cur = -1; render(); };
+const mark = (n) => { S.cur = Math.max(-1, Math.min(shown.length - 1, n)); $$('.mz-row', list).forEach((el, i) => el.classList.toggle('cur', i === S.cur)); const el = $('.mz-row.cur', list); if (el) el.scrollIntoView({ block: 'nearest' }); };
 
-// ── the head: the owner's sentence, and the missions in three figures
-$('#mz-body').innerHTML = BUILD.body;
-$('#mz-facts').innerHTML = [[ALL.length, 'open missions'], [SUM, 'points to earn'], [DONE.length, 'completed']].map(([n, what], i) => `<li class="cbox rise" style="--d:${80 + i * 50}ms"><b data-n="${n}">${fmt(n)}</b><span>${what}</span></li>`).join('');
+field.addEventListener('input', () => { S.q = field.value; S.cur = field.value.trim() ? 0 : -1; render(); });
+field.addEventListener('keydown', (e) => { if (e.key === 'ArrowDown') { e.preventDefault(); mark(S.cur + 1); } else if (e.key === 'ArrowUp') { e.preventDefault(); mark(S.cur - 1); } else if (e.key === 'Enter') { const a = $('.mz-row.cur .mz-start', list); if (a) a.click(); } else if (e.key === 'Escape') { if (field.value) { field.value = ''; S.q = ''; S.cur = -1; render(); } else field.blur(); } });
+addEventListener('keydown', (e) => { if (e.key === '/' && !e.metaKey && !e.ctrlKey && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '')) { e.preventDefault(); field.focus(); field.select(); } });
+sortEl.addEventListener('change', () => { S.sort = sortEl.value; render(); });
+document.addEventListener('click', (e) => {
+  const f = e.target.closest('.mz-f'); if (f) { const { g, v } = f.dataset; if (g === 'status') S.status = v; else { const set = g === 'kind' ? S.kinds : S.pts; if (set.has(v)) set.delete(v); else set.add(v); } S.cur = -1; render(); return; }
+  if (e.target.closest('.mz-clear')) { clear(); field.focus({ preventScroll: true }); return; }
+  const cp = e.target.closest('.mz-copy'); if (cp) { const m = ITEMS[+cp.dataset.i], text = `Work on this Violet OS mission: ${m.name}. ${m.text} The repository is ${REPO} . Read its README first, then give me a plan before you write code.`;
+    const said = (t) => { cp.textContent = t; cp.classList.add('said'); setTimeout(() => { cp.textContent = 'copy prompt'; cp.classList.remove('said'); }, 1500); };
+    (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(() => said('copied'), () => { const ta = document.createElement('textarea'); ta.value = text; ta.style.cssText = 'position:fixed;opacity:0'; document.body.append(ta); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch { /* not allowed */ } ta.remove(); said(ok ? 'copied' : 'not copied'); }); } });
 
-// ── the directory
-const tile = (dots, cls = '', more = '') => `<span class="mz-tile${cls ? ' ' + cls : ''}"><canvas data-dots="${dots}"${more} aria-hidden="true"></canvas></span>`;
-const row = (m, i) => `<li class="rise" style="--d:${Math.min(i, 6) * 30}ms"><a class="mz-row" href="${REPO}" rel="noopener">${tile(m.dots)}<div class="mz-what"><h3>${m.name}</h3><p>${m.text}</p></div><div class="mz-end"><span class="mz-pts"><b>${fmt(m.pts)}</b> pt</span><span class="key small quiet">start</span></div></a></li>`;
-const group = (k) => `<section class="mz-kind" data-kind="${k.kind}"><header class="rise"><h2>${k.kind}</h2><p>${k.items.length} missions · ${fmt(k.items.reduce((s, m) => s + m.pts, 0))} pt</p></header><ul>${k.items.map(row).join('')}</ul></section>`;
-const top = `<a class="mz-top rise" href="${REPO}" rel="noopener" data-kind="all"><span class="chip">most points</span><div class="mz-top-say"><h2>${TOP.name}</h2><p>${TOP.text}</p></div>${tile(TOP.dots, 'mz-tile-big', ' data-live')}<div class="mz-top-foot"><span class="mz-pts"><b>${fmt(TOP.pts)}</b> pt</span><span class="key hot">start</span></div></a>`;
-const done = DONE.length ? `<section class="mz-kind mz-done" data-kind="all"><header class="rise"><h2>Completed</h2><p>${DONE.length} missions</p></header><ul>${DONE.map(([name, , dots], i) => `<li class="rise" style="--d:${Math.min(i, 6) * 30}ms"><div class="mz-was">${tile(dots, 'mz-tile-s')}<h3>${name}</h3><i class="mz-tick" role="img" aria-label="built"></i></div></li>`).join('')}</ul></section>` : '';
-const main = $('#missions');
-main.innerHTML = `<div class="mz-tools rise"><div class="mz-pill" role="group" aria-label="Kind of mission">${KEYS.map((k) => `<button type="button" class="chip">${k}</button>`).join('')}</div></div><div class="mz-list">${top}${MISSIONS.map(group).join('')}${done}</div>`;
-$$('canvas[data-dots]', main).forEach((cv) => ('live' in cv.dataset ? dotPicture(cv, cv.dataset.dots, '--ink') : icon(cv)));
+// ── the leaders: five lines (the example of the landing page's leaderboard; the footer says that it is one)
+{ const top = boardData.EX.slice(0, 5); $('#mz-leaders').innerHTML = `<h2>leaders</h2><ol>${top.map(([name, n], i) => `<li><span>${i + 1}</span><b>${esc(name)}</b><i>${fmt(n * 25)} pt</i></li>`).join('')}</ol><a class="mz-more" href="/#board">the leaderboard</a>`; }
 
-// the pill: one kind at a time, or all of them (then with the largest mission at the head and what is built at the foot)
-{ const pill = $('.mz-pill', main), list = $('.mz-list', main), keys = $$('button', pill); let cur = 0;
-  const pick = (i) => { if (i === cur) return; cur = i; const k = KEYS[i]; $$('[data-kind]', list).forEach((el) => { el.hidden = i ? el.dataset.kind !== k : false; }); if (i) list.dataset.one = '1'; else delete list.dataset.one; keys.forEach((b, j) => b.setAttribute('aria-pressed', String(j === i)));
-    if (!still) list.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: OUT }); };
-  const set = liquid(pill, (i) => pick(i), { words: true }); keys.forEach((b, i) => { b.setAttribute('aria-pressed', String(!i)); b.addEventListener('click', () => { pick(i); set(i); }); }); requestAnimationFrame(() => set(0)); }
-
-// a mission under the pointer (or reached with the keyboard): its picture plays once and its points are counted up from nothing
-{ const runs = new WeakMap(), ROW = '.mz-row, .mz-top';
-  const count = (b, ms = 520) => { if (!b || still) return; const n = +(b.dataset.n || (b.dataset.n = b.textContent.replace(/[^0-9]/g, ''))); if (!n) return; cancelAnimationFrame(runs.get(b) || 0); const t0 = performance.now();
-    const step = (now) => { const k = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - k, 3); b.textContent = fmt(n * e); if (k < 1) runs.set(b, requestAnimationFrame(step)); }; runs.set(b, requestAnimationFrame(step)); };
-  const wake = (el) => { count(el.querySelector('.mz-pts b')); const cv = el.querySelector('canvas[data-dots]'); if (cv && cv.play) cv.play(); };
-  main.addEventListener('pointerover', (e) => { if (e.pointerType !== 'mouse') return; const el = e.target.closest(ROW); if (el && !el.contains(e.relatedTarget)) wake(el); });
-  main.addEventListener('focusin', (e) => { const el = e.target.closest(ROW); if (el && el.matches(':focus-visible')) wake(el); });
-  // the three figures at the head are counted up once, as the page opens
-  requestAnimationFrame(() => $$('#mz-facts b').forEach((b, i) => setTimeout(() => count(b, 900), 160 + i * 60))); }
-
-// ── the leaderboard, as a list
-{ const side = $('#leaderboard'), lead = $('#mz-lead'); let demo = true;
-  const people = () => (demo ? EX.slice(0, 8).map(([name, n], i) => { const m = (MADE[name] || [0]).length; return { name, pts: n * 25, sub: `${m} ${m === 1 ? 'mission' : 'missions'}`, photo: faces()[i] }; })
-    : real().map(([name, n]) => ({ name, pts: n * 25, sub: `${fmt(n)} ${n === 1 ? 'commit' : 'commits'}`, url: 'https://github.com/' + encodeURIComponent(name) })));
-  const avatar = (p) => { const f = face(p.name), n = p.photo, at = n ? esc(n.pos || '50% 24%') : ''; return n ? f.replace('class="board-face"', 'class="board-face board-photo"').replace('</i>', `<img src="${esc(n.src)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" style="object-position:${at}${+n.zoom > 1 ? `;transform:scale(${+n.zoom});transform-origin:${at}` : ''}" onerror="this.remove()"></i>`) : f; };
-  const who = (p, i) => { const inner = `<span class="mz-place${i ? '' : ' mz-first'}" aria-label="place ${i + 1}">${i + 1}</span>${avatar(p)}<div class="mz-name"><h3>${esc(p.name)}</h3><p>${esc(p.sub)}</p></div><span class="mz-pts"><b>${fmt(p.pts)}</b> pt</span>`; return `<li class="rise" style="--d:${Math.min(i, 8) * 30}ms">${p.url ? `<a class="mz-who" href="${p.url}" rel="noopener">${inner}</a>` : `<div class="mz-who">${inner}</div>`}</li>`; };
-  const you = (n) => `<li class="rise" style="--d:${Math.min(n, 9) * 30}ms"><a class="mz-who mz-you" href="#missions"><span class="mz-place">${n}</span><i class="board-face board-plus" aria-hidden="true"></i><div class="mz-name"><h3>you?</h3><p>Take a mission and your name stands here.</p></div><span class="mz-pts"><b>0</b> pt</span></a></li>`;
-  const fill = () => { const all = people();
-    side.innerHTML = `<div class="mz-stick"><header class="mz-side-head rise"><h2>Leaderboard</h2><button type="button" class="chip mz-demo">${demo ? 'as it is today' : 'as it could look'}</button></header><ol class="mz-ranks">${all.map(who).join('')}${you(all.length + 1)}</ol><p class="mz-note rise">Everyone who builds a part of Violet earns points for it.${demo ? ' The names here are an example of how it could look.' : ''}</p></div>`;
-    lead.innerHTML = `<span class="mz-faces">${all.slice(0, 3).map(avatar).join('')}</span><div class="mz-name"><h3>Leaderboard</h3><p>${esc(all[0].name)} leads with ${fmt(all[0].pts)} pt</p></div><i class="mz-chev" aria-hidden="true"></i>`; lead.hidden = false;
-    $('.mz-demo', side).addEventListener('click', () => { demo = !demo; fill(); if (!demo) ask().then(() => { if (!demo) fill(); }); }); if (side.dataset.filled) $$('.rise', side).forEach((el) => el.classList.add('in')); else rise(side); side.dataset.filled = '1'; };   /* (they rise once; filled again, they stand) */
-  facesReady.then(fill); }
-
-rise(document);
+onLook(() => requestAnimationFrame(() => { glass(); $$('canvas[data-px]', list).forEach(paint); }));
+render(); glass();

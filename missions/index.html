@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#050505">
   <title>Missions — Violet</title>
-  <meta name="description" content="Every open mission on Violet OS: apps, the OS and security. What each one is, the points it brings, and who leads.">
+  <meta name="description" content="Every mission on Violet OS, to search and filter: apps, the OS and security, what each one is and the points it brings.">
   <link rel="stylesheet" href="/src/styles.css">
   <link rel="stylesheet" href="/src/missions.css">
 </head>
@@ -15,28 +15,31 @@
     <a class="key hot small buy" href="/#order"><span>order</span><b>$199</b></a>
   </header>
 
-  <!-- the directory of the missions and the leaderboard: filled in by src/missions.js from src/content.js -->
+  <!-- the missions as a tool: a rail to narrow them down, a field to search them, one list. Filled in by src/missions.js from src/content.js -->
   <main class="mz" id="top">
-    <header class="mz-head">
-      <div class="mz-say">
-        <h1>Missions.</h1>
-        <p class="body" id="mz-body"></p>
+    <aside class="mz-rail">
+      <h1>Missions.</h1>
+      <p class="mz-lede" id="mz-lede"></p>
+      <div class="mz-filters" id="mz-filters" role="group" aria-label="Narrow the missions down"></div>
+      <section class="mz-leaders" id="mz-leaders" aria-label="Leaders"></section>
+    </aside>
+    <section class="mz-main" aria-label="The missions">
+      <div class="mz-tools">
+        <label class="mz-search"><canvas id="mz-glass" aria-hidden="true"></canvas><input type="search" id="mz-q" placeholder="Search missions" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Search missions"><kbd aria-hidden="true">/</kbd></label>
+        <label class="mz-sort"><span>sort</span><select id="mz-sort" aria-label="Sort the missions"><option value="pts">most points</option><option value="low">fewest points</option><option value="name">name</option><option value="kind">kind</option></select></label>
       </div>
-      <ul class="mz-facts" id="mz-facts" aria-label="The missions in figures"></ul>
-    </header>
-    <a class="cbox mz-lead" id="mz-lead" href="#leaderboard" hidden></a>
-    <div class="mz-cols">
-      <section class="mz-main" id="missions" aria-label="Missions"></section>
-      <aside class="mz-side" id="leaderboard" aria-label="Leaderboard"></aside>
-    </div>
+      <div class="mz-chips" id="mz-chips" role="group" aria-label="Narrow the missions down"></div>
+      <p class="mz-count" id="mz-count" role="status"></p>
+      <ol class="mz-list" id="mz-list"></ol>
+      <div class="mz-none" id="mz-none" hidden></div>
+    </section>
   </main>
 
   <footer class="foot">
     <a class="mark" href="/">violet</a>
     <p>open source · MIT</p>
     <a class="link" href="https://github.com/Immortal-Protocols/VioletOS" rel="noopener">github.com/Immortal-Protocols/VioletOS</a>
-    <p class="foot-credit">the points and the names on the leaderboard are an example of how it could look</p>
-    <p class="foot-credit">portraits on the leaderboard: placeholders from Wikimedia Commons; the people shown are not contributors</p>
+    <p class="foot-credit">the points, five of the missions and the names of the leaders are an example of how it could look</p>
   </footer>
 
   <script type="module" src="/src/missions.js"></script>

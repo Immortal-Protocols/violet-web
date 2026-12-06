@@ -1,6 +1,7 @@
 // Small things every part of the page uses.
 import DOTS from './dots.json';
 import { onLook } from './look.js';
+import { iconStyle, drawRows, still as stillOf } from './pixels.js';
 
 export const $ = (q, el = document) => el.querySelector(q), $$ = (q, el = document) => [...el.querySelectorAll(q)];
 export const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -36,10 +37,9 @@ export function dotPicture(cv, name, inkVar = '--ink') {
   let size = 0, f = 0, timer = 0, on = false;
   function draw(i = f) {
     const s = Math.round(cv.clientWidth * Math.min(devicePixelRatio || 1, 2)); if (!s) return; if (s !== size) { cv.width = cv.height = size = s; }
-    c.clearRect(0, 0, s, s); c.fillStyle = css(inkVar, cv); const p = s / N, r = p * DOTS.dot.round.radius, fr = frames[i];
-    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (fr[y][x] === '#') { c.beginPath(); c.arc((x + 0.5) * p, (y + 0.5) * p, r, 0, 7); c.fill(); }
+    c.clearRect(0, 0, s, s); c.fillStyle = css(inkVar, cv); const st = iconStyle(); drawRows(c, st === 'dots' || st === 'cells' ? frames[i] : stillOf(name, st), 0, 0, s, st);   // (round 75: in the look's way of drawing: blocks and lines stand still, cells and dots move)
   }
-  function play() { clearTimeout(timer); if (!on || still || frames.length < 2) return draw(0); f = (f + 1) % frames.length; draw(f);
+  function play() { clearTimeout(timer); if (!on || still || frames.length < 2 || iconStyle() === 'block' || iconStyle() === 'line') return draw(0); f = (f + 1) % frames.length; draw(f);
     const n = frames.length, hold = (1000 / ic.fps) * (1 + 2.2 * Math.pow(f / n, 3)); timer = setTimeout(play, f === 0 ? 2600 : hold); }
   new IntersectionObserver(([e]) => { on = e.isIntersecting; if (on) play(); else clearTimeout(timer); }, { threshold: 0.2 }).observe(cv);
   new ResizeObserver(() => draw()).observe(cv); onLook(() => requestAnimationFrame(() => draw()));

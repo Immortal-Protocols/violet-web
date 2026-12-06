@@ -15,6 +15,7 @@ import './build.css';
 import { BUILD, MISSIONS } from '../content.js';
 import { $, $$, css, dotPicture, dotFrames, liquid, rise, REPO } from '../kit.js';
 import { registerLayouts, layoutKeys } from '../look.js';
+import { iconStyle, drawRows, still as stillOf } from '../pixels.js';
 // on a phone (round 58): tabs: one kind at a time, chosen on a pill; stack: the three lists one under the other; swipe: the lists side by side (round 57)
 registerLayouts('pbuild', ['tabs', 'stack', 'swipe']);
 
@@ -35,7 +36,7 @@ const rests = new Set();
 function rest(cv) {
   const p = dotFrames(cv.dataset.dots); if (!p) return; const count = (fr) => fr.join('').split('#').length, full = p.frames.reduce((m, fr) => (count(fr) > count(m) ? fr : m), p.frames[0]);   // the frame with the most dots: the whole picture
   const draw = () => { const s = Math.round(cv.clientWidth * Math.min(devicePixelRatio || 1, 2)); if (!s) return; cv.width = cv.height = s; const c = cv.getContext('2d'), q = s / p.grid; c.fillStyle = css(cv.dataset.ink, cv);
-    full.forEach((row, y) => { for (let x = 0; x < p.grid; x++) if (row[x] === '#') { c.beginPath(); c.arc((x + 0.5) * q, (y + 0.5) * q, q * p.radius, 0, 7); c.fill(); } }); };
+    { const st = iconStyle(); drawRows(c, st === 'dots' || st === 'cells' ? full : stillOf(cv.dataset.dots, st), 0, 0, s, st); } };
   new ResizeObserver(draw).observe(cv); rests.add(draw);
 }
 const play = (root) => $$('canvas[data-dots]', root).forEach((cv) => ('rest' in cv.dataset ? rest(cv) : dotPicture(cv, cv.dataset.dots, cv.dataset.ink)));

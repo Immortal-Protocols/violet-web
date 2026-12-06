@@ -76,10 +76,11 @@ if (!saved.d8) delete saved.sky;   // and its ground is r (the greyer j): the gr
 if (!saved.d7) for (const k of ['wash', 'washAfter', 'curve']) delete saved[k];   // round 54: the owner's "set 2" became the first look
 if (!saved.d10) for (const k of ['build', 'board', 'boardname', 'heading', 'pboard', 'pbuild', 'porder', 'order', 'says', 'ptsfx', 'psteps', 'skip', 'steps', 'flow', 'cam', 'game', 'share', 'makers', 'boxes', 'drive', 'talk', 'kernel', 'proof', 'ktext']) delete saved[k];   // round 72: the owner's choices of 6 Dec are the first ones; what was kept for them before is forgotten once
 if (!saved.d11) for (const k of ['sky', 'skyHue', 'skySat', 'skyLight', 'skyBlur', 'skymove', 'wash', 'washAfter', 'curve', 'mode', 'accent', 'grain', 'corners', 'cgrain']) delete saved[k];   // round 73: the owner's "set 4" (pasted 6 Dec) is the first look: ground q, its hue turned 21 degrees, its colour at 75 %; the look kept before is forgotten once
+if (!saved.d12) delete saved.corners;   // round 75: soft corners are the first choice; a kept choice of before is forgotten once
 if (!saved.f2) delete saved.flow;   // and the flow chosen before "push" became the first (round 46)
 const pick = (k, list, d) => { const v = q.get(k) || saved[k] || d; return list.includes(v) ? v : d; };
 const th = THEMES.find((t) => t.id === q.get('theme'));
-const state = { mode: th ? th.mode : pick('mode', MODES.map((m) => m.id), 'plan3'), accent: th ? th.accent : pick('accent', ACCENTS.map((a) => a.id), 'brick'),   /* (the owner's look of 5 Dec: the ground of plan 3, the accent Oxide light) */ scan: pick('scan', SCANS, 'auto'), grain: pick('grain', GRAINS, 'fine'), corners: pick('corners', CORNERS, 'round') };
+const state = { mode: th ? th.mode : pick('mode', MODES.map((m) => m.id), 'plan3'), accent: th ? th.accent : pick('accent', ACCENTS.map((a) => a.id), 'brick'),   /* (the owner's look of 5 Dec: the ground of plan 3, the accent Oxide light) */ scan: pick('scan', SCANS, 'auto'), grain: pick('grain', GRAINS, 'fine'), corners: pick('corners', CORNERS, 'soft') };
 // the layouts the owner chose (round twelve); any other section starts on its first
 const FIRST = { hero: 'd', words: 'e', security: 'd', can: 'b', build: 'o', board: 'f', boardname: 'leaderboard', heading: '3',   /* (round 72: build o, board f, "Leaderboard.": the owner's screenshots of 6 Dec) */ order: 'a', source: 'h', type: 'favorit', steps: 'b', flow: 'push', sky: 'q', makers: 'both', cam: 'moves', talk: 'centre', boxes: 'ahead', share: 'pills', drive: 'time', wash: 'sky', washAfter: 'return', curve: 'on', game: 'raid' };
 // grain in the containers: 0 none … 60 strong; a tile of specks made once for each strength
@@ -90,7 +91,7 @@ state.skyHue = num('skyHue', 21, -180, 180); state.skySat = num('skySat', 75, 0,
 function containerGrain(v) { const d = document.documentElement; d.dataset.cgrain = v > 0 ? '1' : '0'; if (v === tileOf || v <= 0) return; tileOf = v;
   const n = 200, cv = document.createElement('canvas'); cv.width = cv.height = n; const c = cv.getContext('2d'), im = c.createImageData(n, n), a = im.data;
   for (let i = 0; i < a.length; i += 4) { const l = Math.random() < 0.5 ? 0 : 255, r = (Math.random() + Math.random()) / 2; a[i] = a[i + 1] = a[i + 2] = l; a[i + 3] = Math.round(r * r * v * 2.4); } c.putImageData(im, 0, 0); d.style.setProperty('--cgrain', `url(${cv.toDataURL('image/png')})`); }
-state.d10 = 1; state.d11 = 1; state.t2 = 1; state.s2 = 1; state.f2 = 1; state.d5 = 1; state.d6 = 1; state.d7 = 1; state.d8 = 1; state.d9 = 1;
+state.d10 = 1; state.d11 = 1; state.d12 = 1; state.t2 = 1; state.s2 = 1; state.f2 = 1; state.d5 = 1; state.d6 = 1; state.d7 = 1; state.d8 = 1; state.d9 = 1;
 export function registerLayouts(key, list) { LAYOUTS[key] = list; state[key] = pick(key, list, FIRST[key] || list[0]); }
 
 // the faces to try the page in (those installed on this Mac; none is shipped): chosen in the look menu
@@ -114,7 +115,12 @@ export const SAYS = ['benefits', 'steps']; registerLayouts('says', SAYS);
 // round 65: how the points come. ticks: small "+5"s rise from the counter; roll: the counter alone; track: a line of three stretches fills under it;
 // sparks: a few dots leave the figure; fly: the dots through the air of round 63
 export const PTSFX = ['swarm', 'scatter', 'stream', 'roll', 'track']; registerLayouts('ptsfx', PTSFX);   /* (round 69: swarm first: "I think Swarm looks best") */   /* (round 67: fly first, drawn anew; sparks is gone) */
-export const PSTEPS = ['foot', 'row', 'top'], SKIPS = ['off', 'push'], HEROSUB = ['off', 'on']; registerLayouts('psteps', PSTEPS); registerLayouts('skip', SKIPS); registerLayouts('herosub', HEROSUB);   /* (round 63: the key "skip the demo" is gone, and its places with it) */
+export const PSTEPS = ['foot', 'row', 'top'], SKIPS = ['off', 'push'], HEROSUB = ['off', 'on']; registerLayouts('psteps', PSTEPS); registerLayouts('skip', SKIPS); registerLayouts('herosub', HEROSUB);
+// (round 75) the pictures: blocks, cells, hollow lines, or the dots as they were (src/pixels.js). The handset's screen: in the page's own colours, or in a
+// grade of its own (what is ground, what is ink, what is the accent). The handset's light: the studio, or a pool of light that leaves part of it in shadow
+// (still, or passing over it as the page is scrolled).
+export const ICONSET = ['block', 'cells', 'line', 'dots'], OSLOOKS = ['page', 'green', 'grey', 'greyred', 'graphite', 'black'], LIGHTS = ['studio', 'shadow', 'sweep']; registerLayouts('icons', ICONSET); registerLayouts('os', OSLOOKS); registerLayouts('light', LIGHTS);
+export const OSTHEMES = { green: { paper: '#cfe8bc', ink: '#1f3d2b', acc: '#0b1d13' }, grey: { paper: '#c4c3bf', ink: '#262626', acc: '#000000' }, greyred: { paper: '#d2d1cc', ink: '#1c1c1c', acc: '#d0342c' }, graphite: { paper: '#3b3c3e', ink: '#ecebe6', acc: '#ff5a14' }, black: { paper: '#000000', ink: '#f2f1ec', acc: '#e03a2f' } };   /* (round 63: the key "skip the demo" is gone, and its places with it) */
 // the opening's ground (it was a setting of the opening itself: here it can be changed from anywhere on the page), and whether it moves
 export const SKIES = ['a', 'f', 'g', 'h', 'j', 'q', 'r', 'k', 'l', 'm', 'o', 'p'], MOVES = ['on', 'off']; registerLayouts('sky', SKIES); registerLayouts('skymove', MOVES);
 // the whole-page sky: how dark the veil is that comes over it after the agent's section (per cent), how solid the page's boxes are on it (per cent), and how much they blur what is behind them (px)
@@ -135,7 +141,7 @@ function apply() {
   { const m = /^#([0-9a-f]{6})$/i.exec(L.v.ink || ''); if (m) { const n = parseInt(m[1], 16), c = `${n >> 16}, ${(n >> 8) & 255}, ${n & 255}`; s.setProperty('--soft', `rgba(${c}, 0.05)`); s.setProperty('--soft-2', `rgba(${c}, 0.09)`); } }
   if (state.wash === 'sky') { const b = state.washBox / 100, tn = state.washTone / 100, mx = (lo, hi) => Math.round(lo + (hi - lo) * tn), rgb = `${mx(10, 242)}, ${mx(14, 241)}, ${mx(18, 236)}`; s.setProperty('--soft', `rgba(${rgb}, ${b.toFixed(3)})`); s.setProperty('--soft-2', `rgba(${rgb}, ${Math.min(0.97, b + 0.16).toFixed(3)})`); s.setProperty('--box', `rgba(${rgb}, ${b.toFixed(3)})`); s.setProperty('--wash-veil', (state.washVeil / 100).toFixed(3)); s.setProperty('--wash-blur', `${state.washBlur}px`); } else s.removeProperty('--box-wash');
   d.washblur = state.wash === 'sky' && state.washBlur > 0 ? '1' : '0'; d.washbox = state.wash === 'sky' && state.washTone > 52 ? 'light' : 'dark';
-  face(state.type); { const f = [state.skyHue ? `hue-rotate(${state.skyHue}deg)` : '', state.skySat !== 100 ? `saturate(${state.skySat / 100})` : '', state.skyLight !== 100 ? `brightness(${state.skyLight / 100})` : '', state.skyBlur ? `blur(${state.skyBlur}px)` : ''].filter(Boolean).join(' '); s.setProperty('--sky-filter', f || 'none'); s.setProperty('--sky-zoom', state.skyBlur ? (1 + state.skyBlur / 240).toFixed(3) : '1'); } containerGrain(state.cgrain); d.mode = L.id; d.wash = state.wash || 'off'; d.dark = L.dark ? '1' : '0'; d.corners = L.corners; for (const k in LAYOUTS) document.querySelectorAll(`[data-layout="${k}"]`).forEach((el) => { el.dataset.v = state[k]; });
+  face(state.type); { const f = [state.skyHue ? `hue-rotate(${state.skyHue}deg)` : '', state.skySat !== 100 ? `saturate(${state.skySat / 100})` : '', state.skyLight !== 100 ? `brightness(${state.skyLight / 100})` : '', state.skyBlur ? `blur(${state.skyBlur}px)` : ''].filter(Boolean).join(' '); s.setProperty('--sky-filter', f || 'none'); s.setProperty('--sky-zoom', state.skyBlur ? (1 + state.skyBlur / 240).toFixed(3) : '1'); } containerGrain(state.cgrain); d.mode = L.id; d.wash = state.wash || 'off'; d.dark = L.dark ? '1' : '0'; d.corners = L.corners; d.icons = state.icons; for (const k in LAYOUTS) document.querySelectorAll(`[data-layout="${k}"]`).forEach((el) => { el.dataset.v = state[k]; });
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', L.ground);
   for (const fn of listeners) fn(L);
 }
@@ -174,6 +180,9 @@ export function lookPanel() {
         <p>look</p><div class="look-words" data-k="theme">${THEMES.map((t) => `<button type="button" data-v="${t.id}">${t.name}</button>`).join('')}</div>
         <p>ground</p><div class="look-row" data-k="mode">${MODES.map((m) => `<button type="button" data-v="${m.id}" title="${m.name}" aria-label="${m.name}" style="--sw:${m.v.ground};--sw2:${m.v.ink}"></button>`).join('')}</div>
         <p>accent</p><div class="look-row" data-k="accent">${ACCENTS.map((a) => `<button type="button" data-v="${a.id}" title="${a.name}" aria-label="${a.name}" style="--sw:${a.v};--sw2:${a.v}"></button>`).join('')}</div>
+      </details>
+      <details open><summary>the phone and the pictures</summary>
+        <p>pictures</p>${words('icons', ICONSET)}<p>the phone's screen</p>${words('os', OSLOOKS)}<p>the phone's light</p>${words('light', LIGHTS)}
       </details>
       <details><summary>type and shape</summary>
         <p>type</p>${words('type', TYPES)}<p>lines of the drawings</p>${words('lines', LINES)}<p>corners</p>${words('corners', CORNERS)}<p>phone layout</p>${words('narrow', NARROWS)}<p>the run's pills say</p>${words('says', SAYS)}<p>how the points come</p>${words('ptsfx', PTSFX)}<p>phone: the run's steps</p>${words('psteps', PSTEPS)}<p>way out of the run</p>${words('skip', SKIPS)}<p>line in the opening</p>${words('herosub', HEROSUB)}
