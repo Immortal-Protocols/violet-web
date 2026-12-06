@@ -90,3 +90,16 @@ html[data-web='first'] .sec :is(.body, p) { font-size: clamp(17px, 1.25vw, 19px)
 html[data-web='first'] .sec .body { max-width: 30em; margin-top: 18px; color: var(--ink-2); } html[data-web='first'] .sec .sec-head .body { margin-top: 0; font-size: clamp(19px, 1.5vw, 23px) !important; line-height: 1.36 !important; }
 html[data-web='first'] .sec .key:not(.wide) { height: 40px; padding: 0 16px; border-radius: 6px; font-family: var(--mono); font-size: 13px; letter-spacing: 0.07em; text-transform: uppercase; }
 html[data-web='first'] .sec .chip { height: 30px; font-size: 13px; letter-spacing: 0; }
+
+/* ── old: the first truffle skin exactly as it was in round 76 (small even type, 4 px keys in small capitals), kept to compare "first" with */
+html[data-web='old'] { --r: 8px; --r-media: 12px; --r-key: 4px; --soft: rgba(0, 0, 0, 0.05); --soft-2: rgba(0, 0, 0, 0.08); --box: #f4f4f4; --ink-2: rgba(0, 0, 0, 0.72); --ink-3: rgba(0, 0, 0, 0.5); }
+html[data-web='old'] body { font-size: 15px; line-height: 1.5; }
+html[data-web='old'] :is(h1, h2) { font-size: clamp(20px, 1.9vw, 24px) !important; font-weight: 400 !important; letter-spacing: -0.005em !important; line-height: 1.2 !important; white-space: normal !important; }
+html[data-web='old'] :is(h3, h4) { font-size: 15px !important; font-weight: 500 !important; letter-spacing: 0 !important; line-height: 1.35 !important; }
+html[data-web='old'] .body, html[data-web='old'] p { font-size: 15px !important; line-height: 1.5 !important; letter-spacing: 0.01em; }
+html[data-web='old'] .body { max-width: 32em; margin-top: 12px; color: var(--ink-2); }
+html[data-web='old'] .key, html[data-web='old'] .key.small, html[data-web='old'] .key.big { height: 32px; padding: 0 14px; border-radius: 4px; font-size: 12px; letter-spacing: 0.07em; text-transform: uppercase; }
+html[data-web='old'] .key.buy { gap: 10px; padding: 0 4px 0 14px; } html[data-web='old'] .key.buy b { height: 24px; padding: 0 8px; border-radius: 3px; font-size: 12px; }
+html[data-web='old'] .chip { height: 26px; font-size: 12px; letter-spacing: 0.01em; }
+html[data-web='old'] .mark { font-size: 18px; font-weight: 400; letter-spacing: 0; } html[data-web='old'] .bar .mark { position: absolute; left: 50%; transform: translateX(-50%); }
+html[data-web='old'] .hero-word { display: none; }
