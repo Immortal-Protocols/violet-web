@@ -285,8 +285,8 @@ function agentScreen(c, t, R) {
   const mid = R.talk === 'centre', RX = mid ? 360 : 160, RY = mid ? 610 : 628, RS = mid ? 300 : 250;
   const done = t >= T.built, fin = t - T.built; if (fin < 0.3) R.draw(c, lerp(RX, 74, go), lerp(RY, 200, go), lerp(RS, 96, go), NTEXT, 1 - OUT(fin / 0.3)); if (done) { c.globalAlpha = clamp(fin / 0.14); dot(c, 74, 200, 20 * (0.5 + 0.5 * spring(fin / 0.55, 0.2)), HOT); c.globalAlpha = 1; tick(c, 74, 200, OUT((fin - 0.14) / 0.36), NIGHT, 1.2); }
   // your words, as they are said: each one comes as it is spoken; then they are the request
-  { const n = t >= T.send ? WORDS.length : heard(t), px = lerp(mid ? 62 : 58, 46, go), x = lerp(50, 48, go), y = lerp(mid ? 900 : 872, 330, go); font(c, px, 300); c.textBaseline = 'alphabetic'; const all = lines(c, ASK, 620); let i = 0;
-    all.forEach((l, li) => { let lx = mid ? lerp(360 - c.measureText(l).width / 2, 48, go) : x; for (const w of l.split(' ')) { if (i < n) { const age = t >= T.send ? 1 : clamp(((t - T.say) / (T.said - T.say)) * WORDS.length - i); c.globalAlpha = OUT(age * 1.5); c.fillStyle = NTEXT; c.fillText(w, lx, y + li * px * 1.16 + (1 - OUT(age * 1.5)) * 14); } lx += c.measureText(w + ' ').width; i++; } }); c.globalAlpha = 1; }
+  { const ask = R.wish || ASK, words = ask.split(' ').length, n = t >= T.send ? words : R.wish ? Math.min(words, Math.floor(((t - T.say) / (T.said - T.say)) * words + 0.999)) : heard(t), px = lerp(mid ? 62 : 58, 46, go), x = lerp(50, 48, go), y = lerp(mid ? 900 : 872, 330, go); font(c, px, 300); c.textBaseline = 'alphabetic'; const all = lines(c, ask, 620); let i = 0;   /* (R.wish, round 94: another request than the run's own, for a mission that is started) */
+    all.forEach((l, li) => { let lx = mid ? lerp(360 - c.measureText(l).width / 2, 48, go) : x; for (const w of l.split(' ')) { if (i < n) { const age = t >= T.send ? 1 : clamp(((t - T.say) / (T.said - T.say)) * words - i); c.globalAlpha = OUT(age * 1.5); c.fillStyle = NTEXT; c.fillText(w, lx, y + li * px * 1.16 + (1 - OUT(age * 1.5)) * 14); } lx += c.measureText(w + ' ').width; i++; } }); c.globalAlpha = 1; }
   if (k <= 0) return; c.globalAlpha = k;
   const word = t < T.plan ? 'thinking' : done ? 'built' : 'building', el = Math.min(t, T.built) - T.send, PL = PLAN[R.game] || PLAN.maze, real = R.game === 'raid', LIST = real ? RAIDCODE : CODE, SUM = real ? CUMR : CUM, PH = [['plan', PL[0], T.plan, T.write], ['write', PL[1], T.write, T.wrote], ['build', 'for the phone', T.wrote, T.built1], ['install', 'on Home', T.built1, T.built]];
   const code = (top, high, size, lh) => { const cw = OUT((t - T.write + 0.25) / 0.5); if (cw <= 0) return; c.globalAlpha = k * cw; const y0 = top + (1 - cw) * 40, PANEL = '#1e1e1e'; c.fillStyle = PANEL; box(c, 40, y0, 640, high, 14); c.fill(); c.save(); box(c, 40, y0, 640, high, 14); c.clip();
@@ -379,6 +379,8 @@ function storeScreen(c, t) {
   if (ok(P.store)) c.drawImage(P.store, 0, 0, W, H); else { c.fillStyle = dk('G'); c.fillRect(0, 0, W, H); }
   const n = arrived(t), mx = t - SH.miss - 0.12, mk = mx > 0 ? 1 : 0, gone = sp(mx, 1, 0.5);   /* (round 69: the plate, the apps and the missions are on one spring that does not overshoot: one movement) */   // mx: how long ago the list began to go over to the missions
   kinds(c, t);
+  // (round 94) with the missions the screen's title is theirs: "Missions" is written over "Store"
+  if (mk > 0) { const a = smooth(clamp(mx / 0.4)); c.save(); c.globalAlpha = a; c.fillStyle = dk('G'); c.fillRect(0, 96, W, 112); c.fillStyle = dk('INK'); font(c, 62, 300); c.textBaseline = 'alphabetic'; c.fillText('Missions', 48, 178); c.restore(); }
   if (n > 0 || mk > 0) { c.save(); c.beginPath(); c.rect(0, 430, W, 976); c.clip(); c.fillStyle = dk('G'); c.fillRect(0, 430, W, 976);
     if (gone < 0.999) { c.save(); c.globalAlpha = 1 - smooth(gone * 1.25); c.translate(-gone * 720, 0);   /* (the apps leave to the left, all at once, quickly) */
       // a newcomer takes the first place; every row under it goes down one. They do not go as one block: a row starts a moment after the one above it (22 ms,
@@ -476,7 +478,7 @@ function run(c, t, S) {
     c.save();
     if (talk) { if (p > 0) { box(c, lerp(24, 0, p), lerp(1432, 0, p), lerp(672, W, p), lerp(128, H, p), lerp(14, 66, p)); c.fillStyle = mixc(HOT, NIGHT, (p - 0.1) / 0.16); c.fill(); } }
     else { const s1 = spring((t - SIDE.p1) / 0.7, 0.26) * (1 - OUT((t - SIDE.p1 - 0.22) / 0.6)), s2 = spring((t - SIDE.p2) / 0.7, 0.26), swell = Math.max(0, Math.min(1.15, Math.max(s1, s2))), out = clear ? 26 * swell : 10.4 + 12 * swell;
-      c.scale(2, 2); bump(c, { out: lerp(out, 374, p), half: lerp(24 + 3 * swell, 440, p), shoulder: 27 + 8 * swell + 130 * Math.sin(Math.PI * p), cy: lerp(298, 400, p) }); c.scale(0.5, 0.5); c.fillStyle = clear && S.white ? mixc('#f4f3ee', NIGHT, smooth((p - 0.52) / 0.44)) : p > 0 ? mixc('#000000', NIGHT, p * 1.5) : '#000'; if (!clear || out > 0.6 || p > 0) c.fill();   /* (S.white, round 93: over the handset seen through the liquid is light, a white wave, and darkens into the agent's screen as it settles) */
+      c.scale(2, 2); bump(c, { out: lerp(out, 374, p), half: lerp(24 + 3 * swell, 440, p), shoulder: 27 + 8 * swell + 130 * Math.sin(Math.PI * p), cy: lerp(298, 400, p) }); c.scale(0.5, 0.5); c.fillStyle = clear && S.wave && S.wave !== 'black' ? mixc(S.wave === 'accent' ? HOT : '#f4f3ee', NIGHT, smooth((p - 0.52) / 0.44)) : p > 0 ? mixc('#000000', NIGHT, p * 1.5) : '#000'; if (!clear || out > 0.6 || p > 0) c.fill();   /* (S.white, round 93: over the handset seen through the liquid is light, a white wave, and darkens into the agent's screen as it settles) */
       if (p < 0.2 && (!clear || swell > 0.25)) { c.globalAlpha = 1 - p * 5; for (let i = -1; i <= 1; i++) dot(c, 2 * (360 - out * 0.56), 2 * (298 + i * 7), 2.7, HOT); c.globalAlpha = 1; } }
     // what is on the agent's screen is seen only near the end of the way, and comes a very little larger as it does
     const seen = OUT((p - 0.8) / 0.2); if (p > 0 && seen > 0) { c.clip(); const sc = 0.955 + 0.045 * seen; c.translate(360, 800); c.scale(sc, sc); c.translate(-360, -800); c.globalAlpha = seen; agentScreen(c, t, R); const sink = INOUT((t - T.app + 0.55) / 0.6); if (sink > 0) { c.globalAlpha = sink; c.fillStyle = NIGHT; c.fillRect(0, 0, W, H); } }
@@ -584,10 +586,25 @@ export function frameAt(t, start = 'side', view = 'list', talk = 'left', game = 
 
 // (round 77) the run's screen for any page: const play = screenPlayer(); play(ctx, t) draws the screen at the run's moment t (0 … RUNTIMES.len)
 // into a 720 × 1600 context (the handset's own screen, or any canvas of that size)
+// (round 95) the leaderboard: the people who build Violet and their points (an example, as on the page), and you going up it as your 300
+// points arrive. u 0…1 through the whole of it: the list comes · your points are counted up · your row goes past the one above it
+const BOARD = [['emre.k', 5300], ['maya-r', 3700], ['anika.s', 2425], ['you', 2200], ['tobi-w', 1850], ['lucia.m', 1525], ['kenji-o', 1200], ['sam.ade', 975]];
+function boardScreen(c, u) { const t = u * 5; c.fillStyle = dk('G'); c.fillRect(0, 0, W, H); if (ok(P.store)) c.drawImage(P.store, 0, 0, W, 96, 0, 0, W, 96);
+  c.fillStyle = dk('INK'); font(c, 62, 300); c.textBaseline = 'alphabetic'; c.textAlign = 'left'; c.fillText('Leaderboard', 48, 178); font(c, 30); c.fillStyle = dk('INK2'); c.fillText('Everyone who builds Violet', 48, 236);
+  const add = smooth(clamp((t - 1.3) / 1.2)), up = sp(t - 2.9, 1, 0.55), pts = Math.round(2200 + 300 * add);
+  BOARD.forEach(([name, p0], i) => { const me = name === 'you', sw = me ? -up : i === 2 ? up : 0, y = 300 + 136 * (i + sw), inn = sp(t - 0.12 - 0.05 * i, 1, 0.5); if (inn <= 0) return; c.save(); c.globalAlpha = clamp(inn * 1.4); c.translate(0, (1 - inn) * 60);
+    box(c, 24, y, 672, 128, 12); c.fillStyle = dk('BOX'); c.fill(); if (me) { c.strokeStyle = HOT; c.lineWidth = 4; box(c, 26, y + 2, 668, 124, 11); c.stroke(); }
+    const rank = me ? (up > 0.5 ? 3 : 4) : i === 2 ? (up > 0.5 ? 4 : 3) : i + 1; c.textBaseline = 'middle'; c.textAlign = 'left'; font(c, 34); c.fillStyle = dk('INK2'); c.fillText(String(rank), 56, y + 66); font(c, 40); c.fillStyle = dk('INK'); c.fillText(name, 124, y + 66);
+    c.textAlign = 'right'; font(c, 40, 300); c.fillStyle = me ? HOT : dk('INK'); c.fillText((me ? pts : p0).toLocaleString('en-US'), 628, y + 66); c.textAlign = 'left'; font(c, 24); c.fillStyle = dk('INK2'); c.fillText('pt', 638, y + 72); c.restore(); });
+  if (t > 1.1 && t < 2.9) { const k = clamp((t - 1.1) / 1.8); c.globalAlpha = Math.sin(k * Math.PI); font(c, 34); c.textBaseline = 'middle'; c.textAlign = 'right'; c.fillStyle = HOT; c.fillText('+300', 470, 300 + 136 * 3 + 66 - 12 * smooth(k)); c.globalAlpha = 1; } c.textAlign = 'left'; c.textBaseline = 'alphabetic'; }
+
 export function screenPlayer({ game = 'raid' } = {}) {
   const S = { start: 'side', E: edge(33), R: ring(90) }; S.R.view = 'list'; S.R.bars = { h: Array.from({ length: WAVE }, (_, i) => (i < 5 ? 0 : 0.5 + 0.45 * Math.sin(i * 1.7) * Math.sin(i * 0.6))), l: 0.34, acc: 0 }; S.R.talk = 'centre'; S.game = game; S.R.game = game;
   const f = (c, t) => { S.E.set(t < T.send ? 'listening' : 'thinking'); S.R.set(t < T.say ? 'idle' : t < T.send ? 'listen' : 'think'); S.E.push(0, 0.4); S.R.push(0.4); S.E.step(0.016); S.R.step(0.016);
-    c.save(); c.globalAlpha = 1; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; run(c, t, S); c.restore(); };
+    c.save(); c.globalAlpha = 1; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; // (S.board 0…1, round 95: the leaderboard over the run; it comes and goes in a short fade of its own, whichever way the page is going)
+    { const now = performance.now(), dtb = Math.min(0.1, (now - (S.bAt || now)) / 1000), on = S.board != null; S.bAt = now; if (on) S.bU = S.board; let k = S.bk || 0; k += ((on ? 1 : 0) - k) * (1 - Math.exp(-dtb * 9)); if (on && k > 0.985) k = 1; if (!on && k < 0.015) k = 0; S.bk = k;
+      if (k < 1) run(c, t, S); if (k >= 1) boardScreen(c, S.bU); else if (k > 0) { if (!S.bCv) { S.bCv = document.createElement('canvas'); S.bCv.width = W; S.bCv.height = H; } const bc = S.bCv.getContext('2d'); bc.save(); boardScreen(bc, S.bU); bc.restore(); c.globalAlpha = k; c.drawImage(S.bCv, 0, 0); c.globalAlpha = 1; } }
+    c.restore(); };
   f.S = S; return f;   // (f.S.clear, round 93: the page says when the handset is seen through)
 }
 export const RUNTIMES = { ...T, ...SH };

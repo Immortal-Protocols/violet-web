@@ -17,7 +17,7 @@ import { SOC } from './inside.js';
 const scr = (u0, v0, u1, v1) => [-SW / 2 + SW * u0, SY + SH / 2 - SH * v1, -SW / 2 + SW * u1, SY + SH / 2 - SH * v0, D / 2];
 export const PARTS = {
   all: [-W / 2, -H / 2, W / 2, H / 2, 0], key: [W / 2 - 0.5, 0.45, W / 2 + 0.35, 2.05, 0], screen: scr(0, 0, 1, 1),
-  agent: scr(0.24, 0.26, 0.76, 0.5), code: scr(0.05, 0.44, 0.95, 0.94), game: scr(0.05, 0.1, 0.95, 0.8), add: scr(0.05, 0.598, 0.95, 0.7), head: scr(0.04, 0.085, 0.96, 0.2), list: scr(0.04, 0.27, 0.96, 0.86), row: scr(0.04, 0.268, 0.96, 0.362),
+  agent: scr(0.24, 0.26, 0.76, 0.5), app: scr(0.02, 0.048, 0.98, 0.152), menu: scr(0.33, 0.105, 0.985, 0.28), code: scr(0.05, 0.44, 0.95, 0.94), game: scr(0.05, 0.1, 0.95, 0.8), add: scr(0.03, 0.5, 0.97, 0.705), head: scr(0.04, 0.085, 0.96, 0.2), list: scr(0.04, 0.27, 0.96, 0.86), row: scr(0.04, 0.268, 0.96, 0.362), board: scr(0.025, 0.09, 0.975, 0.958),
   chip: [SOC.x - 1.15, SOC.y - 1.15, SOC.x + 1.15, SOC.y + 1.15, SOC.z],
 };
 const GLYPHS = 'abcdefghkmnopqrstuvwxyz0123456789/_';

@@ -201,10 +201,29 @@ html[data-ground='e-ink'] .one-set .set-g.only-react { display: block; }
 html[data-way='big'][data-bigstart='behind'] .one-nav { transition: opacity 420ms var(--out); } html[data-way='big'][data-bigstart='behind'][data-ch='phone'] .one-nav { opacity: 0; pointer-events: none; }
 
 /* (round 92) put together at the start: the first stage is three times as long · the machine's year and name while the opening runs */
-html[data-intro='assemble']:not([data-way='run']) .one-ch:first-child { height: calc(var(--n-pace, 1.4) * 300vh); height: calc(var(--n-pace, 1.4) * 300svh); }
+html:is([data-intro='assemble'], [data-intro='gather']):not([data-way='run']) .one-ch:first-child { height: calc(var(--n-pace, 1.4) * 300vh); height: calc(var(--n-pace, 1.4) * 300svh); }
 .one-era { position: fixed; z-index: 3; left: 50%; bottom: 9vh; margin: 0; font-family: var(--mono); font-size: 13px; letter-spacing: -0.01em; white-space: nowrap; color: var(--ink); transform: translateX(-50%); visibility: hidden; pointer-events: none; }
 
 /* (round 93) the joining line without its square · a scan box round every part of the handset taken apart (the way "box") */
 html[data-boxdot='off'] .bx-wire rect { display: none; }
 .one-parts { position: fixed; z-index: 2; inset: 0; visibility: hidden; pointer-events: none; } .one-parts i { position: absolute; left: 0; top: 0; box-sizing: border-box; border: 1px solid color-mix(in srgb, var(--ink) 70%, transparent); }
 html[data-og='light'] .one-parts i { border-color: #ffffff; mix-blend-mode: difference; }
+
+/* (round 94) the points counted beside the handset, and the dots that go from the app to the count */
+.one-pts { position: fixed; z-index: 3; inset: 0; visibility: hidden; pointer-events: none; }
+.one-pts span { position: absolute; left: 0; top: 0; display: flex; align-items: baseline; gap: 0.18em; font-size: clamp(44px, 4.6vw, 76px); font-weight: 300; letter-spacing: -0.04em; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink); }
+.one-pts small { font-size: 0.3em; letter-spacing: 0; color: color-mix(in srgb, var(--ink) 62%, transparent); }
+.one-pts i { position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; background: var(--accent); opacity: 0; }
+html[data-way='box'] .one-pts span { font-family: var(--mono); font-size: 34px; letter-spacing: -0.02em; }
+
+/* (round 95) the box of the part that is spoken of (the kernel, Sentinel's) · the back's designs · the makers in the words' box */
+.one-parts i { transition: border-color 300ms var(--out); } .one-parts i[data-m='1'] { border-color: var(--accent); border-width: 2px; }
+.one-backs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: min(100%, 236px); margin-top: 16px; pointer-events: auto; } .one-backs[hidden] { display: none; }
+.one-backs button { aspect-ratio: 640 / 1456; border-radius: 7px; background: var(--box) center / cover no-repeat; filter: brightness(1.7) contrast(1.4); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 26%, transparent); transition: box-shadow 180ms var(--out), transform 140ms var(--out); } .one-backs button.on { box-shadow: inset 0 0 0 2px var(--ink); } .one-backs button:active { transform: scale(0.97); }
+html[data-way='box'] .one-backs button { border-radius: 0; }
+.bx-feed { display: none; margin: 4px 0 0; padding: 0; list-style: none; } html[data-boxfeed='on'] .bx-say.typed .bx-feed { display: grid; gap: 2px; }
+.bx-feed li { display: grid; grid-template-columns: 8.5em 1fr; gap: 0 1em; opacity: 0; filter: blur(6px); transition: opacity 420ms var(--out), filter 520ms var(--out); } .bx-feed li.in { opacity: 1; filter: blur(0); } .bx-feed b { font-weight: 400; color: var(--ink); } .bx-feed span { color: color-mix(in srgb, var(--ink) 66%, transparent); }
+html[data-boxlook='solid'] .bx-feed b { color: var(--ground); } html[data-boxlook='solid'] .bx-feed span { color: color-mix(in srgb, var(--ground) 70%, var(--ink)); }
+html[data-way='box'] .bx-say .key.hot { background: var(--ink); color: var(--ground); } @media (hover: hover) and (pointer: fine) { html[data-way='box'] .bx-say .key.hot:hover { background: color-mix(in srgb, var(--ink) 84%, var(--ground)); } }
+html[data-way='box'][data-boxlook='solid'] .bx-say .key.hot { background: var(--ground); color: var(--ink); }
+@media (max-width: 700px) { .one-backs { grid-template-columns: repeat(8, 1fr); width: 100%; gap: 5px; margin-top: 12px; } .one-backs button { border-radius: 4px; } }
