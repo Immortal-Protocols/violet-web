@@ -592,7 +592,7 @@ export function frameAt(t, start = 'side', view = 'list', talk = 'left', game = 
 // (round 96) the leaderboard: everyone who builds Violet (an example, as on the page), you among them. t: seconds since it came.
 // Its moments are BOARD_T, which the page shares: your points come from outside as dots (n of them, the first landing at start + fly,
 // then one every gap), your row goes over the one above it at scoop, the key at the foot is pressed at press.
-export const BOARD_T = { n: 16, start: 1.0, gap: 0.12, fly: 0.75, scoop: 3.95, key: 5.3, press: 7.6, len: 8.9 };   /* (key: the view goes to the key at the foot) */
+export const BOARD_T = { n: 16, start: 1.0, gap: 0.12, fly: 0.75, scoop: 3.95, scoop2: 4.9, key: 6.4, press: 8.7, len: 10.0 };   /* (round 99: scoop, scoop2: past the one above, then past the next) */   /* (key: the view goes to the key at the foot) */
 // (round 97) what a page may ask of the screens: the app you made in the accent wherever it is shown (MINE); portraits drawn as negatives,
 // because a light grade turns the screen's dark and light round and they must come out of it as they are (NEG)
 let MINE = false, NEG = false; export function setMineTint(v) { MINE = !!v; } export function setScreenNeg(v) { NEG = !!v; }
@@ -609,17 +609,17 @@ function face(c, f, x, y, sz, letter, me) { c.save(); box(c, x, y, sz, sz, sz * 
 function boardScreen(c, t) { askFaces(); const B = BOARD_T; c.fillStyle = dk('G'); c.fillRect(0, 0, W, H); if (ok(P.store)) c.drawImage(P.store, 0, 0, W, 96, 0, 0, W, 96);
   c.fillStyle = dk('INK'); font(c, 62, 300); c.textBaseline = 'alphabetic'; c.textAlign = 'left'; c.fillText('Leaderboard', 48, 168); font(c, 30); c.fillStyle = dk('INK2'); c.fillText('Everyone who builds Violet', 48, 222);
   let landed = 0, last = -9; for (let q = 0; q < B.n; q++) { const at = B.start + q * B.gap + B.fly, k = clamp((t - at) / 0.1); landed += k; if (k > 0) last = at; }
-  const pts = Math.round(2200 + (300 * landed) / B.n), pulse = last > 0 && landed < B.n + 1 ? Math.exp(-(t - last) * 9) : 0, up = sp(t - B.scoop, 0.82, 0.62), hit = t - B.scoop - 0.46, lift = Math.sin(Math.PI * clamp((t - B.scoop) / 0.62));
+  const pts = Math.round(2200 + (300 * landed) / B.n), pulse = last > 0 && landed < B.n + 1 ? Math.exp(-(t - last) * 9) : 0, up1 = sp(t - B.scoop, 1, 0.8), up2 = sp(t - B.scoop2, 1, 0.8), hit = t - B.scoop2 - 0.55, lift = Math.max(Math.sin(Math.PI * clamp((t - B.scoop) / 0.8)), Math.sin(Math.PI * clamp((t - B.scoop2) / 0.8)));
   const rowY = (k) => (k === 0 ? 268 : 418 + (k - 1) * 104), rowH = (k) => (k === 0 ? 136 : 92);   /* (round 97: more room between the rows) */
   const row = (i, y) => { const [name, p0] = BOARD[i], me = name === 'you', first = i === 0, h = rowH(first ? 0 : 1), inn = sp(t - 0.1 - 0.035 * i, 1, 0.45); if (inn <= 0) return;
-    const place = me ? (up > 0.5 ? 3 : 5) : i === 2 || i === 3 ? i + (up > 0.5 ? 2 : 1) : i + 1, far = place > 10; c.save(); c.globalAlpha = clamp(inn * 1.4) * (far ? 0.6 : 1); c.translate(0, (1 - inn) * 46); if (far) { try { c.filter = 'blur(5px)'; } catch { /* */ } }
+    const place = me ? (up2 > 0.5 ? 3 : up1 > 0.5 ? 4 : 5) : i === 3 ? (up1 > 0.5 ? 5 : 4) : i === 2 ? (up2 > 0.5 ? 4 : 3) : i + 1, far = place > 10; c.save(); c.globalAlpha = clamp(inn * 1.4) * (far ? 0.6 : 1); c.translate(0, (1 - inn) * 46); if (far) { try { c.filter = 'blur(5px)'; } catch { /* */ } }
     if (me && lift > 0.002) { const g = 1 + 0.024 * lift; c.translate(360, y + h / 2); c.scale(g, g); c.translate(-360, -(y + h / 2)); }
     box(c, 24, y, 672, h, 14); c.fillStyle = dk(first ? 'FILL' : 'BOX'); c.fill(); if (me) { c.strokeStyle = HOT; c.lineWidth = 4 + 3 * Math.max(pulse, lift); box(c, 26, y + 2, 668, h - 4, 12); c.stroke(); if (hit > 0 && hit < 0.7) { c.globalAlpha *= 0.3 * (1 - hit / 0.7) ** 2; c.fillStyle = HOT; box(c, 24, y, 672, h, 14); c.fill(); c.globalAlpha = clamp(inn * 1.4); } }
     const cy = y + h / 2, fs = first ? 92 : 64; c.textBaseline = 'middle'; c.textAlign = 'left'; font(c, first ? 34 : 28); c.fillStyle = first || me ? dk('INK') : dk('INK2'); c.fillText(ORD(place), 52, cy + 1);
     face(c, me ? null : FACES[i > ME ? i - 1 : i], 144, cy - fs / 2, fs, name[0].toUpperCase(), me);
     font(c, first ? 46 : 38); c.fillStyle = dk('INK'); c.fillText(name, 144 + fs + 30, cy + 1);
     c.textAlign = 'right'; font(c, (first ? 46 : 38) * (me ? 1 + 0.07 * pulse : 1), 300); c.fillStyle = me ? HOT : dk('INK'); c.fillText((me ? pts : p0).toLocaleString('en-US'), 636, cy + 1); c.textAlign = 'left'; font(c, 22); c.fillStyle = dk('INK2'); c.fillText('pt', 646, cy + 7); c.restore(); };
-  for (let i = 0; i < BOARD.length; i++) { if (i === ME) continue; row(i, i === 2 || i === 3 ? lerp(rowY(i), rowY(i + 1), sp(t - B.scoop - 0.07 * (3 - i), 0.9, 0.62)) : rowY(i)); } row(ME, lerp(rowY(ME), rowY(2), up));
+  for (let i = 0; i < BOARD.length; i++) { if (i === ME) continue; row(i, i === 3 ? lerp(rowY(3), rowY(4), up1) : i === 2 ? lerp(rowY(2), rowY(3), up2) : rowY(i)); } row(ME, rowY(4) + (rowY(3) - rowY(4)) * up1 + (rowY(2) - rowY(3)) * up2);
   // more of them under the tenth, lost in the ground; then the key
   c.fillStyle = dk('G'); for (let q = 0; q < 14; q++) { c.globalAlpha = ((q + 1) / 14) ** 1.6; c.fillRect(0, 1336 + q * 8, W, 9); } c.globalAlpha = 1; c.fillRect(0, 1444, W, H - 1444);
   { const inn = sp(t - 0.55, 1, 0.5), pr = clamp((t - B.press) / 0.14) * (1 - clamp((t - B.press - 0.3) / 0.3)); if (inn > 0) { c.save(); c.globalAlpha = clamp(inn * 1.4); c.translate(0, (1 - inn) * 46); const g = 1 - 0.022 * pr; c.translate(360, 1500); c.scale(g, g); c.translate(-360, -1500);
@@ -630,10 +630,12 @@ function boardScreen(c, t) { askFaces(); const B = BOARD_T; c.fillStyle = dk('G'
 export function screenPlayer({ game = 'raid' } = {}) {
   const S = { start: 'side', E: edge(33), R: ring(90) }; S.R.view = 'list'; S.R.bars = { h: Array.from({ length: WAVE }, (_, i) => (i < 5 ? 0 : 0.5 + 0.45 * Math.sin(i * 1.7) * Math.sin(i * 0.6))), l: 0.34, acc: 0 }; S.R.talk = 'centre'; S.game = game; S.R.game = game;
   const f = (c, t) => { S.E.set(t < T.send ? 'listening' : 'thinking'); S.R.set(t < T.say ? 'idle' : t < T.send ? 'listen' : 'think'); S.E.push(0, 0.4); S.R.push(0.4); S.E.step(0.016); S.R.step(0.016);
+    // (round 99) a cut in what the screen shows (its time leaping) is let go softly: what was there stays over the new for half a second
+    { const nx = performance.now(), dtx = Math.min(0.1, (nx - (S.xAt || nx)) / 1000); S.xAt = nx; if (S.tWas != null && Math.abs(t - S.tWas) > 1.6 && S.board == null && !S.bk && typeof document !== 'undefined') { if (!S.xCv) S.xCv = document.createElement('canvas'); S.xCv.width = c.canvas.width; S.xCv.height = c.canvas.height; S.xCv.getContext('2d').drawImage(c.canvas, 0, 0); S.xf = 0; } S.tWas = t; S.xDt = dtx; }
     c.save(); c.globalAlpha = 1; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; // (S.board 0…1, round 95: the leaderboard over the run; it comes and goes in a short fade of its own, whichever way the page is going)
     { const now = performance.now(), dtb = Math.min(0.1, (now - (S.bAt || now)) / 1000), on = S.board != null; S.bAt = now; if (on) S.bU = S.board; let k = S.bk || 0; k += ((on ? 1 : 0) - k) * (1 - Math.exp(-dtb * 4.6));   /* (round 98: a slower change) */ if (on && k > 0.985) k = 1; if (!on && k < 0.015) k = 0; S.bk = k;
       if (k < 1) run(c, t, S); if (k >= 1) boardScreen(c, S.bU); else if (k > 0) { if (!S.bCv) { S.bCv = document.createElement('canvas'); S.bCv.width = W; S.bCv.height = H; } const bc = S.bCv.getContext('2d'); bc.save(); boardScreen(bc, S.bU); bc.restore(); c.globalAlpha = k; c.drawImage(S.bCv, 0, 0); c.globalAlpha = 1; } }
-    c.restore(); };
+    c.restore(); if (S.xf != null && S.xf < 1) { S.xf += S.xDt / 0.55; c.save(); c.globalAlpha = 1 - smooth(clamp(S.xf)); c.drawImage(S.xCv, 0, 0, W, H); c.restore(); } };
   f.S = S; return f;   // (f.S.clear, round 93: the page says when the handset is seen through)
 }
 export const RUNTIMES = { ...T, ...SH };

@@ -254,3 +254,8 @@ html[data-way='box'] .one-pts span { padding: 0.28em 0.5em 0.3em; box-shadow: in
 /* (round 98) a filled key's words stand against the words' colour, whatever the ground is · a box without a sentence */
 html[data-way='box'][data-ink='white'] .bx-say .key.hot { color: #0a0a0a; } html[data-way='box'][data-ink='black'] .bx-say .key.hot { color: #ffffff; }
 .bx-say p:empty { display: none; }
+
+/* (round 99) the points' count as a filled box, its figures against it · a box that keeps its sentence when only headlines are shown */
+html[data-way='box'] .one-pts span { background: currentColor; box-shadow: none; } html[data-way='box'] .one-pts span::after { display: none; }
+html[data-way='box'] .one-pts span :is(b, small) { color: var(--ground); } html[data-way='box'][data-ink='white'] .one-pts span :is(b, small) { color: #0a0a0a; } html[data-way='box'][data-ink='black'] .one-pts span :is(b, small) { color: #ffffff; }
+html[data-boxtext='1'] .bx-say[data-sub] p { display: block; }
