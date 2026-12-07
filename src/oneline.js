@@ -37,7 +37,7 @@ export function navLine(host, { names, sections, still = false }) {
   function set(o) { if (o.bend !== undefined) bendAmt = clamp(o.bend); if (o.pull !== undefined) pull = clamp(o.pull); if (o.hover) mode = o.hover; if (o.reach) reach = o.reach; if (tops.length) measure(); }
   const partAt = (e) => { const r = host.getBoundingClientRect(); return clamp(vert ? (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width); };
   const stageAt = (u) => { let best = 0, d = 9; for (let k = 0; k < N; k++) { const dk = Math.abs(at(k) - u); if (dk < d) { d = dk; best = k; } } return [best, d]; };
-  const go = (k, soft = true) => window.scrollTo({ top: tops[clamp(k, 0, N - 1)], behavior: soft && !still ? 'smooth' : 'auto' });
+  const go = (k) => window.scrollTo({ top: tops[clamp(k, 0, N - 1)], behavior: 'instant' });   // (round 155: straight to the stage; the page eases the handset there, it does not run through the stages between)
 
   // the pointer anywhere near the line: how near (0…1), where along it, and where it is (from the line's right edge and head, for the magnet)
   addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse' || host.dataset.at === 'off' || !tops.length) return; const r = host.getBoundingClientRect(), REACH = 150;
