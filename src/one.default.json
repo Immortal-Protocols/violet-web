@@ -60,7 +60,7 @@
   "fgrain": "soft",
   "rdlook": "own",
   "hold": "rest",
-  "wait": "off"
+  "stay": "soft"
  },
  "num": {
   "pace": 2.2,
