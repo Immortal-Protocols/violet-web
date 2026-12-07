@@ -80,6 +80,8 @@ export function boxWay(host, CH, phone) {
         // (round 111) the parts of a point that the layout's whole numbers leave out, read from the box itself once its entrance is over
         if (sayRect && age > 0.95 && (!fine || ++fineN > 40)) { fineN = 0; const q = el.getBoundingClientRect(), hq = host.getBoundingClientRect(), f = [q.left - hq.left - sayRect[0], q.top - hq.top - sayRect[1], q.right - hq.left - sayRect[2], q.bottom - hq.top - sayRect[3]]; fine = f.every((v) => Math.abs(v) < 1.5) ? f : null; }
         if (sayRect && fine) sayRect = sayRect.map((v, j) => v + fine[j]); }
+      // (on a phone, round 106) straight down the left: from the mark's lower left corner to the box's upper left corner
+      if (sayRect && o.line === 'down') { const ax = clamp(r[0], sayRect[0], sayRect[2]), ay = Math.min(r[3], sayRect[1]), bx = ax, yb = sayRect[1];   /* (straight down from the mark's corner onto the box) */ wire.setAttribute('points', `${ax.toFixed(1)},${ay.toFixed(1)} ${bx.toFixed(1)},${yb.toFixed(1)}`); dot.setAttribute('x', (ax - 2.5).toFixed(1)); dot.setAttribute('y', (ay - 2.5).toFixed(1)); wire.parentNode.style.opacity = r[3] > sayRect[1] - 6 ? 0 : says[i].classList.contains('typed') ? 1 : 0.4; return; }
       if (sayRect) { const hm = lk >= 0, sx = (sayRect[0] + sayRect[2]) / 2 > (r[0] + r[2]) / 2 + (hm ? (lk & 1 ? -36 : 36) : 0),   /* (round 129, the owner: "it should not hastily jump around … it should not swing": a side is left only past a margin) */ sy = (sayRect[1] + sayRect[3]) / 2 > (r[1] + r[3]) / 2, bx = sx ? sayRect[0] + 0.5 : sayRect[2] - 0.5; let ax = sx ? r[2] - 0.5 : r[0] + 0.5, ay, pts;
         if (o.line === 'elbow') { ay = (r[1] + r[3]) / 2; const yb = clamp(sayRect[1] + 22, sayRect[1], sayRect[3]), xm = (ax + bx) / 2; pts = `${ax.toFixed(1)},${ay.toFixed(1)} ${xm.toFixed(1)},${ay.toFixed(1)} ${xm.toFixed(1)},${yb.toFixed(1)} ${bx.toFixed(1)},${yb.toFixed(1)}`; }
         else { const below = sayRect[1] > r[3] + (hm ? (lk & 2 ? -24 : 24) : 0), above = sayRect[3] < r[1] - (hm ? (lk & 4 ? -24 : 24) : 0); const clear = sx ? sayRect[0] > r[2] + (hm ? (lk & 8 ? -12 : 12) : 0) : sayRect[2] < r[0] - (hm ? (lk & 8 ? -12 : 12) : 0);   /* (round 160: a box clear beside the frame is joined from the frame's top corner, low or not) */
@@ -89,6 +91,6 @@ export function boxWay(host, CH, phone) {
           pts = `${ax.toFixed(1)},${ay.toFixed(1)} ${bx2.toFixed(1)},${yb.toFixed(1)}`; }
         wire.setAttribute('points', pts); dot.setAttribute('x', (ax - 2.5).toFixed(1)); dot.setAttribute('y', (ay - 2.5).toFixed(1)); wire.parentNode.style.opacity = (says[i].classList.contains('typed') ? 1 : 0.4) * clamp((born - 0.75) / 0.5) * wo * (still ? 1 : o.vis ?? 1);   /* (born: the line comes after its boxes have come) */ }
     },
-    resize() { sayRect = null; fine = null; snap = 0.3; off = null; }, reset() { on = -1; r = null; off = null; at = ''; born = 0; },
+    resize() { sayRect = null; fine = null; snap = 0.3; off = null; }, reset() { on = -1; r = null; off = null; at = ''; born = 0; }, rect() { return r; },   // (rect: where the mark is now, for the phone's focus box)
   };
 }
