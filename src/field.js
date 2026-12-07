@@ -25,7 +25,7 @@ vec3 grain(vec3 c, vec2 g, float f, float amt, float px){ float fine = (hash(g +
   float lum = dot(c, vec3(.3, .59, .11)); return c + (fine * 1.2 + mid * .6 + clump * .16) * amt * mix(1., .55, smoothstep(.2, .8, lum)); }`;
 const FRAG = `#version 300 es
 precision highp float;
-uniform vec2 uRes, uL, uTexSize; uniform float uT, uF, uMode, uGrain, uLight, uPx, uHasTex, uBlur, uDim, uPlain, uMs, uMa, uMv; uniform vec3 uBase, uInk; uniform sampler2D uTex;
+uniform vec2 uRes, uL, uTexSize; uniform float uT, uF, uMode, uGrain, uLight, uPx, uHasTex, uBlur, uDim, uPlain, uMs, uMa, uMv, uMott; uniform vec3 uBase, uInk; uniform sampler2D uTex;
 out vec4 o;
 ${NOISE}
 // the ground's own colour at a place of the window: the tone, or the picture there (covering the window, out of focus, darkened)
@@ -34,7 +34,7 @@ vec3 baseAt(vec2 g){ if (uHasTex < .5) return uBase; float s = max(uRes.x / uTex
 vec3 matte(vec3 base, vec2 p, vec2 g, float extra, vec2 drift){
   vec2 lp = (uL - .5) * vec2(uRes.x / uRes.y, 1.); float d = distance(p, lp), pool = clamp(exp(-d * d * 1.5) + extra, 0., 1.4), mott = fbm(p * 2.1 + 3. + drift) - .5, fine = fbm(p * 13. + 40.) - .5, tooth = hash(floor(g / uPx)) - .5, tex = uHasTex;
   float lum = mix(mix(mix(.7, 1.3, pool), mix(.86, 1.07, pool), uLight), mix(.82, 1.16, pool), tex); lum = mix(lum, 1. + extra * .5, uPlain * tex);
-  vec3 c = base * lum + uInk * pool * .085 * (1. - uLight) * (1. - tex); c += uInk * ((mott * .11 + fine * .04) * (.3 + pool) + tooth * .024) * mix(1., .5, uLight) * mix(1., .35, tex); return c; }
+  vec3 c = base * lum + uInk * pool * .085 * (1. - uLight) * (1. - tex); c += uInk * ((mott * .11 * uMott + fine * .04) * (.3 + pool) + tooth * .024) * mix(1., .5, uLight) * mix(1., .35, tex); return c; }
 void main(){
   vec2 g = gl_FragCoord.xy, p = (g - .5 * uRes) / uRes.y; vec3 c;
   if (uMode < .5) c = matte(baseAt(g), p, g, 0., vec2(0.));
@@ -72,6 +72,11 @@ export const TONES = {
   blue: { base: '#c6dde5', ink: '#ffffff', light: 1 },   // the light "technical blue": the page's ink is dark on it
   ash: { base: '#a9b0ae', ink: '#ffffff', light: 1 },   // (round 91) the light grey of an e-ink page
   bone: { base: '#e7e3d9', ink: '#ffffff', light: 1 },   // (round 91) bright and matte: near paper in tone, without being paper
+  // (round 157) from the owner's pictures: the colour measured, the grain (gk) and the blotches (mk) as each picture has them
+  night: { base: '#161110', ink: '#eef0f1', light: 0, gk: 1.7, mk: 1.2 }, cobalt: { base: '#354a7a', ink: '#e6ecf7', light: 0, gk: 0.55, mk: 0.7 },
+  crimson: { base: '#78150f', ink: '#f6e8e4', light: 0, gk: 0.45, mk: 1.5 }, glacier: { base: '#b3def0', ink: '#ffffff', light: 1, gk: 0.7, mk: 1.6 },
+  studio: { base: '#83806c', ink: '#ffffff', light: 1, gk: 0.4, mk: 0.45 }, fog: { base: '#99a3a2', ink: '#ffffff', light: 1, gk: 0.5, mk: 0.9 },
+  concrete: { base: '#6d756b', ink: '#eef0ec', light: 0, gk: 1.4, mk: 3 }, print: { base: '#17416d', ink: '#e8eef6', light: 0, gk: 1.6, mk: 0.6 },
 };
 export const FIELDS = ['matte', 'flow', 'mosaic', 'beam'];
 export const RD = { maze: [0.029, 0.057], spots: [0.03, 0.0625], worms: [0.046, 0.0632], waves: [0.018, 0.051] };   // feed and kill for four kinds of pattern
@@ -82,7 +87,7 @@ export function field() {
   const gl = cv.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' }); if (!gl) return { set() {}, frame() {}, ok: false };
   const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(o)); return o; };
   const prog = (frag, names) => { const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VERT)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, frag)); gl.bindAttribLocation(pr, 0, 'p'); gl.linkProgram(pr); return { pr, U: Object.fromEntries(names.map((n) => [n, gl.getUniformLocation(pr, n)])) }; };
-  const main = prog(FRAG, ['uRes', 'uL', 'uT', 'uF', 'uMode', 'uGrain', 'uLight', 'uPx', 'uBase', 'uInk', 'uTex', 'uTexSize', 'uHasTex', 'uBlur', 'uDim', 'uPlain', 'uMs', 'uMa', 'uMv']);
+  const main = prog(FRAG, ['uRes', 'uL', 'uT', 'uF', 'uMode', 'uGrain', 'uLight', 'uPx', 'uBase', 'uInk', 'uTex', 'uTexSize', 'uHasTex', 'uBlur', 'uDim', 'uPlain', 'uMs', 'uMa', 'uMv', 'uMott']);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   const rgb = (h) => { const n = parseInt(h.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
   let on = false, mode = 0, tone = TONES.dark, grain = GRAIN.film, d = 1, last = -1, sized = '';
@@ -114,7 +119,7 @@ export function field() {
           gl.uniform2f(show.U.uRes, cv.width, cv.height); gl.uniform2f(show.U.uL, lx, ly); gl.uniform1f(show.U.uF, f % 997); gl.uniform1f(show.U.uGrain, grain); gl.uniform1f(show.U.uPx, d); gl.uniform1f(show.U.uLight, tone.light); gl.uniform3f(show.U.uBase, ...rgb(tone.base)); gl.uniform3f(show.U.uInk, ...rgb(tone.light ? '#20262a' : tone.ink)); gl.drawArrays(gl.TRIANGLES, 0, 3); return; } }
       if (isVideo && media && media.readyState >= 2) { tw = media.videoWidth || tw; th = media.videoHeight || th; upload(); }
       const U = main.U; gl.useProgram(main.pr); gl.viewport(0, 0, cv.width, cv.height); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(U.uTex, 0);
-      gl.uniform2f(U.uRes, cv.width, cv.height); gl.uniform2f(U.uL, lx, ly); gl.uniform1f(U.uT, still ? 0 : time); gl.uniform1f(U.uF, f % 997); gl.uniform1f(U.uMode, mode); gl.uniform1f(U.uGrain, grain); gl.uniform1f(U.uLight, tone.light); gl.uniform1f(U.uPx, d);
+      gl.uniform2f(U.uRes, cv.width, cv.height); gl.uniform2f(U.uL, lx, ly); gl.uniform1f(U.uT, still ? 0 : time); gl.uniform1f(U.uF, f % 997); gl.uniform1f(U.uMode, mode); gl.uniform1f(U.uGrain, grain * (tone.gk ?? 1)); gl.uniform1f(U.uMott, tone.mk ?? 1); gl.uniform1f(U.uLight, tone.light); gl.uniform1f(U.uPx, d);
       gl.uniform1f(U.uHasTex, src && ready ? 1 : 0); gl.uniform2f(U.uTexSize, tw, th); gl.uniform1f(U.uBlur, blur); gl.uniform1f(U.uDim, dim); gl.uniform1f(U.uPlain, plain); gl.uniform1f(U.uMs, ms); gl.uniform1f(U.uMa, ma); gl.uniform1f(U.uMv, mv);
       gl.uniform3f(U.uBase, ...rgb(tone.base)); gl.uniform3f(U.uInk, ...rgb(tone.ink)); gl.drawArrays(gl.TRIANGLES, 0, 3); } };
 }
