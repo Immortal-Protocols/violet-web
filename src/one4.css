@@ -65,7 +65,7 @@ html[data-ink]:not([data-ink='auto']) .one-line { --lc: var(--tc); }
   html[data-msnap='off']:has(.one-page) { scroll-snap-type: none; }
   /* the settings: one small key in the bar's free middle; open, the panel hangs under the bar */
   .one-set .set-top .layouts, .one-set .set-side { display: none; } .one-set { top: calc(var(--bar) + 2px); bottom: auto; left: var(--m); right: auto; }
-  .one-set.shut { z-index: 41; top: 16px; left: 96px; } .one-set.shut .one-set-key { height: 24px; padding: 0 8px; font-size: 11px; opacity: 0.5; }
+  .one-set { z-index: 41; max-height: min(70vh, 70svh); } .one-set.shut { top: 13px; left: 92px; } .one-set.shut .one-set-key { height: 30px; padding: 0 10px; font-size: 12px; opacity: 0.8; touch-action: manipulation; }
   /* less on the window */
   html[data-way='box'] .bx-t b { display: none; } html[data-way='box'] .bx-wire { display: none; }
   /* the chapters' keys: back · the chapter · next, along the foot, clear of the home bar */
