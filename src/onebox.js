@@ -40,7 +40,7 @@ export function boxWay(host, CH, phone) {
     // every frame: the stage, which part the mark is on now and what it is called, and how it is set (o.at where the words stand ·
     // o.type how they come · o.line the joining line · o.cps letters a second)
     frame(i, dt, want, wantName, o) {
-      if (o.at !== at) { at = o.at; on = -1; by = null; says.forEach((s) => { s.style.translate = ''; }); }
+      if (o.at !== at) { at = o.at; on = -1; by = null; says.forEach((s) => { s.style.translate = ''; s.style.transform = ''; }); }
       age += dt; born += dt; if (i !== on) { on = i; jKey = -1; lk = -1; typed = 0; shown = ''; by = null; sayRect = null; fine = null; age = 0;
         says.forEach((s, k) => { const d = i - k, past = at === 'log' && k < i; s.classList.toggle('on', k === i); s.dataset.d = d >= 0 && d < 4 ? d : ''; s.classList.toggle('typed', past); heads[k].textContent = past ? CH[k].bh || CH[k].h : ''; }); }
       // (round 116, a choice, "go: appear") on a new stage that is about another part the mark leaves softly where it was and appears on the new part;
@@ -73,6 +73,9 @@ export function boxWay(host, CH, phone) {
       // the words by the mark: at the side of it that the stage's words are on, going with it
       if (at === 'by') { const el = says[i], w = el.offsetWidth, hh = el.offsetHeight, right = CH[i].say[0] >= 0.5, x = clamp(right ? r[2] + 30 : r[0] - 30 - w, 16, innerWidth - w - 16), y = clamp(r[1], 84, Math.max(84, innerHeight - hh - 70));
         by = by ? [by[0] + (x - by[0]) * k, by[1] + (y - by[1]) * k] : [x, y]; el.style.translate = `${by[0].toFixed(1)}px ${by[1].toFixed(1)}px`; sayRect = [by[0], by[1], by[0] + w, by[1] + hh]; }
+      // (on a phone, round 110) the words by the part: under it, over it when there is no room under, at the foot when the mark is round most of the handset
+      if (at === 'under') { const el = says[i], w = el.offsetWidth, hh = el.offsetHeight, lim = o.limit || innerHeight, big = r[3] - r[1] > lim * 0.5, x = clamp((r[0] + r[2]) / 2 - w / 2, 12, Math.max(12, innerWidth - w - 12)), y = big ? lim - hh : clamp(r[3] + 10 + hh <= lim ? r[3] + 10 : r[1] - hh - 10, 64, Math.max(64, lim - hh)), k2 = 1 - Math.exp(-dt * 7);
+        by = by ? [by[0] + (x - by[0]) * k2, by[1] + (y - by[1]) * k2] : [x, y]; el.style.transform = `translate3d(${by[0].toFixed(1)}px, ${by[1].toFixed(1)}px, 0)`; sayRect = [by[0], by[1], by[0] + w, by[1] + hh]; }
       // the joining line: from the mark to the words' box. Straight, corner to corner; or out of the mark's side, across, and into the box
       if (o.line === 'off') return;
       // (the words' box where it is laid out, not where its entrance has it at this moment: the line met a box that was still coming in)
@@ -80,8 +83,6 @@ export function boxWay(host, CH, phone) {
         // (round 111) the parts of a point that the layout's whole numbers leave out, read from the box itself once its entrance is over
         if (sayRect && age > 0.95 && (!fine || ++fineN > 40)) { fineN = 0; const q = el.getBoundingClientRect(), hq = host.getBoundingClientRect(), f = [q.left - hq.left - sayRect[0], q.top - hq.top - sayRect[1], q.right - hq.left - sayRect[2], q.bottom - hq.top - sayRect[3]]; fine = f.every((v) => Math.abs(v) < 1.5) ? f : null; }
         if (sayRect && fine) sayRect = sayRect.map((v, j) => v + fine[j]); }
-      // (on a phone, round 106) straight down the left: from the mark's lower left corner to the box's upper left corner
-      if (sayRect && o.line === 'down') { const ax = clamp(r[0], sayRect[0], sayRect[2]), ay = Math.min(r[3], sayRect[1]), bx = ax, yb = sayRect[1];   /* (straight down from the mark's corner onto the box) */ wire.setAttribute('points', `${ax.toFixed(1)},${ay.toFixed(1)} ${bx.toFixed(1)},${yb.toFixed(1)}`); dot.setAttribute('x', (ax - 2.5).toFixed(1)); dot.setAttribute('y', (ay - 2.5).toFixed(1)); wire.parentNode.style.opacity = r[3] > sayRect[1] - 6 ? 0 : says[i].classList.contains('typed') ? 1 : 0.4; return; }
       if (sayRect) { const hm = lk >= 0, sx = (sayRect[0] + sayRect[2]) / 2 > (r[0] + r[2]) / 2 + (hm ? (lk & 1 ? -36 : 36) : 0),   /* (round 129, the owner: "it should not hastily jump around … it should not swing": a side is left only past a margin) */ sy = (sayRect[1] + sayRect[3]) / 2 > (r[1] + r[3]) / 2, bx = sx ? sayRect[0] + 0.5 : sayRect[2] - 0.5; let ax = sx ? r[2] - 0.5 : r[0] + 0.5, ay, pts;
         if (o.line === 'elbow') { ay = (r[1] + r[3]) / 2; const yb = clamp(sayRect[1] + 22, sayRect[1], sayRect[3]), xm = (ax + bx) / 2; pts = `${ax.toFixed(1)},${ay.toFixed(1)} ${xm.toFixed(1)},${ay.toFixed(1)} ${xm.toFixed(1)},${yb.toFixed(1)} ${bx.toFixed(1)},${yb.toFixed(1)}`; }
         else { const below = sayRect[1] > r[3] + (hm ? (lk & 2 ? -24 : 24) : 0), above = sayRect[3] < r[1] - (hm ? (lk & 4 ? -24 : 24) : 0); const clear = sx ? sayRect[0] > r[2] + (hm ? (lk & 8 ? -12 : 12) : 0) : sayRect[2] < r[0] - (hm ? (lk & 8 ? -12 : 12) : 0);   /* (round 160: a box clear beside the frame is joined from the frame's top corner, low or not) */
