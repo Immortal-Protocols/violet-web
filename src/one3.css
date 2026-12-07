@@ -295,9 +295,9 @@ html[data-way='box'] .bx-say.pts-room { padding-bottom: calc(var(--n-bxp, 16) * 
 .bx-t b.nm { animation: bx-name 420ms var(--out) both; } @keyframes bx-name { from { opacity: 0; filter: blur(3px); } }
 @media (prefers-reduced-motion: reduce) { .bx-t b.nm { animation: none; } }
 /* (round 146) the opening's "Get updates", as on the team's page, inside the box in place of the order key */
-.bx-say .hero-updates { justify-self: stretch; align-self: stretch; width: 100%; box-sizing: border-box; margin-top: 0.9em; background: color-mix(in srgb, var(--ink) 5%, transparent); font: inherit; font-size: 0.72em; }
-.bx-say .hero-updates :is(input, output) { box-sizing: border-box; display: block; width: 100%; min-height: 36px; padding: 0.55em 0.8em; border: 1px solid transparent; border-radius: 0; font: inherit; color: var(--ink); background: transparent; }
-.bx-say .hero-updates input::placeholder { color: var(--ink); opacity: 0.52; } .bx-say .hero-updates input:focus-visible { outline: 1px solid color-mix(in srgb, var(--ink) 55%, transparent); outline-offset: -1px; }
+.bx-say .hero-updates { justify-self: stretch; align-self: stretch; width: 100%; box-sizing: border-box; margin-top: 0.9em; background: var(--ink); font: inherit; font-size: 0.82em; }   /* (round 147: white and a little larger) */
+.bx-say .hero-updates :is(input, output) { box-sizing: border-box; display: block; width: 100%; min-height: 42px; padding: 0.62em 0.9em; border: 1px solid transparent; border-radius: 0; font: inherit; color: var(--ground); background: transparent; }
+.bx-say .hero-updates input::placeholder { color: var(--ground); opacity: 0.62; } .bx-say .hero-updates input:focus-visible { outline: 1px solid var(--ink); outline-offset: 2px; }
 .bx-say .hero-updates .hero-updates-feedback { display: grid; align-items: center; } .bx-say .hero-updates .hero-updates-feedback:empty { display: none; }
 .bx-say .hero-updates { opacity: 0; filter: blur(8px); transition: opacity 240ms var(--out), filter 240ms var(--out); } .bx-say.typed .hero-updates { opacity: 1; filter: blur(0); transition: opacity 620ms var(--out), filter 760ms var(--out); }
 @media (prefers-reduced-motion: reduce) { .bx-say .hero-updates { filter: none; } }
