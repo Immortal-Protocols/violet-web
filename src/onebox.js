@@ -10,7 +10,7 @@
 // at the sides (as before), by the mark itself (it goes with the part like a tag), or as a log at the window's foot, a line a stage, the
 // earlier ones fading above the one that is being written.
 import { $, $$, clamp, still } from './kit.js';
-const GLIDE = 1.5, GEND = Math.exp(-3 * GLIDE);   // the mark's way to another part: seconds, and what an untimed glide would still have left then
+const GLIDE = 1.1, GRATE = 4, GEND = Math.exp(-GRATE * GLIDE), LEAVE = 0.26;   // (round 116: quicker, so the mark is round the new part before the view has come to rest; LEAVE: seconds the mark takes to leave, for "appear")   // the mark's way to another part: seconds, and what an untimed glide would still have left then
 import { W, H, D, SW, SH, SY } from './model.js';
 import { SOC } from './inside.js';
 
@@ -26,7 +26,7 @@ const GLYPHS = 'abcdefghkmnopqrstuvwxyz0123456789/_';
 export function boxWay(host, CH, phone) {
   host.innerHTML = `<svg class="bx-wire" aria-hidden="true" style="opacity: 0"><polyline fill="none"/><rect width="5" height="5"/></svg><div class="bx-t" aria-hidden="true"><b></b><i></i><i></i><i></i><i></i><u></u></div><div class="bx-says">${CH.map((c, i) => `<div class="bx-say"${c.bp != null ? ' data-sub="1"' : ''} data-i="${i}" data-side="${c.say[0] < 0.5 ? 'l' : 'r'}" style="--fx:${c.say[0]};--fy:${c.say[1]}"><${i ? 'h2' : 'h1'} aria-label="${c.bh || c.h}"></${i ? 'h2' : 'h1'}><p>${c.bp ?? c.p}</p>${c.key ? `<a class="key ${c.key[2] || ''}" href="${c.key[1]}">${c.key[0]}</a>` : ''}</div>`).join('')}</div>`;
   const tEl = $('.bx-t', host), name = $('b', tEl), wire = $('.bx-wire polyline', host), dot = $('.bx-wire rect', host), says = $$('.bx-say', host), heads = says.map((s) => s.firstElementChild);
-  let off = null, gt = 0, snap = 0, on = -1, part = '', r = null, typed = 0, shown = '', sayRect = null, fine = null, fineN = 0, age = 0, born = 0, label = '', at = '', by = null, tick = 0, tail = '';
+  let off = null, gt = 0, snap = 0, out = -1, came = 9, partAt = -1, jKey = -1, jT = 9, jWas = null, jOff = [0, 0, 0, 0], on = -1, part = '', r = null, typed = 0, shown = '', sayRect = null, fine = null, fineN = 0, age = 0, born = 0, label = '', at = '', by = null, tick = 0, tail = '';
   const rectOf = (p) => { const [x0, y0, x1, y1, z] = PARTS[p] || PARTS.all, zs = p === 'all' ? [-D / 2, D / 2] : [z]; let a = 1e9, b = 1e9, c = -1e9, d = -1e9;
     for (const zz of zs) for (const [x, y] of [[x0, y0], [x1, y0], [x0, y1], [x1, y1]]) { const q = phone.project(x, y, zz); a = Math.min(a, q.x); b = Math.min(b, q.y); c = Math.max(c, q.x); d = Math.max(d, q.y); } return [a - 7, b - 7, c + 7, d + 7]; };
   return {
@@ -34,9 +34,14 @@ export function boxWay(host, CH, phone) {
     // o.type how they come · o.line the joining line · o.cps letters a second)
     frame(i, dt, want, wantName, o) {
       if (o.at !== at) { at = o.at; on = -1; by = null; says.forEach((s) => { s.style.translate = ''; }); }
-      age += dt; born += dt; if (i !== on) { on = i; typed = 0; shown = ''; by = null; sayRect = null; fine = null; age = 0;
+      age += dt; born += dt; if (i !== on) { on = i; jKey = -1; typed = 0; shown = ''; by = null; sayRect = null; fine = null; age = 0;
         says.forEach((s, k) => { const d = i - k, past = at === 'log' && k < i; s.classList.toggle('on', k === i); s.dataset.d = d >= 0 && d < 4 ? d : ''; s.classList.toggle('typed', past); heads[k].textContent = past ? CH[k].bh || CH[k].h : ''; }); }
-      if (want !== part || wantName !== label) { if (want !== part && r) { const nt = rectOf(want); off = r.map((v, j) => v - nt[j]); gt = 0; } part = want; label = wantName; name.textContent = wantName; tEl.classList.remove('lock'); void tEl.offsetWidth; tEl.classList.add('lock'); }
+      // (round 116, a choice, "go: appear") on a new stage that is about another part the mark leaves softly where it was and appears on the new part;
+      // otherwise, and always with "glide", the same mark goes there
+      if (want === part) { partAt = i; if (out >= 0) { out = -1; tEl.style.opacity = ''; } }
+      if (want !== part || wantName !== label) { const fresh = o.go === 'appear' && !still && want !== part && !!r && i !== partAt; if (fresh && out < 0) out = LEAVE;
+        if (!fresh || out === 0) { if (want !== part && r) { if (fresh) { r = null; off = null; came = 0; } else { const nt = rectOf(want); off = r.map((v, j) => v - nt[j]); gt = 0; } } part = want; partAt = i; label = wantName; name.textContent = wantName; if (out >= 0) { out = -1; tEl.style.opacity = ''; } tEl.classList.remove('lock'); void tEl.offsetWidth; tEl.classList.add('lock'); } }
+      if (out > 0) { out = Math.max(0, out - dt); tEl.style.opacity = (out / LEAVE).toFixed(3); } came += dt; const wo = (out >= 0 ? out / LEAVE : 1) * clamp((came - 0.12) / 0.5);
       // the headline comes: typed letter by letter, word by word, decoded out of other letters, or there at once; then the sentence
       const full = CH[i].bh || CH[i].h, hd = heads[i];   /* (bh: a headline for the box alone, where the mark already says the name) */
       if (typed < full.length) { typed = still || o.type === 'fade' ? full.length : Math.min(full.length, typed + dt * (o.type === 'words' ? o.cps * 0.7 : o.cps)); let n = Math.floor(typed);
@@ -48,7 +53,7 @@ export function boxWay(host, CH, phone) {
       // 55 px. Going to another part it keeps its way of round 97 (quick off, long soft arrival, seen to grow or to close on it), but as what is
       // left of the distance to the new part where that part is NOW, so a handset that moves meanwhile is not run after
       snap = Math.max(0, snap - dt); const to = rectOf(part), k = r && snap <= 0 ? 1 - Math.exp(-dt * 11) : 1; let left = 0;   /* (k: only the words that stand by the mark go softly; snap: not while the window is resized) */
-      if (off) { gt += dt; left = gt >= GLIDE || snap > 0 || still ? 0 : (Math.exp(-3 * gt) - GEND) / (1 - GEND); if (left <= 0) off = null; }
+      if (off) { gt += dt; left = gt >= GLIDE || snap > 0 || still ? 0 : (Math.exp(-GRATE * gt) - GEND) / (1 - GEND); if (left <= 0) off = null; }
          /* (round 97: slowly from one part to the next, so the box is seen to grow or to close on it) */ r = off ? to.map((v, j) => v + off[j] * left) : to;
       tEl.style.translate = `${r[0].toFixed(1)}px ${r[1].toFixed(1)}px`; tEl.style.width = `${Math.max(8, r[2] - r[0]).toFixed(1)}px`; tEl.style.height = `${Math.max(8, r[3] - r[1]).toFixed(1)}px`;
       // the words by the mark: at the side of it that the stage's words are on, going with it
@@ -63,8 +68,11 @@ export function boxWay(host, CH, phone) {
         if (sayRect && fine) sayRect = sayRect.map((v, j) => v + fine[j]); }
       if (sayRect) { const sx = (sayRect[0] + sayRect[2]) / 2 > (r[0] + r[2]) / 2, sy = (sayRect[1] + sayRect[3]) / 2 > (r[1] + r[3]) / 2, bx = sx ? sayRect[0] + 0.5 : sayRect[2] - 0.5; let ax = sx ? r[2] - 0.5 : r[0] + 0.5, ay, pts;
         if (o.line === 'elbow') { ay = (r[1] + r[3]) / 2; const yb = clamp(sayRect[1] + 22, sayRect[1], sayRect[3]), xm = (ax + bx) / 2; pts = `${ax.toFixed(1)},${ay.toFixed(1)} ${xm.toFixed(1)},${ay.toFixed(1)} ${xm.toFixed(1)},${yb.toFixed(1)} ${bx.toFixed(1)},${yb.toFixed(1)}`; }
-        else { const below = sayRect[1] > r[3], above = sayRect[3] < r[1]; ay = below ? r[3] - 0.5 : r[1] + 0.5; const yb = above ? sayRect[3] - 0.5 : sayRect[1] + 0.5; pts = `${ax.toFixed(1)},${ay.toFixed(1)} ${bx.toFixed(1)},${yb.toFixed(1)}`; }
-        wire.setAttribute('points', pts); dot.setAttribute('x', (ax - 2.5).toFixed(1)); dot.setAttribute('y', (ay - 2.5).toFixed(1)); wire.parentNode.style.opacity = (says[i].classList.contains('typed') ? 1 : 0.4) * clamp((born - 0.75) / 0.5);   /* (born: the line comes after its boxes have come) */ }
+        else { const below = sayRect[1] > r[3], above = sayRect[3] < r[1]; ay = below ? r[3] - 0.5 : r[1] + 0.5; let yb = above ? sayRect[3] - 0.5 : sayRect[1] + 0.5, bx2 = bx;
+          // (round 116, a choice, "line's ends: glide") when the corners the line joins change, as they do while the window is resized, its ends go to the new corners
+          if (o.join === 'glide' && !still) { const key = (sx ? 1 : 0) + (below ? 2 : 0) + (above ? 4 : 0); if (jKey >= 0 && key !== jKey && jWas) { jOff = [jWas[0] - ax, jWas[1] - ay, jWas[2] - bx2, jWas[3] - yb]; jT = 0; } jKey = key; jT += dt; const je = jT < 0.55 ? (1 - jT / 0.55) ** 3 : 0; if (je > 0) { ax += jOff[0] * je; ay += jOff[1] * je; bx2 += jOff[2] * je; yb += jOff[3] * je; } jWas = [ax, ay, bx2, yb]; }
+          pts = `${ax.toFixed(1)},${ay.toFixed(1)} ${bx2.toFixed(1)},${yb.toFixed(1)}`; }
+        wire.setAttribute('points', pts); dot.setAttribute('x', (ax - 2.5).toFixed(1)); dot.setAttribute('y', (ay - 2.5).toFixed(1)); wire.parentNode.style.opacity = (says[i].classList.contains('typed') ? 1 : 0.4) * clamp((born - 0.75) / 0.5) * wo;   /* (born: the line comes after its boxes have come) */ }
     },
     resize() { sayRect = null; fine = null; snap = 0.3; off = null; }, reset() { on = -1; r = null; off = null; at = ''; born = 0; },
   };
