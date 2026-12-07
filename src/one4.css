@@ -43,5 +43,7 @@ html:has(.one-set.right) .one-line[data-at='bottom'] { bottom: 60px; }   /* (the
 .one-line[data-at='right'][data-look='dots'] .ln-now { width: 7px; height: 7px; margin: -3.5px 0 0; }
 html[data-ink]:not([data-ink='auto']) .one-line { --lc: var(--tc); }
 @media (prefers-reduced-motion: reduce) { .ln-ghost, .ln-name, .ln-now { transition: none; } }
+/* (round 143, the owner: "the labels should be closer to the right side, give me a slider") the names moved towards the line by --nvx */
+.one-line[data-at='right'] .ln-name { translate: var(--nvx, 0px) 0; }
 /* (round 158) the stage the page is at, named in the accent */
 .one-line[data-at='right'] .ln-name:not(.ln-hover), .one-line[data-at='right'] .ln-hover.cur { color: var(--nvc); }
