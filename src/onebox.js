@@ -33,7 +33,7 @@ const GLYPHS = 'abcdefghkmnopqrstuvwxyz0123456789/_';
 export function boxWay(host, CH, phone) {
   host.innerHTML = `<svg class="bx-wire" aria-hidden="true" style="opacity: 0"><polyline fill="none"/><rect width="5" height="5"/></svg><div class="bx-t" aria-hidden="true"><b></b><i></i><i></i><i></i><i></i><u></u></div><div class="bx-says">${CH.map((c, i) => `<div class="bx-say"${c.bp != null ? ' data-sub="1"' : ''} data-i="${i}" data-side="${c.say[0] < 0.5 ? 'l' : 'r'}" style="--fx:${c.say[0]};--fy:${c.say[1]}"><${i ? 'h2' : 'h1'} aria-label="${c.bh || c.h}"></${i ? 'h2' : 'h1'}><p>${c.bp ?? c.p}</p>${c.key ? `<a class="key ${c.key[2] || ''}" href="${c.key[1]}">${c.key[0]}</a>` : ''}</div>`).join('')}</div>`;
   const tEl = $('.bx-t', host), name = $('b', tEl), wire = $('.bx-wire polyline', host), dot = $('.bx-wire rect', host), says = $$('.bx-say', host), heads = says.map((s) => s.querySelector('h1, h2'));
-  let off = null, gt = 0, snap = 0, out = -1, came = 9, partAt = -1, jKey = -1, jT = 9, jWas = null, jOff = [0, 0, 0, 0], on = -1, part = '', r = null, typed = 0, shown = '', sayRect = null, fine = null, fineN = 0, age = 0, born = 0, label = '', at = '', by = null, tick = 0, tail = '', gd = 0, gb = 0;
+  let off = null, gt = 0, snap = 0, out = -1, came = 9, partAt = -1, jKey = -1, jT = 9, jWas = null, jOff = [0, 0, 0, 0], on = -1, part = '', r = null, typed = 0, shown = '', sayRect = null, fine = null, fineN = 0, age = 0, born = 0, label = '', at = '', by = null, tick = 0, tail = '', gd = 0, gb = 0, lk = -1;
   const rectOf = (p) => { const [x0, y0, x1, y1, z] = PARTS[p] || PARTS.all, zs = p === 'all' ? [-D / 2, D / 2] : [z]; let a = 1e9, b = 1e9, c = -1e9, d = -1e9;
     for (const zz of zs) for (const [x, y] of [[x0, y0], [x1, y0], [x0, y1], [x1, y1]]) { const q = phone.project(x, y, zz); a = Math.min(a, q.x); b = Math.min(b, q.y); c = Math.max(c, q.x); d = Math.max(d, q.y); } return [a - 7, b - 7, c + 7, d + 7]; };
   return {
@@ -41,7 +41,7 @@ export function boxWay(host, CH, phone) {
     // o.type how they come · o.line the joining line · o.cps letters a second)
     frame(i, dt, want, wantName, o) {
       if (o.at !== at) { at = o.at; on = -1; by = null; says.forEach((s) => { s.style.translate = ''; }); }
-      age += dt; born += dt; if (i !== on) { on = i; jKey = -1; typed = 0; shown = ''; by = null; sayRect = null; fine = null; age = 0;
+      age += dt; born += dt; if (i !== on) { on = i; jKey = -1; lk = -1; typed = 0; shown = ''; by = null; sayRect = null; fine = null; age = 0;
         says.forEach((s, k) => { const d = i - k, past = at === 'log' && k < i; s.classList.toggle('on', k === i); s.dataset.d = d >= 0 && d < 4 ? d : ''; s.classList.toggle('typed', past); heads[k].textContent = past ? CH[k].bh || CH[k].h : ''; }); }
       // (round 116, a choice, "go: appear") on a new stage that is about another part the mark leaves softly where it was and appears on the new part;
       // otherwise, and always with "glide", the same mark goes there
@@ -75,11 +75,11 @@ export function boxWay(host, CH, phone) {
         // (round 111) the parts of a point that the layout's whole numbers leave out, read from the box itself once its entrance is over
         if (sayRect && age > 0.95 && (!fine || ++fineN > 40)) { fineN = 0; const q = el.getBoundingClientRect(), hq = host.getBoundingClientRect(), f = [q.left - hq.left - sayRect[0], q.top - hq.top - sayRect[1], q.right - hq.left - sayRect[2], q.bottom - hq.top - sayRect[3]]; fine = f.every((v) => Math.abs(v) < 1.5) ? f : null; }
         if (sayRect && fine) sayRect = sayRect.map((v, j) => v + fine[j]); }
-      if (sayRect) { const sx = (sayRect[0] + sayRect[2]) / 2 > (r[0] + r[2]) / 2, sy = (sayRect[1] + sayRect[3]) / 2 > (r[1] + r[3]) / 2, bx = sx ? sayRect[0] + 0.5 : sayRect[2] - 0.5; let ax = sx ? r[2] - 0.5 : r[0] + 0.5, ay, pts;
+      if (sayRect) { const hm = lk >= 0, sx = (sayRect[0] + sayRect[2]) / 2 > (r[0] + r[2]) / 2 + (hm ? (lk & 1 ? -36 : 36) : 0),   /* (round 129, the owner: "it should not hastily jump around … it should not swing": a side is left only past a margin) */ sy = (sayRect[1] + sayRect[3]) / 2 > (r[1] + r[3]) / 2, bx = sx ? sayRect[0] + 0.5 : sayRect[2] - 0.5; let ax = sx ? r[2] - 0.5 : r[0] + 0.5, ay, pts;
         if (o.line === 'elbow') { ay = (r[1] + r[3]) / 2; const yb = clamp(sayRect[1] + 22, sayRect[1], sayRect[3]), xm = (ax + bx) / 2; pts = `${ax.toFixed(1)},${ay.toFixed(1)} ${xm.toFixed(1)},${ay.toFixed(1)} ${xm.toFixed(1)},${yb.toFixed(1)} ${bx.toFixed(1)},${yb.toFixed(1)}`; }
-        else { const below = sayRect[1] > r[3], above = sayRect[3] < r[1]; ay = below ? r[3] - 0.5 : r[1] + 0.5; let yb = above ? sayRect[3] - 0.5 : sayRect[1] + 0.5, bx2 = bx;
+        else { const below = sayRect[1] > r[3] + (hm ? (lk & 2 ? -24 : 24) : 0), above = sayRect[3] < r[1] - (hm ? (lk & 4 ? -24 : 24) : 0); lk = (sx ? 1 : 0) + (below ? 2 : 0) + (above ? 4 : 0); ay = below ? r[3] - 0.5 : r[1] + 0.5; let yb = above ? sayRect[3] - 0.5 : sayRect[1] + 0.5, bx2 = bx;
           // (round 116, a choice, "line's ends: glide") when the corners the line joins change, as they do while the window is resized, its ends go to the new corners
-          if (o.join === 'glide' && !still) { const key = (sx ? 1 : 0) + (below ? 2 : 0) + (above ? 4 : 0); if (jKey >= 0 && key !== jKey && jWas) { jOff = [jWas[0] - ax, jWas[1] - ay, jWas[2] - bx2, jWas[3] - yb]; jT = 0; } jKey = key; jT += dt; const je = jT < 0.55 ? (1 - jT / 0.55) ** 3 : 0; if (je > 0) { ax += jOff[0] * je; ay += jOff[1] * je; bx2 += jOff[2] * je; yb += jOff[3] * je; } jWas = [ax, ay, bx2, yb]; }
+          if (o.join === 'glide' && !still) { const key = (sx ? 1 : 0) + (below ? 2 : 0) + (above ? 4 : 0); if (jKey >= 0 && key !== jKey && jWas) { jOff = [jWas[0] - ax, jWas[1] - ay, jWas[2] - bx2, jWas[3] - yb]; jT = 0; } jKey = key; jT += dt; const je = jT < 0.9 ? 1 - ease5(jT / 0.9) : 0;   /* (round 129: eased at both ends, no quick start) */ if (je > 0) { ax += jOff[0] * je; ay += jOff[1] * je; bx2 += jOff[2] * je; yb += jOff[3] * je; } jWas = [ax, ay, bx2, yb]; }
           pts = `${ax.toFixed(1)},${ay.toFixed(1)} ${bx2.toFixed(1)},${yb.toFixed(1)}`; }
         wire.setAttribute('points', pts); dot.setAttribute('x', (ax - 2.5).toFixed(1)); dot.setAttribute('y', (ay - 2.5).toFixed(1)); wire.parentNode.style.opacity = (says[i].classList.contains('typed') ? 1 : 0.4) * clamp((born - 0.75) / 0.5) * wo;   /* (born: the line comes after its boxes have come) */ }
     },
