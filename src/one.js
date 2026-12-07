@@ -671,7 +671,7 @@ h.onFrame = (time, dt) => {
   // sits there") the page begins as the main page does: the handset large, in the window's middle, turned a little (the main page's own pose), in
   // the scanner's picture with its screen seen through. It leaves that for the first stage's own place as the page goes on
   { const w0 = way === 'box' && lay.open !== 'plain' && (lay.intro || 'none') === 'none' ? 1 - smooth(clamp(pos / 0.85)) : 0; openW = w0; const odk = lay.openlook === 'dark'; setHomeDark(way === 'box' && lay.open !== 'plain' && odk);
-    if (w0 > 0.001) { if (!narrow) { P.x = lerp(P.x, 0, w0); P.y = lerp(P.y, 0.4, w0); P.s = lerp(P.s, 1.08, w0); P.ry = lerp(P.ry, -0.24, w0); P.rx = lerp(P.rx || 0, 0.1, w0); P.rz = lerp(P.rz || 0, 0.05, w0); }
+    if (w0 > 0.001) { if (!narrow) { P.x = lerp(P.x, -1.5, w0); P.y = lerp(P.y, 0.4, w0);   /* (round 148: a little left of the middle) */ P.s = lerp(P.s, 1.08, w0); P.ry = lerp(P.ry, -0.24, w0); P.rx = lerp(P.rx || 0, 0.1, w0); P.rz = lerp(P.rz || 0, 0.05, w0); }
       if (odk) { solid *= 1 - w0;   /* (as on the main page: the screen as part of the scanner's picture, not laid over it once more) */ P.scan = Math.max(P.scan || 0, w0); P.face = Math.max(P.face || 0, w0); P.see = (P.see || 0) * (1 - w0); P.glass = (P.glass || 0) * (1 - w0); P.light = lerp(P.light ?? 1, 1.05, w0); P.env = lerp(P.env ?? 0, 0.4, w0); } } }
   // (round 128, the owner: "I want the phone to turn around and orbit and go through slide x-ray views … interactive with the mouse cursor … orbit from
   // itself", and variants: taken apart, coming up the page at the start, nearer as on the main page) the opening's handset turns round by itself (a turn
