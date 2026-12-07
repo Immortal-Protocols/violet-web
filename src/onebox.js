@@ -11,7 +11,7 @@
 // earlier ones fading above the one that is being written.
 import { $, $$, clamp, still } from './kit.js';
 const GLIDE = 1.1, GRATE = 4, GEND = Math.exp(-GRATE * GLIDE), LEAVE = 0.26, ease5 = (t) => { t = clamp(t); return t * t * t * (t * (6 * t - 15) + 10); };   // (ease5: a way of a set length, eased at both ends, round 124)
-const UNDER = ['app', 'missionFeed', 'head'];
+const UNDER = ['missionFeed', 'head'];   // (round 136, the owner: "the Your app label is sitting next to it and not above": over it again)
 // (round 128, the owner: "the biggest fix … the finding window moving with it and not reappearing … it butter smoothly resizes and repositions", as on the
 // team's page) going to another part, what is left of the way shrinks as theirs does: by e^-3t for a second and a half, then quicker; it is measured from where
 // the part is NOW, so the frame stays on a handset that moves meanwhile
