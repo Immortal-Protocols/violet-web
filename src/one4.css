@@ -52,7 +52,7 @@ html[data-ink]:not([data-ink='auto']) .one-line { --lc: var(--tc); }
 /* ── the page on a phone (round 110) ──
    The handset whole and still, the words in a clear box (at the foot, at the top, or by the part), two keys from chapter to chapter,
    one swipe a chapter. Less on the window: no names on the frames, no joining lines. */
-.one-mnav { display: none; }
+.one-mnav, .one-mfade { display: none; }
 @media (max-width: 820px) {
   html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
   /* the handset's canvas keeps one height while the browser's bars come and go: it is not made anew on every scroll */
@@ -67,34 +67,33 @@ html[data-ink]:not([data-ink='auto']) .one-line { --lc: var(--tc); }
   .one-set .set-top .layouts, .one-set .set-side { display: none; } .one-set { top: calc(var(--bar) + 2px); bottom: auto; left: var(--m); right: auto; }
   .one-set { z-index: 41; max-height: min(70vh, 70svh); } .one-set.shut { top: 13px; left: 92px; } .one-set.shut .one-set-key { height: 30px; padding: 0 10px; font-size: 12px; opacity: 0.8; touch-action: manipulation; }
   /* less on the window */
-  html[data-way='box'] .bx-t b { display: none; } html[data-way='box'] .bx-wire { display: none; }
+  html[data-way='box'][data-mlabel='off'] .bx-t b { display: none; } html[data-way='box'] .bx-t b { font-size: 11px; } html[data-way='box'] .bx-wire { display: none; }
+  /* the settings on a phone: the tab for the phone, and the presets */
+  .set-tabs [data-tab]:not([data-tab='mobile']):not([data-tab='presets']) { display: none; }
   html[data-way='box'] .one-box > .bx-t { opacity: calc(1 - var(--open, 0)); }   /* (the opening: the handset alone, as on the main page) */
   /* the chapters' keys: back · the chapter · next, along the foot, clear of the home bar */
-  html { --mnav-h: 50px; } html[data-mnav='line'] { --mnav-h: 42px; } html[data-mnav='off'] { --mnav-h: 2px; }
-  html[data-way='box']:is([data-mnav='keys'], [data-mnav='both'], :not([data-mnav])) .one-mnav { position: fixed; z-index: 5; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; box-sizing: content-box; height: 50px; padding: 0 12px env(safe-area-inset-bottom, 0px); font-family: var(--mono); color: var(--tc, var(--ink)); }
+  html { --mnav-h: 2px; } html[data-mnav='keys'] { --mnav-h: 50px; }
+  html[data-way='box'][data-mnav='keys'] .one-mnav { position: fixed; z-index: 5; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; box-sizing: content-box; height: 50px; padding: 0 12px env(safe-area-inset-bottom, 0px); font-family: var(--mono); color: var(--tc, var(--ink)); }
   .one-mnav .key { height: 34px; padding: 0 15px; border: 0; font-family: var(--mono); font-size: 14px; background: var(--tc, var(--ink)); color: var(--og, var(--ground)); touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   .one-mnav .key:active { transform: scale(0.96); opacity: 0.85; } .one-mnav .key:disabled { opacity: 0.22; }
   .mn-name { flex: 1; min-width: 0; overflow: hidden; text-align: center; font-size: 12px; letter-spacing: -0.01em; line-height: 1; white-space: nowrap; text-overflow: ellipsis; opacity: 0.8; }
-  html[data-mnav='both'] .mn-name { visibility: hidden; }
-  /* the fine line, when chosen: alone along the foot, or between the two keys */
-  .one-line[data-at] { left: 18px; right: 18px; top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 6px); width: auto; height: 36px; translate: none; }
-  html[data-mnav='both'] .one-line[data-at] { left: 92px; right: 92px; bottom: calc(env(safe-area-inset-bottom, 0px) + 7px); }
-  .one-line .ln-name { font-size: 12px; bottom: calc(50% + 17px); }
+  /* the chapters as a fine line at a side: a tick each and a small square for where the page is; a drag on it goes through the page */
+  .one-line[data-at='right'] { left: auto; right: 1px; top: 50%; bottom: auto; width: 24px; height: min(34vh, 290px); translate: 0 -50%; }
+  .one-line[data-at='right'][data-side='left'] { right: auto; left: 1px; }
+  .one-line[data-at='right'] .ln-t { width: 5px; margin-left: -2.5px; } .one-line[data-at='right'] .ln-track { opacity: 0.55; }
+  .one-line[data-at='right'] .ln-name { font-size: 12px; left: calc(50% - 14px); padding: 3px 6px; background: var(--og, var(--ground)); }
+  .one-line[data-at='right'][data-side='left'] .ln-name { translate: calc(100% + 28px) 0; }
   /* the words' box: large, on the ground colour, so it reads over anything. At the foot (over the keys) or at the top (under the bar) */
   html[data-way='box'] .bx-say { left: 12px; right: 12px; top: auto; bottom: calc(var(--mnav-h) + env(safe-area-inset-bottom, 0px) + 8px); width: auto !important; max-width: none !important; min-width: 0 !important; padding: 14px 16px 15px !important; font-size: 20px; line-height: 1.24; letter-spacing: -0.02em; translate: none !important; }
-  html[data-way='box'][data-mob='top'] .bx-say { top: calc(var(--bar) + 4px); bottom: auto; }
+  html[data-way='box'][data-mob='top'] .bx-say, html[data-way='box'][data-mob='auto'] .bx-say[data-at='top'] { top: calc(var(--bar) + 4px); bottom: auto; }
   html[data-way='box'][data-mob='by'] .bx-say { left: 0; top: 0; right: auto; bottom: auto; width: max-content !important; max-width: calc(100vw - 24px) !important; padding: 11px 14px 12px !important; font-size: 17px; will-change: transform; }
-  html[data-way='box'] .bx-say.on { background: var(--og, var(--ground)) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
   html[data-way='box'] .bx-say p { font-size: 14px; line-height: 1.42; }
   html[data-way='box'] .bx-say .key { font-size: 15px; padding: 0.62em 1em 0.66em; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
   html[data-way='box'] .bx-say .key:active { opacity: 0.8; }
-  /* filled: the box in the words' colour, the words in the ground's (boxes that hold more than words stay as they are) */
-  html[data-way='box'][data-mwords='solid'] .bx-say.on:not([data-get]):not(:has(svg, canvas)) { border-color: var(--tc, var(--ink)); background: var(--tc, var(--ink)) !important; color: var(--og, var(--ground)); }
-  html[data-way='box'][data-mwords='solid'] .bx-say.on:not([data-get]):not(:has(svg, canvas)) :is(h1, h2, p) { color: var(--og, var(--ground)) !important; }
-  html[data-way='box'][data-mwords='solid'] .bx-say.on:not([data-get]):not(:has(svg, canvas)) .key { background: var(--og, var(--ground)); color: var(--tc, var(--ink)); }
-  /* plain: no box, the words larger, on the ground */
-  html[data-way='box'][data-mwords='plain']:not([data-mob='by']) .bx-say { border-color: transparent; padding: 6px 6px 8px !important; font-size: 25px; line-height: 1.14; letter-spacing: -0.03em; }
-  html[data-way='box'][data-mwords='plain']:not([data-mob='by']) .bx-say.on { background: none !important; }
+  /* (round 117) the box's look on a phone is the page's own set of looks (data-boxlook is given the phone's choice): clean, line, four kinds of glass,
+     corners, filled. And plain: no box, the words larger, on the ground */
+  html[data-way='box'][data-mlook='plain']:not([data-mob='by']) .bx-say { border-color: transparent; padding: 6px 6px 8px !important; font-size: 25px; line-height: 1.14; letter-spacing: -0.03em; }
+  html[data-way='box'][data-mlook='plain']:not([data-mob='by']) .bx-say.on { background: none !important; }
   /* what you get: the four things in two columns, without their small print */
   .bx-say[data-get] .bx-get { grid-template-columns: 1fr 1fr; column-gap: 14px; margin: 0.6em 0 0.8em; font-size: 16px; } .bx-say[data-get] .bx-get li { padding: 0.5em 0 0.54em; } .bx-say[data-get] .bx-get span { display: none; }
   .bx-say[data-get] .bx-get li:nth-last-child(2) { border-bottom: 1px solid color-mix(in srgb, var(--ink) 30%, transparent); }
@@ -103,6 +102,8 @@ html[data-ink]:not([data-ink='auto']) .one-line { --lc: var(--tc); }
   /* the points' count: a little smaller */
   html[data-way='box'] .one-pts span { font-size: 24px; }
   .one-pts i { left: -4px; top: -4px; width: 8px; height: 8px; }
+  /* the lower end behind a soft blur (a choice): stronger towards the words */
+  .one-mfade { position: fixed; z-index: 2; left: 0; right: 0; bottom: 0; pointer-events: none; background: linear-gradient(to bottom, transparent 0, color-mix(in srgb, var(--og, var(--ground)) 50%, transparent) 62%, color-mix(in srgb, var(--og, var(--ground)) 72%, transparent) 100%); -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px); -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 42%); mask-image: linear-gradient(to bottom, transparent 0, #000 42%); }
 }
 /* (round 143, the owner: "the labels should be closer to the right side, give me a slider") the names moved towards the line by --nvx */
 .one-line[data-at='right'] .ln-name { translate: var(--nvx, 0px) 0; }
