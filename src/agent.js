@@ -265,7 +265,8 @@ function missionsScreen(c, scroll) { const cv = feedDark(); if (!cv) return fals
   const pill = cv.getContext('2d').getImageData(512, 736, 1, 1).data; MFEED_MORE.forEach(([a, b2, pt], k) => { const y = 1568 + k * 190; c.fillStyle = dk('BOX'); box(c, 24, y, 672, 178, 22); c.fill(); c.fillStyle = dk('INK'); font(c, 40); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillText(a, 48, y + 82);
     c.fillStyle = dk('INK2'); font(c, 29); c.fillText(b2, 48, y + 128); c.fillStyle = `rgb(${pill[0]},${pill[1]},${pill[2]})`; box(c, 502, y + 66, 126, 48, 24); c.fill(); c.fillStyle = dk('INK'); font(c, 29); c.textAlign = 'center'; c.fillText(pt, 565, y + 100); c.textAlign = 'left'; });
   c.restore(); c.drawImage(cv, 0, bot, W, H - bot, 0, bot, W, H - bot); return true; }
-let BOARDKEY = true; export function setBoardKey(v) { BOARDKEY = !!v; }   // (round 124: the new story's leaderboard has no "Pick a mission" key)
+let BOARDKEY = true; export function setBoardKey(v) { BOARDKEY = !!v; }
+let EDGEWAY = 'liquid'; export function setEdgeWay(v) { EDGEWAY = v === 'dots' ? 'dots' : 'liquid'; }   // (round 153: the agent's voice as the liquid along the screen's edge, or as the dots in its upper corners)   // (round 124: the new story's leaderboard has no "Pick a mission" key)
 let THEMED = false, HOMEDARK = false; export function setThemed(v) { THEMED = !!v; } export function setHomeDark(v) { HOMEDARK = !!v; }   /* (round 114: the first Home, before the side key, in its dark drawing) */   // (round 80) with a grade of the screen's own on, Home is drawn here always, and dark from the start (a grade reads dark pictures)
 function drawnHome(name) {
   const st = iconStyle(); if (st === 'dots' && !THEMED) return null;
@@ -525,7 +526,7 @@ function run(c, t, S) {
     const seen = OUT((p - 0.8) / 0.2); if (p > 0 && seen > 0) { c.clip(); const sc = 0.955 + 0.045 * seen; c.translate(360, 800); c.scale(sc, sc); c.translate(-360, -800); c.globalAlpha = seen; agentScreen(c, t, R); const sink = INOUT((t - T.app + 0.55) / 0.6); if (sink > 0) { c.globalAlpha = sink; c.fillStyle = NIGHT; c.fillRect(0, 0, W, H); } }
     c.restore(); c.globalAlpha = 1;
     // the dots in the upper corners, over whatever is under them
-    if (!clear || p > 0.06) { c.save(); c.scale(2, 2); E.draw(c, p > 0.9 || clear ? NTEXT : INK, HOT); c.restore(); } }
+    if (!clear || p > 0.06) { c.save(); c.scale(2, 2); if (EDGEWAY === 'liquid') E.liquid(c, '#000'); else E.draw(c, p > 0.9 || clear ? NTEXT : INK, HOT); c.restore(); } }
   if (app > 0 && close <= 0) { c.save(); const sc = 0.965 + 0.035 * app; c.translate(360, 800); c.scale(sc, sc); c.translate(-360, -800); c.globalAlpha = app; game(c, t - T.app, S.game); c.restore(); c.globalAlpha = 1; }
 
   // (with the screen left empty at the start, Home goes out softly before the round begins again)
