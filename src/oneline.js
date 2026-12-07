@@ -47,7 +47,7 @@ export function navLine(host, { names, sections, still = false }) {
   addEventListener('pointerleave', () => { if (!held) { hover = -1; near = 0; } });
   host.addEventListener('pointerenter', () => { over = true; });
   host.addEventListener('pointerleave', () => { over = false; });
-  host.addEventListener('pointermove', (e) => { const u = partAt(e); if (held) { hover = u; near = 1; moved += Math.abs(u - downAt); downAt = u; if (moved > 0.004) { api.scrubbing = true; window.scrollTo(0, u * last); } } });
+  host.addEventListener('pointermove', (e) => { const u = partAt(e); if (held) { hover = u; near = 1; moved += Math.abs(u - downAt); downAt = u; if (moved > 0.004) { api.scrubbing = true; window.scrollTo(0, mode === 'snap' ? tops[stageAt(u)[0]] : u * last); }   /* (round 145, snap: stage by stage under the finger) */ } });
   host.addEventListener('pointerdown', (e) => { if (e.button) return; held = true; moved = 0; downAt = hover = partAt(e); near = 1; try { host.setPointerCapture(e.pointerId); } catch { /* not held */ } host.classList.add('held'); });
   const up = (e) => { if (!held) return; held = false; host.classList.remove('held'); const u = partAt(e), [k, d] = stageAt(u);
     if (moved <= 0.004) go(k); else if (d * len < 14) go(k);          // a press: to that stage · a drag let go near a line: onto it
@@ -68,7 +68,7 @@ export function navLine(host, { names, sections, still = false }) {
     const k0 = stageAt(u)[0]; if (k0 !== valueWas) { valueWas = k0; host.setAttribute('aria-valuenow', String(k0)); host.setAttribute('aria-valuetext', names[k0]); }
     // the pull: close to a stage's line the answer settles on that line; in between it is under the pointer. It goes there softly
     const pointed = hover >= 0 && (near > 0.02 || held), rate = still ? 1 : 1 - Math.exp(-dt * 14); nearNow += ((pointed ? Math.max(near, held ? 1 : 0) : 0) - nearNow) * (still ? 1 : 1 - Math.exp(-dt * 10));
-    let ks = -1; if (pointed) { const [k, d] = stageAt(hover), dpx = d * len, grab = 6 + 22 * pull, w = mode === 'snap' ? 1 : dpx < grab ? 1 - (dpx / grab) ** 2 : 0;   /* (round 135, snap: the pointer's mark is always on the nearest stage) */ ks = k; hpTo = hover * len + (at(k) * len - hover * len) * w * (held ? 0 : 1); if (hp < -1e3) hp = hpTo; hp += (hpTo - hp) * (still ? 1 : 1 - Math.exp(-dt * (mode === 'snap' ? 9 : 22))); } else if (nearNow < 0.01) hp = -1e4;
+    let ks = -1; if (pointed) { const [k, d] = stageAt(hover), dpx = d * len, grab = 6 + 22 * pull, w = mode === 'snap' ? 1 : dpx < grab ? 1 - (dpx / grab) ** 2 : 0;   /* (round 135, snap: the pointer's mark is always on the nearest stage) */ ks = k; hpTo = hover * len + (at(k) * len - hover * len) * w * (held && mode !== 'snap' ? 0 : 1); if (hp < -1e3) hp = hpTo; hp += (hpTo - hp) * (still ? 1 : 1 - Math.exp(-dt * (mode === 'snap' ? 9 : 22))); } else if (nearNow < 0.01) hp = -1e4;
     // reach: the lines beside the pointer grow along themselves · magnet: they turn towards the pointer (and grow a little), the nearest most
     const mag = vert && mode === 'magnet' && !dots, amp = mode === 'off' ? 0 : mode === 'snap' ? nearNow : nearNow * (0.45 + 0.55 * pull), wide = mode === 'snap' ? 5 : reach * (mag ? 1.4 : 1);   /* (snap: only the line under the gliding mark grows) */
     for (const L of lines) { if (!vert && !L.major) continue; const d = L.p - hp, f = hp < -1e3 ? 0 : Math.exp(-(d * d) / (2 * wide * wide)) * amp;
