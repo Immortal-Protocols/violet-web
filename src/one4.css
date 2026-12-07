@@ -22,21 +22,21 @@ html:has(.one-set.right) .one-line[data-at='bottom'] { bottom: 60px; }   /* (the
    stronger one a stage, and a longer one in a colour of its own for where the page is, with the stage's name beside it. Lines near the pointer
    reach out to it (--g). Looks: arc (this), ruler (all lines equal), line (a fine upright line, a small square), dots (squares alone) */
 .ln-m { display: none; }
-.one-line[data-at='right'] { --nvc: var(--hi, var(--accent)); --nvl: 42px; right: 14px; top: 50%; width: 58px; height: min(64vh, 600px); translate: 0 -50%; }
+.one-line[data-at='right'] { --nvc: var(--hi, var(--accent)); --nvl: 42px; right: 14px; top: 50%; width: 58px; height: min(calc(var(--nvh, 0.64) * 100vh), 940px); translate: 0 -50%; }
 .one-line[data-at='right'] :is(i, b) { left: auto; right: 0; top: 0; transform-origin: 100% 50%; }
 .one-line[data-at='right'] :is(.ln-track, .ln-fill, .ln-ghost) { display: none; }
-.one-line[data-at='right'] .ln-t { width: 14px; height: 2px; margin: -1px 0 0; background: var(--lc); scale: calc(1 + var(--g) * 1.9) 1; }
-.one-line[data-at='right'] .ln-m { display: block; --g: 0; width: 7px; height: 1px; margin: -0.5px 0 0; background: color-mix(in srgb, var(--lc) calc(40% + var(--g) * 60%), transparent); scale: calc(1 + var(--g) * 2.6) 1; }
-.one-line[data-at='right'] .ln-now { width: var(--nvl); height: 2px; margin: -1px 0 0; background: var(--nvc); transition: none; }
+.one-line[data-at='right'] .ln-t { width: var(--nvt, 14px); height: calc(2px * var(--nvw, 1)); margin: calc(-1px * var(--nvw, 1)) 0 0; background: var(--lc); scale: none; }   /* (round 124: its growth is in its transform, after its turn: src/oneline.js) */
+.one-line[data-at='right'] .ln-m { display: block; --g: 0; width: calc(var(--nvt, 14px) * 0.5); height: calc(1px * var(--nvw, 1)); margin: calc(-0.5px * var(--nvw, 1)) 0 0; background: color-mix(in srgb, var(--lc) calc(min(1, var(--nvo, 0.4) + var(--g) * 0.6) * 100%), transparent); scale: none; }
+.one-line[data-at='right'] .ln-now { width: var(--nvl); height: calc(2px * var(--nvw, 1)); margin: calc(-1px * var(--nvw, 1)) 0 0; background: var(--nvc); transition: none; }
 .one-line[data-at='right'].held .ln-now { scale: 1.12 1; }
 .one-line[data-at='right'] .ln-name { left: 0; top: 0; bottom: auto; padding-right: 14px; font-size: 12px; opacity: 0; transition: opacity 160ms var(--out); }
 .one-line[data-at='right'].named .ln-name:not(.ln-hover) { opacity: 1; } .one-line[data-at='right'].other .ln-name:not(.ln-hover) { opacity: 0.45; } .one-line[data-at='right'].other .ln-hover { opacity: 1; }
-.one-line[data-names='off'] .ln-name { display: none; } .one-line:not([data-at='right']) .ln-hover { display: none; }
+.one-line[data-names='off'] .ln-name { display: none; } .one-line[data-names='hover'] .ln-name:not(.ln-hover) { display: none; } .one-line:not([data-at='right']) .ln-hover { display: none; }
 /* ruler: every line the same, only the mark is longer */
-.one-line[data-at='right'][data-look='ruler'] .ln-t { width: 9px; height: 1px; margin-top: -0.5px; } .one-line[data-at='right'][data-look='ruler'] .ln-m { width: 9px; }
+.one-line[data-at='right'][data-look='ruler'] .ln-t { width: calc(var(--nvt, 14px) * 0.64); height: calc(1px * var(--nvw, 1)); margin-top: calc(-0.5px * var(--nvw, 1)); } .one-line[data-at='right'][data-look='ruler'] .ln-m { width: calc(var(--nvt, 14px) * 0.64); }
 /* line: a fine upright line at the edge with a short line a stage, and a small square for where the page is */
 .one-line[data-at='right'][data-look='line'] .ln-track { display: block; left: auto; right: 0; top: 0; bottom: 0; width: 1px; height: auto; margin: 0; background: color-mix(in srgb, var(--lc) 30%, transparent); }
-.one-line[data-at='right'][data-look='line'] .ln-t { width: 8px; height: 1px; margin-top: -0.5px; } .one-line[data-at='right'][data-look='line'] .ln-m { display: none; }
+.one-line[data-at='right'][data-look='line'] .ln-t { width: calc(var(--nvt, 14px) * 0.57); height: calc(1px * var(--nvw, 1)); margin-top: calc(-0.5px * var(--nvw, 1)); } .one-line[data-at='right'][data-look='line'] .ln-m { display: none; }
 .one-line[data-at='right'][data-look='line'] .ln-now { width: 7px; height: 7px; margin: -3.5px -3px 0 0; }
 /* dots: a small square a stage, a larger one for where the page is */
 .one-line[data-at='right'][data-look='dots'] .ln-t { width: 3px; height: 3px; margin: -1.5px 2px 0 0; scale: calc(1 + var(--g) * 1.4); } .one-line[data-at='right'][data-look='dots'] .ln-m { display: none; }

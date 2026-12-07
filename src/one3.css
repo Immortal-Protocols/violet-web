@@ -277,3 +277,6 @@ html:not([data-boxat='log']) .bx-say:not(.on) { -webkit-backdrop-filter: none !i
 /* (round 104) the default's two keys */
 .one-def { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; } .one-def-say { font-size: 12px; opacity: 0.7; }
 .one-def button { height: 28px; padding: 0 9px; border-radius: 7px; color: var(--ink-2); font: inherit; transition: background-color 180ms var(--out), color 180ms var(--out); } .one-def [data-default] { background: var(--ink); color: var(--ground); }
+/* (round 124) the lock over the claim; a frame's name beside it, where over it would lie on the status line */
+.bx-lock { display: block; width: 30px; height: 30px; margin: 0 0 0.15em; color: var(--ink); fill: currentColor; shape-rendering: crispEdges; } html[data-boxlook='solid'] .bx-lock { color: var(--ground); }
+.bx-t[data-under='1'] b { left: auto; right: calc(100% + 10px); bottom: auto; top: -1px; }

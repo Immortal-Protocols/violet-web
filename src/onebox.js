@@ -10,7 +10,9 @@
 // at the sides (as before), by the mark itself (it goes with the part like a tag), or as a log at the window's foot, a line a stage, the
 // earlier ones fading above the one that is being written.
 import { $, $$, clamp, still } from './kit.js';
-const GLIDE = 1.1, GRATE = 4, GEND = Math.exp(-GRATE * GLIDE), LEAVE = 0.26;   // (round 116: quicker, so the mark is round the new part before the view has come to rest; LEAVE: seconds the mark takes to leave, for "appear")   // the mark's way to another part: seconds, and what an untimed glide would still have left then
+const GLIDE = 1.1, GRATE = 4, GEND = Math.exp(-GRATE * GLIDE), LEAVE = 0.26, ease5 = (t) => { t = clamp(t); return t * t * t * (t * (6 * t - 15) + 10); };   // (ease5: a way of a set length, eased at both ends, round 124)
+const UNDER = ['app', 'missionFeed', 'head'];   // (round 124: parts at the screen's head, whose name would lie over the status line: the name stands under the box)
+// (GLIDE   // (round 116: quicker, so the mark is round the new part before the view has come to rest; LEAVE: seconds the mark takes to leave, for "appear")   // the mark's way to another part: seconds, and what an untimed glide would still have left then
 import { W, H, D, SW, SH, SY } from './model.js';
 import { SOC } from './inside.js';
 
@@ -26,8 +28,8 @@ const GLYPHS = 'abcdefghkmnopqrstuvwxyz0123456789/_';
 
 export function boxWay(host, CH, phone) {
   host.innerHTML = `<svg class="bx-wire" aria-hidden="true" style="opacity: 0"><polyline fill="none"/><rect width="5" height="5"/></svg><div class="bx-t" aria-hidden="true"><b></b><i></i><i></i><i></i><i></i><u></u></div><div class="bx-says">${CH.map((c, i) => `<div class="bx-say"${c.bp != null ? ' data-sub="1"' : ''} data-i="${i}" data-side="${c.say[0] < 0.5 ? 'l' : 'r'}" style="--fx:${c.say[0]};--fy:${c.say[1]}"><${i ? 'h2' : 'h1'} aria-label="${c.bh || c.h}"></${i ? 'h2' : 'h1'}><p>${c.bp ?? c.p}</p>${c.key ? `<a class="key ${c.key[2] || ''}" href="${c.key[1]}">${c.key[0]}</a>` : ''}</div>`).join('')}</div>`;
-  const tEl = $('.bx-t', host), name = $('b', tEl), wire = $('.bx-wire polyline', host), dot = $('.bx-wire rect', host), says = $$('.bx-say', host), heads = says.map((s) => s.firstElementChild);
-  let off = null, gt = 0, snap = 0, out = -1, came = 9, partAt = -1, jKey = -1, jT = 9, jWas = null, jOff = [0, 0, 0, 0], on = -1, part = '', r = null, typed = 0, shown = '', sayRect = null, fine = null, fineN = 0, age = 0, born = 0, label = '', at = '', by = null, tick = 0, tail = '';
+  const tEl = $('.bx-t', host), name = $('b', tEl), wire = $('.bx-wire polyline', host), dot = $('.bx-wire rect', host), says = $$('.bx-say', host), heads = says.map((s) => s.querySelector('h1, h2'));
+  let off = null, gt = 0, snap = 0, out = -1, came = 9, partAt = -1, jKey = -1, jT = 9, jWas = null, jOff = [0, 0, 0, 0], on = -1, part = '', r = null, typed = 0, shown = '', sayRect = null, fine = null, fineN = 0, age = 0, born = 0, label = '', at = '', by = null, tick = 0, tail = '', gd = 0, gb = 0;
   const rectOf = (p) => { const [x0, y0, x1, y1, z] = PARTS[p] || PARTS.all, zs = p === 'all' ? [-D / 2, D / 2] : [z]; let a = 1e9, b = 1e9, c = -1e9, d = -1e9;
     for (const zz of zs) for (const [x, y] of [[x0, y0], [x1, y0], [x0, y1], [x1, y1]]) { const q = phone.project(x, y, zz); a = Math.min(a, q.x); b = Math.min(b, q.y); c = Math.max(c, q.x); d = Math.max(d, q.y); } return [a - 7, b - 7, c + 7, d + 7]; };
   return {
@@ -41,7 +43,7 @@ export function boxWay(host, CH, phone) {
       // otherwise, and always with "glide", the same mark goes there
       if (want === part) { partAt = i; if (out >= 0) { out = -1; tEl.style.opacity = ''; } }
       if (want !== part || wantName !== label) { const fresh = o.go === 'appear' && !still && want !== part && !!r && i !== partAt; if (fresh && out < 0) out = LEAVE;
-        if (!fresh || out === 0) { if (want !== part && r) { if (fresh) { r = null; off = null; came = 0; } else { const nt = rectOf(want); off = r.map((v, j) => v - nt[j]); gt = 0; } } part = want; partAt = i; label = wantName; name.textContent = wantName; if (out >= 0) { out = -1; tEl.style.opacity = ''; } tEl.classList.remove('lock'); void tEl.offsetWidth; tEl.classList.add('lock'); } }
+        if (!fresh || out === 0) { if (want !== part && r) { if (fresh) { r = null; off = null; came = 0; } else { const nt = rectOf(want); off = r.map((v, j) => v - nt[j]); gt = 0; gd = (o.g && o.g[0]) || 0; gb = (o.g && o.g[1]) || 0; } } part = want; tEl.dataset.under = UNDER.includes(want) ? '1' : ''; partAt = i; label = wantName; name.textContent = wantName; if (out >= 0) { out = -1; tEl.style.opacity = ''; } tEl.classList.remove('lock'); void tEl.offsetWidth; tEl.classList.add('lock'); } }
       if (out > 0) { out = Math.max(0, out - dt); tEl.style.opacity = (out / LEAVE).toFixed(3); } came += dt; const wo = (out >= 0 ? out / LEAVE : 1) * clamp((came - 0.12) / 0.5);
       // the headline comes: typed letter by letter, word by word, decoded out of other letters, or there at once; then the sentence
       const full = CH[i].bh || CH[i].h, hd = heads[i];   /* (bh: a headline for the box alone, where the mark already says the name) */
@@ -54,8 +56,10 @@ export function boxWay(host, CH, phone) {
       // 55 px. Going to another part it keeps its way of round 97 (quick off, long soft arrival, seen to grow or to close on it), but as what is
       // left of the distance to the new part where that part is NOW, so a handset that moves meanwhile is not run after
       snap = Math.max(0, snap - dt); const to = rectOf(part), k = r && snap <= 0 ? 1 - Math.exp(-dt * 11) : 1; let left = 0;   /* (k: only the words that stand by the mark go softly; snap: not while the window is resized) */
-      if (off) { gt += dt; left = gt >= GLIDE || snap > 0 || still ? 0 : (Math.exp(-GRATE * gt) - GEND) / (1 - GEND); if (left <= 0) off = null; }
+      if (off) { gt += dt; left = gt >= (gd || GLIDE) || snap > 0 || still ? 0 : gd ? 1 - ease5(gt / gd) : (Math.exp(-GRATE * gt) - GEND) / (1 - GEND); if (left <= 0) off = null; }
          /* (round 97: slowly from one part to the next, so the box is seen to grow or to close on it) */ r = off ? to.map((v, j) => v + off[j] * left) : to;
+      // (round 124) a way with a swing: the box goes out to the side on its way, most half way (the scoop up to the side key)
+      if (off && gb && left > 0) { const ox = (off[0] + off[2]) / 2, oy = (off[1] + off[3]) / 2, dd = Math.hypot(ox, oy) || 1, sw = gb * 0.24 * dd * Math.sin(Math.PI * (1 - left)), f = oy > 0 ? 1 : -1, px = (oy / dd) * f, py = (-ox / dd) * f; r = r.map((v, j) => v + (j % 2 ? py : px) * sw); }
       tEl.style.translate = `${r[0].toFixed(1)}px ${r[1].toFixed(1)}px`; tEl.style.width = `${Math.max(8, r[2] - r[0]).toFixed(1)}px`; tEl.style.height = `${Math.max(8, r[3] - r[1]).toFixed(1)}px`;
       // the words by the mark: at the side of it that the stage's words are on, going with it
       if (at === 'by') { const el = says[i], w = el.offsetWidth, hh = el.offsetHeight, right = CH[i].say[0] >= 0.5, x = clamp(right ? r[2] + 30 : r[0] - 30 - w, 16, innerWidth - w - 16), y = clamp(r[1], 84, Math.max(84, innerHeight - hh - 70));
