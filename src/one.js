@@ -154,7 +154,7 @@ const BOX = { phone: [[0.67, 0.4], 'all', 'Violet phone', { s: 0.86, ry: 0.55, r
 // (round 123) the new story's own places, parts and names
 const BOXN = { missions: [[0.71, 0.34], 'missionFeed', '', MCAM.intro, MCAM.intro], 'missions-apps': [[0.66, 0.34], 'missionApps', 'Apps', MCAM.apps, MCAM.apps], 'missions-os': [[0.66, 0.34], 'missionOS', 'OS', MCAM.os, MCAM.os], 'missions-security': [[0.66, 0.34], 'missionSecurity', 'Security', MCAM.security, MCAM.security],
   home: [[0.07, 0.5], 'app', 'Your app', { rx: 0.06, rz: -0.03 }, { s: 1.0, y: -0.5, ry: 0.44, rx: 0.12, rz: -0.06 }], points: [[0.07, 0.34], 'row', 'Your game', { s: 1.14, y: 0.3, rx: 0.04, rz: 0 }, { s: 1.15, y: 0.6, ry: -0.36, rx: 0.1, rz: 0.04 }],
-  proof: [[0.6, 0.3], 'chip', '', { rx: 0.06, rz: 0.02 }, { s: 1.05, y: 0, rx: 0.06 }], order: [[0.58, 0.4], 'all', `$${PRICE}`, { s: 0.9, rx: 0.12, rz: 0.05 }, { rx: 0.08, rz: -0.03 }] };
+  proof: [[0.62, 0.3], 'chip', '', { rx: 0.06, rz: 0.02 }, { s: 1.05, y: 0, rx: 0.06 }], order: [[0.58, 0.4], 'all', `$${PRICE}`, { s: 0.9, rx: 0.12, rz: 0.05 }, { rx: 0.08, rz: -0.03 }] };
 CH.forEach((c) => { const [say, part, pname, b, tour] = (NEW && BOXN[c.id]) || BOX[c.id]; Object.assign(c, { say, part, pname, b, tour }); });
 const N = CH.length, K1 = CH.findIndex((c) => c.side), MATHI = CH.findIndex((c) => c.id === 'math'), SHI = CH.findIndex((c) => c.id === 'shield'), SECL = SHI >= 0 ? SHI : CH.findIndex((c) => c.id === 'proof'),   /* (SECL: the last of security's stages; the new story ends it with the proof) */ plain = (s) => s.replace(/<[^>]+>/g, '');
 const words = (s) => s.split(' ').map((w, i) => `<span class="w" style="--i:${i}">${w}</span>`).join(' ');
