@@ -256,8 +256,8 @@ html[data-way='box'][data-ink='white'] .bx-say .key.hot { color: #0a0a0a; } html
 .bx-say p:empty { display: none; }
 
 /* (round 99) the points' count as a filled box, its figures against it · a box that keeps its sentence when only headlines are shown */
-html[data-way='box'] .one-pts span { background: currentColor; box-shadow: none; } html[data-way='box'] .one-pts span::after { display: none; }
-html[data-way='box'] .one-pts span :is(b, small) { color: var(--ground); } html[data-way='box'][data-ink='white'] .one-pts span :is(b, small) { color: #0a0a0a; } html[data-way='box'][data-ink='black'] .one-pts span :is(b, small) { color: #ffffff; }
+html[data-way='box'] .one-pts span { background: none; box-shadow: inset 0 0 0 1px currentColor; } html[data-way='box'] .one-pts span::after { display: none; }   /* (round 122, the owner: "I just want it to be wireframe like the rest": a line, no fill; it was filled with the ink) */
+
 html[data-boxtext='1'] .bx-say[data-sub] p { display: block; }
 
 /* (round 100) a box that is not on shows nothing of what it holds, at once (its filled key was seen going, blurred, behind the box that came) */
