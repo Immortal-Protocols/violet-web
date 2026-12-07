@@ -395,7 +395,7 @@ const heroEl = document.createElement('div'); heroEl.className = 'one-hero'; her
 // (round 97) presses on the screen that the page shows with its own finger, as glass: the stage, the part, the moment
 const TAPS = [['share', 'addkey', 34.82], ['rank', 'bstart', 60 + BOARD_T.press], ['missions', 'row', 49.3]]; let tapGlass = false;
 const tapEl = document.createElement('div'); tapEl.className = 'agent-tap one-tap'; tapEl.setAttribute('aria-hidden', 'true'); tapEl.innerHTML = '<i></i><i></i><b></b>'; document.body.append(tapEl);
-let on = -1, clock = 0, arcPos = 0, arcVel = 0, kick = 0, kickV = 0, ptsWas = '', markOn = -1, mcx = 0, mcy = 0, kernelW = 0, eqT = 0, negAt = 0, markDy = 0, markZ = 1, show = -1, hurry = false; const mS = [0, 0, 0, 1], mV = [0, 0, 0, 0], KI = CH.findIndex((x) => x.id === 'kernel'); let backsOn = -1, boardHit = false; const MSI = CH.findIndex((x) => x.id === 'missions'), RI = CH.findIndex((x) => x.board), PI2 = CH.findIndex((x) => x.pts); const HOLD = parseFloat(new URLSearchParams(location.search).get('clock'));
+let on = -1, clock = 0, arcPos = 0, arcVel = 0, kick = 0, kickV = 0, ptsWas = '', markOn = -1, mcx = 0, mcy = 0, kernelW = 0, eqT = 0, negAt = 0, markDy = 0, markZ = 1, show = -1, hurry = false, onT = 0; const mS = [0, 0, 0, 1], mV = [0, 0, 0, 0], KI = CH.findIndex((x) => x.id === 'kernel'); let backsOn = -1, boardHit = false; const MSI = CH.findIndex((x) => x.id === 'missions'), RI = CH.findIndex((x) => x.board), PI2 = CH.findIndex((x) => x.pts); const HOLD = parseFloat(new URLSearchParams(location.search).get('clock'));
 let slowT = 0, slowN = 0, slowSum = 0, slowRuns = 0;
 h.onFrame = (time, dt) => {
   // (round 99) if frames still come late (under about 50 a second over two seconds), the handset is drawn a step coarser, once at a time
@@ -413,9 +413,9 @@ h.onFrame = (time, dt) => {
     hurry = lay.wait === 'on' && !open && pos > on + 0.2; if (free) show = pos; else { const lim = open || pos < show ? pos : Math.min(pos, Math.max(show, on + 0.13)), d = lim - show; show += clamp(d * (1 - Math.exp(-dt * 11)), -3 * dt, 3 * dt); if (Math.abs(lim - show) < 0.0004) show = lim; }
     pos = show; i = Math.round(pos); }
   const c = CH[i], len = c.t[1] - c.t[0], mk = c.marks ? c.marks.filter((m) => clock >= m[0]).pop() : null;
-  if (i !== on) { on = i; clock = c.t[0]; [links, says, pills].forEach((list) => list.forEach((x, k) => x.classList.toggle('on', k === i))); document.documentElement.dataset.ch = c.id; }
+  onT += dt; if (i !== on) { on = i; onT = 0; clock = c.t[0]; [links, says, pills].forEach((list) => list.forEach((x, k) => x.classList.toggle('on', k === i))); document.documentElement.dataset.ch = c.id; }
   // the handset plays the stage once it is there (a long one a little faster), then waits at its end
-  if (len > 0 && clock < c.t[1] && (still || pos > i - (c.side ? 0.3 : 0.42))) clock = Math.min(c.t[1], clock + (still ? len : dt * (hurry ? 1.6 : 1) * (c.slows ? (c.slows.filter((x) => clock >= x[0]).pop() || [0, 1])[1] : c.slow || 1) * (len / clamp(len, 2.4, 7))   /* (slows, round 103: a stage may run slower from a moment on: [[clock, how fast], …]) */));
+  if (len > 0 && clock < c.t[1] && (still || onT > 0.55 || pos > i - (c.side ? 0.3 : 0.42))) clock = Math.min(   /* (round 103: a stage that is on plays after half a second wherever the page has stopped; it waited for the page to come nearer, and stood still if it did not) */ c.t[1], clock + (still ? len : dt * (hurry ? 1.6 : 1) * (c.slows ? (c.slows.filter((x) => clock >= x[0]).pop() || [0, 1])[1] : c.slow || 1) * (len / clamp(len, 2.4, 7))   /* (slows, round 103: a stage may run slower from a moment on: [[clock, how fast], …]) */));
   if (Number.isFinite(HOLD)) clock = HOLD;   // (a link with ?clock=35 holds the run at that moment: for looking at one touch)
   // a mission that is started: the agent again, with the mission's request on it (the run's own agent screen, at its moments 5.25 … 8.3)
   // (round 96: and that agent stays on the screen through security, until the back)
