@@ -262,3 +262,10 @@ html[data-boxtext='1'] .bx-say[data-sub] p { display: block; }
 
 /* (round 100) a box that is not on shows nothing of what it holds, at once (its filled key was seen going, blurred, behind the box that came) */
 html:not([data-boxat='log']) .bx-say:not(.on) { transition: none !important; } html:not([data-boxat='log']) .bx-say:not(.on) :is(p, .key, .bx-get li, .one-backs, .bx-eq) { transition: none !important; opacity: 0 !important; }
+
+/* (round 101) a box as wide as its words need (the setting "width: fit"): never wider than the width that is set, a little room kept at the
+   right so the words never run up to the line. The headline holds its full width from the start (it is typed in), so the box does not grow as it comes */
+html[data-way='box'][data-boxfit='fit']:not([data-boxat='log']) .bx-say { width: max-content; max-width: min(46vw, calc(var(--n-bxw) * 1em)); min-width: 9em; padding-right: calc(var(--n-bxp, 16) * 1.12px + 1.5em); }   /* (the box's own side padding, and room for a letter or two more) */
+html[data-way='box'][data-boxfit='fit'] .bx-say :is(h1, h2)::before { content: attr(aria-label); display: block; height: 0; overflow: hidden; visibility: hidden; pointer-events: none; }
+@media (max-width: 820px) { html[data-way='box'][data-boxfit='fit'] .bx-say { width: auto; max-width: none; padding-right: calc(var(--n-bxp, 16) * 1.12px); } }
+html[data-way='box'][data-boxfit='fit']:not([data-boxat='log']) .bx-say[data-get] { padding-right: calc(var(--n-bxp, 16) * 1.12px); }   /* (a box whose rows and key go across it keeps equal sides) */
