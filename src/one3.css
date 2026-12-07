@@ -269,3 +269,7 @@ html[data-way='box'][data-boxfit='fit']:not([data-boxat='log']) .bx-say { width:
 html[data-way='box'][data-boxfit='fit'] .bx-say :is(h1, h2)::before { content: attr(aria-label); display: block; height: 0; overflow: hidden; visibility: hidden; pointer-events: none; }
 @media (max-width: 820px) { html[data-way='box'][data-boxfit='fit'] .bx-say { width: auto; max-width: none; padding-right: calc(var(--n-bxp, 16) * 1.12px); } }
 html[data-way='box'][data-boxfit='fit']:not([data-boxat='log']) .bx-say[data-get] { padding-right: calc(var(--n-bxp, 16) * 1.12px); }   /* (a box whose rows and key go across it keeps equal sides) */
+
+/* (round 102) a box that is not on is no glass either. Its glass went on working while it was hidden: the order's box and two others stand at
+   nearly the same place as the first box, and blurred its key from behind the scenes (seen with the box look "glass", "frost", "smoke", "clear") */
+html:not([data-boxat='log']) .bx-say:not(.on) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background: none !important; box-shadow: none !important; }
