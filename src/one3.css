@@ -314,3 +314,8 @@ html[data-way='box'] .bx-say.pts-room { padding-bottom: calc(var(--n-bxp, 16) * 
 .bx-say .hero-updates { display: grid; } .bx-say .hero-updates > * { grid-area: 1 / 1; } .bx-say .hero-updates .hero-updates-feedback, .bx-say .hero-updates .hero-updates-feedback:empty { display: grid; opacity: 0; pointer-events: none; transition: opacity 360ms var(--out); }
 .bx-say .hero-updates .hu-field { transition: opacity 360ms var(--out); } .bx-say .hero-updates.sent .hu-field { opacity: 0; pointer-events: none; } .bx-say .hero-updates.sent .hero-updates-feedback { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .bx-say .hero-updates.shake { animation: none; } }
+/* (round 158) part boxes, "flash": they come in the accent (every third blinks), then soften to their white */
+.one-parts i.fl { animation: part-flash 1.6s var(--out) var(--fd, 0s) both; } .one-parts i.fl2 { animation-name: part-flash2; }
+@keyframes part-flash { 0%, 30% { border-color: var(--hi, var(--accent)); } 100% { border-color: color-mix(in srgb, var(--ink) 70%, transparent); } }
+@keyframes part-flash2 { 0%, 12% { border-color: var(--hi, var(--accent)); } 18%, 24% { border-color: transparent; } 30%, 42% { border-color: var(--hi, var(--accent)); } 100% { border-color: color-mix(in srgb, var(--ink) 70%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .one-parts i.fl { animation: none; } }
