@@ -63,7 +63,7 @@ export function boxWay(host, CH, phone) {
       if (off) { gt += dt; left = (gd && gt >= gd) || snap > 0 || still ? 0 : gd ? 1 - ease5(gt / gd) : chase(gt); if (left <= 0 || (!gd && left * Math.max(...off.map(Math.abs)) < 0.25)) off = null; }
          /* (round 97: slowly from one part to the next, so the box is seen to grow or to close on it) */ const trWas = tr; tr = Math.max(0, tr - dt);
       if (off) r = to.map((v, j) => v + off[j] * left);
-      else if (tr > 0 && r && !still && snap <= 0) { const kk = 1 - Math.exp(-dt * 3 * (0.25 + 0.75 * ease5((1.5 - tr) / 0.3)));   /* (round 135, the owner: "after the double tap the tracker should smoothly move to the agent": it sets off softly) */ r = r.map((v, j) => v + (to[j] - v) * kk); }   // (round 134: as on the team's page, after the part where it is now on the window)
+      else if (tr > 0 && r && !still && snap <= 0) { const kk = 1 - Math.exp(-dt * 3 * (o.fr || 1) * (0.25 + 0.75 * ease5((1.5 - tr) / 0.3)));   /* (round 135, the owner: "after the double tap the tracker should smoothly move to the agent": it sets off softly) */ r = r.map((v, j) => v + (to[j] - v) * kk); }   // (round 134: as on the team's page, after the part where it is now on the window)
       else if (trWas > 0 && r && !still && snap <= 0) { off = r.map((v, j) => v - to[j]); gt = 0; gd = 0.4; gb = 0; }   // (what is left settles, eased, and the frame is locked on its part again)
       else r = to;
       // (round 124) a way with a swing: the box goes out to the side on its way, most half way (the scoop up to the side key)
