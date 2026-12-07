@@ -241,6 +241,23 @@ function feedDark() { if (!MFEED) MFEED = Object.assign(new Image(), { src: '/sc
   for (let i = 0; i < p.length; i += 4) { const r = p[i], g = p[i + 1], b = p[i + 2], l = 0.3 * r + 0.59 * g + 0.11 * b, q = grey(l), ch = Math.max(r, g, b) - Math.min(r, g, b), k = ch > 60 ? 1 : ch / 60;
     p[i] = Math.max(0, Math.min(255, q[0] + (r - l) * k)); p[i + 1] = Math.max(0, Math.min(255, q[1] + (g - l) * k)); p[i + 2] = Math.max(0, Math.min(255, q[2] + (b - l) * k)); }
   x.putImageData(d, 0, 0); MFEEDCV = cv; return cv; }
+
+// (round 146) the same recolouring, in pieces: feedMapper() gives a function that recolours the picture's points from i0 to i1, and warmFeed()
+// does the whole picture while the page is idle (the first look at the missions did it in one go and stopped the page for 50 ms)
+function feedMapper() {
+  const hex = (n) => { const h = dk(n); return [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); }, G0 = hex('G'), B0 = hex('BOX'), I0 = hex('INK'), I2 = hex('INK2');
+  // the light picture's greys, by how light they are, onto the dark screen's: ink 30 > ink, muted 94 > ink 2, ground 221 > ground, card 242 > card
+  const A = [[0, I0], [30, I0], [94, I2], [221, G0], [242, B0], [255, B0.map((v) => v + 8)]], grey = (l) => { for (let k = 1; k < A.length; k++) if (l <= A[k][0]) { const u = (l - A[k - 1][0]) / (A[k][0] - A[k - 1][0]); return A[k - 1][1].map((v, j) => v + (A[k][1][j] - v) * u); } return A[A.length - 1][1]; };
+  return (p, i0, i1) => {
+  for (let i = i0; i < i1; i += 4) { const r = p[i], g = p[i + 1], b = p[i + 2], l = 0.3 * r + 0.59 * g + 0.11 * b, q = grey(l), ch = Math.max(r, g, b) - Math.min(r, g, b), k = ch > 60 ? 1 : ch / 60;
+    p[i] = Math.max(0, Math.min(255, q[0] + (r - l) * k)); p[i + 1] = Math.max(0, Math.min(255, q[1] + (g - l) * k)); p[i + 2] = Math.max(0, Math.min(255, q[2] + (b - l) * k)); }
+  }; }
+export function warmFeed() { if (typeof requestIdleCallback !== 'function') return; let cv = null, x = null, d = null, run = null, i = 0, key = '';
+  const step = (dl) => { if (!MFEED) MFEED = Object.assign(new Image(), { src: '/screens/missions-feed.png' }); if (!ok(MFEED)) { setTimeout(() => requestIdleCallback(step), 250); return; } const k = TONE.join(); if (MFEEDCV && MFEEDKEY === k) return;
+    if (!cv || key !== k) { key = k; cv = document.createElement('canvas'); cv.width = W; cv.height = H; x = cv.getContext('2d', { willReadFrequently: true }); x.drawImage(MFEED, 0, 0, W, H); d = x.getImageData(0, 0, W, H); run = feedMapper(); i = 0; requestIdleCallback(step); return; }
+    const n = d.data.length; while (i < n && dl.timeRemaining() > 2) { const j = Math.min(n, i + 4 * W * 16); run(d.data, i, j); i = j; } if (i < n) { requestIdleCallback(step); return; }
+    x.putImageData(d, 0, 0); MFEEDCV = cv; MFEEDKEY = key; };
+  requestIdleCallback(step); }
 function missionsScreen(c, scroll) { const cv = feedDark(); if (!cv) return false; const top = 184, bot = 1572;
   c.drawImage(cv, 0, 0, W, top, 0, 0, W, top); if (ok(P.store)) c.drawImage(P.store, 0, 0, W, 72, 0, 0, W, 72);   /* (the status line of the page's own screens) */
   c.save(); c.beginPath(); c.rect(0, top, W, bot - top); c.clip(); c.fillStyle = dk('G'); c.fillRect(0, top, W, bot - top); c.translate(0, -scroll); c.drawImage(cv, 0, top, W, bot - top, 0, top, W, bot - top);

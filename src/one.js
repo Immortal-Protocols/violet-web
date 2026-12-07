@@ -40,7 +40,7 @@ import { field, TONES, FIELDS, RD } from './field.js';
 import { boxWay, PARTS } from './onebox.js';
 import { navLine } from './oneline.js';
 import { SOC } from './inside.js';
-import { FEED, BOARD_T, setMineTint, setScreenNeg, setHomeDark, setBoardKey } from './agent.js';
+import { FEED, BOARD_T, setMineTint, setScreenNeg, setHomeDark, setBoardKey, warmFeed } from './agent.js';
 
 // (round 104) the page's default: every setting as it was kept with "save all as the default" (src/one.default.json, written by the dev server;
 // in a browser a default kept there comes first). What a visitor has not chosen takes its value from it
@@ -115,7 +115,7 @@ const CH_PREV = [
 ];
 // the team's story and words (round 123); the run's times are theirs too
 const CH_NEW = [
-  { id: 'phone', nav: 'the phone', h: 'Built different.', bp: 'Crowdsourced<br>Mathematically secured', p: 'The open-source phone your agent builds.', key: BUYKEY, t: [0, 0.5], cam: { s: 0.98, ry: 0.42, rx: 0.03 } },
+  { id: 'phone', nav: 'the phone', h: 'Built different.', bp: 'Crowdsourced<br>Mathematically secured', p: 'The open-source phone your agent builds.', updates: 1, t: [0, 0.5], cam: { s: 0.98, ry: 0.42, rx: 0.03 } },
   // (sx: the handset's place beside the words' box, for this stage; lock: it stands as the stage says, whatever part the frame is on; gl: how the frame
   // comes to this stage's part, [seconds, how much it swings out on its way], eased at both ends)
   { id: 'missions', nav: 'join the mission', h: 'We’re building Violet together.', p: 'Join the mission.', bp: 'Join the mission.', t: [0, 0], cam: MCAM.intro, o: 0, mission: 0 },
@@ -422,7 +422,13 @@ const eqBuild = (name) => { eqNow = name; const V = EQV[name] || EQV.chalk, ki =
 const eqDraw = (ms) => { for (const e of eqPaths) { const v = (1.1 * (1 - clamp((ms - e[1]) / e[2]))).toFixed(3); if (v !== e[3]) { e[3] = v; e[0].style.strokeDashoffset = v; } } };
 // (round 124, the owner: "A new standard in consumer OS security, with a nice lock symbol") a lock over the claim, drawn on the OS icons' grid of
 // sixteen (their set has none)
-{ const bi = CH.findIndex((x) => x.badge === 'lock'), host = bi >= 0 ? $(`.bx-say[data-i="${bi}"]`) : null; if (host) host.dataset.badge = 'lock'; }   /* (round 127: the lock after the words, as a sign in the line: src/one3.css) */
+{ const bi = CH.findIndex((x) => x.badge === 'lock'), host = bi >= 0 ? $(`.bx-say[data-i="${bi}"]`) : null; if (host) host.dataset.badge = 'lock'; }
+// (round 146, the owner: "a newsletter button exactly like the team's, inside the window, in place of the order button") the opening's box asks for an email or
+// a phone number, as the team's page does; nothing is sent anywhere yet: it says so
+{ const ui = CH.findIndex((x) => x.updates), host = ui >= 0 ? $(`.bx-say[data-i="${ui}"]`) : null; if (host) { host.insertAdjacentHTML('beforeend', '<form class="hero-updates" aria-label="Get Violet updates"><input type="text" name="contact" aria-label="Email or phone for updates" placeholder="Get updates" autocapitalize="none" spellcheck="false" required><output class="hero-updates-feedback" role="status"></output></form>');
+  const f = $('.hero-updates', host), inp = $('input', f), em = Object.assign(document.createElement('input'), { type: 'email', required: true }); inp.addEventListener('focus', () => { inp.placeholder = 'Email or phone'; }); inp.addEventListener('blur', () => { inp.placeholder = 'Get updates'; }); inp.addEventListener('input', () => inp.setCustomValidity(''));
+  f.addEventListener('submit', (e) => { e.preventDefault(); const v = inp.value.trim(); em.value = v; const okE = em.validity.valid; em.value = ''; const dg = v.replace(/[^0-9]/g, ''), okP = /^[+]?[0-9 ().-]+$/.test(v) && dg.length >= 7 && dg.length <= 15; if (!okE && !okP) { inp.setCustomValidity('Enter an email address or phone number.'); inp.reportValidity(); return; } inp.value = ''; inp.hidden = true; $('.hero-updates-feedback', f).textContent = 'Updates signup isn’t open yet'; }); } }
+addEventListener('load', () => setTimeout(warmFeed, 900));   // (round 146: the missions picture made ready while the page is idle)   /* (round 127: the lock after the words, as a sign in the line: src/one3.css) */
 // (round 127, the owner: "Earn points should sit inside the text field") the boxes the count stands in have room for it at their foot
 for (const id of ['points', 'rank']) { const k = CH.findIndex((x) => x.id === id), el = k >= 0 ? $(`.bx-say[data-i="${k}"]`) : null; if (el) el.classList.add('pts-room'); }
 // (round 96) in the order's box: what you get, row by row (the order's own words)
@@ -669,7 +675,7 @@ h.onFrame = (time, dt) => {
       const A = at(kq - 1), B = at(kq); for (const k of ['scan', 'wire', 'edge', 'glass']) P[k] = lerp(P[k] || 0, lerp(A[k], B[k], m), hw); solid = lerp(solid, lerp(A.solid, B.solid, m), hw);
       if (hv === 'apart') h.phone.apart = Math.max(h.phone.apart || 0, hw * (0.5 + 0.32 * (0.5 - 0.5 * Math.cos(heroA * 0.9)))); }
     // (the opening is drawn at the display's own density while it is on: it stands nearly still and is looked at closely)
-    { const want = !narrow && pos < (sharpOn ? 0.6 : 0.3); if (want !== sharpOn && h.sharp) { sharpOn = want; h.sharp(want); } } }
+    /* (round 146: the opening keeps the page's density; switching it, as the page left the opening, rebuilt the handset's buffers and stopped the page) */ }
   if (lay.xbody !== 'plate' && (P.scan || 0) > 0.01) P.face = Math.max(P.face || 0, lay.xbody === 'clear' ? 1 : 0.55);   // (round 102: the scan's plates let through)
   { const nk = `${lay.nvlook}|${lay.nvcol}|${lay.nvname}|${num.nvb}|${num.nvm}|${num.nvl}|${lay.nvhover}|${num.nvw}|${num.nvt}|${num.nvo}|${num.nvh}|${num.nvr}`; if (nk !== nvKey) { nvKey = nk; lineEl.dataset.look = lay.nvlook || 'arc'; lineEl.dataset.names = lay.nvname || 'on'; lineEl.style.setProperty('--nvc', lay.nvcol === 'white' ? 'var(--lc)' : HI[lay.nvcol] || 'var(--hi, var(--accent))'); lineEl.style.setProperty('--nvl', `${num.nvl}px`); line.set({ bend: num.nvb, pull: num.nvm, hover: lay.nvhover || 'magnet', reach: num.nvr }); for (const [k3, v3] of [['--nvw', num.nvw], ['--nvt', `${num.nvt}px`], ['--nvo', num.nvo], ['--nvh', num.nvh]]) lineEl.style.setProperty(k3, String(v3)); }
     const nl = lay.navline || 'off', at = runWay || narrow || nl === 'off' ? 'off' : nl; if (lineEl.dataset.at !== at) { lineEl.dataset.at = at; line.measure(); } lineT += dt; if (lineT > 0.9) { lineT = 0; line.measure(); } if (at !== 'off') line.frame(dt); }
