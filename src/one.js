@@ -504,7 +504,7 @@ const glideOf = (c, mk) => (mk && typeof mk[3] === 'object' && mk[3].g) || (c.gl
 const MLIST = { missionApps: [620, 1030], missionOS: [1075, 1484], missionSecurity: [1528, 1938] }, mlists = (m) => { const S0 = PARTS.screen, w = S0[2] - S0[0], hh = S0[3] - S0[1]; for (const [k, [a, b]] of Object.entries(MLIST)) PARTS[k] = [S0[0] + w * 0.033, S0[3] - (hh * Math.min(1572, b - m)) / 1600, S0[0] + w * 0.967, S0[3] - (hh * Math.max(184, a - m)) / 1600, S0[4]]; };
 // (round 124, the owner: the order's box "cut off … sit it in the window so it is easier to see") it stands wholly inside the window, its height as it
 // is when its headline is written out (so it does not move while that is typed)
-let fitWas = '', fitH = '', fitHH = 0; const fitL = new Map(); const fitBox = (i, W, H, narrow) => { const on2 = !narrow && way === 'box' && lay.boxat === 'sides';
+let fitWas = '', fitH = '', fitHH = 0; const fitL = new Map(); let fitKey = '', fitN = 0; const fitBox = (i, W, H, narrow) => { { const fk = `${i} ${W} ${H} ${narrow}`; if (fk === fitKey && ++fitN % 8) return; fitKey = fk; }   /* (round 144: measured every eighth frame and when the stage or the window changes, not every frame) */ const on2 = !narrow && way === 'box' && lay.boxat === 'sides';
   // (every box) never past the window's right edge, the navigation line's room kept (the claim's box ran out of the window)
   { const el2 = ptsSays[i]; if (el2 && !CH[i].fit) { const w = el2.offsetWidth, x0 = W * CH[i].say[0], k = on2 && x0 + w > W - 96 ? String(Math.round(Math.max(24, W - 96 - w))) : ''; if ((fitL.get(i) || '') !== k) { fitL.set(i, k); el2.style.left = k ? `${k}px` : ''; } } }
   const fi = CH.findIndex((x) => x.fit), el = fi >= 0 ? ptsSays[fi] : null; if (!el) return;

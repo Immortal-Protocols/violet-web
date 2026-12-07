@@ -31,7 +31,7 @@ export function navLine(host, { names, sections, still = false }) {
   // a line: its place, its turn out of the arc and towards the pointer, then its length (so it grows along itself)
   const write = (L) => { L.el.style.transform = vert ? `translate3d(${L.dx.toFixed(1)}px, ${L.p.toFixed(1)}px, 0) rotate(${(L.a + (dots ? 0 : L.t)).toFixed(4)}rad)${dots ? '' : ` scaleX(${(1 + L.g * (L.major ? 1.5 : 2.2)).toFixed(3)})`}` : `translate3d(${L.p.toFixed(1)}px, 0, 0)`; };
   // where the stages begin, as parts of the whole way (the stages are not equally long)
-  function measure() { tops = sections.map((s) => s.getBoundingClientRect().top + scrollY); last = Math.max(1, tops[N - 1]); vert = host.dataset.at === 'right'; dots = host.dataset.look === 'dots'; len = Math.max(1, vert ? host.clientHeight : host.clientWidth);
+  function measure() { sizeChanged = false; tops = sections.map((s) => s.getBoundingClientRect().top + scrollY); last = Math.max(1, tops[N - 1]); vert = host.dataset.at === 'right'; dots = host.dataset.look === 'dots'; len = Math.max(1, vert ? host.clientHeight : host.clientWidth);
     const bulge = host.dataset.look === 'line' ? 0 : bendAmt * len * 0.07; R = bulge > 0.5 ? Math.max(len * 0.52, (len * len) / (8 * bulge)) : Infinity;
     for (const L of lines) { L.p = L.of() * len; [L.dx, L.a] = bend(L.p); write(L); } shownAt = -1; }
   function set(o) { if (o.bend !== undefined) bendAmt = clamp(o.bend); if (o.pull !== undefined) pull = clamp(o.pull); if (o.hover) mode = o.hover; if (o.reach) reach = o.reach; if (tops.length) measure(); }
@@ -55,9 +55,11 @@ export function navLine(host, { names, sections, still = false }) {
   host.addEventListener('pointerup', up); host.addEventListener('pointercancel', up);
   host.addEventListener('keydown', (e) => { const here = stageAt(clamp(scrollY / last))[0], k = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? here + 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? here - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? N - 1 : null; if (k === null) return; e.preventDefault(); go(k); });
   addEventListener('resize', () => requestAnimationFrame(measure));
+  // (round 144) its size is watched, not read every frame (reading it made the browser lay the page out again in every frame)
+  let sizeChanged = false; new ResizeObserver(() => { sizeChanged = true; }).observe(host);
 
   // every frame: the mark where the page is, the line filled up to it, the lines near the pointer answering it, the names
-  function frame(dt) { if (!tops.length || (vert ? host.clientHeight : host.clientWidth) !== len || vert !== (host.dataset.at === 'right') || dots !== (host.dataset.look === 'dots')) measure();
+  function frame(dt) { if (!tops.length || sizeChanged || vert !== (host.dataset.at === 'right') || dots !== (host.dataset.look === 'dots')) measure();
     const u0 = clamp(scrollY / last), p0 = u0 * len; let pq = p0, bd = 1e9; for (const L of lines) { const d = Math.abs(L.p - p0); if (d < bd) { bd = d; pq = L.p; } }
     // (round 137, the owner: "the thick line … should snap to each of the individual lines … it shouldn't roam freely") the mark is always on a line: the one nearest
     // the page's place, and it goes to the next quickly and softly

@@ -33,7 +33,7 @@ const GLYPHS = 'abcdefghkmnopqrstuvwxyz0123456789/_';
 export function boxWay(host, CH, phone) {
   host.innerHTML = `<svg class="bx-wire" aria-hidden="true" style="opacity: 0"><polyline fill="none"/><rect width="5" height="5"/></svg><div class="bx-t" aria-hidden="true"><b></b><i></i><i></i><i></i><i></i><u></u></div><div class="bx-says">${CH.map((c, i) => `<div class="bx-say"${c.bp != null ? ' data-sub="1"' : ''} data-i="${i}" data-side="${c.say[0] < 0.5 ? 'l' : 'r'}" style="--fx:${c.say[0]};--fy:${c.say[1]}"><${i ? 'h2' : 'h1'} aria-label="${c.bh || c.h}"></${i ? 'h2' : 'h1'}><p>${c.bp ?? c.p}</p>${c.key ? `<a class="key ${c.key[2] || ''}" href="${c.key[1]}">${c.key[0]}</a>` : ''}</div>`).join('')}</div>`;
   const tEl = $('.bx-t', host), name = $('b', tEl), wire = $('.bx-wire polyline', host), dot = $('.bx-wire rect', host), says = $$('.bx-say', host), heads = says.map((s) => s.querySelector('h1, h2'));
-  let off = null, gt = 0, snap = 0, out = -1, came = 9, partAt = -1, jKey = -1, jT = 9, jWas = null, jOff = [0, 0, 0, 0], on = -1, part = '', r = null, typed = 0, shown = '', sayRect = null, fine = null, fineN = 0, age = 0, born = 0, label = '', at = '', by = null, tick = 0, tail = '', gd = 0, gb = 0, lk = -1, tr = 0;
+  let off = null, gt = 0, snap = 0, out = -1, came = 9, partAt = -1, jKey = -1, jT = 9, jWas = null, jOff = [0, 0, 0, 0], on = -1, part = '', r = null, typed = 0, shown = '', sayRect = null, fine = null, fineN = 0, age = 0, born = 0, label = '', at = '', by = null, tick = 0, tail = '', gd = 0, gb = 0, lk = -1, tr = 0, sayN = 0;
   const rectOf = (p) => { const [x0, y0, x1, y1, z] = PARTS[p] || PARTS.all, zs = p === 'all' ? [-D / 2, D / 2] : [z]; let a = 1e9, b = 1e9, c = -1e9, d = -1e9;
     for (const zz of zs) for (const [x, y] of [[x0, y0], [x1, y0], [x0, y1], [x1, y1]]) { const q = phone.project(x, y, zz); a = Math.min(a, q.x); b = Math.min(b, q.y); c = Math.max(c, q.x); d = Math.max(d, q.y); } return [a - 7, b - 7, c + 7, d + 7]; };
   return {
@@ -75,7 +75,7 @@ export function boxWay(host, CH, phone) {
       // the joining line: from the mark to the words' box. Straight, corner to corner; or out of the mark's side, across, and into the box
       if (o.line === 'off') return;
       // (the words' box where it is laid out, not where its entrance has it at this moment: the line met a box that was still coming in)
-      if (at !== 'by') { const el = says[i]; let x = 0, y = 0, n = el; while (n && n !== host) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; } sayRect = el.offsetWidth ? [x, y, x + el.offsetWidth, y + el.offsetHeight] : null;
+      if (at !== 'by' && (!sayRect || typed < full.length || ++sayN % 8 === 0)) { const el = says[i];   /* (round 144: the words' box measured while it is being written, then every eighth frame) */ let x = 0, y = 0, n = el; while (n && n !== host) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; } sayRect = el.offsetWidth ? [x, y, x + el.offsetWidth, y + el.offsetHeight] : null;
         // (round 111) the parts of a point that the layout's whole numbers leave out, read from the box itself once its entrance is over
         if (sayRect && age > 0.95 && (!fine || ++fineN > 40)) { fineN = 0; const q = el.getBoundingClientRect(), hq = host.getBoundingClientRect(), f = [q.left - hq.left - sayRect[0], q.top - hq.top - sayRect[1], q.right - hq.left - sayRect[2], q.bottom - hq.top - sayRect[3]]; fine = f.every((v) => Math.abs(v) < 1.5) ? f : null; }
         if (sayRect && fine) sayRect = sayRect.map((v, j) => v + fine[j]); }
