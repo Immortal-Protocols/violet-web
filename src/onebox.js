@@ -74,8 +74,12 @@ export function boxWay(host, CH, phone) {
       if (at === 'by') { const el = says[i], w = el.offsetWidth, hh = el.offsetHeight, right = CH[i].say[0] >= 0.5, x = clamp(right ? r[2] + 30 : r[0] - 30 - w, 16, innerWidth - w - 16), y = clamp(r[1], 84, Math.max(84, innerHeight - hh - 70));
         by = by ? [by[0] + (x - by[0]) * k, by[1] + (y - by[1]) * k] : [x, y]; el.style.translate = `${by[0].toFixed(1)}px ${by[1].toFixed(1)}px`; sayRect = [by[0], by[1], by[0] + w, by[1] + hh]; }
       // (on a phone, round 110) the words by the part: under it, over it when there is no room under, at the foot when the mark is round most of the handset
-      if (at === 'under') { const el = says[i], w = el.offsetWidth, hh = el.offsetHeight, lim = o.limit || innerHeight, big = r[3] - r[1] > lim * 0.5, x = clamp((r[0] + r[2]) / 2 - w / 2, 12, Math.max(12, innerWidth - w - 12)), y = big ? lim - hh : clamp(r[3] + 10 + hh <= lim ? r[3] + 10 : r[1] - hh - 10, 64, Math.max(64, lim - hh)), k2 = 1 - Math.exp(-dt * 7);
-        by = by ? [by[0] + (x - by[0]) * k2, by[1] + (y - by[1]) * k2] : [x, y]; el.style.transform = `translate3d(${by[0].toFixed(1)}px, ${by[1].toFixed(1)}px, 0)`; sayRect = [by[0], by[1], by[0] + w, by[1] + hh]; }
+      // (round 126) mix: a wide box (a key, a list) at the foot instead · above: right on top of the frame, touching it (under it where there is no room) · over: lying
+      // over the frame, at its top
+      if (at === 'under' && o.place === 'mix' && says[i].classList.contains('wide')) { if (says[i].style.transform) says[i].style.transform = ''; by = null; sayRect = null; }
+      else if (at === 'under') { const el = says[i], w = el.offsetWidth, hh = el.offsetHeight, lim = o.limit || innerHeight, big = r[3] - r[1] > lim * 0.5, pl = o.place, xl = clamp((pl === 'over' ? r[0] + 10 : r[0]), 12, Math.max(12, innerWidth - w - 12)), x = pl === 'above' || pl === 'over' || pl === 'tag' ? xl : clamp((r[0] + r[2]) / 2 - w / 2, 12, Math.max(12, innerWidth - w - 12)),
+        y = pl === 'above' || pl === 'tag' ? clamp(r[1] - hh + 1 >= 64 ? r[1] - hh + 1 : r[3] - 1, 64, Math.max(64, lim - hh)) : pl === 'over' ? clamp(r[1] + 10, 64, Math.max(64, lim - hh)) : big ? lim - hh : clamp(r[3] + 10 + hh <= lim ? r[3] + 10 : r[1] - hh - 10, 64, Math.max(64, lim - hh)), k2 = 1 - Math.exp(-dt * 7);
+        by = by && pl !== 'tag' ? [by[0] + (x - by[0]) * k2, by[1] + (y - by[1]) * k2] : [x, y];   /* (tag, round 145: on the frame exactly) */ el.style.transform = `translate3d(${by[0].toFixed(1)}px, ${by[1].toFixed(1)}px, 0)`; sayRect = [by[0], by[1], by[0] + w, by[1] + hh]; }
       // the joining line: from the mark to the words' box. Straight, corner to corner; or out of the mark's side, across, and into the box
       if (o.line === 'off') return;
       // (the words' box where it is laid out, not where its entrance has it at this moment: the line met a box that was still coming in)

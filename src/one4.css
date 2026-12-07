@@ -47,7 +47,7 @@ html[data-ink]:not([data-ink='auto']) .one-line { --lc: var(--tc); }
 
 /* ── the phone's focus box: four panes round what is sharp; they soften and whiten what is behind them ── */
 .one-focus { position: fixed; z-index: 2; inset: 0; visibility: hidden; pointer-events: none; }
-.one-focus i { position: absolute; left: 0; top: 0; width: 100px; height: 100px; transform-origin: 0 0; background: color-mix(in srgb, #ffffff 8%, transparent); -webkit-backdrop-filter: blur(4px) saturate(0.9); backdrop-filter: blur(4px) saturate(0.9); will-change: transform; }
+.one-focus i { position: absolute; left: 0; top: 0; width: 100px; height: 100px; transform-origin: 0 0; background: rgba(0, 0, 0, var(--n-mfd, 0.2)); -webkit-backdrop-filter: blur(calc(var(--n-mfb, 2.5) * 1px)); backdrop-filter: blur(calc(var(--n-mfb, 2.5) * 1px)); will-change: transform; }   /* (round 126: blurred and darker by the sliders; it was milky) */
 
 /* ── the page on a phone (round 110) ──
    The handset whole and still, the words in a clear box (at the foot, at the top, or by the part), two keys from chapter to chapter,
@@ -87,7 +87,10 @@ html[data-ink]:not([data-ink='auto']) .one-line { --lc: var(--tc); }
   /* the words' box: large, on the ground colour, so it reads over anything. At the foot (over the keys) or at the top (under the bar) */
   html[data-way='box'] .bx-say { left: 12px; right: 12px; top: auto; bottom: calc(var(--mnav-h) + env(safe-area-inset-bottom, 0px) + 8px); width: auto !important; max-width: none !important; min-width: 0 !important; padding: 14px 16px 15px !important; font-size: 20px; line-height: 1.24; letter-spacing: -0.02em; translate: none !important; }
   html[data-way='box'][data-mob='top'] .bx-say, html[data-way='box'][data-mob='auto'] .bx-say[data-at='top'] { top: calc(var(--bar) + 4px); bottom: auto; }
-  html[data-way='box'][data-mob='by'] .bx-say { left: 0; top: 0; right: auto; bottom: auto; width: max-content !important; max-width: calc(100vw - 24px) !important; padding: 11px 14px 12px !important; font-size: 17px; will-change: transform; }
+  html[data-way='box']:is([data-mob='by'], [data-mob='mix'], [data-mob='above'], [data-mob='over'], [data-mob='tag']) .bx-say { left: 0; top: 0; right: auto; bottom: auto; width: max-content !important; max-width: calc(100vw - 24px) !important; padding: 11px 14px 12px !important; font-size: 17px; will-change: transform; }
+  html[data-way='box'][data-mob='mix'] .bx-say.wide { left: 12px; right: 12px; top: auto; bottom: calc(var(--mnav-h) + env(safe-area-inset-bottom, 0px) + 8px); width: auto !important; max-width: none !important; padding: 14px 16px 15px !important; font-size: 20px; will-change: auto; }
+  /* (round 126) the bar on a phone: no ground or blur behind it, no name; the settings key at the left, the look key, and the order key the rest of the row */
+  .bar::before, .bar-blur { display: none; } .bar .mark { display: none; } .bar { padding-left: calc(var(--m) + 88px); } .one-set.shut { left: var(--m); } .bar .key.buy { flex: 1; justify-content: space-between; }
   html[data-way='box'] .bx-say p { font-size: 14px; line-height: 1.42; }
   html[data-way='box'] .bx-say .key { font-size: 15px; padding: 0.62em 1em 0.66em; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
   html[data-way='box'] .bx-say .key:active { opacity: 0.8; }
@@ -108,5 +111,12 @@ html[data-ink]:not([data-ink='auto']) .one-line { --lc: var(--tc); }
 }
 /* (round 143, the owner: "the labels should be closer to the right side, give me a slider") the names moved towards the line by --nvx */
 .one-line[data-at='right'] .ln-name { translate: var(--nvx, 0px) 0; }
+/* (round 145, phone) tag: the stage's words right over the frame, no box, in place of the frame's name */
+@media (max-width: 820px) {
+  html[data-way='box'][data-mob='tag'] .bx-say { background: none !important; border-color: transparent !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 0 9px !important; }
+  html[data-way='box'][data-mob='tag'] .bx-say::before, html[data-way='box'][data-mob='tag'] .bx-say::after { display: none; }
+  html[data-way='box'][data-mob='tag'] .bx-t b { display: none; }
+  html[data-way='box'][data-mob='tag'] .bx-say :is(h1, h2) { font-size: 19px; } html[data-way='box'][data-mob='tag'] .bx-say > p { display: none; }
+}
 /* (round 158) the stage the page is at, named in the accent */
 .one-line[data-at='right'] .ln-name:not(.ln-hover), .one-line[data-at='right'] .ln-hover.cur { color: var(--nvc); }
