@@ -69,6 +69,7 @@ export function boxWay(host, CH, phone) {
       // (round 124) a way with a swing: the box goes out to the side on its way, most half way (the scoop up to the side key)
       if (off && gb && left > 0) { const ox = (off[0] + off[2]) / 2, oy = (off[1] + off[3]) / 2, dd = Math.hypot(ox, oy) || 1, sw = gb * 0.24 * dd * Math.sin(Math.PI * (1 - left)), f = oy > 0 ? 1 : -1, px = (oy / dd) * f, py = (-ox / dd) * f; r = r.map((v, j) => v + (j % 2 ? py : px) * sw); }
       tEl.style.translate = `${r[0].toFixed(1)}px ${r[1].toFixed(1)}px`; tEl.style.width = `${Math.max(8, r[2] - r[0]).toFixed(1)}px`; tEl.style.height = `${Math.max(8, r[3] - r[1]).toFixed(1)}px`;
+      { const vis = still ? 1 : o.vis ?? 1; if (vis < 0.999) { tEl.style.filter = `blur(${((1 - vis) * 10).toFixed(2)}px) opacity(${vis.toFixed(3)})`; tEl.style.scale = (0.94 + 0.06 * vis).toFixed(4); } else if (tEl.style.filter) { tEl.style.filter = ''; tEl.style.scale = ''; } }   /* (round 165: the frame comes in growing out of a blur, o.vis 0 … 1) */
       // the words by the mark: at the side of it that the stage's words are on, going with it
       if (at === 'by') { const el = says[i], w = el.offsetWidth, hh = el.offsetHeight, right = CH[i].say[0] >= 0.5, x = clamp(right ? r[2] + 30 : r[0] - 30 - w, 16, innerWidth - w - 16), y = clamp(r[1], 84, Math.max(84, innerHeight - hh - 70));
         by = by ? [by[0] + (x - by[0]) * k, by[1] + (y - by[1]) * k] : [x, y]; el.style.translate = `${by[0].toFixed(1)}px ${by[1].toFixed(1)}px`; sayRect = [by[0], by[1], by[0] + w, by[1] + hh]; }
@@ -86,7 +87,7 @@ export function boxWay(host, CH, phone) {
           // (round 116, a choice, "line's ends: glide") when the corners the line joins change, as they do while the window is resized, its ends go to the new corners
           if (o.join === 'glide' && !still) { const key = (sx ? 1 : 0) + (below ? 2 : 0) + (above ? 4 : 0) + (clear ? 8 : 0); if (jKey >= 0 && key !== jKey && jWas) { jOff = [jWas[0] - ax, jWas[1] - ay, jWas[2] - bx2, jWas[3] - yb]; jT = 0; } jKey = key; jT += dt; const je = jT < 0.9 ? 1 - ease5(jT / 0.9) : 0;   /* (round 129: eased at both ends, no quick start) */    /* (round 131, the owner: "I don't like the gliding on the right side box at all": the line's ends are always on their corners) */   /* (round 130, the owner: "the line on the window is not fixed on the corner": the frame's end is always on its corner; the box's end glides) */ jWas = [ax, ay, bx2, yb]; }
           pts = `${ax.toFixed(1)},${ay.toFixed(1)} ${bx2.toFixed(1)},${yb.toFixed(1)}`; }
-        wire.setAttribute('points', pts); dot.setAttribute('x', (ax - 2.5).toFixed(1)); dot.setAttribute('y', (ay - 2.5).toFixed(1)); wire.parentNode.style.opacity = (says[i].classList.contains('typed') ? 1 : 0.4) * clamp((born - 0.75) / 0.5) * wo;   /* (born: the line comes after its boxes have come) */ }
+        wire.setAttribute('points', pts); dot.setAttribute('x', (ax - 2.5).toFixed(1)); dot.setAttribute('y', (ay - 2.5).toFixed(1)); wire.parentNode.style.opacity = (says[i].classList.contains('typed') ? 1 : 0.4) * clamp((born - 0.75) / 0.5) * wo * (still ? 1 : o.vis ?? 1);   /* (born: the line comes after its boxes have come) */ }
     },
     resize() { sayRect = null; fine = null; snap = 0.3; off = null; }, reset() { on = -1; r = null; off = null; at = ''; born = 0; },
   };
