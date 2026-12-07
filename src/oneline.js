@@ -18,7 +18,7 @@ export function navLine(host, { names, sections, still = false }) {
   host.innerHTML = `<i class="ln-track"></i><i class="ln-fill"></i>${names.map((_, k) => '<i class="ln-t"></i>' + (k < N - 1 ? '<i class="ln-m"></i>'.repeat(PER - 1) : '')).join('')}<b class="ln-ghost"></b><b class="ln-now"></b><span class="ln-name"></span><span class="ln-name ln-hover"></span>`;
   host.setAttribute('role', 'slider'); host.tabIndex = 0; host.setAttribute('aria-label', 'Stages of the page'); host.setAttribute('aria-valuemin', '0'); host.setAttribute('aria-valuemax', String(N - 1));
   const fill = host.querySelector('.ln-fill'), ticks = [...host.querySelectorAll('.ln-t')], minors = [...host.querySelectorAll('.ln-m')], now = host.querySelector('.ln-now'), ghost = host.querySelector('.ln-ghost'), nameEl = host.querySelector('.ln-name'), hovEl = host.querySelector('.ln-hover');
-  let tops = [], last = 1, len = 1, vert = false, hover = -1, near = 0, nearNow = 0, over = false, held = false, moved = 0, downAt = 0, named = -1, hnamed = -1, shownAt = -1, valueWas = -1, R = Infinity, bendAmt = 0.6, pull = 0.7, hp = -1e4, hpTo = -1e4, mode = 'magnet', reach = 22, qx = 0, qy = 0, dots = false;
+  let snapP = -1e4, tops = [], last = 1, len = 1, vert = false, hover = -1, near = 0, nearNow = 0, over = false, held = false, moved = 0, downAt = 0, named = -1, hnamed = -1, shownAt = -1, valueWas = -1, R = Infinity, bendAmt = 0.6, pull = 0.7, hp = -1e4, hpTo = -1e4, mode = 'magnet', reach = 22, qx = 0, qy = 0, dots = false;
   const at = (k) => tops[k] / last, atM = (q) => { const k = Math.floor(q / (PER - 1)), j = (q % (PER - 1)) + 1; return (tops[k] + ((tops[k + 1] - tops[k]) * j) / PER) / last; };
   // every line: where it stands along (p), how far in from the edge and how it is turned there (dx, a), how much it reaches (g), how far it
   // is turned towards the pointer (t)
@@ -58,7 +58,11 @@ export function navLine(host, { names, sections, still = false }) {
 
   // every frame: the mark where the page is, the line filled up to it, the lines near the pointer answering it, the names
   function frame(dt) { if (!tops.length || (vert ? host.clientHeight : host.clientWidth) !== len || vert !== (host.dataset.at === 'right') || dots !== (host.dataset.look === 'dots')) measure();
-    const u = clamp(scrollY / last), p = u * len; if (Math.abs(p - shownAt) > 0.05) { shownAt = p; put(now, p); fill.style.transform = vert ? `scaleY(${u.toFixed(4)})` : `scaleX(${u.toFixed(4)})`; }
+    const u0 = clamp(scrollY / last), p0 = u0 * len; let pq = p0, bd = 1e9; for (const L of lines) { const d = Math.abs(L.p - p0); if (d < bd) { bd = d; pq = L.p; } }
+    // (round 137, the owner: "the thick line … should snap to each of the individual lines … it shouldn't roam freely") the mark is always on a line: the one nearest
+    // the page's place, and it goes to the next quickly and softly
+    snapP = snapP < -1e3 || still ? pq : snapP + (pq - snapP) * (1 - Math.exp(-dt * 18)); if (Math.abs(snapP - pq) < 0.05) snapP = pq; const p = snapP, u = p / len;
+    if (Math.abs(p - shownAt) > 0.05) { shownAt = p; put(now, p); fill.style.transform = vert ? `scaleY(${u.toFixed(4)})` : `scaleX(${u.toFixed(4)})`; }
     const k0 = stageAt(u)[0]; if (k0 !== valueWas) { valueWas = k0; host.setAttribute('aria-valuenow', String(k0)); host.setAttribute('aria-valuetext', names[k0]); }
     // the pull: close to a stage's line the answer settles on that line; in between it is under the pointer. It goes there softly
     const pointed = hover >= 0 && (near > 0.02 || held), rate = still ? 1 : 1 - Math.exp(-dt * 14); nearNow += ((pointed ? Math.max(near, held ? 1 : 0) : 0) - nearNow) * (still ? 1 : 1 - Math.exp(-dt * 10));
