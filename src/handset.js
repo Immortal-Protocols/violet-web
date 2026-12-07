@@ -13,13 +13,13 @@ export const POSE = { x: 0, y: 0, z: 0, s: 1, rx: 0, ry: 0, rz: 0, glass: 0, lif
 
 // maxPixels (round 99): a page may cap how many points the handset is drawn in (it is drawn at the display's own density otherwise, which on
 // a large dense window was 5 million points with smoothing, every frame: 20 to 33 ms a frame, measured). api.ease() takes it down a step more.
-export function handset(canvas, { fix = null, maxPixels = 0 } = {}) {
-  const phone = createPhone(canvas, { shadows: false }), play = screenPlayer(); phone.skipIntro();
+export function handset(canvas, { fix = null, maxPixels = 0, antialias = true } = {}) {
+  const phone = createPhone(canvas, { shadows: false, antialias }), play = screenPlayer(); phone.skipIntro();
   const api = { phone, pose: {}, t: 0, onFrame: null, look: null, idle: false };   // (idle: nothing is drawn; for a handset that is out of view)
   onLook((L) => { const Lk = fix ? fix(L) : L; api.look = Lk; phone.setMode(Lk); setAccent(Lk.accent, Lk.ground); phone.osTheme(osTheme()); setThemed(!!osTheme()); phone.light = L.layouts.light || 'studio'; phone.frost = L.layouts.xray === 'glass' ? 1 : 0; });
   let sized = '', less = 1; const top = Math.min(window.devicePixelRatio || 1, 2), ratioFor = (w, h) => (maxPixels ? Math.max(1, Math.min(top, Math.sqrt(maxPixels / (w * h)) * less)) : top);
   const size = () => { const w = canvas.clientWidth, h = canvas.clientHeight, key = `${w}x${h}x${less}`; if (w && h && key !== sized) { sized = key; phone.resize(w, h, ratioFor(w, h)); api.ratio = ratioFor(w, h); } };
-  api.ease = () => { if (maxPixels && api.ratio > 1.001) { less *= 0.86; return true; } return false; };
+  api.ease = () => { if (maxPixels && api.ratio > 1.4) { less *= 0.9; return true; } return false; };   /* (never under 1.4 points a point: under that the screen's letters are seen as steps) */
   phone.onScreen = (c) => play(c, api.t); api.play = play;
   frame((time, dt) => { if (api.idle) return; size(); if (api.onFrame) api.onFrame(time, dt); Object.assign(phone.target, POSE, api.pose); phone.rawScreen(true); phone.glare = 0.1; phone.redrawScreen(); phone.frame(dt); });
   return api;

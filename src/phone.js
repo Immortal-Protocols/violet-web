@@ -77,8 +77,8 @@ export const ALERTS = [
   { at: [IX, IY + RY, -0.3], app: 'weather', did: 'opening the camera', end: 'frozen' },
 ];
 
-export function createPhone(canvas, { shadows = true } = {}) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: false });
+export function createPhone(canvas, { shadows = true, antialias = true } = {}) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias, alpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: false });
   const DPR = Math.min(window.devicePixelRatio || 1, 2); renderer.setPixelRatio(DPR);
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05; renderer.setClearColor(0x000000, 0);
   renderer.shadowMap.enabled = shadows; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -247,6 +247,7 @@ export function createPhone(canvas, { shadows = true } = {}) {
   function frame(dt, { snap = false } = {}) {
     t += dt; if (intro < 1) intro = Math.min(1, intro + dt / 1.6);
     const k = snap ? 1 : 1 - Math.exp(-dt / 0.13), kp = 1 - Math.exp(-dt / 0.4), rise = 1 - Math.pow(1 - intro, 3);
+    { const d = target.ry - s.ry; if (Math.abs(d) > 4.7) s.ry += Math.round(d / 6.2832) * 6.2832; }   // (a turn asked for that is a whole turn off is the same place: it is gone to the short way)
     for (const n in s) s[n] += (target[n] - s[n]) * k;
     px += (tx - px) * kp; py += (ty - py) * kp;
     // where it turns by itself it does; when it should rest it comes round to the nearest whole turn

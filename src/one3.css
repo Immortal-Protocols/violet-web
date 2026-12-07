@@ -250,7 +250,7 @@ html[data-way='box'] .one-pts span { padding: 0.28em 0.5em 0.3em; box-shadow: in
 .one-tap.glass b { opacity: var(--finger, 0); transform: translate3d(0, calc((1 - var(--finger, 0)) * 16px), 0) scale(calc((0.8 + 0.2 * var(--finger, 0)) * (1 - 0.2 * var(--dip, 0)))); }
 /* (round 98) the order's box as a sheet: each thing on its own line with what it is under it, hairlines between, the key across the foot */
 .bx-say[data-get] .bx-get { justify-self: stretch; gap: 0; margin: 1em 0 1.25em; } .bx-say[data-get] .bx-get li { grid-template-columns: 1fr; gap: 0.2em; padding: 0.78em 0 0.82em; border-top: 1px solid color-mix(in srgb, var(--ink) 30%, transparent); } .bx-say[data-get] .bx-get li:last-child { border-bottom: 1px solid color-mix(in srgb, var(--ink) 30%, transparent); }
-.bx-say[data-get] .key { justify-self: stretch; text-align: center; font-size: 1.14em; padding: 0.78em 1.3em 0.82em; }
+.bx-say[data-get] .key { justify-self: stretch; text-align: center; font-size: 1.5em; padding: 0.95em 1.3em 1em; margin-top: 0.3em; }   /* (round 100: larger) */
 /* (round 98) a filled key's words stand against the words' colour, whatever the ground is · a box without a sentence */
 html[data-way='box'][data-ink='white'] .bx-say .key.hot { color: #0a0a0a; } html[data-way='box'][data-ink='black'] .bx-say .key.hot { color: #ffffff; }
 .bx-say p:empty { display: none; }
