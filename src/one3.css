@@ -259,3 +259,6 @@ html[data-way='box'][data-ink='white'] .bx-say .key.hot { color: #0a0a0a; } html
 html[data-way='box'] .one-pts span { background: currentColor; box-shadow: none; } html[data-way='box'] .one-pts span::after { display: none; }
 html[data-way='box'] .one-pts span :is(b, small) { color: var(--ground); } html[data-way='box'][data-ink='white'] .one-pts span :is(b, small) { color: #0a0a0a; } html[data-way='box'][data-ink='black'] .one-pts span :is(b, small) { color: #ffffff; }
 html[data-boxtext='1'] .bx-say[data-sub] p { display: block; }
+
+/* (round 100) a box that is not on shows nothing of what it holds, at once (its filled key was seen going, blurred, behind the box that came) */
+html:not([data-boxat='log']) .bx-say:not(.on) { transition: none !important; } html:not([data-boxat='log']) .bx-say:not(.on) :is(p, .key, .bx-get li, .one-backs, .bx-eq) { transition: none !important; opacity: 0 !important; }
