@@ -62,9 +62,9 @@ export function navLine(host, { names, sections, still = false }) {
     const k0 = stageAt(u)[0]; if (k0 !== valueWas) { valueWas = k0; host.setAttribute('aria-valuenow', String(k0)); host.setAttribute('aria-valuetext', names[k0]); }
     // the pull: close to a stage's line the answer settles on that line; in between it is under the pointer. It goes there softly
     const pointed = hover >= 0 && (near > 0.02 || held), rate = still ? 1 : 1 - Math.exp(-dt * 14); nearNow += ((pointed ? Math.max(near, held ? 1 : 0) : 0) - nearNow) * (still ? 1 : 1 - Math.exp(-dt * 10));
-    let ks = -1; if (pointed) { const [k, d] = stageAt(hover), dpx = d * len, grab = 6 + 22 * pull, w = dpx < grab ? 1 - (dpx / grab) ** 2 : 0; ks = k; hpTo = hover * len + (at(k) * len - hover * len) * w * (held ? 0 : 1); if (hp < -1e3) hp = hpTo; hp += (hpTo - hp) * (still ? 1 : 1 - Math.exp(-dt * 22)); } else if (nearNow < 0.01) hp = -1e4;
+    let ks = -1; if (pointed) { const [k, d] = stageAt(hover), dpx = d * len, grab = 6 + 22 * pull, w = mode === 'snap' ? 1 : dpx < grab ? 1 - (dpx / grab) ** 2 : 0;   /* (round 135, snap: the pointer's mark is always on the nearest stage) */ ks = k; hpTo = hover * len + (at(k) * len - hover * len) * w * (held ? 0 : 1); if (hp < -1e3) hp = hpTo; hp += (hpTo - hp) * (still ? 1 : 1 - Math.exp(-dt * (mode === 'snap' ? 9 : 22))); } else if (nearNow < 0.01) hp = -1e4;
     // reach: the lines beside the pointer grow along themselves · magnet: they turn towards the pointer (and grow a little), the nearest most
-    const mag = vert && mode === 'magnet' && !dots, amp = mode === 'off' ? 0 : nearNow * (0.45 + 0.55 * pull), wide = reach * (mag ? 1.4 : 1);
+    const mag = vert && mode === 'magnet' && !dots, amp = mode === 'off' ? 0 : mode === 'snap' ? nearNow : nearNow * (0.45 + 0.55 * pull), wide = mode === 'snap' ? 5 : reach * (mag ? 1.4 : 1);   /* (snap: only the line under the gliding mark grows) */
     for (const L of lines) { if (!vert && !L.major) continue; const d = L.p - hp, f = hp < -1e3 ? 0 : Math.exp(-(d * d) / (2 * wide * wide)) * amp;
       const wantG = f * (mag ? 0.5 : 1); let wantT = 0; if (mag && f > 0.002) { const vx = qx - L.dx, vy = qy - L.p; let dA = Math.atan2(-vy, -vx) - L.a; dA = Math.atan2(Math.sin(dA), Math.cos(dA)); wantT = clamp(dA, -1.1, 1.1) * Math.min(1, f * 1.25); }
       let g = L.g + (wantG - L.g) * rate, t = L.t + (wantT - L.t) * rate; if (wantG === 0 && g < 0.003) g = 0; if (wantT === 0 && Math.abs(t) < 0.0008) t = 0;
@@ -73,7 +73,7 @@ export function navLine(host, { names, sections, still = false }) {
     // With the names on hover (nvname: hover) only the stage pointed at is named, whichever it is
     const hov = host.dataset.names === 'hover', show = vert ? !hov : pointed, kn = vert ? k0 : pointed ? ks : k0; if (show) { if (kn !== named) { named = kn; nameEl.textContent = names[kn]; }
       if (vert) { const [dx] = bend(p); nameEl.style.transform = `translate3d(${dx.toFixed(1)}px, ${p.toFixed(1)}px, 0) translate(-100%, -50%)`; } else { const tp = at(kn) * len; nameEl.style.transform = `translate3d(${clamp(tp, 30, len - 30).toFixed(1)}px, 0, 0) translate(-50%, 0)`; } }
-    const other = vert && pointed && ks >= 0 && (hov || (ks !== k0 && Math.abs(at(ks) * len - p) > 16)); if (other) { if (ks !== hnamed) { hnamed = ks; hovEl.textContent = names[ks]; } const tp = at(ks) * len, [dx] = bend(tp); hovEl.style.transform = `translate3d(${dx.toFixed(1)}px, ${tp.toFixed(1)}px, 0) translate(-100%, -50%)`; }
+    const other = vert && pointed && ks >= 0 && (hov || (ks !== k0 && Math.abs(at(ks) * len - p) > 16)); if (other) { if (ks !== hnamed) { hnamed = ks; hovEl.textContent = names[ks]; } const tp = mode === 'snap' && hp > -1e3 ? hp : at(ks) * len, [dx] = bend(tp); hovEl.style.transform = `translate3d(${dx.toFixed(1)}px, ${tp.toFixed(1)}px, 0) translate(-100%, -50%)`; }
     if (pointed && !vert) put(ghost, hp);
     const cl = host.classList; if (pointed !== cl.contains('on')) cl.toggle('on', pointed); if (show !== cl.contains('named')) cl.toggle('named', show); if (other !== cl.contains('other')) cl.toggle('other', other); }
   return api;
