@@ -77,12 +77,13 @@ html[data-ink]:not([data-ink='auto']) .one-line { --lc: var(--tc); }
   .one-mnav .key { height: 34px; padding: 0 15px; border: 0; font-family: var(--mono); font-size: 14px; background: var(--tc, var(--ink)); color: var(--og, var(--ground)); touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   .one-mnav .key:active { transform: scale(0.96); opacity: 0.85; } .one-mnav .key:disabled { opacity: 0.22; }
   .mn-name { flex: 1; min-width: 0; overflow: hidden; text-align: center; font-size: 12px; letter-spacing: -0.01em; line-height: 1; white-space: nowrap; text-overflow: ellipsis; opacity: 0.8; }
-  /* the chapters as a fine line at a side: a tick each and a small square for where the page is; a drag on it goes through the page */
-  .one-line[data-at='right'] { left: auto; right: 1px; top: 50%; bottom: auto; width: 24px; height: min(34vh, 290px); translate: 0 -50%; }
-  .one-line[data-at='right'][data-side='left'] { right: auto; left: 1px; }
-  .one-line[data-at='right'] .ln-t { width: 5px; margin-left: -2.5px; } .one-line[data-at='right'] .ln-track { opacity: 0.55; }
-  .one-line[data-at='right'] .ln-name { font-size: 12px; left: calc(50% - 14px); padding: 3px 6px; background: var(--og, var(--ground)); }
-  .one-line[data-at='right'][data-side='left'] .ln-name { translate: calc(100% + 28px) 0; }
+  /* the chapters as fine level lines at a side (the arc's design, small): a line each, finer ones between, a longer one in the accent for where the
+     page is; a drag on it goes through the page. No name while it rests: the words say where the page is */
+  .one-line[data-at='right'] { left: auto; right: 2px; top: 50%; bottom: auto; width: 44px; height: min(calc(var(--nvh, 0.64) * 62vh), 420px); translate: 0 -50%; }   /* (round 145: its height from the setting, a little lower than on a desktop; 44 points wide to touch) */
+  .one-line[data-at='right'][data-side='left'] { right: auto; left: 2px; scale: -1 1; }
+  .one-line[data-at='right'] .ln-now { width: calc(var(--nvl, 42px) * 0.6); }   /* (round 145: its lines, their weight and the fine lines as the settings say, as on a desktop; the mark a little shorter) */
+  .one-line[data-at='right'] .ln-name { padding: 3px 12px 3px 6px; background: var(--og, var(--ground)); } .one-line[data-at='right'].named:not(.on) .ln-name { opacity: 0; }
+  .one-line[data-at='right'][data-side='left'] .ln-name { scale: -1 1; }
   /* the words' box: large, on the ground colour, so it reads over anything. At the foot (over the keys) or at the top (under the bar) */
   html[data-way='box'] .bx-say { left: 12px; right: 12px; top: auto; bottom: calc(var(--mnav-h) + env(safe-area-inset-bottom, 0px) + 8px); width: auto !important; max-width: none !important; min-width: 0 !important; padding: 14px 16px 15px !important; font-size: 20px; line-height: 1.24; letter-spacing: -0.02em; translate: none !important; }
   html[data-way='box'][data-mob='top'] .bx-say, html[data-way='box'][data-mob='auto'] .bx-say[data-at='top'] { top: calc(var(--bar) + 4px); bottom: auto; }
