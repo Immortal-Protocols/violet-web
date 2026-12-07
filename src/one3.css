@@ -281,7 +281,9 @@ html:not([data-boxat='log']) .bx-say:not(.on) { -webkit-backdrop-filter: none !i
 .bx-lock { display: block; width: 30px; height: 30px; margin: 0 0 0.15em; color: var(--ink); fill: currentColor; shape-rendering: crispEdges; } html[data-boxlook='solid'] .bx-lock { color: var(--ground); }
 .bx-t[data-under='1'] b { left: auto; right: calc(100% + 10px); bottom: auto; top: -1px; }
 /* (round 125) grain over everything: above the handset, the boxes and the line (5), under the settings (6) and the bar (40) */
-.one-grain { position: fixed; z-index: 5; inset: -96px; display: none; pointer-events: none; background-size: 192px 192px; mix-blend-mode: overlay; opacity: 0.34; animation: one-grain 1s steps(1) infinite; }
-html[data-grainall='soft'] .one-grain, html[data-grainall='film'] .one-grain { display: block; } html[data-grainall='film'] .one-grain { opacity: 0.62; background-size: 240px 240px; }
+.one-grain { position: fixed; z-index: 5; inset: -96px; display: none; pointer-events: none; background-size: calc(192px * var(--n-gs, 0.7)) calc(192px * var(--n-gs, 0.7)); mix-blend-mode: overlay; opacity: var(--n-ga, 0.12); animation: one-grain 1s steps(1) infinite; }
+html:is([data-grainall='fine'], [data-grainall='soft'], [data-grainall='film']) .one-grain { display: block; }
+html[data-grainall='fine'] .one-grain { opacity: calc(var(--n-ga, 0.12) * 0.7); background-size: calc(115px * var(--n-gs, 0.7)) calc(115px * var(--n-gs, 0.7)); }
+html[data-grainall='film'] .one-grain { opacity: min(1, calc(var(--n-ga, 0.12) * 2.4)); background-size: calc(270px * var(--n-gs, 0.7)) calc(270px * var(--n-gs, 0.7)); }
 @keyframes one-grain { 0% { transform: translate(0, 0); } 12.5% { transform: translate(-41px, 23px); } 25% { transform: translate(17px, -58px); } 37.5% { transform: translate(-73px, -9px); } 50% { transform: translate(52px, 37px); } 62.5% { transform: translate(-12px, 71px); } 75% { transform: translate(66px, -31px); } 87.5% { transform: translate(-55px, -64px); } }
 @media (prefers-reduced-motion: reduce) { .one-grain { animation: none; } }
