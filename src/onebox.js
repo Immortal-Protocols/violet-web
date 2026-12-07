@@ -11,7 +11,11 @@
 // earlier ones fading above the one that is being written.
 import { $, $$, clamp, still } from './kit.js';
 const GLIDE = 1.1, GRATE = 4, GEND = Math.exp(-GRATE * GLIDE), LEAVE = 0.26, ease5 = (t) => { t = clamp(t); return t * t * t * (t * (6 * t - 15) + 10); };   // (ease5: a way of a set length, eased at both ends, round 124)
-const UNDER = ['app', 'missionFeed', 'head'];   // (round 124: parts at the screen's head, whose name would lie over the status line: the name stands under the box)
+const UNDER = ['app', 'missionFeed', 'head'];
+// (round 128, the owner: "the biggest fix … the finding window moving with it and not reappearing … it butter smoothly resizes and repositions", as on the
+// team's page) going to another part, what is left of the way shrinks as theirs does: by e^-3t for a second and a half, then quicker; it is measured from where
+// the part is NOW, so the frame stays on a handset that moves meanwhile
+const chase = (t) => (t < 1.5 ? Math.exp(-3 * t) : Math.exp(-4.5 - 11 * (t - 1.5)));   // (round 124: parts at the screen's head, whose name would lie over the status line: the name stands under the box)
 // (GLIDE   // (round 116: quicker, so the mark is round the new part before the view has come to rest; LEAVE: seconds the mark takes to leave, for "appear")   // the mark's way to another part: seconds, and what an untimed glide would still have left then
 import { W, H, D, SW, SH, SY } from './model.js';
 import { SOC } from './inside.js';
@@ -43,7 +47,7 @@ export function boxWay(host, CH, phone) {
       // otherwise, and always with "glide", the same mark goes there
       if (want === part) { partAt = i; if (out >= 0) { out = -1; tEl.style.opacity = ''; } }
       if (want !== part || wantName !== label) { const fresh = o.go === 'appear' && !still && want !== part && !!r && i !== partAt; if (fresh && out < 0) out = LEAVE;
-        if (!fresh || out === 0) { if (want !== part && r) { if (fresh) { r = null; off = null; came = 0; } else { const nt = rectOf(want); off = r.map((v, j) => v - nt[j]); gt = 0; gd = (o.g && o.g[0]) || 0; gb = (o.g && o.g[1]) || 0; } } part = want; tEl.dataset.under = UNDER.includes(want) ? '1' : ''; partAt = i; label = wantName; name.textContent = wantName; if (out >= 0) { out = -1; tEl.style.opacity = ''; } tEl.classList.remove('lock'); void tEl.offsetWidth; tEl.classList.add('lock'); } }
+        if (!fresh || out === 0) { if (want !== part && r) { if (fresh) { r = null; off = null; came = 0; } else { const nt = rectOf(want); off = r.map((v, j) => v - nt[j]); gt = 0; gd = (o.g && o.g[0]) || 0; gb = (o.g && o.g[1]) || 0; } } part = want; tEl.dataset.under = UNDER.includes(want) ? '1' : ''; partAt = i; const nc = wantName !== label; label = wantName; name.textContent = wantName; if (out >= 0) { out = -1; tEl.style.opacity = ''; } if (!r) { tEl.classList.remove('lock'); void tEl.offsetWidth; tEl.classList.add('lock'); } else if (nc) { name.classList.remove('nm'); void name.offsetWidth; name.classList.add('nm'); } } }   /* (round 128: the frame comes in once; going on to another part it only moves and takes its size, and its name changes softly) */
       if (out > 0) { out = Math.max(0, out - dt); tEl.style.opacity = (out / LEAVE).toFixed(3); } came += dt; const wo = (out >= 0 ? out / LEAVE : 1) * clamp((came - 0.12) / 0.5);
       // the headline comes: typed letter by letter, word by word, decoded out of other letters, or there at once; then the sentence
       const full = CH[i].bh || CH[i].h, hd = heads[i];   /* (bh: a headline for the box alone, where the mark already says the name) */
@@ -56,7 +60,7 @@ export function boxWay(host, CH, phone) {
       // 55 px. Going to another part it keeps its way of round 97 (quick off, long soft arrival, seen to grow or to close on it), but as what is
       // left of the distance to the new part where that part is NOW, so a handset that moves meanwhile is not run after
       snap = Math.max(0, snap - dt); const to = rectOf(part), k = r && snap <= 0 ? 1 - Math.exp(-dt * 11) : 1; let left = 0;   /* (k: only the words that stand by the mark go softly; snap: not while the window is resized) */
-      if (off) { gt += dt; left = gt >= (gd || GLIDE) || snap > 0 || still ? 0 : gd ? 1 - ease5(gt / gd) : (Math.exp(-GRATE * gt) - GEND) / (1 - GEND); if (left <= 0) off = null; }
+      if (off) { gt += dt; left = (gd && gt >= gd) || snap > 0 || still ? 0 : gd ? 1 - ease5(gt / gd) : chase(gt); if (left <= 0 || (!gd && left * Math.max(...off.map(Math.abs)) < 0.25)) off = null; }
          /* (round 97: slowly from one part to the next, so the box is seen to grow or to close on it) */ r = off ? to.map((v, j) => v + off[j] * left) : to;
       // (round 124) a way with a swing: the box goes out to the side on its way, most half way (the scoop up to the side key)
       if (off && gb && left > 0) { const ox = (off[0] + off[2]) / 2, oy = (off[1] + off[3]) / 2, dd = Math.hypot(ox, oy) || 1, sw = gb * 0.24 * dd * Math.sin(Math.PI * (1 - left)), f = oy > 0 ? 1 : -1, px = (oy / dd) * f, py = (-ox / dd) * f; r = r.map((v, j) => v + (j % 2 ? py : px) * sw); }
