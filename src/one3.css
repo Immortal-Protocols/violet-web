@@ -273,3 +273,7 @@ html[data-way='box'][data-boxfit='fit']:not([data-boxat='log']) .bx-say[data-get
 /* (round 102) a box that is not on is no glass either. Its glass went on working while it was hidden: the order's box and two others stand at
    nearly the same place as the first box, and blurred its key from behind the scenes (seen with the box look "glass", "frost", "smoke", "clear") */
 html:not([data-boxat='log']) .bx-say:not(.on) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background: none !important; box-shadow: none !important; }
+
+/* (round 104) the default's two keys */
+.one-def { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; } .one-def-say { font-size: 12px; opacity: 0.7; }
+.one-def button { height: 28px; padding: 0 9px; border-radius: 7px; color: var(--ink-2); font: inherit; transition: background-color 180ms var(--out), color 180ms var(--out); } .one-def [data-default] { background: var(--ink); color: var(--ground); }

@@ -95,7 +95,7 @@ function containerGrain(v) { const d = document.documentElement; d.dataset.cgrai
   const n = 200, cv = document.createElement('canvas'); cv.width = cv.height = n; const c = cv.getContext('2d'), im = c.createImageData(n, n), a = im.data;
   for (let i = 0; i < a.length; i += 4) { const l = Math.random() < 0.5 ? 0 : 255, r = (Math.random() + Math.random()) / 2; a[i] = a[i + 1] = a[i + 2] = l; a[i + 3] = Math.round(r * r * v * 2.4); } c.putImageData(im, 0, 0); d.style.setProperty('--cgrain', `url(${cv.toDataURL('image/png')})`); }
 state.d10 = 1; state.d11 = 1; state.d12 = 1; state.t2 = 1; state.s2 = 1; state.f2 = 1; state.d5 = 1; state.d6 = 1; state.d7 = 1; state.d8 = 1; state.d9 = 1;
-export function registerLayouts(key, list) { LAYOUTS[key] = list; state[key] = pick(key, list, FIRST[key] || list[0]); }
+export function registerLayouts(key, list, first) { LAYOUTS[key] = list; state[key] = pick(key, list, (first !== undefined && list.includes(first) ? first : null) || FIRST[key] || list[0]); }   // (first: a page may name its own first choice, e.g. from a kept default)
 
 // the faces to try the page in (those installed on this Mac; none is shipped): chosen in the look menu
 export const TYPES = ['space', 'diatype', 'favorit', 'system', 'inter', 'geist', 'instrument', 'hanken', 'manrope', 'figtree', 'onest', 'albert', 'host', 'mona', 'md', 'mono']; registerLayouts('type', TYPES);
