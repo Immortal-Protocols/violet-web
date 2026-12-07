@@ -507,7 +507,7 @@ const ptsEl = document.createElement('div'); ptsEl.className = 'one-pts'; ptsEl.
 const lineEl = document.createElement('nav'); lineEl.className = 'one-line'; lineEl.dataset.at = 'bottom'; document.body.append(lineEl); const line = navLine(lineEl, { names: CH.map((x) => x.nav), sections: secs, still });
 const focusEl = document.createElement('div'); focusEl.className = 'one-focus'; focusEl.setAttribute('aria-hidden', 'true'); focusEl.innerHTML = '<i></i><i></i><i></i><i></i>'; document.body.insertBefore(focusEl, $('main.one'));   /* (under the words: the page's own layer comes after it) */ const focusI = [...focusEl.children], bxSays = $$('.bx-say');
 { let wasNarrow = innerWidth < 821; addEventListener('resize', () => { const n = innerWidth < 821; if (n !== wasNarrow) { wasNarrow = n; setLook({}); } }); }
-const mM = [0.6, 0, 2, 0.5, 0], mMV = [0, 0, 0, 0, 0], stEl = $('#stage'); let mobOn = -1, mobPart = 0, lineT = 0, mNavTop = innerHeight, mnOn = -1, mnGoal = -1, mnAt = 0;
+const mM = [0.6, 0, 2, 0.5, 0], mMV = [0, 0, 0, 0, 0], stEl = $('#stage'); let mobOn = -1, mobPart = 0, meltWas = '', lineT = 0, mNavTop = innerHeight, mnOn = -1, mnGoal = -1, mnAt = 0;
 // (round 110) on a phone: two keys at the foot go from chapter to chapter, the chapter's name between them. The page moves only on the reader's press
 const mnav = document.createElement('nav'); mnav.className = 'one-mnav'; mnav.setAttribute('aria-label', 'Chapters'); mnav.innerHTML = '<button type="button" class="key small" data-d="-1">back</button><span class="mn-name" aria-live="polite"></span><button type="button" class="key small" data-d="1">next</button>'; document.body.append(mnav);
 const mnName = $('.mn-name', mnav), mnB = $$('button', mnav);
@@ -612,12 +612,20 @@ h.onFrame = (time, dt) => {
     const one = (q) => { const name = nameOf(q), scr = name === 'screen', pp = name !== 'all' && !scr ? PARTS[name] : null, el = bxSays[q], ct = el ? el.offsetTop : H * 0.8, cb = el ? ct + el.offsetHeight : H * 0.9;
       let rt = 64, rb = mNavTop - 10; if (m === 'foot') rb = Math.min(rb, ct - 14); else if (m === 'top') rt = Math.max(rt, cb + 14);
       let sc = Math.min(((rb - rt) * 0.96) / (HSH * upx), (W * 0.8) / (HSW * upx)), yp = (rt + rb) / 2, x = 0;
+      // (round 115) the opening, as on the main page: the handset about three quarters of the window wide, its head a little under the bar (under the
+      // words when they stand at the top), its lower end going down behind the words, where it melts into the ground (the mask further down)
+      if (q === 0 && lay.open !== 'plain' && name === 'all') { sc = (W * 0.72) / (HSW * upx); yp = (m === 'top' ? cb + H * 0.03 : 64 + H * 0.045) + (HSH * sc * upx) / 2; return [sc, 0, (cH / 2 - yp) / upx, 0.6, 0, -0.2]; }
       if (near && pp) { const cx = (pp[0] + pp[2]) / 2, cy = (pp[1] + pp[3]) / 2, z = clamp((0.7 * uw) / ((pp[2] - pp[0]) * sc), 1, 1.18); sc *= z; x = -cx * sc * 0.75; const over = Math.max(0, HSH * sc * upx - (rb - rt)) / 2; yp = clamp(yp + cy * sc * upx * 0.75, yp - over, yp + over); }   /* (it goes over the room's edges only by what it has grown, towards the part) */
       const r = CAMS.calm[q].ry, turn = Math.abs(r) < 1 ? r * 0.3 : r;
       return [sc, x, (cH / 2 - yp) / upx, pp ? 0.3 : 0.6, name === 'all' ? 0 : 1, turn]; };
     const cur = one(i); if (mobOn !== i || still) { mobOn = i; for (let k = 0; k < 5; k++) { mM[k] = cur[k]; mMV[k] = 0; } } else { const w = 3.2, hh = Math.min(dt, 0.05), n = Math.max(1, Math.ceil(hh / 0.008)), hs = hh / n; for (let k = 0; k < 5; k++) for (let q = 0; q < n; q++) { mMV[k] += (w * w * (cur[k] - mM[k]) - 2 * w * mMV[k]) * hs; mM[k] += mMV[k] * hs; } }
     const end = (q) => (q === i ? [mM[0], mM[1], mM[2], mM[3], mM[4], cur[5]] : one(q)), a = end(jj), b = end(jj + 1), L = (k) => lerp(a[k], b[k], tt), tilt = L(3); mobPart = L(4);
-    return { ...C, s: L(0), x: L(1), y: L(2), ry: L(5) + sway, rx: (C.rx || 0) * 0.5 * tilt, rz: (C.rz || 0) * 0.5 * tilt }; };
+    const o0 = lay.open !== 'plain' && jj === 0 ? 1 - tt : 0;   /* (how much of the opening's own tilt: the main page's, 0.06 and 0.02) */
+    // the melt: on the canvas itself, as a mask (the ground and its grain stay as they are under it). It ends just over the words (over the keys when
+    // the words stand at the top) and slides down out of the window as the page leaves the opening
+    { const w = lay.open !== 'plain' ? 1 - smooth(clamp(pos / 0.6)) : 0, el = bxSays[0], end = (m === 'foot' && el ? el.offsetTop : mNavTop) - 6, off = (1 - w) * (cH - end + H * 0.24 + 40), a = end - H * 0.2 + off, b = end + off, css = w > 0.004 ? `linear-gradient(to bottom, #000 ${a.toFixed(0)}px, rgba(0, 0, 0, 0.45) ${((a + b) / 2).toFixed(0)}px, transparent ${b.toFixed(0)}px)` : '';
+      if (css !== meltWas) { meltWas = css; stEl.style.webkitMaskImage = css; stEl.style.maskImage = css; document.documentElement.style.setProperty('--open', css ? w.toFixed(3) : '0'); } }   /* (--open: the frame round the whole handset is not there in the opening; it comes as the page leaves it) */
+    return { ...C, s: L(0), x: L(1), y: L(2), ry: L(5) + sway, rx: lerp((C.rx || 0) * 0.5 * tilt, 0.06, o0), rz: lerp((C.rz || 0) * 0.5 * tilt, 0.02, o0) }; };
   let P = narrow ? (runWay ? { ...C, x: 0, y: 5.2 + C.y * 0.2, s: Math.min(0.58, C.s * 0.5), ry: C.ry + sway } : mobPose())
     : { ...C, x: x0 + side + C.xo - C.cx * s * 0.7 * C.foc, y: y0 + C.y * yk * (1 - C.foc) - yNeed(C.cy * s * C.foc) * (y0 ? 0.15 : 1), s, ry: C.ry + sway };
   if (!narrow) P.y += markDy;   // (a stage or a mark may ask for the handset a little higher)
