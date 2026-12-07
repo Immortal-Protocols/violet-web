@@ -118,7 +118,7 @@ const CH_NEW = [
   { id: 'phone', nav: 'the phone', h: 'Built different.', bp: 'Crowdsourced<br>Mathematically secured', p: 'The open-source phone your agent builds.', updates: 1, t: [0, 0.5], cam: { s: 0.98, ry: 0.42, rx: 0.03 } },
   // (sx: the handset's place beside the words' box, for this stage; lock: it stands as the stage says, whatever part the frame is on; gl: how the frame
   // comes to this stage's part, [seconds, how much it swings out on its way], eased at both ends)
-  { id: 'missions', nav: 'join the mission', h: 'We’re building Violet together.', p: 'Join the mission.', bp: 'Join the mission.', t: [0, 0], cam: MCAM.intro, o: 0, mission: 0, fr: 2.4 },   /* (round 149, fr: "it takes long for the window around the missions to find it": the frame runs there 2.4 times as fast) */
+  { id: 'missions', nav: 'join the mission', h: 'We’re building Violet together.', p: 'Join the mission.', bp: 'Join the mission.', t: [0, 0], cam: MCAM.intro, o: 0, mission: 0, fr: 2.4, slowIn: 0.6 },   /* (round 149, fr: "it takes long for the window around the missions to find it": the frame runs there 2.4 times as fast) */
   { id: 'missions-apps', nav: 'make the apps', h: 'Make the apps.', p: 'Make something people can use on Violet.', t: [0, 0], cam: MCAM.apps, o: 0, mission: 0, lock: 1 },
   { id: 'missions-os', nav: 'improve the OS', h: 'Improve the OS.', p: 'Make Violet work better, from the keyboard to battery tools.', t: [0, 0], cam: MCAM.os, o: 0, mission: 180, lock: 1 },
   { id: 'missions-security', nav: 'harden the security', h: 'Harden the security.', p: 'Help verify that Violet keeps apps and their data isolated.', key: ['all missions', '/missions/', 'hot'], t: [0, 0], cam: MCAM.security, o: 0, mission: 390, lock: 1 },
@@ -448,6 +448,7 @@ addEventListener('wheel', (e) => { const sh = document.querySelector('#look-shee
     const d = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1), sg = Math.sign(d), now = performance.now(), gap = now - lastT > 110, flip = sg !== Math.sign(lastD) && Math.abs(d) >= 4, again = now - fired > 240 && Math.abs(lastD) <= 3 && Math.abs(d) >= 7;
     if (gap || flip || again) { fired = -Infinity; acc = 0; } lastT = now; lastD = d;
     const lastI = mode === 'missions' && askI > 0 ? askI : secs.length - 1; let near = 0, best = Infinity; for (let k = 0; k <= lastI; k++) { const t = Math.abs(secs[k].getBoundingClientRect().top); if (t < best) { best = t; near = k; } }
+    if (sg > 0 && near === 0 && !still && (HEROS.includes(lay.hero) ? lay.hero : 'rise') === 'rise' && riseOf(heroUp) < 0.99) { e.preventDefault(); return; }   /* (round 161: the opening is not left before the handset has risen and turned to the front) */
     if (fired === -Infinity) { if (scrollY <= 1 && sg < 0) return; if (mode === 'missions') { const top = secs[lastI].getBoundingClientRect().top; if (top < -1 || (top <= 1 && sg > 0)) return; } else if (near === lastI && sg > 0) return; }
     e.preventDefault(); if (fired !== -Infinity) return; if (Math.sign(acc) !== sg) acc = 0; acc += d; if (Math.abs(acc) < 4) return;
     if (now - lastJump < num.dwell * 1000) return;   /* (round 154: a stage holds the page at least `dwell` seconds) */ fired = now; lastJump = now; secs[clamp(near + sg, 0, lastI)].scrollIntoView({ block: 'start', behavior: 'instant' }); }, { passive: false }); }   // (round 146: the missions picture made ready while the page is idle)   /* (round 127: the lock after the words, as a sign in the line: src/one3.css) */
@@ -487,7 +488,7 @@ function camAt(pos) { const tab = CAMS[lay.cam] || CAMS.orbit, i = clamp(Math.fl
 // within a band round the middle (the slider, in the handset's own units), and beyond that goes only as far as brings the part to the band's edge.
 // A soft band (tanh): no step where it begins
 const yNeed = (v) => { const b = lay.ymove === 'centre' ? 0 : num.yb; return b > 0.05 ? v - b * Math.tanh(v / b) : v; };
-const camOff = [0, 0], ease5 = (t) => { t = clamp(t); return t * t * t * (t * (6 * t - 15) + 10); };   // (ease5: from stage to stage, softer at both ends than the cubic)
+const camOff = [0, 0], ease5 = (t) => { t = clamp(t); return t * t * t * (t * (6 * t - 15) + 10); }, HEROS = ['rise', 'orbit', 'apart', 'near', 'still'], riseOf = (u) => { const t = clamp(u / 3.2); return 0.5 * ease5(t) + 0.5 * (1 - (1 - t) ** 3); };   /* (round 161: the opening's rise, moving from its first frame, 3.2 s) */   // (ease5: from stage to stage, softer at both ends than the cubic)
 const dip = (t, a) => { const u = Math.sin(clamp((t - a) / 0.44) * Math.PI); return u * u; }, settle = (x) => { if (x <= 0) return 0; const g = (tau) => 1 - (1 + x / tau) * Math.exp(-x / tau); return 0.7 * g(0.42) + 0.3 * g(1.3); };
 // (round 89) A browser can refuse the handset its 3D picture (its graphics process has failed, or too many pages hold one: Chrome then
 // gives none to this address until it is started again). The page must not stop there, as it did (the words lay in a heap at the head of
@@ -687,9 +688,9 @@ h.onFrame = (time, dt) => {
   // itself", and variants: taken apart, coming up the page at the start, nearer as on the main page) the opening's handset turns round by itself (a turn
   // in 14 seconds at speed 1); each time it stands on edge, where it is thinnest, it changes how it is seen: the scanner's picture, that with its screen, itself. It
   // leans toward the pointer. It stops turning as soon as the page moves, and gives way to the first stage's place as the page leaves the opening
-  { const hv = lay.hero || 'orbit', hw = !narrow && hv !== 'still' ? 1 - smooth(clamp(pos / 0.7)) : 0, k3 = 1 - Math.exp(-dt * 2.6); heroUp += dt; curX += (ptX - curX) * k3; curY += (ptY - curY) * k3;
-    if (hw > 0.001) { if (!still && pos < 0.03) heroA += dt * num.hspin * ((Math.PI * 2) / 14) * (hv === 'rise' && !still ? smooth(clamp((ease5((heroUp - 0.2) / 3.4) - 0.65) / 0.35)) : 1);   /* (round 150: with rise, the turning starts as the handset settles, not while it comes up) */
-      const near = hv === 'near', base = near ? -0.24 : 0.3, cu = still ? 0 : num.hcur, rise = hv === 'rise' && !still ? ease5((heroUp - 0.2) / 3.4) : 1, a = Math.atan2(Math.sin(heroA), Math.cos(heroA)), lean = curX * 0.5 * cu;
+  { const hv = HEROS.includes(lay.hero) ? lay.hero : 'rise', hw = !narrow && hv !== 'still' ? 1 - smooth(clamp(pos / 0.7)) : 0, k3 = 1 - Math.exp(-dt * 2.6); heroUp += clamp(dt, 0, 0.034);   /* (round 161: never back, and a stall does not skip the rise) */ curX += (ptX - curX) * k3; curY += (ptY - curY) * k3;
+    if (hw > 0.001) { if (!still && pos < 0.03) heroA += dt * num.hspin * ((Math.PI * 2) / 14) * (hv === 'rise' && !still ? smooth(clamp((riseOf(heroUp) - 0.8) / 0.2)) : 1);   /* (round 150: with rise, the turning starts as the handset settles, not while it comes up) */
+      const near = hv === 'near', base = near ? -0.24 : 0.3, cu = still ? 0 : num.hcur, rise = hv === 'rise' && !still ? riseOf(heroUp) : 1, a = Math.atan2(Math.sin(heroA), Math.cos(heroA)), lean = curX * 0.5 * cu;
       const tg = { s: near ? 1.2 : hv === 'apart' ? 0.86 * P.s : P.s, x: near ? -1.2 : P.x - 1, y: (near ? 0.3 : P.y) - (1 - rise) * 6, ry: base + a + lean + (1 - rise) * 2.65, rx: 0.07 + 0.05 * Math.sin(heroA * 0.5) + curY * 0.2 * cu - (1 - rise) * 0.5, rz: 0.03 * Math.sin(heroA * 0.37) };
       for (const k of ['s', 'x', 'y', 'ry', 'rx', 'rz']) P[k] = lerp(P[k] || 0, tg[k], hw);
       // the views: the one it shows changes as it passes its edge (a little after, still thin), blended over a few degrees of the turn
