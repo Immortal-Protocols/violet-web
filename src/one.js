@@ -661,11 +661,11 @@ h.onFrame = (time, dt) => {
   // leans toward the pointer. It stops turning as soon as the page moves, and gives way to the first stage's place as the page leaves the opening
   { const hv = lay.hero || 'orbit', hw = !narrow && hv !== 'still' ? 1 - smooth(clamp(pos / 0.7)) : 0, k3 = 1 - Math.exp(-dt * 2.6); heroUp += dt; curX += (ptX - curX) * k3; curY += (ptY - curY) * k3;
     if (hw > 0.001) { if (!still && pos < 0.03) heroA += dt * num.hspin * ((Math.PI * 2) / 14);
-      const near = hv === 'near', base = near ? -0.24 : 0.3, cu = still ? 0 : num.hcur, rise = hv === 'rise' && !still ? 1 - (1 - clamp((heroUp - 0.3) / 3)) ** 4 : 1, a = Math.atan2(Math.sin(heroA), Math.cos(heroA)), lean = curX * 0.5 * cu;
-      const tg = { s: near ? 1.2 : hv === 'apart' ? 0.86 * P.s : P.s, x: near ? -1.2 : P.x, y: (near ? 0.3 : P.y) - (1 - rise) * 10.5, ry: base + a + lean + (1 - rise) * 2.4, rx: 0.07 + 0.05 * Math.sin(heroA * 0.5) + curY * 0.2 * cu + (1 - rise) * 0.62, rz: 0.03 * Math.sin(heroA * 0.37) };
+      const near = hv === 'near', base = near ? -0.24 : 0.3, cu = still ? 0 : num.hcur, rise = hv === 'rise' && !still ? ease5((heroUp - 0.2) / 3.4) : 1, a = Math.atan2(Math.sin(heroA), Math.cos(heroA)), lean = curX * 0.5 * cu;
+      const tg = { s: near ? 1.2 : hv === 'apart' ? 0.86 * P.s : P.s, x: near ? -1.2 : P.x, y: (near ? 0.3 : P.y) - (1 - rise) * 6, ry: base + a + lean + (1 - rise) * 1.6, rx: 0.07 + 0.05 * Math.sin(heroA * 0.5) + curY * 0.2 * cu - (1 - rise) * 0.5, rz: 0.03 * Math.sin(heroA * 0.37) };
       for (const k of ['s', 'x', 'y', 'ry', 'rx', 'rz']) P[k] = lerp(P[k] || 0, tg[k], hw);
       // the views: the one it shows changes as it passes its edge (a little after, still thin), blended over a few degrees of the turn
-      const VW = hv === 'apart' ? HVIEW.apart : HVIEW.orbit, u = (base + heroA + lean + (1 - rise) * 2.4 - Math.PI / 2) / Math.PI + 0.03, kq = Math.floor(u), m = smooth(clamp((u - kq) / 0.08)), at = (q) => HV[VW[((q % VW.length) + VW.length) % VW.length]];
+      const VW = hv === 'apart' ? HVIEW.apart : HVIEW.orbit, u = (base + heroA + lean + (1 - rise) * 1.6 - Math.PI / 2) / Math.PI + 0.03, kq = Math.floor(u), m = smooth(clamp((u - kq) / 0.08)), at = (q) => HV[VW[((q % VW.length) + VW.length) % VW.length]];
       const A = at(kq - 1), B = at(kq); for (const k of ['scan', 'wire', 'edge', 'glass']) P[k] = lerp(P[k] || 0, lerp(A[k], B[k], m), hw); solid = lerp(solid, lerp(A.solid, B.solid, m), hw);
       if (hv === 'apart') h.phone.apart = Math.max(h.phone.apart || 0, hw * (0.5 + 0.32 * (0.5 - 0.5 * Math.cos(heroA * 0.9)))); }
     // (the opening is drawn at the display's own density while it is on: it stands nearly still and is looked at closely)
