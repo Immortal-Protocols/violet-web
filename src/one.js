@@ -183,8 +183,10 @@ const PANEL = [
   ['phone', [['At the start', '', ['open', 'openlook', 'intro']], ['Place and movement', '', ['#px', 'cam', ['runmove', 'run']]], ['Side key', '', ['#keyz', 'keycol', 'keyreveal', 'keywave']], ['Seen through', '', ['xray', 'xlook', 'xbody', '#scr']], ['Security', '', ['shield', 'secview']], ['Light', '', ['lit']]]],
   ['background', [['Ground', '', ['ground', 'lookfx', ['tone', 'tone'], ['pic', 'pic'], ['film', 'film'], ['picfx', 'tex'], ['#gblur', 'tex'], ['#gdim', 'tex'], ['fgrain', 'field']]], ['Pattern', 'react', ['rdlook', '#rdf', '#rdk', '#rdz']]]],
   ['scroll', [['Scroll', '', ['hold', '#pace', 'stay']], ['Navigation line', '', ['navline']]]],
-  // (round 118, the owner: "a tab called new, so I can take a look at the new settings") the settings of the last rounds, in one place
-  ['new', [['The frame and its line', 'box', ['boxgo', 'boxjoin']], ['The opening', '', ['open', 'openlook']], ['Over the look’s ground', '', ['lookfx']]]],
+  // (round 118, the owner: "a tab called new, so I can take a look at the new settings" · round 120: "all new settings always also located there")
+  // THE RULE: every setting that is added goes into its own tab AND into this one, with its group; it leaves this tab once the owner has seen it and the
+  // work is pushed
+  ['new', [['The frame and its line', 'box', ['boxgo', 'boxjoin']], ['The opening', '', ['open', 'openlook']], ['Navigation line', '', ['navline']], ['Over the look’s ground', '', ['lookfx']]]],
 ];
 const LKEYS = ['way', ...new Set(PANEL.flatMap(([, gs]) => gs.flatMap(([, , rows]) => rows.map((r) => (Array.isArray(r) ? r[0] : r)).filter((r) => !/^[#!]/.test(r)))))];
 const rowHtml = (r) => { const [x, only] = Array.isArray(r) ? r : [r, ''], oc = only ? ` only-${only}` : '';
