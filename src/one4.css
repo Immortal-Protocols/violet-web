@@ -18,11 +18,17 @@ html:has(.one-set.right) .one-line[data-at='bottom'] { bottom: 60px; }   /* (the
 .one-line.on :is(.ln-ghost, .ln-name) { opacity: 1; }
 .one-line.held .ln-now { scale: 1.6; } .ln-now { transition: scale 140ms var(--out); }
 .one-line:focus-visible { outline: 1px solid var(--lc); outline-offset: 4px; }
-/* at the right edge it stands: the same parts, turned */
-.one-line[data-at='right'] :is(i, b, span) { left: 50%; top: 0; }
-.one-line[data-at='right'] .ln-track { right: auto; bottom: 0; width: 1px; height: auto; margin: 0 0 0 -0.5px; }
-.one-line[data-at='right'] .ln-fill { right: auto; bottom: 0; width: 1px; height: auto; margin: 0 0 0 -0.5px; transform-origin: 50% 0; transform: scaleY(0); }
-.one-line[data-at='right'] .ln-t { width: 7px; height: 1px; margin: -0.5px 0 0 -3.5px; scale: calc(1 + var(--g) * 1.7) 1; }
-.one-line[data-at='right'] .ln-name { top: 0; bottom: auto; left: calc(50% - 16px); }
+/* at the right edge (round 121): drawn as the arc is. Thin level lines that end at the edge, on a shallow arc: fine ones between two stages,
+   a stronger one a stage, and a longer one in the accent for where the page is, with the stage's name beside it */
+.ln-m { display: none; }
+.one-line[data-at='right'] { right: 14px; top: 50%; width: 58px; height: min(64vh, 600px); translate: 0 -50%; }
+.one-line[data-at='right'] :is(i, b) { left: auto; right: 0; top: 0; transform-origin: 100% 50%; }
+.one-line[data-at='right'] :is(.ln-track, .ln-fill, .ln-ghost) { display: none; }
+.one-line[data-at='right'] .ln-t { width: 14px; height: 2px; margin: -1px 0 0; background: var(--lc); scale: calc(1 + var(--g) * 0.9) 1; }
+.one-line[data-at='right'] .ln-m { display: block; --g: 0; width: 7px; height: 1px; margin: -0.5px 0 0; background: color-mix(in srgb, var(--lc) calc(40% + var(--g) * 50%), transparent); scale: calc(1 + var(--g) * 1.6) 1; }
+.one-line[data-at='right'] .ln-now { width: 42px; height: 2px; margin: -1px 0 0; background: var(--hi, var(--accent)); transition: none; }
+.one-line[data-at='right'].held .ln-now { scale: 1.12 1; }
+.one-line[data-at='right'] .ln-name { left: 0; top: 0; bottom: auto; padding-right: 14px; font-size: 12px; opacity: 0; }
+.one-line[data-at='right'].named .ln-name { opacity: 1; }
 html[data-ink]:not([data-ink='auto']) .one-line { --lc: var(--tc); }
 @media (prefers-reduced-motion: reduce) { .ln-ghost, .ln-name, .ln-now { transition: none; } }
