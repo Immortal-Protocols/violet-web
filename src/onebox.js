@@ -10,6 +10,7 @@
 // at the sides (as before), by the mark itself (it goes with the part like a tag), or as a log at the window's foot, a line a stage, the
 // earlier ones fading above the one that is being written.
 import { $, $$, clamp, still } from './kit.js';
+const GLIDE = 1.5, GEND = Math.exp(-3 * GLIDE);   // the mark's way to another part: seconds, and what an untimed glide would still have left then
 import { W, H, D, SW, SH, SY } from './model.js';
 import { SOC } from './inside.js';
 
@@ -25,7 +26,7 @@ const GLYPHS = 'abcdefghkmnopqrstuvwxyz0123456789/_';
 export function boxWay(host, CH, phone) {
   host.innerHTML = `<svg class="bx-wire" aria-hidden="true"><polyline fill="none"/><rect width="5" height="5"/></svg><div class="bx-t" aria-hidden="true"><b></b><i></i><i></i><i></i><i></i><u></u></div><div class="bx-says">${CH.map((c, i) => `<div class="bx-say"${c.bp != null ? ' data-sub="1"' : ''} data-i="${i}" data-side="${c.say[0] < 0.5 ? 'l' : 'r'}" style="--fx:${c.say[0]};--fy:${c.say[1]}"><${i ? 'h2' : 'h1'} aria-label="${c.bh || c.h}"></${i ? 'h2' : 'h1'}><p>${c.bp ?? c.p}</p>${c.key ? `<a class="key ${c.key[2] || ''}" href="${c.key[1]}">${c.key[0]}</a>` : ''}</div>`).join('')}</div>`;
   const tEl = $('.bx-t', host), name = $('b', tEl), wire = $('.bx-wire polyline', host), dot = $('.bx-wire rect', host), says = $$('.bx-say', host), heads = says.map((s) => s.firstElementChild);
-  let glide = 0, snap = 0, on = -1, part = '', r = null, typed = 0, shown = '', sayRect = null, label = '', at = '', by = null, tick = 0, tail = '';
+  let off = null, gt = 0, snap = 0, on = -1, part = '', r = null, typed = 0, shown = '', sayRect = null, label = '', at = '', by = null, tick = 0, tail = '';
   const rectOf = (p) => { const [x0, y0, x1, y1, z] = PARTS[p] || PARTS.all, zs = p === 'all' ? [-D / 2, D / 2] : [z]; let a = 1e9, b = 1e9, c = -1e9, d = -1e9;
     for (const zz of zs) for (const [x, y] of [[x0, y0], [x1, y0], [x0, y1], [x1, y1]]) { const q = phone.project(x, y, zz); a = Math.min(a, q.x); b = Math.min(b, q.y); c = Math.max(c, q.x); d = Math.max(d, q.y); } return [a - 7, b - 7, c + 7, d + 7]; };
   return {
@@ -35,7 +36,7 @@ export function boxWay(host, CH, phone) {
       if (o.at !== at) { at = o.at; on = -1; by = null; says.forEach((s) => { s.style.translate = ''; }); }
       if (i !== on) { on = i; typed = 0; shown = ''; by = null; sayRect = null;
         says.forEach((s, k) => { const d = i - k, past = at === 'log' && k < i; s.classList.toggle('on', k === i); s.dataset.d = d >= 0 && d < 4 ? d : ''; s.classList.toggle('typed', past); heads[k].textContent = past ? CH[k].bh || CH[k].h : ''; }); }
-      if (want !== part || wantName !== label) { if (want !== part && r) glide = 1.5; part = want; label = wantName; name.textContent = wantName; tEl.classList.remove('lock'); void tEl.offsetWidth; tEl.classList.add('lock'); }
+      if (want !== part || wantName !== label) { if (want !== part && r) { const nt = rectOf(want); off = r.map((v, j) => v - nt[j]); gt = 0; } part = want; label = wantName; name.textContent = wantName; tEl.classList.remove('lock'); void tEl.offsetWidth; tEl.classList.add('lock'); }
       // the headline comes: typed letter by letter, word by word, decoded out of other letters, or there at once; then the sentence
       const full = CH[i].bh || CH[i].h, hd = heads[i];   /* (bh: a headline for the box alone, where the mark already says the name) */
       if (typed < full.length) { typed = still || o.type === 'fade' ? full.length : Math.min(full.length, typed + dt * (o.type === 'words' ? o.cps * 0.7 : o.cps)); let n = Math.floor(typed);
@@ -43,7 +44,12 @@ export function boxWay(host, CH, phone) {
         let txt = full.slice(0, n); if (o.type === 'decode' && n < full.length) { if (++tick % 4 === 0 || !tail) tail = Array.from({ length: 3 }, () => GLYPHS[(Math.random() * GLYPHS.length) | 0]).join(''); txt += [...tail].map((g, q) => (n + q >= full.length ? '' : full[n + q] === ' ' ? ' ' : g)).join(''); }
         if (typed >= full.length) { txt = full; says[i].classList.add('typed'); sayRect = null; } if (txt !== shown) { hd.textContent = txt; shown = txt; } }
       // the mark goes to its part: nearly at once while it stays on it (the handset moves), gliding when the part changes
-      glide = Math.max(0, glide - dt); snap = Math.max(0, snap - dt); const to = rectOf(part), k = r && snap <= 0 ? 1 - Math.exp(-dt * (glide > 0 ? 3.0 : 11)) : 1;   /* (snap: while the window is being resized the mark stays exactly on its part) */   /* (round 97: slowly from one part to the next, so the box is seen to grow or to close on it) */ r = r ? r.map((v, j) => v + (to[j] - v) * k) : to;
+      // (round 109, the owner: "sometimes it lags too much behind") the mark is exactly on its part, every frame; it trailed a moving handset by up to
+      // 55 px. Going to another part it keeps its way of round 97 (quick off, long soft arrival, seen to grow or to close on it), but as what is
+      // left of the distance to the new part where that part is NOW, so a handset that moves meanwhile is not run after
+      snap = Math.max(0, snap - dt); const to = rectOf(part), k = r && snap <= 0 ? 1 - Math.exp(-dt * 11) : 1; let left = 0;   /* (k: only the words that stand by the mark go softly; snap: not while the window is resized) */
+      if (off) { gt += dt; left = gt >= GLIDE || snap > 0 || still ? 0 : (Math.exp(-3 * gt) - GEND) / (1 - GEND); if (left <= 0) off = null; }
+         /* (round 97: slowly from one part to the next, so the box is seen to grow or to close on it) */ r = off ? to.map((v, j) => v + off[j] * left) : to;
       tEl.style.translate = `${r[0].toFixed(1)}px ${r[1].toFixed(1)}px`; tEl.style.width = `${Math.max(8, r[2] - r[0]).toFixed(1)}px`; tEl.style.height = `${Math.max(8, r[3] - r[1]).toFixed(1)}px`;
       // the words by the mark: at the side of it that the stage's words are on, going with it
       if (at === 'by') { const el = says[i], w = el.offsetWidth, hh = el.offsetHeight, right = CH[i].say[0] >= 0.5, x = clamp(right ? r[2] + 30 : r[0] - 30 - w, 16, innerWidth - w - 16), y = clamp(r[1], 84, Math.max(84, innerHeight - hh - 70));
@@ -57,6 +63,6 @@ export function boxWay(host, CH, phone) {
         else { const below = sayRect[1] > r[3], above = sayRect[3] < r[1]; ay = below ? r[3] : r[1]; const yb = above ? sayRect[3] : sayRect[1]; pts = `${ax.toFixed(1)},${ay.toFixed(1)} ${bx.toFixed(1)},${yb.toFixed(1)}`; }
         wire.setAttribute('points', pts); dot.setAttribute('x', (ax - 2.5).toFixed(1)); dot.setAttribute('y', (ay - 2.5).toFixed(1)); wire.parentNode.style.opacity = says[i].classList.contains('typed') ? 1 : 0.4; }
     },
-    resize() { sayRect = null; snap = 0.3; glide = 0; }, reset() { on = -1; r = null; at = ''; },
+    resize() { sayRect = null; snap = 0.3; off = null; }, reset() { on = -1; r = null; off = null; at = ''; },
   };
 }
