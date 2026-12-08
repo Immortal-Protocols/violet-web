@@ -36,13 +36,13 @@ export function edge(radius = 33, width = 360) {
     for (let u = -(SIDE - ARC + half); u <= TOP - ARC + half; u += ROWS.pitch) { const n = Math.round(u / ROWS.pitch) * ROWS.pitch; let x, y, s;
       if (n > half) { x = R + (n - half); y = d; s = ARC + (n - half); } else if (n < -half) { x = d; y = R + (-n - half); s = -(ARC + (-n - half)); } else { const th = Math.PI / 4 + n / r; x = R - Math.cos(th) * r; y = R - Math.sin(th) * r; s = (n / r) * R; }
       const a = Math.abs(s), far = a / (s > 0 ? TOP : SIDE); if (far > 1) continue; dots.push({ a, far, row, x, y, end: Math.min(1, (1 - far) / 0.2) }); } }
-  const lit = [new Float32Array(dots.length), new Float32Array(dots.length)], rad = [new Float32Array(dots.length), new Float32Array(dots.length)], side = [memory(), memory()]; let t = 0, phase = 'idle', born = 0;
+  const lit = [new Float32Array(dots.length), new Float32Array(dots.length)], rad = [new Float32Array(dots.length), new Float32Array(dots.length)], side = [memory(), memory()]; let t = 0, phase = 'idle', born = 0, pour = 0, LQ = null; const LIQ_FILM = 4.6, LIQ_AMP = 6;
   return {
     /** idle · listening · thinking · speaking */
     set(ph) { if (ph === phase) return; if (phase === 'idle') { born = 0; for (const L of lit) L.fill(0); for (const Q of side) Q.clear(); } phase = ph; },
     /** the two levels of this moment, 0…1: the agent's voice and yours */
     push(agent, you) { side[0].lvl = Math.max(0, Math.min(1, agent || 0)); side[1].lvl = Math.max(0, Math.min(1, you || 0)); },
-    step(dt) { t += dt; born = Math.min(1, born + dt / 0.45); const show = phase === 'idle' ? 0 : OUT(born);
+    step(dt) { t += dt; born = Math.min(1, born + dt / 0.45); pour = phase === 'idle' ? Math.max(0, pour - dt / 1.4) : Math.min(1, pour + dt / 1.6); const show = phase === 'idle' ? 0 : OUT(born);
       for (let sd = 0; sd < 2; sd++) { const Q = side[sd], thinking = sd === 0 && phase === 'thinking', L = lit[sd]; Q.step(dt);
         for (let i = 0; i < dots.length; i++) { const { a, far, row, end } = dots[i]; let want, glow = 1;
           if (thinking) want = (0.5 + 0.5 * Math.cos(((a - t * 84) / 44 - row * 0.12) * 6.2832)) ** 5 * (1 - far) ** 0.7 * (row ? 0.7 : 1);
@@ -52,6 +52,21 @@ export function edge(radius = 33, width = 360) {
           const rest = (sd === 0 ? HERE.marked : HERE.you.marked)[Math.min(2, row)] * (1 - far) ** (0.9 + row * 0.3), level = Math.min(1, rest + L[i] * glow) * end;
           rad[sd][i] = level < 0.04 ? 0 : (ROWS.min + (ROWS.max - ROWS.min) * level) * HERE.inner ** row * (0.35 + 0.65 * show) * Math.min(1, show * 1.5); } } },
     /** g is scaled so that one unit is one of the screen's own pixels */
+    /** (round 153) the liquid along the whole edge of the screen (360 by h), as the phone's own design draws the agent: one black shape, poured out of
+     * the droplet at the side key (on the right edge at y `cy`) round both ways, as thick as a thin film where nothing is said and swelling where the
+     * voice has come to (the voice leaves the droplet and runs outward), in long smooth waves; drained back into the droplet when the agent is done */
+    liquid(g, colour = '#000', h = 800, cy = 297.5) { if (pour <= 0.001) return; const w = width, rr = radius + 8;
+      if (!LQ) { const pts = [], seg = (x0, y0, x1, y1) => { const n = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0) / 3)); for (let i = 0; i < n; i++) pts.push([x0 + ((x1 - x0) * i) / n, y0 + ((y1 - y0) * i) / n]); }, arc = (cx, cy0, a0) => { for (let i = 0; i < 12; i++) { const a = a0 + (i / 12) * (Math.PI / 2); pts.push([cx + Math.cos(a) * rr, cy0 + Math.sin(a) * rr]); } };
+        seg(rr, 0, w - rr, 0); arc(w - rr, rr, -Math.PI / 2); seg(w, rr, w, h - rr); arc(w - rr, h - rr, 0); seg(w - rr, h, rr, h); arc(rr, h - rr, Math.PI / 2); seg(0, h - rr, 0, rr); arc(rr, rr, Math.PI);
+        const n = pts.length, P = pts.map(([x, y], i) => { const [xa, ya] = pts[(i - 1 + n) % n], [xb, yb] = pts[(i + 1) % n], dx = xb - xa, dy = yb - ya, l = Math.hypot(dx, dy) || 1; return { x, y, nx: -dy / l, ny: dx / l, s: 0 }; });
+        let s = 0; for (let i = 1; i < n; i++) { s += Math.hypot(P[i].x - P[i - 1].x, P[i].y - P[i - 1].y); P[i].s = s; } const L = s + Math.hypot(P[0].x - P[n - 1].x, P[0].y - P[n - 1].y);
+        let k0 = 0, best = 1e9; for (let i = 0; i < n; i++) { const d = Math.hypot(P[i].x - w, P[i].y - cy); if (d < best) { best = d; k0 = i; } } LQ = { P, L, s0: P[k0].s, hg: new Float32Array(n), tmp: new Float32Array(n) }; }
+      const { P, L, s0, hg, tmp } = LQ, n = P.length, out = phase !== 'idle', reach = (out ? OUT(pour) : INOUT(pour)) * (L / 2 + 40), think = phase === 'thinking';
+      for (let i = 0; i < n; i++) { let d = Math.abs(P[i].s - s0); d = Math.min(d, L - d); const mask = smooth((reach - d) / 46), v = Math.max(side[1].ago(d / 230), side[0].ago(d / 230) * 0.8), wave = 0.5 + 0.5 * Math.sin(d / 52 - t * 2.1), crest = think ? 0.5 + 0.5 * Math.sin(d / 70 - t * 3.4) : 0;
+        hg[i] = mask * (LIQ_FILM + LIQ_AMP * Math.min(1, v * 1.25) * (0.45 + 0.55 * wave) + 2.2 * crest * out); }
+      for (let pass = 0; pass < 3; pass++) { for (let i = 0; i < n; i++) tmp[i] = (hg[(i - 1 + n) % n] + 2 * hg[i] + hg[(i + 1) % n]) / 4; hg.set(tmp); }
+      g.fillStyle = colour; g.beginPath(); for (let i = 0; i < n; i++) { const p = P[i]; if (i) g.lineTo(p.x - p.nx * 3, p.y - p.ny * 3); else g.moveTo(p.x - p.nx * 3, p.y - p.ny * 3); } g.closePath();
+      for (let i = n - 1; i >= 0; i--) { const p = P[i]; if (i === n - 1) g.moveTo(p.x + p.nx * hg[i], p.y + p.ny * hg[i]); else g.lineTo(p.x + p.nx * hg[i], p.y + p.ny * hg[i]); } g.closePath(); g.fill('evenodd'); },
     draw(g, ink, accent) { if (phase === 'idle') return; for (let sd = 0; sd < 2; sd++) { g.fillStyle = sd === 0 ? accent : ink; g.beginPath(); for (let i = 0; i < dots.length; i++) { const r = rad[sd][i]; if (r < 0.3) continue; const px = sd === 1 ? width - dots[i].x : dots[i].x; g.moveTo(px + r, dots[i].y); g.arc(px, dots[i].y, r, 0, 6.2832); } g.fill(); } },
   };
 }

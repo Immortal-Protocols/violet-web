@@ -228,10 +228,49 @@ function home2(c, k, t, base, liquid, held = 0, under = null) {
 // picture on the handset is in blocks, and moves. (The owner: "I want blocks as icons but I want all to work, all animations, all icons".)
 const HOMEAPPS = [['Music', 'music'], ['Recorder', 'recorder'], ['Calculator', 'calculator'], ['Compass', 'compass'], ['Notes', 'notes'], ['Maps', 'maps'], ['Arcade', 'chess'], ['Health', 'health'], ['Icons', 'pixels'], ['Store', 'store'], ['Settings', 'settings'], ['Community', 'globe'], ['Browser', 'browser']];
 const HOMEAT = [[24, 80, 672, 331], [24, 420, 332, 331], [364, 420, 332, 331], ...[760, 930, 1100, 1270, 1440].flatMap((y) => [[24, y, 332, 160], [364, y, 332, 160]])], HOMECV = {}, WIFI = ['#########', '.#######.', '..#####..', '...###...', '....#....'];
-let THEMED = false; export function setThemed(v) { THEMED = !!v; }   // (round 80) with a grade of the screen's own on, Home is drawn here always, and dark from the start (a grade reads dark pictures)
+// (round 123) the missions screen of the team's page (/screens/missions-feed.png, a picture of Violet OS in its light look): drawn in the screen's
+// own dark colours, the title and the status line kept, the lists under them scrolled (S.mission: how far, in the picture's points), and
+// below its end two more rows of the security missions, as the team's page has them
+let MFEED = null, MFEEDCV = null, MFEEDKEY = '';
+const MFEED_MORE = [['File Safety', 'Boss · File Access', '+480 pt'], ['App Sandbox', 'Medium · App Permissions', '+300 pt']];
+function feedDark() { if (!MFEED) MFEED = Object.assign(new Image(), { src: '/screens/missions-feed.png' }); if (!ok(MFEED)) return null; const key = TONE.join(); if (MFEEDCV && MFEEDKEY === key) return MFEEDCV; MFEEDKEY = key;
+  const cv = MFEEDCV || document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d', { willReadFrequently: true }); x.drawImage(MFEED, 0, 0, W, H); const d = x.getImageData(0, 0, W, H), p = d.data;
+  const hex = (n) => { const h = dk(n); return [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); }, G0 = hex('G'), B0 = hex('BOX'), I0 = hex('INK'), I2 = hex('INK2');
+  // the light picture's greys, by how light they are, onto the dark screen's: ink 30 > ink, muted 94 > ink 2, ground 221 > ground, card 242 > card
+  const A = [[0, I0], [30, I0], [94, I2], [221, G0], [242, B0], [255, B0.map((v) => v + 8)]], grey = (l) => { for (let k = 1; k < A.length; k++) if (l <= A[k][0]) { const u = (l - A[k - 1][0]) / (A[k][0] - A[k - 1][0]); return A[k - 1][1].map((v, j) => v + (A[k][1][j] - v) * u); } return A[A.length - 1][1]; };
+  for (let i = 0; i < p.length; i += 4) { const r = p[i], g = p[i + 1], b = p[i + 2], l = 0.3 * r + 0.59 * g + 0.11 * b, q = grey(l), ch = Math.max(r, g, b) - Math.min(r, g, b), k = ch > 60 ? 1 : ch / 60;
+    p[i] = Math.max(0, Math.min(255, q[0] + (r - l) * k)); p[i + 1] = Math.max(0, Math.min(255, q[1] + (g - l) * k)); p[i + 2] = Math.max(0, Math.min(255, q[2] + (b - l) * k)); }
+  x.putImageData(d, 0, 0); MFEEDCV = cv; return cv; }
+
+// (round 146) the same recolouring, in pieces: feedMapper() gives a function that recolours the picture's points from i0 to i1, and warmFeed()
+// does the whole picture while the page is idle (the first look at the missions did it in one go and stopped the page for 50 ms)
+function feedMapper() {
+  const hex = (n) => { const h = dk(n); return [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); }, G0 = hex('G'), B0 = hex('BOX'), I0 = hex('INK'), I2 = hex('INK2');
+  // the light picture's greys, by how light they are, onto the dark screen's: ink 30 > ink, muted 94 > ink 2, ground 221 > ground, card 242 > card
+  const A = [[0, I0], [30, I0], [94, I2], [221, G0], [242, B0], [255, B0.map((v) => v + 8)]], grey = (l) => { for (let k = 1; k < A.length; k++) if (l <= A[k][0]) { const u = (l - A[k - 1][0]) / (A[k][0] - A[k - 1][0]); return A[k - 1][1].map((v, j) => v + (A[k][1][j] - v) * u); } return A[A.length - 1][1]; };
+  return (p, i0, i1) => {
+  for (let i = i0; i < i1; i += 4) { const r = p[i], g = p[i + 1], b = p[i + 2], l = 0.3 * r + 0.59 * g + 0.11 * b, q = grey(l), ch = Math.max(r, g, b) - Math.min(r, g, b), k = ch > 60 ? 1 : ch / 60;
+    p[i] = Math.max(0, Math.min(255, q[0] + (r - l) * k)); p[i + 1] = Math.max(0, Math.min(255, q[1] + (g - l) * k)); p[i + 2] = Math.max(0, Math.min(255, q[2] + (b - l) * k)); }
+  }; }
+export function warmFeed() { if (typeof requestIdleCallback !== 'function') return; let cv = null, x = null, d = null, run = null, i = 0, key = '';
+  const step = (dl) => { if (!MFEED) MFEED = Object.assign(new Image(), { src: '/screens/missions-feed.png' }); if (!ok(MFEED)) { setTimeout(() => requestIdleCallback(step), 250); return; } const k = TONE.join(); if (MFEEDCV && MFEEDKEY === k) return;
+    if (!cv || key !== k) { key = k; cv = document.createElement('canvas'); cv.width = W; cv.height = H; x = cv.getContext('2d', { willReadFrequently: true }); x.drawImage(MFEED, 0, 0, W, H); d = x.getImageData(0, 0, W, H); run = feedMapper(); i = 0; requestIdleCallback(step); return; }
+    const n = d.data.length; while (i < n && dl.timeRemaining() > 2) { const j = Math.min(n, i + 4 * W * 16); run(d.data, i, j); i = j; } if (i < n) { requestIdleCallback(step); return; }
+    x.putImageData(d, 0, 0); MFEEDCV = cv; MFEEDKEY = key; };
+  requestIdleCallback(step); }
+function missionsScreen(c, scroll) { const cv = feedDark(); if (!cv) return false; const top = 184, bot = 1572;
+  c.drawImage(cv, 0, 0, W, top, 0, 0, W, top); if (ok(P.store)) c.drawImage(P.store, 0, 0, W, 72, 0, 0, W, 72);   /* (the status line of the page's own screens) */
+  c.save(); c.beginPath(); c.rect(0, top, W, bot - top); c.clip(); c.fillStyle = dk('G'); c.fillRect(0, top, W, bot - top); c.translate(0, -scroll); c.drawImage(cv, 0, top, W, bot - top, 0, top, W, bot - top);
+  // the rows past the picture's end, drawn as its rows are (a card, a name, a line, the points in a pill)
+  const pill = cv.getContext('2d').getImageData(512, 736, 1, 1).data; MFEED_MORE.forEach(([a, b2, pt], k) => { const y = 1568 + k * 190; c.fillStyle = dk('BOX'); box(c, 24, y, 672, 178, 22); c.fill(); c.fillStyle = dk('INK'); font(c, 40); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillText(a, 48, y + 82);
+    c.fillStyle = dk('INK2'); font(c, 29); c.fillText(b2, 48, y + 128); c.fillStyle = `rgb(${pill[0]},${pill[1]},${pill[2]})`; box(c, 502, y + 66, 126, 48, 24); c.fill(); c.fillStyle = dk('INK'); font(c, 29); c.textAlign = 'center'; c.fillText(pt, 565, y + 100); c.textAlign = 'left'; });
+  c.restore(); c.drawImage(cv, 0, bot, W, H - bot, 0, bot, W, H - bot); return true; }
+let BOARDKEY = true; export function setBoardKey(v) { BOARDKEY = !!v; }
+let EDGEWAY = 'liquid'; export function setEdgeWay(v) { EDGEWAY = v === 'dots' ? 'dots' : 'liquid'; }   // (round 153: the agent's voice as the liquid along the screen's edge, or as the dots in its upper corners)   // (round 124: the new story's leaderboard has no "Pick a mission" key)
+let THEMED = false, HOMEDARK = false; export function setThemed(v) { THEMED = !!v; } export function setHomeDark(v) { HOMEDARK = !!v; }   /* (round 114: the first Home, before the side key, in its dark drawing) */   // (round 80) with a grade of the screen's own on, Home is drawn here always, and dark from the start (a grade reads dark pictures)
 function drawnHome(name) {
   const st = iconStyle(); if (st === 'dots' && !THEMED) return null;
-  const dark = name === 'dark' || THEMED, cv = HOMECV[name] || (HOMECV[name] = Object.assign(document.createElement('canvas'), { width: W, height: H })), c = cv.getContext('2d'), now = performance.now() / 1000;
+  const dark = name === 'dark' || THEMED || HOMEDARK, cv = HOMECV[name] || (HOMECV[name] = Object.assign(document.createElement('canvas'), { width: W, height: H })), c = cv.getContext('2d'), now = performance.now() / 1000;
   const ground = dark ? dk('G') : G, tile = dark ? dk('BOX') : CARD, ink = dark ? dk('INK2') : INK2, strong = dark ? dk('INK') : INK;
   c.globalAlpha = 1; c.fillStyle = ground; c.fillRect(0, 0, W, H); c.textBaseline = 'alphabetic'; c.textAlign = 'left';
   font(c, 25, 500); c.fillStyle = strong; c.fillText('3:20', 48, 41); drawRows(c, WIFI, 574, 22, 20, 'bold');   // the bar at the head: the time, the signal, the battery as a plate with its figure
@@ -487,7 +526,7 @@ function run(c, t, S) {
     const seen = OUT((p - 0.8) / 0.2); if (p > 0 && seen > 0) { c.clip(); const sc = 0.955 + 0.045 * seen; c.translate(360, 800); c.scale(sc, sc); c.translate(-360, -800); c.globalAlpha = seen; agentScreen(c, t, R); const sink = INOUT((t - T.app + 0.55) / 0.6); if (sink > 0) { c.globalAlpha = sink; c.fillStyle = NIGHT; c.fillRect(0, 0, W, H); } }
     c.restore(); c.globalAlpha = 1;
     // the dots in the upper corners, over whatever is under them
-    if (!clear || p > 0.06) { c.save(); c.scale(2, 2); E.draw(c, p > 0.9 || clear ? NTEXT : INK, HOT); c.restore(); } }
+    if (!clear || p > 0.06) { c.save(); c.scale(2, 2); if (EDGEWAY === 'liquid') E.liquid(c, '#000'); else E.draw(c, p > 0.9 || clear ? NTEXT : INK, HOT); c.restore(); } }
   if (app > 0 && close <= 0) { c.save(); const sc = 0.965 + 0.035 * app; c.translate(360, 800); c.scale(sc, sc); c.translate(-360, -800); c.globalAlpha = app; game(c, t - T.app, S.game); c.restore(); c.globalAlpha = 1; }
 
   // (with the screen left empty at the start, Home goes out softly before the round begins again)
@@ -627,7 +666,7 @@ function boardScreen(c, t) { askFaces(); const B = BOARD_T, cMain = c; c.fillSty
   for (let i = 0; i < BOARD.length; i++) { if (i === ME) continue; row(i, i === 3 ? lerp(rowY(3), rowY(4), up1) : i === 2 ? lerp(rowY(2), rowY(3), up2) : rowY(i)); } row(ME, lerp(rowY(4), rowY(2), up));
   // more of them under the tenth, lost in the ground; then the key
   c.fillStyle = dk('G'); for (let q = 0; q < 14; q++) { c.globalAlpha = ((q + 1) / 14) ** 1.6; c.fillRect(0, 1336 + q * 8, W, 9); } c.globalAlpha = 1; c.fillRect(0, 1444, W, H - 1444);
-  { const inn = sp(t - 0.55, 1, 0.5), pr = clamp((t - B.press) / 0.14) * (1 - clamp((t - B.press - 0.3) / 0.3)); if (inn > 0) { c.save(); c.globalAlpha = clamp(inn * 1.4); c.translate(0, (1 - inn) * 46); const g = 1 - 0.022 * pr; c.translate(360, 1500); c.scale(g, g); c.translate(-360, -1500);
+  { const inn = sp(t - 0.55, 1, 0.5), pr = clamp((t - B.press) / 0.14) * (1 - clamp((t - B.press - 0.3) / 0.3)); if (inn > 0 && BOARDKEY) { c.save(); c.globalAlpha = clamp(inn * 1.4); c.translate(0, (1 - inn) * 46); const g = 1 - 0.022 * pr; c.translate(360, 1500); c.scale(g, g); c.translate(-360, -1500);
       box(c, 24, 1440, 672, 120, 16); c.fillStyle = HOT; c.fill(); if (pr > 0) { c.globalAlpha *= 0.22 * pr; c.fillStyle = '#000'; c.fill(); c.globalAlpha = clamp(inn * 1.4); }
       c.fillStyle = NIGHT; c.textBaseline = 'middle'; c.textAlign = 'left'; font(c, 44); c.fillText('Pick a mission', 60, 1502); c.textAlign = 'right'; font(c, 34, 300); c.fillText('+ pt', 660, 1502); c.restore(); } }
   c.textAlign = 'left'; c.textBaseline = 'alphabetic'; }
@@ -636,10 +675,10 @@ export function screenPlayer({ game = 'raid' } = {}) {
   const S = { start: 'side', E: edge(33), R: ring(90) }; S.R.view = 'list'; S.R.bars = { h: Array.from({ length: WAVE }, (_, i) => (i < 5 ? 0 : 0.5 + 0.45 * Math.sin(i * 1.7) * Math.sin(i * 0.6))), l: 0.34, acc: 0 }; S.R.talk = 'centre'; S.game = game; S.R.game = game;
   const f = (c, t) => { S.E.set(t < T.send ? 'listening' : 'thinking'); S.R.set(t < T.say ? 'idle' : t < T.send ? 'listen' : 'think'); S.E.push(0, 0.4); S.R.push(0.4); S.E.step(0.016); S.R.step(0.016);
     // (round 99) a cut in what the screen shows (its time leaping) is let go softly: what was there stays over the new for half a second
-    { const nx = performance.now(), dtx = Math.min(0.1, (nx - (S.xAt || nx)) / 1000); S.xAt = nx; if (S.tWas != null && Math.abs(t - S.tWas) > 1.6 && S.board == null && !S.bk && typeof document !== 'undefined') { if (!S.xCv) S.xCv = document.createElement('canvas'); S.xCv.width = c.canvas.width; S.xCv.height = c.canvas.height; S.xCv.getContext('2d').drawImage(c.canvas, 0, 0); S.xf = 0; } S.tWas = t; S.xDt = dtx; }
+    { const nx = performance.now(), dtx = Math.min(0.1, (nx - (S.xAt || nx)) / 1000); S.xAt = nx; if (S.tWas != null && (Math.abs(t - S.tWas) > 1.6 || S.mWas !== (S.mission != null)) && S.board == null && !S.bk && typeof document !== 'undefined') { if (!S.xCv) S.xCv = document.createElement('canvas'); S.xCv.width = c.canvas.width; S.xCv.height = c.canvas.height; S.xCv.getContext('2d').drawImage(c.canvas, 0, 0); S.xf = 0; } S.tWas = t; S.mWas = S.mission != null; S.xDt = dtx; }   /* (mWas, round 123: to and from the missions screen it crossfades too) */
     c.save(); c.globalAlpha = 1; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; // (S.board 0…1, round 95: the leaderboard over the run; it comes and goes in a short fade of its own, whichever way the page is going)
     { const now = performance.now(), dtb = Math.min(0.1, (now - (S.bAt || now)) / 1000), on = S.board != null; S.bAt = now; if (on) S.bU = S.board; let k = S.bk || 0; k += ((on ? 1 : 0) - k) * (1 - Math.exp(-dtb * 4.6));   /* (round 98: a slower change) */ if (on && k > 0.985) k = 1; if (!on && k < 0.015) k = 0; S.bk = k;
-      if (k < 1) run(c, t, S); if (k >= 1) boardScreen(c, S.bU); else if (k > 0) { if (!S.bCv) { S.bCv = document.createElement('canvas'); S.bCv.width = W; S.bCv.height = H; } const bc = S.bCv.getContext('2d'); bc.save(); boardScreen(bc, S.bU); bc.restore(); c.globalAlpha = k; c.drawImage(S.bCv, 0, 0); c.globalAlpha = 1; } }
+      if (k < 1) { let shown = false; if (S.mission != null) { if (S.mS == null || still) { S.mS = S.mission; S.mV = 0; } else { const hh = Math.min(0.1, S.xDt || 0.016); S.mS += (S.mission - S.mS) * (1 - Math.exp(-8 * hh)); S.mV = 0; if (Math.abs(S.mission - S.mS) < 0.05) S.mS = S.mission; }   /* (round 132: as the team's page, a swipe to the stage's place) */   /* (round 124: the page sets the scroll as it goes; this only takes the edge off) */ shown = missionsScreen(c, S.mS); } else S.mS = null; if (!shown) run(c, t, S); } if (k >= 1) boardScreen(c, S.bU); else if (k > 0) { if (!S.bCv) { S.bCv = document.createElement('canvas'); S.bCv.width = W; S.bCv.height = H; } const bc = S.bCv.getContext('2d'); bc.save(); boardScreen(bc, S.bU); bc.restore(); c.globalAlpha = k; c.drawImage(S.bCv, 0, 0); c.globalAlpha = 1; } }
     c.restore(); if (S.xf != null && S.xf < 1) { S.xf += S.xDt / 0.55; c.save(); c.globalAlpha = 1 - smooth(clamp(S.xf)); c.drawImage(S.xCv, 0, 0, W, H); c.restore(); } };
   f.S = S; return f;   // (f.S.clear, round 93: the page says when the handset is seen through)
 }

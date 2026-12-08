@@ -8,6 +8,7 @@ html[data-og] body { color: var(--ink); }
 html[data-og] :is(#ground, .bd-sky, .bd-grain, #studio-bg) { display: none !important; }
 #field, #one-pic { position: fixed; z-index: 0; inset: 0; display: block; width: 100%; height: 100%; pointer-events: none; }
 #field[hidden], #one-pic[hidden] { display: none; }
+html[data-gover='1'] #field { z-index: 1; mix-blend-mode: overlay; }   /* (round 116: a surface over the look's own ground: it lightens and darkens the sky under it) */
 #one-pic { overflow: hidden; background: #151515; }
 #one-pic i { position: absolute; inset: 0; background: center / cover no-repeat; }
 #one-pic.soft i { inset: -7%; background-size: 100% 100%; filter: blur(30px); }   /* (a studio ground: the tiny picture over the whole window, out of focus) */
