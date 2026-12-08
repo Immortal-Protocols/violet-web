@@ -1,47 +1,52 @@
 /* ── (round 191) the page in the OS's Studio: setting "design of the page" = studio (html[data-design='studio']); the canvas is taste/violet-studio.
-   A white page with the one black phone on it; the words on #f0f0f0 tiles, radius 23; one face at 400 to read (SF Pro, Inter elsewhere), thin rounded
-   letters for the headlines (SF Pro Rounded Light, Nunito elsewhere); the one dark thing a key: black, white label, radius 19. No lines, no shadows,
-   no haze. The frame round the part and its wire are Studio's (round 192); the list of the stages at the right is one tile (after the kit page).
-   Nothing here applies with the design "now". */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400&family=Nunito:wght@300&display=swap');
+   (round 193, the owner: "I don't like the font, and I don't like the containers the text sits in"; "the rounded corners round the frame should be
+   square, no connecting dot"; "another background, the background setting doesn't work here"; on a phone "a nice sans serif, the things at the
+   bottom with a blurred, semi-transparent background"; "better spacing, hierarchy and typography")
+   One sans, no rounded letters: SF Pro (Inter elsewhere), headlines at 500, tight. The words sit on frosted glass (white at 58%, blur 24px), not on
+   grey tiles. The frame is square, 1.5px of the ink, with its name above it and a line to the words, no dot. The ground: stone (a warm mid grey,
+   textured, with grain), the page's own (the background settings), grain (the light grey of round 192) or white. Nothing here applies with "now". */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap');
 
 html[data-design='studio'] {
-  --st-ground: #ffffff; --st-tile: #f0f0f0; --st-hover: #e8e8e8; --st-held: #e0e0e0; --st-ink: #0f0f0f; --st-soft: rgb(15 15 15 / .62); --st-faint: rgb(15 15 15 / .42);
-  --st-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, system-ui, sans-serif; --st-round: "SF Pro Rounded", ui-rounded, Nunito, system-ui, sans-serif;
-  --st-ease: cubic-bezier(.16, 1, .3, 1);
+  --st-ground: #b9b8b3; --st-glass: rgb(255 255 255 / .58); --st-glass-edge: rgb(255 255 255 / .55); --st-held: rgb(255 255 255 / .92); --st-hover: rgb(255 255 255 / .75);
+  --st-ink: #0f0f0f; --st-soft: rgb(15 15 15 / .62); --st-faint: rgb(15 15 15 / .45);
+  --st-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, system-ui, sans-serif; --st-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, system-ui, sans-serif;
+  --st-blur: blur(24px) saturate(1.35); --st-ease: cubic-bezier(.16, 1, .3, 1);
   background: var(--st-ground);
 }
-html[data-design='studio'] body { --ink: var(--st-ink); --ground: var(--st-ground); --tc: var(--st-ink); --accent: var(--st-ink); --hi: var(--st-ink); background: var(--st-ground); color: var(--st-ink); font-family: var(--st-sans); }
-/* the ground: the page's own, no sky and no surface behind the phone. (round 192, the owner: "a textured grey background with some grain")
-   grain: a light grey with a soft texture in it (a turbulence, very low, so it reads as paper, not as a cloud) and film grain over it, both
-   pictures drawn once; the tiles go a step lighter than the ground then, as Studio's sheet does on its grey. white: the OS's plain white. */
-html[data-design='studio'] :is(#field, #one-pic, .one-grain, .one-blocks) { display: none !important; }
-html[data-design='studio'][data-stground='grain'] { --st-ground: #e4e4e2; --st-tile: #f5f5f4; --st-hover: #f9f9f8; --st-held: #ffffff; }
-html[data-design='studio'][data-stground='grain'] body::before, html[data-design='studio'][data-stground='grain'] body::after { content: ''; position: fixed; z-index: 0; inset: 0; pointer-events: none; }
-html[data-design='studio'][data-stground='grain'] body::before { opacity: .32; mix-blend-mode: multiply;
+html[data-design='studio'] body { --ink: var(--st-ink); --tc: var(--st-ink); --accent: var(--st-ink); --hi: var(--st-ink); color: var(--st-ink); font-family: var(--st-sans); }
+html[data-design='studio']:not([data-stground='page']) body { --ground: var(--st-ground) !important; background: var(--st-ground) !important; }
+/* the ground. stone (first): a warm mid grey, a soft texture (a turbulence so low it reads as a sheet, not a cloud) and film grain; grain: round 192's
+   light grey; white: the OS's white; page: the page's own ground, so the settings of the background tab work (the field, the pictures) */
+html[data-design='studio']:not([data-stground='page']) :is(#field, #one-pic, .one-grain, .one-blocks) { display: none !important; }
+html[data-design='studio'][data-stground='grain'] { --st-ground: #e4e4e2; }
+html[data-design='studio'][data-stground='white'] { --st-ground: #ffffff; --st-glass: rgb(240 240 240 / .7); --st-glass-edge: rgb(255 255 255 / 0); }
+html[data-design='studio']:is([data-stground='stone'], [data-stground='grain']) body::before, html[data-design='studio']:is([data-stground='stone'], [data-stground='grain']) body::after { content: ''; position: fixed; z-index: 0; inset: 0; pointer-events: none; }
+html[data-design='studio']:is([data-stground='stone'], [data-stground='grain']) body::before { opacity: .34; mix-blend-mode: multiply;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='900'%3E%3Cfilter id='t'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.011 .014' numOctaves='3' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .49 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23t)'/%3E%3C/svg%3E") 0 0 / 900px 900px; }
-html[data-design='studio'][data-stground='grain'] body::after { opacity: calc(var(--n-stgr, .5) * .9); mix-blend-mode: multiply;
+html[data-design='studio']:is([data-stground='stone'], [data-stground='grain']) body::after { opacity: calc(var(--n-stgr, .5) * .9); mix-blend-mode: multiply;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .3 0 0 0 0 .3 0 0 0 .38 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E") 0 0 / 220px 220px; }
+/* glass: what the words, the bar and the list sit on */
+html[data-design='studio'] :is(.bar, .one-nav, [data-way='box'] .bx-say) { background: var(--st-glass); -webkit-backdrop-filter: var(--st-blur); backdrop-filter: var(--st-blur); box-shadow: inset 0 0 0 1px var(--st-glass-edge); }
 
 /* the bar: the name and the key in one tile, in the middle (the kit page's bar) */
-html[data-design='studio'] .bar { left: 50%; right: auto; top: 14px; height: auto; translate: -50% 0; gap: 18px; padding: 5px 5px 5px 20px; border-radius: 999px; background: var(--st-tile); color: var(--st-ink); font-family: var(--st-sans); }
+html[data-design='studio'] .bar { left: 50%; right: auto; top: 14px; height: auto; translate: -50% 0; gap: 18px; padding: 5px 5px 5px 20px; border-radius: 999px; color: var(--st-ink); font-family: var(--st-sans); }
 html[data-design='studio'] .bar::before, html[data-design='studio'] .bar-blur { display: none; }
-html[data-design='studio'] .bar .mark { font: 400 15px/22px var(--st-sans); letter-spacing: 0; color: var(--st-ink); }
+html[data-design='studio'] .bar .mark { font: 500 15px/22px var(--st-display); letter-spacing: -0.01em; color: var(--st-ink); }
 html[data-design='studio'][data-way] .bar .key.buy { display: flex; gap: 8px; align-items: center; height: 38px; min-height: 0; padding: 0 18px; border: 0; border-radius: 999px; box-shadow: none; background: var(--st-ink); color: #fff;
   font: 400 14px/1 var(--st-sans); letter-spacing: 0; text-transform: none; transition: background-color 250ms var(--st-ease), scale 160ms var(--st-ease); }
 html[data-design='studio'][data-way] .bar .key.buy b { font-weight: 400; color: rgb(255 255 255 / .62); background: none; padding: 0; border-radius: 0; }
 html[data-design='studio'][data-way] .bar .key.buy:active { scale: .97; }
 @media (hover: hover) and (pointer: fine) { html[data-design='studio'][data-way] .bar .key.buy:hover { background: #2a2a2a; color: #fff; } }
 
-/* the words of a stage: one tile; the headline thin and rounded, the line under it soft; the key black and the tile's width */
-html[data-design='studio'][data-way='box'] .bx-say { border: 0; border-radius: 23px; background: var(--st-tile); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none;
-  padding: 22px 24px 24px; gap: 8px; width: min(30vw, 360px); font: 400 15px/22px var(--st-sans); letter-spacing: 0; color: var(--st-ink); }
-html[data-design='studio'][data-way='box'] .bx-say :is(h1, h2) { font: 300 44px/48px var(--st-round); letter-spacing: -0.01em; color: var(--st-ink); min-height: 0; }
-html[data-design='studio'][data-way='box'] .bx-say p { font: 400 15px/22px var(--st-sans); color: var(--st-soft); min-height: 0; }
+/* the words of a stage: on glass. A clear order: the headline (500, tight), the line under it (soft), the key (black, the glass's width) */
+html[data-design='studio'][data-way='box'] .bx-say { border: 0; border-radius: 20px; padding: 24px 26px 26px; gap: 10px; width: min(30vw, 380px); font: 400 15px/22px var(--st-sans); letter-spacing: 0; color: var(--st-ink); }
+html[data-design='studio'][data-way='box'] .bx-say :is(h1, h2) { font: 500 36px/39px var(--st-display); letter-spacing: -0.032em; color: var(--st-ink); min-height: 0; text-wrap: balance; }
+html[data-design='studio'][data-way='box'] .bx-say p { font: 400 15px/22px var(--st-sans); letter-spacing: -0.005em; color: var(--st-soft); min-height: 0; max-width: 32em; }
 html[data-design='studio'][data-way='box'] .bx-say.on:not(.typed) :is(h1, h2)::after { display: none; }
 html[data-design='studio'][data-way='box'] .bx-say :is(p, .key) { filter: none; }
-html[data-design='studio'][data-way='box'] .bx-say .key { justify-self: stretch; display: grid; place-items: center; height: 52px; min-height: 0; margin-top: 10px; padding: 0 18px; border: 0; border-radius: 19px; box-shadow: none;
-  background: var(--st-ink); color: #fff; font: 400 15px/22px var(--st-sans); letter-spacing: 0; text-transform: none; transition: background-color 250ms var(--st-ease), scale 160ms var(--st-ease), opacity 620ms var(--st-ease); }
+html[data-design='studio'][data-way='box'] .bx-say .key { justify-self: stretch; display: grid; place-items: center; height: 48px; min-height: 0; margin-top: 8px; padding: 0 18px; border: 0; border-radius: 12px; box-shadow: none;
+  background: var(--st-ink); color: #fff; font: 500 15px/22px var(--st-sans); letter-spacing: 0; text-transform: none; transition: background-color 250ms var(--st-ease), scale 160ms var(--st-ease), opacity 620ms var(--st-ease); }
 html[data-design='studio'][data-way='box'] .bx-say .key.quiet { background: var(--st-held); color: var(--st-ink); }
 html[data-design='studio'][data-way='box'] .bx-say .key:active { scale: .98; }
 html[data-design='studio'] :is(.bx-say .key, .bar .key.buy, .one-nav a) { touch-action: manipulation; -webkit-user-select: none; user-select: none; }
@@ -51,53 +56,48 @@ html[data-design='studio'] :is(.bx-say .key, .bar .key.buy, .one-nav a):focus-vi
 html[data-design='studio'] .bx-say.on { animation: st-in 480ms var(--st-ease) both; }
 @keyframes st-in { from { opacity: 0; translate: 0 8px; } }
 /* the order's list and the equation inside the tile */
-html[data-design='studio'] .bx-say[data-get] .bx-get li { border-color: transparent; background: var(--st-held); border-radius: 14px; padding: 10px 14px; margin-bottom: 3px; }
+html[data-design='studio'] .bx-say[data-get] .bx-get li { border-color: transparent; background: var(--st-held); border-radius: 10px; padding: 10px 14px; margin-bottom: 3px; }
 
 /* the points as they come: a figure in the tile's foot, thin and rounded like Studio's figures */
 html[data-design='studio'][data-way='box'] .bx-say.pts-room { padding-bottom: 92px; }
-html[data-design='studio'][data-way='box'] .one-pts span { font: 300 56px/1 var(--st-round); letter-spacing: -0.01em; color: var(--st-ink); box-shadow: none; padding: 0; }
+html[data-design='studio'][data-way='box'] .one-pts span { font: 500 52px/1 var(--st-display); letter-spacing: -0.035em; color: var(--st-ink); box-shadow: none; padding: 0; }
 html[data-design='studio'] .one-pts small { font: 400 15px var(--st-sans); color: var(--st-soft); }
-html[data-design='studio'] .one-pts i { border-radius: 50%; }
+html[data-design='studio'] .one-pts i { border-radius: 0; }
 /* the field for updates, in the opening's tile: white on the tile, Studio's row corner */
-html[data-design='studio'] .bx-say :is(input, form input) { height: 48px; padding: 0 16px; border: 0; border-radius: 14px; background: var(--st-held); color: var(--st-ink); font: 400 15px/22px var(--st-sans); box-shadow: none; }
+html[data-design='studio'] .bx-say :is(input, form input) { height: 48px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--st-held); color: var(--st-ink); font: 400 16px/22px var(--st-sans); box-shadow: none; }
 html[data-design='studio'] .bx-say input::placeholder { color: var(--st-faint); }
 
 /* (round 192, the owner: "make that box highlighting visible like we had before"; "remove the darken effect round the box") the frame round the
-   part and its wire to the words are back, in Studio's hand: a whole frame with Studio's corner, 1.5px of the ink, its name small above it. No veil. */
+   part and its wire to the words; (round 193) square, 1.5px of the ink, its name small above it, the line with no dot at its end. No veil. */
 html[data-design='studio'] .one-focus { display: none !important; }
-html[data-design='studio'][data-way='box'] .bx-t { display: block; border: 1.5px solid var(--st-ink) !important; border-radius: 22px; color: var(--st-ink); mix-blend-mode: normal !important; background: none !important; }
+html[data-design='studio'][data-way='box'] .bx-t { display: block; border: 1.5px solid var(--st-ink) !important; border-radius: 0; color: var(--st-ink); mix-blend-mode: normal !important; background: none !important; }
 html[data-design='studio'][data-way='box'] .bx-t :is(i, u) { display: none !important; }
-html[data-design='studio'][data-way='box'] .bx-t b { left: 14px; bottom: calc(100% + 8px); font: 400 13px/18px var(--st-sans); letter-spacing: 0; color: var(--st-ink) !important; }
+html[data-design='studio'][data-way='box'] .bx-t b { left: -1.5px; bottom: calc(100% + 7px); font: 500 13px/18px var(--st-sans); letter-spacing: 0; color: var(--st-ink) !important; }
 html[data-design='studio'][data-way='box'] .bx-wire { display: block; mix-blend-mode: normal; }
-html[data-design='studio'][data-way='box'] .bx-wire polyline { stroke: var(--st-ink); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-html[data-design='studio'][data-way='box'] .bx-wire rect { fill: var(--st-ink); rx: 2.5px; }
+html[data-design='studio'][data-way='box'] .bx-wire polyline { stroke: var(--st-ink); stroke-width: 1.5; stroke-linecap: butt; stroke-linejoin: miter; }
+html[data-design='studio'][data-way='box'] .bx-wire rect { display: none; }
 
-/* the stages at the right (after the kit page's list; round 192, rebuilt: "the right side is not well laid out"): one tile, the names set left
-   in it, the current one held in a lighter pill with a black dot before it (the one dark thing of the list); the rest faint. Kept clear of the words. */
-html[data-design='studio'] .one-line { display: none !important; }
-@media (min-width: 1200px) {
-  html[data-design='studio'][data-way='box'] .one-nav { display: block; right: 20px; padding: 6px; border-radius: 23px; background: var(--st-tile); font: 400 13px/18px var(--st-sans); }
-  html[data-design='studio'] .one-nav ol { gap: 0; }
-  html[data-design='studio'] .one-nav li { transform: none !important; opacity: 1 !important; }
-  html[data-design='studio'] .one-nav a { position: relative; height: auto; padding: 6px 16px 6px 26px; border-radius: 999px; justify-content: flex-start; color: var(--st-faint); transition: background-color 250ms var(--st-ease), color 250ms var(--st-ease); }
-  html[data-design='studio'] .one-nav a span { transform: none !important; transition: none; }
-  html[data-design='studio'] .one-nav a i { position: absolute; left: 12px; top: 50%; width: 5px; height: 5px; margin-top: -2.5px; border-radius: 50%; background: var(--st-ink); opacity: 0; transform: scale(.4) !important; transition: opacity 250ms var(--st-ease), transform 250ms var(--st-ease); }
-  html[data-design='studio'] .one-nav a.on { background: var(--st-held); color: var(--st-ink); }
-  html[data-design='studio'] .one-nav a.on i { opacity: 1; transform: none !important; background: var(--st-ink); }
-}
-@media (min-width: 1200px) and (hover: hover) and (pointer: fine) { html[data-design='studio'] .one-nav a:hover { color: var(--st-ink); } }
+/* the stages at the right (round 193, the owner: "only text on hover … satisfying to play with and functional"): the page's own navigation line
+   (src/oneline.js) in Studio's ink: a tick a stage, the current one longer and black; as the pointer comes near the ticks reach out to it, most
+   where it is nearest, and only the stage pointed at is named, in a glass pill. A press goes there; a drag scrubs the page. The list is not shown. */
+html[data-design='studio'] .one-nav { display: none !important; }
+html[data-design='studio'] .one-line { --lc: var(--st-ink); --nvc: var(--st-ink) !important; color: var(--st-ink); }
+html[data-design='studio'] .one-line .ln-name { font: 500 13px/18px var(--st-sans) !important; letter-spacing: -0.005em; color: var(--st-ink); }
+html[data-design='studio'] .one-line[data-at='right'] .ln-hover { padding: 5px 12px; margin-left: -14px; border-radius: 10px; background: var(--st-held); -webkit-backdrop-filter: var(--st-blur); backdrop-filter: var(--st-blur); box-shadow: inset 0 0 0 1px var(--st-glass-edge);
+  transition: opacity 200ms var(--st-ease), translate 260ms var(--st-ease); }
+html[data-design='studio'] .one-line:not(.other) .ln-hover { translate: 6px 0; }
 
-/* on a phone: the bar the whole width, the key filling it; the tile at the foot, the headline a step smaller */
+/* on a phone: the bar the whole width, the key filling it; the words at the foot on frosted glass, semi-transparent, the phone seen through it */
 @media (max-width: 820px) {
   html[data-design='studio'] .bar { left: 10px; right: 10px; top: max(10px, env(safe-area-inset-top)); translate: none; padding: 5px 5px 5px 18px; }
-  html[data-design='studio'][data-way] .bar .key.buy { flex: 1; justify-content: center; height: 44px; font-size: 15px; }
-  html[data-design='studio'][data-way='box'] .bx-say { width: auto; padding: 18px 20px 20px; border-radius: 23px; }
-  html[data-design='studio'][data-way='box'] .bx-say :is(h1, h2) { font-size: 32px; line-height: 36px; }
-  html[data-design='studio'][data-way='box'] .bx-say .key { height: 50px; }
-  html[data-design='studio'] .one-focus i { background: rgb(255 255 255 / calc(var(--n-mfd, 0.15) * 2.6)); }
-  html[data-design='studio']:is([data-clean], [data-setoff]) .bar { padding: 0; background: none; }   /* (the key alone: no grey rim round it) */
-  html[data-design='studio'][data-way='box'] .bx-say.pts-room { padding-bottom: 84px !important; }
-  html[data-design='studio'][data-way='box'] .one-pts span { font-size: 46px; }
+  html[data-design='studio'][data-way] .bar .key.buy { flex: 1; justify-content: center; height: 44px; font: 500 15px/1 var(--st-sans); }
+  html[data-design='studio']:is([data-clean], [data-setoff]) .bar { padding: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }   /* (the key alone) */
+  html[data-design='studio'][data-way='box'] .bx-say { width: auto; padding: 18px 20px 20px; gap: 6px; border-radius: 22px; --st-glass: rgb(255 255 255 / .52); }
+  html[data-design='studio'][data-way='box'] .bx-say :is(h1, h2) { font-size: 27px; line-height: 30px; letter-spacing: -0.028em; }
+  html[data-design='studio'][data-way='box'] .bx-say p { font-size: 15px; line-height: 21px; }
+  html[data-design='studio'][data-way='box'] .bx-say .key { height: 48px; margin-top: 10px; }
+  html[data-design='studio'][data-way='box'] .bx-say.pts-room { padding-bottom: 80px !important; }
+  html[data-design='studio'][data-way='box'] .one-pts span { font-size: 42px; }
 }
 @media (prefers-reduced-motion: reduce) {
   html[data-design='studio'] .bx-say.on { animation: none; }
