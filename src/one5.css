@@ -17,8 +17,8 @@ html[data-design='studio'] {
   --st-ink: #0f0f0f; --st-soft: rgb(15 15 15 / .62); --st-faint: rgb(15 15 15 / .45);
   --st-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, system-ui, sans-serif; --st-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, system-ui, sans-serif;
   --st-blur: blur(24px) saturate(1.35); --st-ease: cubic-bezier(.16, 1, .3, 1);
-  background: var(--st-ground);
 }
+html[data-design='studio']:not([data-stground='page']) { background: var(--st-ground); }   /* (round 200: with "page" the page's own ground shows: the background tab) */
 html[data-design='studio'] body { --ink: var(--st-ink); --tc: var(--st-ink); --accent: var(--st-ink); --hi: var(--st-ink); color: var(--st-ink); font-family: var(--st-sans); }
 html[data-design='studio']:not([data-stground='page']) body { --ground: var(--st-ground) !important; background: var(--st-ground) !important; }
 /* the ground. stone (first): a warm mid grey, a soft texture (a turbulence so low it reads as a sheet, not a cloud) and film grain; grain: round 192's
@@ -260,3 +260,13 @@ html[data-design='studio']:is([data-stbox='wire blur'], [data-stbox='wire'], [da
   html[data-design='studio'][data-stmob='sheet']:is([data-stbox='wire blur'], [data-stbox='wire'], [data-stbox='wire round'])[data-way='box'] .bx-say { background: rgb(255 255 255 / .1); -webkit-mask: none; mask: none; box-shadow: inset 0 1.5px 0 var(--st-ink); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); padding-top: 22px; }
   html[data-design='studio'][data-stmob='sheet']:is([data-stbox='studio'], [data-stbox='studio blur'])[data-way='box'] .bx-say { background: var(--st-box); -webkit-mask: none; mask: none; border-radius: 23px 23px 0 0; padding-top: 22px; }
 }
+
+/* (round 200) on a dark ground of the background tab (Studio's ground "page"), the ink turns: white words, white frames and lines, a white key
+   with black words, the Studio tiles dark */
+html[data-design='studio'][data-stground='page'][data-stdark='dark'] { --st-ink: #f2f2f0; --st-soft: rgb(242 242 240 / .64); --st-faint: rgb(242 242 240 / .45); }
+html[data-design='studio'][data-stground='page'][data-stdark='dark']:is([data-stbox='wire blur'], [data-stbox='wire'], [data-stbox='wire round'], [data-stbox='studio'], [data-stbox='studio blur']) {
+  --st-box-soft: rgb(242 242 240 / .66); --st-key: #f2f2f0; --st-on-key: #0f0f0f; }
+html[data-design='studio'][data-stground='page'][data-stdark='dark']:is([data-stbox='wire blur'], [data-stbox='wire round']) { --st-box: rgb(0 0 0 / .12); }
+html[data-design='studio'][data-stground='page'][data-stdark='dark'][data-stbox='studio'] { --st-box: #222221; --st-pill: #222221; --st-held: #2e2e2d; }
+html[data-design='studio'][data-stground='page'][data-stdark='dark'][data-stbox='studio blur'] { --st-box: rgb(30 30 30 / .5); --st-pill: rgb(30 30 30 / .7); --st-held: rgb(255 255 255 / .1); }
+html[data-design='studio'][data-stground='page'][data-stdark='dark'] .one-line .ln-name { color: var(--st-ink); }
