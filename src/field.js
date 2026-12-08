@@ -96,7 +96,7 @@ export function field() {
     return s2 === 0 ? [L, L, L] : [f(h + 1 / 3), f(h), f(h - 1 / 3)]; };
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   const rgb = (h) => { const n = parseInt(h.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
-  let on = false, mode = 0, tone = TONES.dark, grain = GRAIN.film, d = 1, last = -1, sized = '';
+  let on = false, mode = 0, tone = TONES.dark, grain = GRAIN.film, gm = 1, d = 1, last = -1, sized = '';
   // a picture or a film as the ground's colour
   const tex = gl.createTexture(); let src = '', media = null, ready = false, isVideo = false, tw = 1, th = 1, blur = 4, dim = 0, plain = 0, ms = 30, ma = 1, mv = 1, hu = 0, sa = 1, li = 0, ga = 90, gd = 0;
   gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([20, 20, 20, 255])); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
@@ -116,16 +116,16 @@ export function field() {
   return { ok: true,
     // which ground, in which tone ({ base, ink, light }), how much grain; a picture or a film ({ src, video }) with its blur (0…8) and dim
     // (0…1), "plain" (the picture as it is, without the sheet's own light); and the growing pattern's numbers (rd: { feed, kill, zoom })
-    set(o) { if (o.on !== undefined) { on = o.on; cv.hidden = !on; } if (o.mode) { rdOn = o.mode === 'react'; mode = Math.max(0, FIELDS.indexOf(o.mode)); } if (o.tone) tone = o.tone; if (o.grain) grain = GRAIN[o.grain] ?? GRAIN.film;
+    set(o) { if (o.on !== undefined) { on = o.on; cv.hidden = !on; } if (o.mode) { rdOn = o.mode === 'react'; mode = Math.max(0, FIELDS.indexOf(o.mode)); } if (o.tone) tone = o.tone; if (o.grain) grain = GRAIN[o.grain] ?? GRAIN.film; if (o.gmul !== undefined) gm = o.gmul;   /* (round 167: the grain on a phone, by its own slider) */
       if ('tex' in o) take(on ? o.tex : null); if (o.blur !== undefined) blur = o.blur; if (o.dim !== undefined) dim = o.dim; if (o.plain !== undefined) plain = o.plain ? 1 : 0; if (o.mosaic) { ms = o.mosaic.size; ma = o.mosaic.amt; mv = o.mosaic.speed; } if (o.colour) { hu = o.colour.hue; sa = o.colour.sat; li = o.colour.light; ga = o.colour.angle; gd = o.colour.grad; } if (o.rd) { feed = o.rd.feed; kill = o.rd.kill; if (o.rd.zoom !== zoom) { zoom = o.rd.zoom; rdSize = ''; } } last = -1; },
     // every frame: time and where the light is (0…1 across and up the window). The sheets are drawn anew 24 times a second; a film and the
     // growing pattern go on every frame
     frame(time, lx, ly) { if (!on) return; size(); const f = still ? 0 : Math.floor(time * 24), live = (isVideo && media) || rdOn; if (f === last && !live) return; last = f;
       if (rdOn) { const h0 = Math.round(220 / zoom), w0 = Math.round(h0 * cv.width / cv.height), k = `${w0}x${h0}`; if (k !== rdSize || !rd) { rdSize = k; rd = rdUp(w0, h0); } if (rd) { rdStep(time, still ? (rd.fresh ? 900 : 0) : 10); const { show } = rd; gl.useProgram(show.pr); gl.viewport(0, 0, cv.width, cv.height); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, rd.a.t); gl.uniform1i(show.U.uS, 0);
-          gl.uniform2f(show.U.uRes, cv.width, cv.height); gl.uniform2f(show.U.uL, lx, ly); gl.uniform1f(show.U.uF, f % 997); gl.uniform1f(show.U.uGrain, grain); gl.uniform1f(show.U.uPx, d); gl.uniform1f(show.U.uLight, tone.light); gl.uniform3f(show.U.uBase, ...rgb(tone.base)); gl.uniform3f(show.U.uInk, ...rgb(tone.light ? '#20262a' : tone.ink)); gl.drawArrays(gl.TRIANGLES, 0, 3); return; } }
+          gl.uniform2f(show.U.uRes, cv.width, cv.height); gl.uniform2f(show.U.uL, lx, ly); gl.uniform1f(show.U.uF, f % 997); gl.uniform1f(show.U.uGrain, grain * gm); gl.uniform1f(show.U.uPx, d); gl.uniform1f(show.U.uLight, tone.light); gl.uniform3f(show.U.uBase, ...rgb(tone.base)); gl.uniform3f(show.U.uInk, ...rgb(tone.light ? '#20262a' : tone.ink)); gl.drawArrays(gl.TRIANGLES, 0, 3); return; } }
       if (isVideo && media && media.readyState >= 2) { tw = media.videoWidth || tw; th = media.videoHeight || th; upload(); }
       const U = main.U; gl.useProgram(main.pr); gl.viewport(0, 0, cv.width, cv.height); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(U.uTex, 0);
-      gl.uniform2f(U.uRes, cv.width, cv.height); gl.uniform2f(U.uL, lx, ly); gl.uniform1f(U.uT, still ? 0 : time); gl.uniform1f(U.uF, f % 997); gl.uniform1f(U.uMode, mode); gl.uniform1f(U.uGrain, grain * (tone.gk ?? 1)); gl.uniform1f(U.uMott, tone.mk ?? 1); gl.uniform1f(U.uLight, tone.light); gl.uniform1f(U.uPx, d);
+      gl.uniform2f(U.uRes, cv.width, cv.height); gl.uniform2f(U.uL, lx, ly); gl.uniform1f(U.uT, still ? 0 : time); gl.uniform1f(U.uF, f % 997); gl.uniform1f(U.uMode, mode); gl.uniform1f(U.uGrain, grain * gm * (tone.gk ?? 1)); gl.uniform1f(U.uMott, tone.mk ?? 1); gl.uniform1f(U.uLight, tone.light); gl.uniform1f(U.uPx, d);
       gl.uniform1f(U.uHasTex, src && ready ? 1 : 0); gl.uniform2f(U.uTexSize, tw, th); gl.uniform1f(U.uBlur, blur); gl.uniform1f(U.uDim, dim); gl.uniform1f(U.uPlain, plain); gl.uniform1f(U.uMs, ms); gl.uniform1f(U.uMa, ma); gl.uniform1f(U.uMv, mv);
       gl.uniform3f(U.uBase, ...adj(tone.base)); gl.uniform3f(U.uInk, ...rgb(tone.ink)); gl.uniform1f(U.uGa, (ga * Math.PI) / 180); gl.uniform1f(U.uGd, gd); gl.drawArrays(gl.TRIANGLES, 0, 3); } };
 }
