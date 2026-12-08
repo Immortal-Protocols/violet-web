@@ -88,6 +88,8 @@ const T = 6.2832;
 // (round 123) the story. new: the team's page (violet-web.farbood-e74.workers.dev/mission/, 7 Dec): the missions first (we build Violet together:
 // apps, the OS, security), then the agent makes an app, it is shared, points, the leaderboard, security, the order; its words throughout.
 // previous: this page's own story of rounds 84 to 122 (Sentinel, the Shield and the back included)
+// (round 166, the owner: the phone page "with all settings") ?tabs=all shows every tab of the settings on a phone as well, and is kept in this browser; ?tabs=phone goes back
+{ const q = new URLSearchParams(location.search).get('tabs'); try { if (q === 'all') localStorage.setItem('violet-one-alltabs', '1'); else if (q === 'phone') localStorage.removeItem('violet-one-alltabs'); if (q === 'all' || localStorage.getItem('violet-one-alltabs') === '1') document.documentElement.dataset.alltabs = '1'; } catch { if (q === 'all') document.documentElement.dataset.alltabs = '1'; } }
 const STORY = (() => { const q = new URLSearchParams(location.search).get('story'); if (q === 'new' || q === 'previous') return q; try { const s = JSON.parse(localStorage.getItem('violet-look-10') || '{}'); if (s.story === 'new' || s.story === 'previous') return s.story; } catch { /* private window */ } return (KEPT.lay && KEPT.lay.story) || 'new'; })();
 const NEW = STORY === 'new', PRICE = NEW ? 99 : ORDER.price, BUYKEY = NEW ? ['buy · $99', '/#order', 'hot'] : ['order · $199', '/#order', 'hot'];
 // (round 124, the owner: "as we go through missions a slight tilt to the phone, smoothly; once it is locked on apps it goes through apps, OS, security
