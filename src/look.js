@@ -123,7 +123,7 @@ export const PSTEPS = ['foot', 'row', 'top'], SKIPS = ['off', 'push'], HEROSUB =
 // (round 75) the pictures: blocks, cells, hollow lines, or the dots as they were (src/pixels.js). The handset's screen: in the page's own colours, or in a
 // grade of its own (what is ground, what is ink, what is the accent). The handset's light: the studio, or a pool of light that leaves part of it in shadow
 // (still, or passing over it as the page is scrolled).
-export const ICONSET = ['stencil', 'slit lit', 'marker rough', 'block', 'bold', 'cells', 'line', 'dots'], LIGHTS = ['studio', 'shadow', 'sweep']; registerLayouts('icons', ICONSET); registerLayouts('light', LIGHTS);
+export const ICONSET = ['stencil', 'slit lit', 'marker rough', 'glyph', 'block', 'bold', 'cells', 'line', 'dots'], LIGHTS = ['studio', 'shadow', 'sweep']; registerLayouts('icons', ICONSET); registerLayouts('light', LIGHTS);
 export const XRAYS = ['scan', 'glass']; registerLayouts('xray', XRAYS);   // (round 76) the handset seen through: the scanner's fine picture, or glossy glass with what is inside out of focus
 // (round 76) a grade of the screen: its ground, its widgets (the tiles and rows: a colour of their own, so they can be seen on a black ground too), its ink, its accent.
 // "custom" is the four colour fields of the look panel (they start from the grade that was on).
@@ -132,7 +132,9 @@ export const OSTHEMES = {
   bone: { paper: '#e9e6dc', box: '#d8d4c6', ink: '#1b1a17', acc: '#d0342c' }, grey: { paper: '#c4c3bf', box: '#b1b0ab', ink: '#1c1c1c', acc: '#000000' }, greyred: { paper: '#d2d1cc', box: '#bfbeb8', ink: '#1c1c1c', acc: '#d0342c' },
   slate: { paper: '#8d9399', box: '#7b838a', ink: '#0f1113', acc: '#f2f1ec' }, ice: { paper: '#dfe7ee', box: '#cbd6e0', ink: '#14202b', acc: '#1f6feb' },
   graphite: { paper: '#2b2c2e', box: '#3d3e41', ink: '#ecebe6', acc: '#ff5a14' }, black: { paper: '#000000', box: '#1d1d1f', ink: '#f2f1ec', acc: '#e03a2f' }, ink: { paper: '#050505', box: '#171717', ink: '#f2f1ec', acc: '#ffffff' },
-  violet: { paper: '#1a1526', box: '#2c2342', ink: '#ece8f7', acc: '#a98bff' }, amber: { paper: '#120d05', box: '#261c0b', ink: '#ffb648', acc: '#ff7a1a' } };
+  violet: { paper: '#1a1526', box: '#2c2342', ink: '#ece8f7', acc: '#a98bff' }, amber: { paper: '#120d05', box: '#261c0b', ink: '#ffb648', acc: '#ff7a1a' },
+  // (round 191) the OS's Studio (Faceplate round 38 w to 40): white, tiles one tone step down, black ink and a soft grey ink for what is said second, the one dark thing the black key
+  studio: { paper: '#ffffff', box: '#f0f0f0', ink: '#0f0f0f', ink2: '#5c5c5c', acc: '#000000', studio: 1 } };
 // (round 76) a variant of the whole website: what it sets stands in place of the look's own choices while it is on
 // (round 79) a studio ground in place of the sky: one of the owner's nine (src/backdrops.js), out of focus, with grain
 // (round 80) six more, made here: light in an oval and dark all round (the owner: "more oval, or more all around, not a linear gradient"), after the

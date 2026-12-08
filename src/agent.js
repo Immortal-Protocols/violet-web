@@ -16,11 +16,11 @@ import { $, $$, clamp, lerp, still } from './kit.js';
 import { edge, ring, opened, bump, OUT, INOUT, spring } from './osagent.js';
 import { DOTS, GLYPHS, STORE_APPS } from './storeapps.js';
 import { iconStyle, drawRows, styled, frame, frames, fps, moves } from './pixels.js';
-import { artSet, drawArt, drawIcon, DOTS_ROWS } from './articons.js';
+import { artSet, drawArt, drawIcon, drawGlyph, DOTS_ROWS } from './articons.js';
 import { raid as RAIDG } from './raid.js';
 import RAID_SRC from './raid.js?raw';
 
-const W = 720, H = 1600, NIGHT = '#141414', NTEXT = '#f3f2ed', NTEXT2 = '#9b9b98', FONT = '"Space Grotesk Variable", system-ui, sans-serif', MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+const W = 720, H = 1600, NIGHT = '#141414', NTEXT = '#f3f2ed', NTEXT2 = '#9b9b98', FONT0 = '"Space Grotesk Variable", system-ui, sans-serif', MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
 const pic = (n) => Object.assign(new Image(), { src: `/screens/${n}.png` }), IM = { side: pic('home-agent-liquid'), talk: pic('home-agent-talk'), talkL: pic('home-agent-talk-listening'), agent: pic('agent-app-talking'), dark: pic('home-liquid-dark'), store: pic('store-all-dark'), storeAdd: pic('store-all-add-dark') };
 const ok = (im) => !!im && (im instanceof HTMLCanvasElement || (im.complete && im.naturalWidth > 0));
 let HOT = '#ff5a14', KEYW = '#ffb38f';
@@ -41,7 +41,7 @@ function skin(name) { const im = IM[name], black = name === 'agent', h = [1, 3, 
       else { if (!black && !plain && o < 0.5) for (let k = 0; k < 3; k++) d[i + k] *= TONE[k]; if (o > 0 && !same) for (let k = 0; k < 3; k++) d[i + k] = Math.max(0, Math.min(255, d[i + k] + o * (h[k] - ORANGE[k]))); } }
     g.putImageData(px, 0, 0); SK[name] = cv; } catch { /* the picture stays as it is */ } }
 for (const n in IM) IM[n].addEventListener('load', () => skin(n));
-const P = { get side() { return drawnHome('side') || SK.side || IM.side; }, get talk() { return SK.talk || IM.talk; }, get talkL() { return SK.talkL || IM.talkL; }, get agent() { return SK.agent || IM.agent; }, get dark() { return drawnHome('dark') || SK.dark || IM.dark; }, get store() { return SK.store || IM.store; }, get storeAdd() { return SK.storeAdd || IM.storeAdd; } };
+const P = { get side() { return drawnHome('side') || SK.side || IM.side; }, get talk() { return SK.talk || IM.talk; }, get talkL() { return SK.talkL || IM.talkL; }, get agent() { return SK.agent || IM.agent; }, get dark() { return drawnHome('dark') || SK.dark || IM.dark; }, get store() { return (STUDIO && studioStore()) || SK.store || IM.store; }, get storeAdd() { return SK.storeAdd || IM.storeAdd; } };
 // the page's accent, for everything in the handset that is in the system's orange
 // (a dark accent, like the red of the drawn plan, would be lost on the handset's black: there it is the same hue, as bright as it goes)
 export function setAccent(hex, ground) { let v = /^#[0-9a-f]{6}$/i.test(hex || '') ? (hex.toLowerCase() === '#ff6200' ? '#ff5a14' : hex.toLowerCase()) : '#ff5a14';
@@ -103,7 +103,12 @@ const at = (list, s) => { const i = Math.max(0, Math.min(list.length - 2, Math.f
 const glide = (list, s, lag) => { const j = Math.max(0, Math.floor((s - lag) / 2) * 2 + lag), a = list[Math.min(list.length - 1, j)], b = list[Math.min(list.length - 1, j + 2)], f = clamp((s - j) / 2); return [lerp(a[0], b[0], f), lerp(a[1], b[1], f)]; }, LAGS = [0, 1, 0];
 
 // ── drawing
-const box = (c, x, y, w, h, r) => { c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h); };
+// (round 191) the OS's Studio: its face (SF Pro where the reader has it, Inter elsewhere), its corners (19 pt on a tile, 23 on a row: 38 and 46 here),
+// its own Home and Missions. Everything else on the handset is drawn as before and takes Studio's colours from its grade (look.js, OSTHEMES.studio).
+let STUDIO = false, FONT = FONT0; const SFONT = '"SF Pro Text", -apple-system, system-ui, "Inter Variable", Inter, sans-serif', SROUND = '"SF Pro Rounded", ui-rounded, -apple-system, system-ui, "Inter Variable", Inter, sans-serif';
+export function setStudio(v) { v = !!v; if (v === STUDIO) return; STUDIO = v; FONT = v ? SFONT : FONT0; fitted.clear(); MINE = MINE0 && !v; Object.assign(DK, v ? { MENU: DK0.G, MENUP: DK0.BOX, MENUINK: DK0.INK } : { MENU: DK0.MENU, MENUP: DK0.MENUP, MENUINK: DK0.MENUINK }); for (const k in HOMECV) delete HOMECV[k]; SSTORE = null; }   /* (in Studio your app is a tile like the others, not a slab of the accent; the menu a white plate with ink, not a light one turned round by the grade) */
+const corner = (w, h, r) => { if (!STUDIO || r >= Math.min(w, h) / 2 - 1) return r; const m = Math.min(w, h); return m >= 96 ? Math.min(m / 2, Math.max(r, 38)) : m >= 48 ? Math.max(r, 22) : r; };
+const box = (c, x, y, w, h, r) => { r = corner(w, h, r); c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h); };
 const font = (c, px, weight = 400, face = FONT) => { c.font = `${weight} ${px}px ${face}`; };
 const dot = (c, x, y, r, colour) => { c.fillStyle = colour; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
 const img = (c, im, fill = G) => { if (ok(im)) c.drawImage(im, 0, 0, W, H); else { c.fillStyle = fill; c.fillRect(0, 0, W, H); } };
@@ -263,7 +268,28 @@ export function warmFeed() { if (typeof requestIdleCallback !== 'function') retu
     const n = d.data.length; while (i < n && dl.timeRemaining() > 2) { const j = Math.min(n, i + 4 * W * 16); run(d.data, i, j); i = j; } if (i < n) { requestIdleCallback(step); return; }
     x.putImageData(d, 0, 0); MFEEDCV = cv; MFEEDKEY = key; };
   requestIdleCallback(step); }
-function missionsScreen(c, scroll) { const cv = feedDark(); if (!cv) return false; const top = 184, bot = 1572;
+// (round 191) Studio's Missions (Faceplate studio-missions-icon): its name small at the top, your points large and thin under it, then the
+// kinds, each two rows: the mission's picture at the left, its name and size, the points large at the right; Missions · Leaderboard · Built at the foot.
+// The lists stand where the page's frames look for them (one.js MLIST in Studio: Apps 470–876, OS 900–1306, Security 1330–1736, in the picture's points),
+// so each is whole between the status line and the switch at the scroll its stage gives (0, 180, 390).
+const SMISS = [['Apps', 470, [['Focus Timer', 'Medium', 220, 'timer'], ['Converter', 'Small', 120, 'converter']]], ['OS', 900, [['Keyboard', 'Small', 140, 'keyboard'], ['Battery Monitor', 'Medium', 250, 'battery']]], ['Security', 1330, [['File Safety', 'Boss', 480, 'files'], ['App Sandbox', 'Medium', 300, 'sandbox']]]];
+export const STUDIO_BAR = 1440;
+function missionsStudio(c, scroll) {
+  const ground = dk('G'), tile = dk('BOX'), soft = dk('INK2'), ink = dk('INK'), top = 72; c.fillStyle = ground; c.fillRect(0, 0, W, H);
+  c.save(); c.beginPath(); c.rect(0, top, W, STUDIO_BAR - top); c.clip(); c.translate(0, -scroll); c.textBaseline = 'alphabetic';
+  c.textAlign = 'center'; c.fillStyle = ink; font(c, 30); c.fillText('Missions', 360, 150);
+  font(c, 150, 300, SROUND); const n = '630', nw = c.measureText(n).width; c.fillText(n, 360, 352); c.textAlign = 'left'; c.fillStyle = soft; font(c, 26); c.fillText('pt', 360 + nw / 2 + 10, 352);
+  c.textAlign = 'center'; font(c, 26); c.fillText('your points, 8,057 more to pass @wonderdawg', 360, 410);
+  for (const [kind, y0, rows] of SMISS) { c.textAlign = 'left'; c.fillStyle = soft; font(c, 27); c.fillText(kind, 48, y0 + 40); c.textAlign = 'right'; c.fillStyle = ink; c.fillText('See all', 672, y0 + 40); c.textAlign = 'left';
+    rows.forEach(([name, size, pts, pic], j) => { const y = y0 + 70 + j * 168; c.fillStyle = tile; box(c, 24, y, 672, 162, 46); c.fill(); drawGlyph(c, pic, 60, y + 61, 40, ink);
+      c.fillStyle = ink; font(c, 28); c.fillText(name, 132, y + 72); c.fillStyle = soft; font(c, 26); c.fillText(size, 132, y + 110);
+      c.textAlign = 'right'; c.fillStyle = soft; font(c, 22); c.fillText('pt', 664, y + 104); const pw = c.measureText('pt').width; c.fillStyle = ink; font(c, 56, 300, SROUND); c.fillText(String(pts), 664 - pw - 8, y + 104); c.textAlign = 'left'; }); }
+  c.restore(); studioBar(c, ground, ink, soft);
+  // the switch at the foot: one tile, the place you are on a step lighter (the ground's colour) inside it
+  c.fillStyle = ground; c.fillRect(0, STUDIO_BAR, W, H - STUDIO_BAR); c.fillStyle = tile; box(c, 24, 1460, 672, 100, 50); c.fill(); c.fillStyle = ground; box(c, 32, 1468, 216, 84, 42); c.fill();
+  font(c, 27); c.textAlign = 'center'; c.textBaseline = 'middle'; [['Missions', 140, ink], ['Leaderboard', 360, soft], ['Built', 580, soft]].forEach(([w, x, col]) => { c.fillStyle = col; c.fillText(w, x, 1511); }); c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+  return true; }
+function missionsScreen(c, scroll) { if (STUDIO) return missionsStudio(c, scroll); const cv = feedDark(); if (!cv) return false; const top = 184, bot = 1572;
   c.drawImage(cv, 0, 0, W, top, 0, 0, W, top); if (ok(P.store)) c.drawImage(P.store, 0, 0, W, 72, 0, 0, W, 72);   /* (the status line of the page's own screens) */
   c.save(); c.beginPath(); c.rect(0, top, W, bot - top); c.clip(); c.fillStyle = dk('G'); c.fillRect(0, top, W, bot - top); c.translate(0, -scroll); c.drawImage(cv, 0, top, W, bot - top, 0, top, W, bot - top);
   // the rows past the picture's end, drawn as its rows are (a card, a name, a line, the points in a pill)
@@ -273,7 +299,22 @@ function missionsScreen(c, scroll) { const cv = feedDark(); if (!cv) return fals
 let BOARDKEY = true; export function setBoardKey(v) { BOARDKEY = !!v; }
 let EDGEWAY = 'liquid'; export function setEdgeWay(v) { EDGEWAY = v === 'dots' ? 'dots' : 'liquid'; }   // (round 153: the agent's voice as the liquid along the screen's edge, or as the dots in its upper corners)   // (round 124: the new story's leaderboard has no "Pick a mission" key)
 let THEMED = false, HOMEDARK = false; export function setThemed(v) { THEMED = !!v; } export function setHomeDark(v) { HOMEDARK = !!v; }   /* (round 114: the first Home, before the side key, in its dark drawing) */   // (round 80) with a grade of the screen's own on, Home is drawn here always, and dark from the start (a grade reads dark pictures)
+// (round 191) Studio's Home, as the OS sets it (Faceplate handoff/screens/studio-home.json, its logical points doubled): Missions first and wide,
+// two square tiles, then the small ones in pairs; the name at the top left in the soft ink, the picture in one line under it or at the right
+const SHOME = [['Missions', 'missions', 24, 80, 672, 333, 1], ['Music', 'music', 24, 419, 333, 333, 1], ['Recorder', 'recorder', 363, 419, 333, 333, 1], ...[['Calculator', 'calculator'], ['Compass', 'compass'], ['Notes', 'notes'], ['Maps', 'maps'], ['Arcade', 'arcade'], ['Health', 'health'], ['Icons', 'pixels'], ['Store', 'store'], ['Settings', 'settings']].map(([a, b], i) => [a, b, i % 2 ? 363 : 24, 758 + Math.floor(i / 2) * 169.5, 333, 163.5, 0]), ['Community', 'community', 363, 1436, 333, 333, 1]];
+function studioBar(c, ground, ink, soft) { font(c, 28); c.textBaseline = 'alphabetic'; c.textAlign = 'left'; c.fillStyle = ink; c.fillText('8:51', 48, 44); drawRows(c, WIFI, 572, 22, 22, 'bold');
+  c.fillStyle = soft; box(c, 620, 20, 48, 24, 12); c.fill(); c.fillStyle = ground; font(c, 19, 600); c.textAlign = 'center'; c.fillText('91', 644, 39); c.textAlign = 'left'; }
+function studioHome(name) {
+  const cv = HOMECV['s' + name] || (HOMECV['s' + name] = Object.assign(document.createElement('canvas'), { width: W, height: H })), c = cv.getContext('2d');
+  const ground = dk('G'), tile = dk('BOX'), soft = dk('INK2'), ink = dk('INK'); c.globalAlpha = 1; c.fillStyle = ground; c.fillRect(0, 0, W, H); studioBar(c, ground, ink, soft);
+  for (const [label, pic, x, y, w, h, big] of SHOME) { c.fillStyle = tile; box(c, x, y, w, h, 38); c.fill(); c.fillStyle = soft; c.textBaseline = 'alphabetic';
+    if (big) { font(c, pic === 'missions' ? 34 : 28); c.fillText(label, x + 48, y + (pic === 'missions' ? 83 : 77)); drawGlyph(c, pic, x + 48, y + h - 64 - 96, 96, soft); }
+    else { font(c, 28); c.textBaseline = 'middle'; c.fillText(label, x + 48, y + h / 2 + 2); c.textBaseline = 'alphabetic'; drawGlyph(c, pic, x + w - 48 - 64, y + h / 2 - 32, 64, soft); } }
+  if (name === 'side') { c.save(); c.scale(2, 2); bump(c, { out: 10.4, half: 24, shoulder: 27, cy: 298 }); c.restore(); c.fillStyle = '#000'; c.fill(); for (let i = -1; i <= 1; i++) dot(c, 2 * (360 - 10.4 * 0.56), 2 * (298 + i * 7), 2.7, HOT); }
+  return cv;
+}
 function drawnHome(name) {
+  if (STUDIO) return studioHome(name);
   const st = iconStyle(); if (st === 'dots' && !THEMED) return null;
   const dark = name === 'dark' || THEMED || HOMEDARK, cv = HOMECV[name] || (HOMECV[name] = Object.assign(document.createElement('canvas'), { width: W, height: H })), c = cv.getContext('2d'), now = performance.now() / 1000;
   const ground = dark ? dk('G') : G, tile = dark ? dk('BOX') : CARD, ink = dark ? dk('INK2') : INK2, strong = dark ? dk('INK') : INK;
@@ -370,7 +411,7 @@ function agentScreen(c, t, R) {
 // (store-all-add-dark), the menu's plate, the bars of the list: measured from the system's reference pictures.
 // One thing is NOT in the system yet and is drawn here in its parts: the menu that a held tile opens on Home, with the
 // line "Open source it" (the owner's wording; it first said "Share to the Store") (on the phone, holding a tile begins edit mode; the Store's own way is its key "Add an app").
-const DK = { G: '#1f1d1c', BOX: '#353431', INK: '#f3f2ed', INK2: '#bebdb4', INK3: '#a5a49b', FIELD: '#2a2826', FILL: '#4b4a46', SCRIM: '#141312', GAP: '#161413', MENU: '#d3d2ca', MENUP: '#bebdb4', MENUINK: '#1f1d1c', FAULT: '#b8402f', NOTE: '#131211' };
+const DK = { G: '#1f1d1c', BOX: '#353431', INK: '#f3f2ed', INK2: '#bebdb4', INK3: '#a5a49b', FIELD: '#2a2826', FILL: '#4b4a46', SCRIM: '#141312', GAP: '#161413', MENU: '#d3d2ca', MENUP: '#bebdb4', MENUINK: '#1f1d1c', FAULT: '#b8402f', NOTE: '#131211' }, DK0 = { ...DK };
 const tonedHex = new Map(), dk = (n) => { const k = n + TONE.join(); let v = tonedHex.get(k); if (!v) { const h = DK[n]; v = toned([1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))); tonedHex.set(k, v); } return v; };
 const SH = { t0: 25.0, touch: 26.1, menu: 27.1, lift: 27.6, pick: 28.9, store: 29.3, sheet: 30.5, type: 31.5, typed: 34.2, add: 35.0, shut: 35.35, mine: 36.1, popped: 38.7, listed: 39.1, others: 40.8, miss: 47.3, mpick: 49.3, end: 50.2 };   // (miss, round 67: Missions is pressed in the Store's switch)   // (round 58: all half a second sooner, the game being shorter)   // (round 54: all 1.1 later, the game being played longer)
 const REPO = 'github.com/you/dots';
@@ -381,7 +422,7 @@ export const FEED = [{ name: APP, by: 'you', icon: null, mine: true }, ...OTHERS
 const arrived = (t) => { let n = 0; for (const a of ARRIVE) if (t >= a) n++; return n; };
 // a letter size that makes a text as wide as it is in the reference picture (so what is drawn here stands where the system sets it)
 let fontsVer = 0; if (typeof document !== 'undefined' && document.fonts) { document.fonts.ready.then(() => { fontsVer++; }); document.fonts.addEventListener?.('loadingdone', () => { fontsVer++; }); }
-const fitted = new Map(), fit = (c, text, width, weight = 400) => { const k = `${text}|${width}|${weight}|${fontsVer}`; let v = fitted.get(k); if (!v) { c.font = `${weight} 100px ${FONT}`; v = (width / c.measureText(text).width) * 100; fitted.set(k, v); } return v; };
+const fitted = new Map(), fit = (c, text, width, weight = 400) => { const k = `${text}|${width}|${weight}|${fontsVer}|${FONT}`; let v = fitted.get(k); if (!v) { c.font = `${weight} 100px ${FONT}`; v = (width / c.measureText(text).width) * 100; fitted.set(k, v); } return v; };
 const dots16 = (c, rows, x, y, pitch, r, colour) => { const st = iconStyle(); if (st !== 'dots') { c.fillStyle = colour; const n = rows.length; drawRows(c, styled(rows, st), x, y, pitch * n, st === 'cells' ? 'cells' : 'bold'); return; }   /* (round 75: blocks) */ c.fillStyle = colour; c.beginPath(); rows.forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] === '#') { c.moveTo(x + (i + 0.5) * pitch + r, y + (j + 0.5) * pitch); c.arc(x + (i + 0.5) * pitch, y + (j + 0.5) * pitch, r, 0, 7); } }); c.fill(); };
 const touchAt = (c, x, y, k, r = 44) => { if (k <= 0.003) return; c.globalAlpha = 0.2 * k; dot(c, x, y, r * (0.86 + 0.14 * k), '#ffffff'); c.globalAlpha = 1; };
 const note = (c, text, k) => { if (k <= 0.003) return; font(c, 26); const w = c.measureText(text).width + 64; c.globalAlpha = k; c.fillStyle = dk('NOTE'); box(c, 360 - w / 2, 96 - (1 - k) * 26, w, 60, 30); c.fill(); c.fillStyle = dk('INK'); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, 360, 127 - (1 - k) * 26); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.globalAlpha = 1; };
@@ -415,7 +456,7 @@ const MISSIONS = [['A camera app', 'camera', 450], ['A messages app', 'messages'
 // The key is pressed first, to be seen: the finger's mark stands on it for a third of a second and the word gives a little. Then the plate goes
 // over on a spring: its leading edge is quicker than its trailing one, so it is longer on its way and whole again where it lands.
 function kinds(c, t) { const x = t - SH.miss - 0.12, lead = sp(x, 1, 0.42), trail = sp(x - 0.02, 1, 0.5), press = Math.sin(clamp((t - SH.miss + 0.36) / 0.5) * Math.PI), k = clamp(lead);
-  c.fillStyle = dk('G'); c.fillRect(0, 300, W, 112); c.fillStyle = dk('FIELD'); box(c, 24, 308, 672, 96, 12); c.fill(); c.fillStyle = dk('BOX'); const x0 = 32 + 328 * Math.min(trail, lead), x1 = 360 + 328 * Math.max(trail, lead); box(c, x0, 316, x1 - x0, 80, 8); c.fill();
+  c.fillStyle = dk('G'); c.fillRect(0, 300, W, 112); c.fillStyle = dk(STUDIO ? 'BOX' : 'FIELD'); box(c, 24, 308, 672, 96, STUDIO ? 48 : 12); c.fill(); c.fillStyle = dk(STUDIO ? 'G' : 'BOX'); const x0 = 32 + 328 * Math.min(trail, lead), x1 = 360 + 328 * Math.max(trail, lead); box(c, x0, 316, x1 - x0, 80, STUDIO ? 40 : 8); c.fill();
   font(c, fit(c, 'Games', 90)); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = k < 0.5 ? dk('INK') : dk('INK2'); c.fillText('Apps', 196, 357);
   c.save(); c.translate(524, 357); c.scale(1 - 0.06 * press, 1 - 0.06 * press); c.fillStyle = k < 0.5 ? dk('INK2') : dk('INK'); c.fillText('Missions', 0, 0); c.restore(); c.textAlign = 'left'; c.textBaseline = 'alphabetic';
   touchAt(c, 524, 356, press, 56); }
@@ -423,6 +464,15 @@ function mrow(c, y, [name, pic, pts], sel = 0) { box(c, 24, y, 672, 128, 12); c.
   font(c, fit(c, 'Weather', 131.5)); c.fillStyle = dk('INK'); c.textBaseline = 'alphabetic'; c.fillText(name, 153, y + 59); font(c, 27, 500); c.fillStyle = HOT; c.fillText(`+${pts} pt`, 153, y + 97);
   c.fillStyle = dk('FIELD'); box(c, 593, y + 26, 78, 76, 10); c.fill(); if (sel > 0.003) { const al = c.globalAlpha; c.globalAlpha = al * sel; c.fillStyle = HOT; box(c, 593, y + 26, 78, 76, 10); c.fill(); c.globalAlpha = al; } const o = GLYPHS.open; if (o) dots16(c, o, 632 - 16.2, y + 64 - 16.2, 3.6, 1.45, sel > 0.5 ? NIGHT : dk('INK')); }
 // the Store: its list, what has arrived in it, and the sheet that takes the address
+// (round 191) the Store's picture, drawn in Studio (Faceplate studio-store): its name small in the middle, the search field, the rows of its list where
+// the picture's rows were (436 + 136 a row), each a tile with the app's picture, its name, who made it and the key Get; the switch is kinds()'s
+let SSTORE = null;
+function studioStore() { if (SSTORE) return SSTORE; const cv = Object.assign(document.createElement('canvas'), { width: W, height: H }), c = cv.getContext('2d'); const ground = dk('G'), tile = dk('BOX'), soft = dk('INK2'), ink = dk('INK');
+  c.fillStyle = ground; c.fillRect(0, 0, W, H); studioBar(c, ground, ink, soft); c.textBaseline = 'alphabetic'; c.textAlign = 'center'; c.fillStyle = ink; font(c, 30); c.fillText('Store', 360, 150); c.textAlign = 'left';
+  c.fillStyle = tile; box(c, 24, 196, 672, 92, 46); c.fill(); c.fillStyle = soft; font(c, 27); c.textBaseline = 'middle'; c.fillText('Search applications', 64, 243);
+  STORE_APPS.slice(0, 8).forEach((app, j) => { const y = 436 + 136 * j; c.fillStyle = tile; box(c, 24, y, 672, 128, 38); c.fill(); c.textBaseline = 'alphabetic'; c.fillStyle = ink; font(c, 29); c.fillText(app.name, 153, y + 60); c.fillStyle = soft; font(c, 25); c.fillText(`by ${app.maker}`, 153, y + 96);
+    c.fillStyle = dk('FILL'); box(c, 572, y + 34, 96, 60, 30); c.fill(); c.fillStyle = ink; font(c, 26); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('Get', 620, y + 65); c.textAlign = 'left'; });
+  return (SSTORE = cv); }
 function storeScreen(c, t) {
   if (ok(P.store)) c.drawImage(P.store, 0, 0, W, H); else { c.fillStyle = dk('G'); c.fillRect(0, 0, W, H); }
   const n = arrived(t), restyle = (j, y) => { const app = STORE_APPS[j]; if (!app || !artSet()) return; c.fillStyle = dk('BOX'); c.fillRect(50, y + 26, 76, 76); if (!appArt(c, app.name, app.icon, 56, y + 32, 64, dk('INK3'))) dots16(c, app.icon, 56, y + 32, 4, 1.55, dk('INK3')); };   /* (round 184: the Store picture's own rows, their icons in the chosen set) */
@@ -430,7 +480,7 @@ function storeScreen(c, t) {
   const mx = t - SH.miss - 0.12, mk = mx > 0 ? 1 : 0, gone = sp(mx, 1, 0.5);   /* (round 69: the plate, the apps and the missions are on one spring that does not overshoot: one movement) */   // mx: how long ago the list began to go over to the missions
   kinds(c, t);
   // (round 94) with the missions the screen's title is theirs: "Missions" is written over "Store"
-  if (mk > 0) { const a = smooth(clamp(mx / 0.4)); c.save(); c.globalAlpha = a; c.fillStyle = dk('G'); c.fillRect(0, 96, W, 112); c.fillStyle = dk('INK'); font(c, 62, 300); c.textBaseline = 'alphabetic'; c.fillText('Missions', 48, 178); c.restore(); }
+  if (mk > 0) { const a = smooth(clamp(mx / 0.4)); c.save(); c.globalAlpha = a; c.fillStyle = dk('G'); c.fillRect(0, 96, W, 96); c.fillStyle = dk('INK'); c.textBaseline = 'alphabetic'; if (STUDIO) { font(c, 30); c.textAlign = 'center'; c.fillText('Missions', 360, 150); c.textAlign = 'left'; } else { font(c, 62, 300); c.fillText('Missions', 48, 178); } c.restore(); }
   if (n > 0 || mk > 0) { c.save(); c.beginPath(); c.rect(0, 430, W, 976); c.clip(); c.fillStyle = dk('G'); c.fillRect(0, 430, W, 976);
     if (gone < 0.999) { c.save(); c.globalAlpha = 1 - smooth(gone * 1.25); c.translate(-gone * 720, 0);   /* (the apps leave to the left, all at once, quickly) */
       // a newcomer takes the first place; every row under it goes down one. They do not go as one block: a row starts a moment after the one above it (22 ms,
@@ -642,7 +692,7 @@ export function frameAt(t, start = 'side', view = 'list', talk = 'left', game = 
 export const BOARD_T = { n: 16, start: 1.0, gap: 0.12, fly: 0.75, scoop: 3.95, scoop2: 4.9, key: 6.3, press: 8.6, len: 9.9 };   /* (round 99: scoop, scoop2: past the one above, then past the next) */   /* (key: the view goes to the key at the foot) */
 // (round 97) what a page may ask of the screens: the app you made in the accent wherever it is shown (MINE); portraits drawn as negatives,
 // because a light grade turns the screen's dark and light round and they must come out of it as they are (NEG)
-let MINE = false, NEG = false; export function setMineTint(v) { MINE = !!v; } export function setScreenNeg(v) { NEG = !!v; }
+let MINE = false, MINE0 = false, NEG = false; export function setMineTint(v) { MINE0 = !!v; MINE = MINE0 && !STUDIO; } export function setScreenNeg(v) { NEG = !!v; }
 const ME = 4, BOARD = [['emre.k', 5300], ['maya-r', 3700], ['anika.s', 2425], ['tobi-w', 2325], ['you', 2200],   /* (round 98: your 300 take you two places up, from fifth to third) */ ['lucia.m', 1525], ['kenji-o', 1200], ['sam.ade', 975], ['ines-p', 775], ['hao.l', 650], ['nora-v', 475], ['dmitri.z', 350], ['priya-n', 300]];
 const ORD = (n) => n + (n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th');
 // the portraits: the placeholders of the page's own leaderboard (public/people/list.json; not in the repository, and then there are none)
@@ -656,7 +706,7 @@ function face(c, f, x, y, sz, letter, me) { if (f && ok(f.im)) { const key = `${
   c.save(); box(c, x, y, sz, sz, sz * 0.2); c.fillStyle = dk('FIELD'); c.fill(); c.fillStyle = me ? HOT : dk('INK2'); font(c, sz * 0.46, 400); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(letter, x + sz / 2, y + sz / 2 + 2); c.restore(); }
 const FAR = {};
 function boardScreen(c, t) { askFaces(); const B = BOARD_T, cMain = c; c.fillStyle = dk('G'); c.fillRect(0, 0, W, H); if (ok(P.store)) c.drawImage(P.store, 0, 0, W, 96, 0, 0, W, 96);
-  c.fillStyle = dk('INK'); font(c, 62, 300); c.textBaseline = 'alphabetic'; c.textAlign = 'left'; c.fillText('Leaderboard', 48, 168); font(c, 30); c.fillStyle = dk('INK2'); c.fillText('Everyone who builds Violet', 48, 222);
+  c.fillStyle = dk('INK'); c.textBaseline = 'alphabetic'; if (STUDIO) { c.textAlign = 'center'; font(c, 30); c.fillText('Leaderboard', 360, 150); font(c, 26); c.fillStyle = dk('INK2'); c.fillText('Everyone who builds Violet', 360, 206); } else { font(c, 62, 300); c.textAlign = 'left'; c.fillText('Leaderboard', 48, 168); font(c, 30); c.fillStyle = dk('INK2'); c.fillText('Everyone who builds Violet', 48, 222); } c.textAlign = 'left';
   let landed = 0, last = -9; for (let q = 0; q < B.n; q++) { const at = B.start + q * B.gap + B.fly, k = clamp((t - at) / 0.1); landed += k; if (k > 0) last = at; }
   const pts = Math.round(2200 + (300 * landed) / B.n), pulse = last > 0 && landed < B.n + 1 ? Math.exp(-(t - last) * 9) : 0, ux = clamp((t - B.scoop) / 1.5), up = ux * ux * ux * (ux * (6 * ux - 15) + 10), up1 = smooth(clamp((up - 0.08) / 0.5)), up2 = smooth(clamp((up - 0.46) / 0.5)), hit = t - B.scoop - 1.5, lift = Math.sin(Math.PI * ux);   /* (round 100: one movement past both, begun and ended softly; each of the two gives way as it is passed) */
   const rowY = (k) => (k === 0 ? 268 : 418 + (k - 1) * 104), rowH = (k) => (k === 0 ? 136 : 92);   /* (round 97: more room between the rows) */

@@ -691,4 +691,15 @@ export const INTERACTIONS = {
   island: { word: [96, 24, 6], line: [72, 24, 6], tab: [48, 22, -8], tabAnswered: 10, hidden: [48, 32, -8] },
   // The line in the island.
   islandLine: { short: 20, long: 46, thick: 2.5, thinking: 32, bead: 10, follow: 16, voiceGain: 1.6 },
+  // (round 40) the agent's ring as the Mac companion draws it (os/ring.js, ported from companion/mac/VioletAgent/Ring.swift):
+  // modes blend at rate 5 a second (about 0.4 s); the extra grains gather at 3 and leave at 2; it breathes on 0.82 and
+  // 1.93 rad/s (2.8% and 1.1%); a voice eases up at 14 and down at 4.5 and decays at 2.6; thinking, three comets at 2.6 rad/s.
+  // Sizes on the phone: 216 over "What should we make?" (the Mac's is 176: the owner wanted it larger), 40 beside the
+  // newest answer, 28 in a key ("Hand to agent", "Add a setting"); grains drawn 2.1× a phone pixel at 48 and under, 1.45 above.
+  ring: { blend: 5, join: [3, 2], breathe: [[0.82, 0.028], [1.93, 0.011]], voice: { up: 14, down: 4.5, decay: 2.6 }, comets: 2.6, size: { home: 216, beside: 40, key: 28 }, grain: { small: 2.1, large: 1.45, smallAt: 48 } },
+  // (round 40) the flag of Missions is always in the wind: a wave runs along its cloth once every `period` seconds, held at
+  // the pole, freest at the far edge (src/icons/flag.js). Vector sets morph 12 phases; the hand-drawn sets play 8 at 8 fps.
+  flag: { period: 1.8, phases: 12, film: { frames: 8, fps: 8 }, amp: 1.3, wavelengths: 1.1 },
+  // (round 40) the spacing sliders act while dragged; the gap everywhere sets Home's gap back to follow it
+  spacing: { live: true, seamClearsHomeGap: true },
 };
