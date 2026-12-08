@@ -68,7 +68,7 @@ html[data-ink]:not([data-ink='auto']) .one-line { --lc: var(--tc); }
   /* (round 172, the owner: "the controls should overlay the page and not interfere with any real building blocks of the site like the buy button") shut:
      one small key at the left edge, half way down, out of the bar and the words; open: a sheet over the lower part of the page, wide for the thumb */
   .one-set .set-top .layouts, .one-set .set-side { display: none; } .one-set { z-index: 60; top: auto; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); left: 8px; right: 8px; width: auto; max-height: min(66vh, 66svh); }
-  .one-set.shut { top: 50%; bottom: auto; left: 4px; right: auto; translate: 0 -50%; } .one-set.shut .one-set-key { height: 30px; padding: 0 9px; font-size: 11px; opacity: 0.72; touch-action: manipulation; background: color-mix(in srgb, var(--ground) 70%, var(--ink)); }
+  .one-set.shut { top: calc(var(--set-top, 19px) + env(safe-area-inset-top, 0px)); bottom: auto; left: 8px; right: auto; }   /* (round 174, the owner: "it should be very top left corner") */ .one-set.shut .one-set-key { height: 30px; padding: 0 9px; font-size: 11px; opacity: 0.72; touch-action: manipulation; background: color-mix(in srgb, var(--ground) 70%, var(--ink)); }
   /* less on the window */
   html[data-way='box'][data-mlabel='off'] .bx-t b { display: none; } html[data-way='box'] .bx-t b { font-size: 11px; } html[data-way='box'] .bx-wire { display: none; }
   /* the settings on a phone: the tab for the phone, and the presets */
