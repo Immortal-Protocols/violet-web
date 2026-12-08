@@ -2,7 +2,8 @@
 // styles: slit lit, stencil and marker rough") The OS's own icon films, as Faceplate draws them (src/fp, copied from the Faceplate repository:
 // src/icons/art.js), on the handset's screen. Each frame of a film is SVG markup; it is made into a picture once per colour and drawn into
 // the screen's canvas. A film plays, then rests three seconds, as the block pictures do on Home.
-import { artFilm, artRows } from './fp/src/icons/art.js';
+import { artFilm, artRows, artMarker } from './fp/src/icons/art.js';
+import { SITE_STEN, SHIP_ROWS, SHIP_PATH } from './articons-stencil.js';
 
 export const ARTSETS = { stencil: 'stencil', 'slit lit': 'lit', 'marker rough': 'rough' };
 export const artSet = () => ARTSETS[document.documentElement.dataset.icons] || null;
@@ -28,4 +29,19 @@ export function drawArtRows(c, rows, set, x, y, size, colour) {
 const FILM = { community: 'community', globe: 'community', arcade: 'arcade', chess: 'chess', games: 'arcade', notes: 'notes', maps: 'maps', compass: 'compass', music: 'music', recorder: 'recorder', calculator: 'calculator', health: 'health', icons: 'pixels', store: 'store', settings: 'settings', browser: 'browser', weather: 'weather', messages: 'messages', camera: 'camera', clock: 'clock', calendar: 'calendar', dice: 'dice', missions: 'missions', meld: 'meld' };
 export const filmName = (name) => FILM[String(name || '').toLowerCase().trim().split(/\s+/).pop()] || FILM[String(name || '').toLowerCase().trim()] || null;
 // the Dots game's own picture: its dots round a small square, as the game's field is
-export const DOTS_ROWS = ['.........', '.#.#.#.#.', '.........', '.#.###.#.', '...#.#...', '.#.###.#.', '.........', '.#.#.#.#.', '.........'];
+export const DOTS_ROWS = SHIP_ROWS;   // (round 185: the Dots game is a spaceship)
+
+// (round 185) one picture in a set, by name or bitmap: the Dots game's spaceship in every set; in stencil the pieces of articons-stencil.js
+// before Faceplate's row fallback; then Faceplate's film; then the bitmap through the set's drawing
+const STEN_FP = ['music', 'recorder', 'calculator', 'compass', 'notes', 'maps', 'health', 'settings', 'arcade', 'pixels', 'store', 'community', 'browser'];
+const statics = new Map();
+const staticPic = (key, vb, m, colour) => { const k = `${key}|${colour}`; let im = statics.get(k); if (!im) { const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${vb[0]} ${vb[1]}" width="${PX}" height="${PX}" color="${colour}">${m}</svg>`; im = new Image(); im.decoding = 'async'; im.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`; statics.set(k, im); } return im.complete && im.naturalWidth ? im : null; };
+const stencilM = (segs) => `<path d="${segs.map(([a, b, c2, d]) => `M${+a.toFixed(2)} ${+b.toFixed(2)}L${+c2.toFixed(2)} ${+d.toFixed(2)}`).join('')}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>`;
+export const keyOf = (name) => String(name || '').toLowerCase().replace(/[^a-z]/g, '');
+export function drawIcon(c, name, rows, set, t, x, y, size, colour, moving = true) {
+  const key = keyOf(name), fn = filmName(name);
+  if (key === 'dots') { const f = set === 'stencil' ? { vb: [24, 24], m: stencilM(SITE_STEN.dots) } : set === 'rough' ? artMarker(SHIP_PATH.d, SHIP_PATH.dots) : artRows(SHIP_ROWS, set); const im = f && staticPic(`ship|${set}`, f.vb, f.m, colour); if (im) c.drawImage(im, x, y, size, size); return !!f; }
+  if (set === 'stencil' && !(fn && STEN_FP.includes(fn))) { const segs = SITE_STEN[key] || (fn && SITE_STEN[fn]); if (segs) { const im = staticPic(`sten|${key || fn}`, [24, 24], stencilM(segs), colour); if (im) c.drawImage(im, x, y, size, size); return true; } }
+  if (fn && drawArt(c, fn, set, t, x, y, size, colour, moving)) return true;
+  return drawArtRows(c, rows, set, x, y, size, colour);
+}

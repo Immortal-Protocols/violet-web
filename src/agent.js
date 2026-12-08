@@ -16,7 +16,7 @@ import { $, $$, clamp, lerp, still } from './kit.js';
 import { edge, ring, opened, bump, OUT, INOUT, spring } from './osagent.js';
 import { DOTS, GLYPHS, STORE_APPS } from './storeapps.js';
 import { iconStyle, drawRows, styled, frame, frames, fps, moves } from './pixels.js';
-import { artSet, drawArt, drawArtRows, filmName, DOTS_ROWS } from './articons.js';
+import { artSet, drawArt, drawIcon, DOTS_ROWS } from './articons.js';
 import { raid as RAIDG } from './raid.js';
 import RAID_SRC from './raid.js?raw';
 
@@ -111,8 +111,7 @@ function lines(c, text, max) { const out = []; let line = ''; for (const w of te
 const tick = (c, x, y, k, colour = NIGHT, s = 1) => { if (k <= 0) return; const a = clamp(k / 0.32), b = clamp((k - 0.32) / 0.68); c.strokeStyle = colour; c.lineWidth = 4 * s; c.lineCap = 'round'; c.lineJoin = 'round'; c.beginPath(); c.moveTo(x - 8.5 * s, y + 0.5 * s); c.lineTo(x - 8.5 * s + 6 * s * a, y + 0.5 * s + 6 * s * a); if (b > 0) c.lineTo(x - 2.5 * s + 11 * s * b, y + 6.5 * s - 13 * s * b); c.stroke(); };   // (its box is 17 by 13 round x, y)
 // (round 184, the owner: "all the app icons in there" in the chosen style) an application's picture in the look's set when one is chosen:
 // the film of that application if Faceplate has one, else its own bitmap (or the Dots game's) through the set's drawing; false: draw as before
-function appArt(c, name, rows, x, y, size, colour) { const set = artSet(); if (!set) return false; const t = performance.now() / 1000, fn = filmName(name);
-  if (fn && drawArt(c, fn, set, t, x, y, size, colour, !still)) return true; return drawArtRows(c, rows || (name === APP ? DOTS_ROWS : null), set, x, y, size, colour); }
+function appArt(c, name, rows, x, y, size, colour) { const set = artSet(); if (!set) return false; return drawIcon(c, name, rows || (name === APP ? DOTS_ROWS : null), set, performance.now() / 1000, x, y, size, colour, !still); }   /* (round 185: by articons.js's drawIcon: the spaceship, the stencil pieces, the films) */
 const appDots = (c, name, rows, x, y, pitch, r, colour) => { if (!appArt(c, name, rows, x, y, pitch * (rows ? rows.length : 16), colour)) dots16(c, rows, x, y, pitch, r, colour); };
 function icon(c, name, x, y, cell, colour) { if (appArt(c, name, null, x - cell * 0.1, y - cell * 0.1, cell * 5.2, colour)) return; let h = 2166136261; for (const ch of name) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } h >>>= 0;
   for (let j = 0; j < 5; j++) for (let i = 0; i < 3; i++) if ((h >> (j * 3 + i)) & 1 || (i === 2 && j === 2)) { dot(c, x + (i + 0.5) * cell, y + (j + 0.5) * cell, cell * 0.36, colour); if (i < 2) dot(c, x + (4 - i + 0.5) * cell, y + (j + 0.5) * cell, cell * 0.36, colour); } }
@@ -427,7 +426,8 @@ function mrow(c, y, [name, pic, pts], sel = 0) { box(c, 24, y, 672, 128, 12); c.
 function storeScreen(c, t) {
   if (ok(P.store)) c.drawImage(P.store, 0, 0, W, H); else { c.fillStyle = dk('G'); c.fillRect(0, 0, W, H); }
   const n = arrived(t), restyle = (j, y) => { const app = STORE_APPS[j]; if (!app || !artSet()) return; c.fillStyle = dk('BOX'); c.fillRect(50, y + 26, 76, 76); if (!appArt(c, app.name, app.icon, 56, y + 32, 64, dk('INK3'))) dots16(c, app.icon, 56, y + 32, 4, 1.55, dk('INK3')); };   /* (round 184: the Store picture's own rows, their icons in the chosen set) */
-  if (ok(P.store) && artSet()) for (let j = 0; j < 7; j++) restyle(j, 436 + 136 * j); mx = t - SH.miss - 0.12, mk = mx > 0 ? 1 : 0, gone = sp(mx, 1, 0.5);   /* (round 69: the plate, the apps and the missions are on one spring that does not overshoot: one movement) */   // mx: how long ago the list began to go over to the missions
+  if (ok(P.store) && artSet()) for (let j = 0; j < 7; j++) restyle(j, 436 + 136 * j);
+  const mx = t - SH.miss - 0.12, mk = mx > 0 ? 1 : 0, gone = sp(mx, 1, 0.5);   /* (round 69: the plate, the apps and the missions are on one spring that does not overshoot: one movement) */   // mx: how long ago the list began to go over to the missions
   kinds(c, t);
   // (round 94) with the missions the screen's title is theirs: "Missions" is written over "Store"
   if (mk > 0) { const a = smooth(clamp(mx / 0.4)); c.save(); c.globalAlpha = a; c.fillStyle = dk('G'); c.fillRect(0, 96, W, 112); c.fillStyle = dk('INK'); font(c, 62, 300); c.textBaseline = 'alphabetic'; c.fillText('Missions', 48, 178); c.restore(); }

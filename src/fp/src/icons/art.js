@@ -297,3 +297,5 @@ export function artRows(rows, set) {
   if (set === 'rough') { const s = 100 / n, d = run.map(([x, y, e]) => `M${f2(x * s + s / 2)} ${f2(y * s + s / 2)}L${f2(e * s + s / 2 + 0.4)} ${f2(y * s + s / 2 + 0.2)}`).join(' '); return ROUGH.rough(d, [], 1, 0); }
   return null;
 }
+// (violet-site, round 185, part of the same addition) a marker path on 100 through rough's own passes and torn edge
+export const artMarker = (d, dots = []) => ROUGH.rough(d, dots, 1, 0);
