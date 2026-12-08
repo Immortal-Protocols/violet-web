@@ -189,6 +189,7 @@ function apply() { const S = eff();
   for (const fn of listeners) fn(L);
 }
 export function onLook(fn) { listeners.add(fn); fn(look()); return () => listeners.delete(fn); }
+export const lookNums = () => ({ skyHue: state.skyHue, skySat: state.skySat, skyLight: state.skyLight, skyBlur: state.skyBlur, sky: state.sky, os: state.os });   // (round 175: for a link to the view and for presets)
 export function setLook(patch) { Object.assign(state, patch); try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* private window */ } apply(); }
 // the small keys that change a section's layout while the design is open: any <div class="layouts" data-layouts="key"> under root
 export function layoutKeys(root = document) {

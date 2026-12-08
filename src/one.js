@@ -25,7 +25,7 @@
 import { BUILD, MATH, ORDER, SECURITY } from './content.js';
 import { $, $$, clamp, smooth, lerp, still, css, frame } from './kit.js';
 import { ground } from './ground.js';
-import { onLook, lookPanel, registerLayouts, layoutKeys, setLook, MODES } from './look.js';
+import { onLook, lookPanel, registerLayouts, layoutKeys, setLook, MODES, lookNums } from './look.js';
 import { BACKDROPS } from './backdrops.js';
 import { BACKS } from './patterns.js';
 import { drawDesign, MARK, SCREEN, W as HSW, H as HSH } from './model.js';
@@ -91,7 +91,7 @@ const T = 6.2832;
 // (round 172, the owner: "I can't see what you see … create in the settings a link with presets for this view") "make a link to this view": every setting
 // as it is now, in a link (with fresh=1, so the browser that opens it shows exactly this, whatever it kept); copied where the browser allows it
 addEventListener('click', async (e) => { const b = e.target instanceof Element && e.target.closest('[data-sharelink]'); if (!b) return; const box = b.closest('.one-share'), out = box.querySelector('.one-share-url'), say = box.querySelector('.one-share-say'), q = new URLSearchParams();
-  for (const [k, v] of Object.entries(lay)) if (typeof v === 'string' && v) q.set(k, v); for (const [k, v] of Object.entries(num)) if (Number.isFinite(v)) q.set(k, String(v)); q.set('fresh', '1');
+  for (const [k, v] of Object.entries(lay)) if (typeof v === 'string' && v) q.set(k, v); for (const [k, v] of Object.entries(num)) if (Number.isFinite(v)) q.set(k, String(v)); for (const [k, v] of Object.entries(lookNums())) if (v !== undefined && v !== null) q.set(k.toLowerCase(), String(v)); q.set('fresh', '1');
   const url = `${location.origin}${location.pathname}?${q}`; out.value = url; out.focus(); out.select(); let ok = false; try { await navigator.clipboard.writeText(url); ok = true; } catch { /* not on a plain http address */ } say.textContent = ok ? 'copied' : 'copy it from the field'; });
 // (round 169, the owner: "remove the beginning auto scroll … on mobile where it switches from the hero page to the missions instantly") on a phone the
 // chapters snap one swipe each; from the opening to the missions the page now goes with the finger instead (no snap while it is above the missions)
@@ -307,13 +307,14 @@ if (innerWidth < 821) document.body.append($('#one-set'));   // (round 113, on a
     else if (b.dataset.p && PRE[b.dataset.p]) usePreset(PRE[b.dataset.p]); });
   function usePreset(S) { for (const [k2, v] of Object.entries(S.num || {})) { const el = $(`input[data-n="${k2}"]`, boxEl); if (el && Number.isFinite(v)) keep(el, clamp(v, +el.min, +el.max)); }
       if (S.ink) { $('#one-ink', boxEl).value = S.ink; document.documentElement.style.setProperty('--tc-own', S.ink); try { localStorage.setItem('violet-one-ink', S.ink); } catch { /* private window */ } }
-      setLook(Object.fromEntries(Object.entries(S.lay || {}).filter(([k2, v]) => LKEYS.includes(k2) && v))); }
+      setLook(Object.fromEntries(Object.entries(S.lay || {}).filter(([k2, v]) => LKEYS.includes(k2) && v))); if (S.look) setLook(S.look); }   /* (round 175: a preset may also set the look's sky and the phone's screen) */
   { const say = $('.one-def-say', boxEl), all = () => ({ lay: Object.fromEntries(LKEYS.map((k2) => [k2, lay[k2]])), num: { ...num }, ink: $('#one-ink', boxEl).value, hi: hiOwn });
     $('[data-default]', boxEl).addEventListener('click', () => { const S = all(); KEPT = S; try { localStorage.setItem('violet-one-default', JSON.stringify(S)); } catch { /* private window */ } say.textContent = 'saved';
       if (import.meta.env && import.meta.env.DEV) fetch('/__default', { method: 'POST', body: JSON.stringify(S, null, 1) }).then((r) => { say.textContent = r.ok ? 'saved, and written to the project' : 'saved in this browser'; }).catch(() => { say.textContent = 'saved in this browser'; }); setTimeout(() => { say.textContent = ''; }, 3200); });
     $('[data-todefault]', boxEl).addEventListener('click', () => { if (KEPT && KEPT.lay) { usePreset(KEPT); if (/^#[0-9a-f]{6}$/i.test(KEPT.hi || '')) { hiOwn = KEPT.hi; $('#one-hi', boxEl).value = hiOwn; } } }); }
   // ready-made: the arc as it was at first (one headline after the other, the others small), the ramp, and one headline alone
-  const BUILT = { 'arc · as it was': { lay: { way: 'arc', arcshow: 'all', arcdrop: 'step', arcmove: 'one by one', arctext: '2', arcset: 'text', hold: 'rest' }, num: { pace: 1, ak: 0.44, asz: 1, agap: 1, abend: 1, areach: 2.4 } },
+  const BUILT = { '8 Dec · slate sky, grey screen': { lay: { ground: 'look', lookfx: 'plain', mob: 'foot', mlook: 'glass', boxin: 'grow', mzoom: 'whole', mturn: 'calm', mfade: 'off', mlabel: 'on', mfocus: 'off', mnav: 'right', msnap: 'page', mfirst: 'free' }, num: { msm: 3.4, mfb: 2.5, mfd: 0.2, mgr: 0.5 }, look: { sky: 'h', skyHue: -15, skySat: 75, skyLight: 85, skyBlur: 0, os: 'grey' } } ,   /* (round 175: rebuilt from the owner's phone screenshot of 8 Dec 12:06, first in the list) */
+    'arc · as it was': { lay: { way: 'arc', arcshow: 'all', arcdrop: 'step', arcmove: 'one by one', arctext: '2', arcset: 'text', hold: 'rest' }, num: { pace: 1, ak: 0.44, asz: 1, agap: 1, abend: 1, areach: 2.4 } },
     'arc · ramp': { lay: { way: 'arc', arcshow: 'ramp', arcdrop: 'ramp', arcmove: 'one by one', arcset: 'text' }, num: { ak: 0.44 } }, 'arc · one alone': { lay: { way: 'arc', arcshow: 'one', arcmove: 'one by one', arcset: 'text' }, num: {} },
     // (round 95) the way "box" with the handset gathered from its parts at the start, or put together near; taken apart for security, a box per part, the makers listed
     // (round 125, the owner: "I want to see different layouts for mobile") the phone's settings put together five ways, one press each
