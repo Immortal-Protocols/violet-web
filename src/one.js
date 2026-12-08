@@ -309,6 +309,14 @@ if (innerWidth < 821) document.body.append($('#one-set'));   // (round 113, on a
   { let tab = 'words'; try { tab = localStorage.getItem('violet-one-tab') || tab; } catch { /* private window */ } if (innerWidth < 821 && tab !== 'presets') tab = 'mobile'; const tabs = $$('[data-tab]', boxEl), panes = $$('[data-pane]', boxEl);
     const setTab = (t) => { if (!panes.some((x) => x.dataset.pane === t)) t = 'words'; tabs.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === t))); panes.forEach((x) => { x.hidden = x.dataset.pane !== t; }); try { localStorage.setItem('violet-one-tab', t); } catch { /* private window */ } };
     setTab(tab); boxEl.addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) setTab(b.dataset.tab); }); }
+  // (round 201, the owner: "changing backgrounds in the settings doesn't change the website's background, only the colour of the settings") a
+  // choice in the background tab while Studio stands on its own ground (stone, grain, white) puts Studio on the page's ground, so it is seen
+  { const BG = new Set(PANEL.find(([t]) => t === 'background')[1].flatMap(([, , rows]) => rows.map((r) => String(Array.isArray(r) ? r[0] : r).replace(/^[#!]/, ''))));
+    const toPage = (k) => { if (BG.has(k) && lay.design === 'studio' && (lay.stground || 'page') !== 'page') setLook({ stground: 'page' });
+      // a tone colours a sheet with a surface: on a flat ground (white, paper, black, the look) it would not be seen, so the ground becomes the sheet
+      if ((k === 'tone' || k === 'lookfx') && groundSpec(lay).kind !== 'field') setLook({ ground: FIELDS.includes('matte') ? 'matte' : FIELDS[0] }); };
+    boxEl.addEventListener('click', (e) => { const b = e.target.closest('[data-v]'), k = b && b.parentElement && b.parentElement.dataset.k; if (k) toPage(k); }, true);
+    boxEl.addEventListener('input', (e) => { const k = e.target.dataset && e.target.dataset.n; if (k) toPage(k); }, true); }
   // what a setting does stands at the panel's foot while the pointer (or the keyboard) is on it
   { const help = $('.set-help', boxEl), say = (e) => { const r = e.target.closest('[data-h]'), top = e.target.closest('.set-top .layouts'); help.textContent = r ? HELP[r.dataset.h] || '' : top ? HELP.way : help.textContent; }; boxEl.addEventListener('mouseover', say); boxEl.addEventListener('focusin', say); help.textContent = 'Point at a setting to read what it does.'; }
   // the panel stands at the left or the right of the window (kept), so it need not lie over what is being judged
