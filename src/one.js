@@ -88,6 +88,14 @@ const T = 6.2832;
 // (round 123) the story. new: the team's page (violet-web.farbood-e74.workers.dev/mission/, 7 Dec): the missions first (we build Violet together:
 // apps, the OS, security), then the agent makes an app, it is shared, points, the leaderboard, security, the order; its words throughout.
 // previous: this page's own story of rounds 84 to 122 (Sentinel, the Shield and the back included)
+// (round 186, the owner: "a very small dot to the left side: when you tap it, the look and the settings come on the screen; tap it again and all
+// settings hide, only this very small dot remains; it should overlay, so the buy key up top can be full width") Kept in this browser; on a phone it
+// starts hidden, on a wide window shown
+{ const html = document.documentElement, dot = Object.assign(document.createElement('button'), { type: 'button', className: 'one-dot' }); dot.setAttribute('aria-label', 'Show or hide the look and the settings');
+  const put = (off) => { if (off) html.dataset.setoff = '1'; else delete html.dataset.setoff; dot.setAttribute('aria-pressed', off ? 'false' : 'true'); };
+  let off = innerWidth < 821; try { const v = localStorage.getItem('violet-one-setoff'); if (v === '1' || v === '0') off = v === '1'; } catch { /* private window */ } put(off);
+  dot.addEventListener('click', () => { off = !off; put(off); try { localStorage.setItem('violet-one-setoff', off ? '1' : '0'); } catch { /* private window */ } });
+  addEventListener('DOMContentLoaded', () => document.body.append(dot)); if (document.body) document.body.append(dot); }
 // (round 180, the owner: "a preview link … open a page without seeing the settings there") ?clean=1: the page as a visitor sees it, no settings key and no look key;
 // only for that address (nothing is kept), so the page opened plainly has its settings again
 if (new URLSearchParams(location.search).get('clean') === '1') document.documentElement.dataset.clean = '1';
