@@ -47,7 +47,7 @@ html[data-ink]:not([data-ink='auto']) .one-line { --lc: var(--tc); }
 
 /* ── the phone's focus box: four panes round what is sharp; they soften and whiten what is behind them ── */
 .one-focus { position: fixed; z-index: 2; inset: 0; visibility: hidden; pointer-events: none; }
-.one-focus i { position: absolute; left: 0; top: 0; width: 100px; height: 100px; transform-origin: 0 0; background: rgba(0, 0, 0, var(--n-mfd, 0.2)); -webkit-backdrop-filter: blur(calc(var(--n-mfb, 2.5) * 1px)); backdrop-filter: blur(calc(var(--n-mfb, 2.5) * 1px)); will-change: transform; }   /* (round 126: blurred and darker by the sliders; it was milky) */
+.one-focus i { position: absolute; left: 0; top: 0; width: 100px; height: 100px; transform-origin: 0 0; background: rgba(0, 0, 0, var(--n-mfd, 0.15)); -webkit-backdrop-filter: blur(calc(var(--n-mfb, 0) * 1px)); backdrop-filter: blur(calc(var(--n-mfb, 0) * 1px)); will-change: transform; }   /* (round 126: blurred and darker by the sliders; it was milky) */
 
 /* ── the page on a phone (round 110) ──
    The handset whole and still, the words in a clear box (at the foot, at the top, or by the part), two keys from chapter to chapter,
@@ -129,3 +129,6 @@ html[data-ink]:not([data-ink='auto']) .one-line { --lc: var(--tc); }
 }
 /* (round 158) the stage the page is at, named in the accent */
 .one-line[data-at='right'] .ln-name:not(.ln-hover), .one-line[data-at='right'] .ln-hover.cur { color: var(--nvc); }
+
+/* (round 176: no blur outside the focus box, only the slight darkening; no backdrop layer at all then) */
+html[data-noblur] .one-focus i { -webkit-backdrop-filter: none; backdrop-filter: none; }
