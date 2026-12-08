@@ -72,7 +72,8 @@ html[data-ink]:not([data-ink='auto']) .one-line { --lc: var(--tc); }
   /* less on the window */
   html[data-way='box'][data-mlabel='off'] .bx-t b { display: none; } html[data-way='box'] .bx-t b { font-size: 11px; } html[data-way='box'] .bx-wire { display: none; }
   /* the settings on a phone: the tab for the phone, and the presets */
-  .one-grain { filter: opacity(var(--n-mgr, 0.5)); }   /* (round 167: the film over the window as strong as the phone's grain slider says) */
+  .one-grain { filter: opacity(var(--n-mgr, 0.5)); }
+  #field, #one-pic { filter: brightness(var(--n-mgd, 0.7)); }   /* (round 173, the owner: "the blue background on phone is too bright, darken the navy for phone") */   /* (round 167: the film over the window as strong as the phone's grain slider says) */
   html:not([data-alltabs]) .set-tabs [data-tab]:not([data-tab='mobile']):not([data-tab='new']):not([data-tab='presets']) { display: none; }   /* (round 166: ?tabs=all shows every tab on a phone too) */
   html[data-alltabs] .set-tabs { flex-wrap: wrap; row-gap: 2px; } html[data-alltabs] .set-tabs [data-tab] { flex: 0 0 auto; padding-inline: 10px; }
   html[data-way='box'] .one-box > .bx-t { opacity: calc(1 - var(--open, 0)); }   /* (the opening: the handset alone, as on the main page) */
