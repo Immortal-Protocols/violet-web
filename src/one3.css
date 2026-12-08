@@ -335,3 +335,8 @@ html[data-clean] :is(#one-set, .look) { display: none !important; }
 .one-dot[aria-pressed='true']::before { opacity: 0.8; } .one-dot:focus-visible::before { outline: 1px solid var(--ink); outline-offset: 3px; }
 @media (hover: hover) and (pointer: fine) { .one-dot:hover::before { opacity: 0.9; transform: scale(1.25); } }
 html[data-setoff] :is(#one-set, .look) { display: none !important; } html[data-clean] .one-dot { display: none; }
+
+/* (round 190) the dot a little easier to see and to hit; the first time on a phone a word beside it says what it is */
+.one-dot::before { width: 8px; height: 8px; margin-top: -4px; box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 10%, transparent); }
+.one-dot::after { content: 'settings'; position: absolute; left: 22px; top: 50%; translate: 0 -50%; padding: 4px 8px; border-radius: 6px; font: 11px/1 var(--pf, ui-monospace, monospace); color: var(--ink); background: color-mix(in srgb, var(--ground) 80%, var(--ink)); white-space: nowrap; opacity: 0; transition: opacity 300ms ease; pointer-events: none; }
+html[data-dothint] .one-dot::after { opacity: 1; }

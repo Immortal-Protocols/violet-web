@@ -100,7 +100,14 @@ const T = 6.2832;
 { const html = document.documentElement, dot = Object.assign(document.createElement('button'), { type: 'button', className: 'one-dot' }); dot.setAttribute('aria-label', 'Show or hide the look and the settings');
   const put = (off) => { if (off) html.dataset.setoff = '1'; else delete html.dataset.setoff; dot.setAttribute('aria-pressed', off ? 'false' : 'true'); };
   let off = innerWidth < 821; try { const v = localStorage.getItem('violet-one-setoff'); if (v === '1' || v === '0') off = v === '1'; } catch { /* private window */ } put(off);
-  dot.addEventListener('click', () => { off = !off; put(off); try { localStorage.setItem('violet-one-setoff', off ? '1' : '0'); } catch { /* private window */ } });
+  const keep = () => { try { localStorage.setItem('violet-one-setoff', off ? '1' : '0'); } catch { /* private window */ } };
+  // (round 190, the owner: "make them a bit more intuitive to use") on a phone one tap on the dot opens the settings themselves (not only their key),
+  // a second tap, or closing the settings, puts everything away again: the dot alone. On a wide window the dot shows and hides the keys as before
+  dot.addEventListener('click', () => { const box = document.getElementById('one-set'), key = box && box.querySelector('.one-set-key'), open = box && !box.classList.contains('shut'), phone = innerWidth < 821;
+    if (off) { off = false; put(false); keep(); if (phone && key && !open) key.click(); } else { if (phone && key && open) key.click(); off = true; put(true); keep(); } html.removeAttribute('data-dothint'); });
+  addEventListener('violet-setoff', () => { if (!off) { off = true; put(true); keep(); } });
+  // the first time on a phone a word says what the dot is, for a few seconds
+  try { if (off && innerWidth < 821 && localStorage.getItem('violet-one-dothint') !== '1') { localStorage.setItem('violet-one-dothint', '1'); setTimeout(() => { html.dataset.dothint = '1'; setTimeout(() => html.removeAttribute('data-dothint'), 3600); }, 1800); } } catch { /* private window */ }
   addEventListener('DOMContentLoaded', () => document.body.append(dot)); if (document.body) document.body.append(dot); }
 // (round 180, the owner: "a preview link … open a page without seeing the settings there") ?clean=1: the page as a visitor sees it, no settings key and no look key;
 // only for that address (nothing is kept), so the page opened plainly has its settings again
@@ -301,7 +308,7 @@ if (innerWidth < 821) document.body.append($('#one-set'));   // (round 113, on a
   { const help = $('.set-help', boxEl), say = (e) => { const r = e.target.closest('[data-h]'), top = e.target.closest('.set-top .layouts'); help.textContent = r ? HELP[r.dataset.h] || '' : top ? HELP.way : help.textContent; }; boxEl.addEventListener('mouseover', say); boxEl.addEventListener('focusin', say); help.textContent = 'Point at a setting to read what it does.'; }
   // the panel stands at the left or the right of the window (kept), so it need not lie over what is being judged
   { let right = false; try { right = localStorage.getItem('violet-one-side') === 'r'; } catch { /* private window */ } boxEl.classList.toggle('right', right); $('.set-side', boxEl).addEventListener('click', () => { right = !right; boxEl.classList.toggle('right', right); try { localStorage.setItem('violet-one-side', right ? 'r' : 'l'); } catch { /* private window */ } }); }
-  k.addEventListener('click', () => { open = !open; put(); try { localStorage.setItem('violet-one-set', open ? '1' : '0'); } catch { /* private window */ } });
+  k.addEventListener('click', () => { open = !open; put(); try { localStorage.setItem('violet-one-set', open ? '1' : '0'); } catch { /* private window */ } if (!open && innerWidth < 821) dispatchEvent(new Event('violet-setoff')); });   /* (round 190: on a phone, closing the settings puts the keys away too) */
   // a slider: its number is put on the page at once and kept; pressed twice, it goes back to what it was at first
   const keep = (el, v) => { const k2 = el.dataset.n; num[k2] = v; if (k2 === 'mfb') document.documentElement.toggleAttribute('data-noblur', !v); $$(`input[data-n="${k2}"]`, boxEl).forEach((x) => { x.value = v; x.nextElementSibling.textContent = v; }); document.documentElement.style.setProperty(`--n-${k2}`, v); try { localStorage.setItem('violet-one-num', JSON.stringify(num)); } catch { /* private window */ } arcAt = runAt = ''; requestAnimationFrame(measure); box.resize(); if (/^(gblur|gdim|rdz|rdf|rdk|msz|mam|msp|ghue|gsat|glit|gang|gdep|mgr)$/.test(k2)) setLook(/^rd[fk]$/.test(k2) && lay.rdlook !== 'own' ? { rdlook: 'own' } : {}); };
   boxEl.addEventListener('input', (e) => { const el = e.target.closest('input[data-n]'); if (el) keep(el, +el.value); });
