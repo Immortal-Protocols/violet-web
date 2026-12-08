@@ -42,6 +42,10 @@ html[data-design='studio']:not([data-stfont='sf']) { --st-sans: 'St Favorit', 'A
 html[data-design='studio'] { --st-box: linear-gradient(180deg, rgb(74 74 72 / .78), rgb(20 20 20 / .86)); --st-box-edge: none; --st-box-blur: blur(28px) saturate(1.15);
   --st-box-r: 14px; --st-box-ink: #f2f2f0; --st-box-soft: rgb(242 242 240 / .6); --st-key: #f2f2f0; --st-on-key: #0f0f0f; --st-pill: linear-gradient(180deg, rgb(60 60 58 / .9), rgb(22 22 22 / .92));
   --st-frame: linear-gradient(180deg, #5c5c5a, #141414); --st-wire: #1c1c1c; --st-fw: 2px; }
+/* (round 196, the owner: "no black, dark tone, I said") grey (first): a mid grey gradient under the blur, white words, a white key with grey words;
+   the frame a ring of the same greys, its line a mid grey. Nothing black on the page but the phone itself. */
+html[data-design='studio'][data-stbox='grey'] { --st-box: linear-gradient(180deg, rgb(150 150 146 / .58), rgb(104 104 100 / .66)); --st-box-ink: #fbfbf9; --st-box-soft: rgb(251 251 249 / .78);
+  --st-key: #f6f6f4; --st-on-key: #4a4a47; --st-pill: linear-gradient(180deg, rgb(158 158 154 / .9), rgb(116 116 112 / .92)); --st-frame: linear-gradient(180deg, #c4c4c0, #85857f); --st-wire: #8a8a85; }
 html[data-design='studio'][data-stbox='fog'] { --st-box: linear-gradient(180deg, rgb(214 214 211 / .7), rgb(146 146 142 / .62)); --st-box-ink: var(--st-ink); --st-box-soft: rgb(15 15 15 / .64);
   --st-key: var(--st-ink); --st-on-key: #fff; --st-pill: linear-gradient(180deg, rgb(222 222 219 / .92), rgb(170 170 166 / .9)); --st-frame: linear-gradient(180deg, #f4f4f2, #8c8c88); --st-wire: #6f6f6b; }
 html[data-design='studio'][data-stbox='mist'] { --st-box: linear-gradient(180deg, rgb(128 128 125 / .5), rgb(28 28 28 / .84)); --st-pill: linear-gradient(180deg, rgb(110 110 107 / .85), rgb(34 34 34 / .92)); --st-frame: linear-gradient(180deg, #9a9a96, #1a1a1a); --st-wire: #2a2a29; }
@@ -175,6 +179,7 @@ html[data-design='studio'][data-sthead='split'][data-way] .bar .key.buy { height
   html[data-design='studio'] .bar .st-list a { height: 46px; font-size: 16px; }
   html[data-design='studio'][data-stmob='sheet'][data-way='box'] .bx-say { left: 0 !important; right: 0 !important; bottom: 0 !important; padding: 44px 22px calc(22px + env(safe-area-inset-bottom)); border-radius: 0;
     background: linear-gradient(180deg, transparent, rgb(20 20 20 / .5) 34px, rgb(14 14 14 / .82)); -webkit-mask: linear-gradient(180deg, transparent, #000 34px); mask: linear-gradient(180deg, transparent, #000 34px); }
+  html[data-design='studio'][data-stmob='sheet'][data-stbox='grey'][data-way='box'] .bx-say { background: linear-gradient(180deg, transparent, rgb(140 140 136 / .55) 34px, rgb(100 100 96 / .78)); }
   html[data-design='studio'][data-stmob='sheet'][data-stbox='fog'][data-way='box'] .bx-say { background: linear-gradient(180deg, transparent, rgb(214 214 211 / .6) 34px, rgb(160 160 156 / .8)); }
   html[data-design='studio'][data-stmob='strip'][data-way='box'] .bx-say { padding: 14px 16px 16px; gap: 2px; }
   html[data-design='studio'][data-stmob='strip'][data-way='box'] .bx-say :is(h1, h2) { font-size: 22px; line-height: 26px; }
@@ -182,5 +187,5 @@ html[data-design='studio'][data-sthead='split'][data-way] .bar .key.buy { height
   html[data-design='studio'][data-stmob='strip'][data-way='box'] .bx-say .key { height: 42px; margin-top: 10px; }
 }
 /* (round 195) the order's list inside a dark box: its rows a light step of the box, its words the box's */
-html[data-design='studio']:is([data-stbox='smoke'], [data-stbox='mist'], [data-stbox='carbon']) .bx-say[data-get] .bx-get li { background: rgb(255 255 255 / .1); }
-html[data-design='studio']:is([data-stbox='smoke'], [data-stbox='mist'], [data-stbox='carbon']) .bx-say[data-get] .bx-get li, html[data-design='studio']:is([data-stbox='smoke'], [data-stbox='mist'], [data-stbox='carbon']) .bx-say[data-get] .bx-get li * { color: var(--st-box-ink); }
+html[data-design='studio']:is([data-stbox='grey'], [data-stbox='smoke'], [data-stbox='mist'], [data-stbox='carbon']) .bx-say[data-get] .bx-get li { background: rgb(255 255 255 / .14); }
+html[data-design='studio']:is([data-stbox='grey'], [data-stbox='smoke'], [data-stbox='mist'], [data-stbox='carbon']) .bx-say[data-get] .bx-get li, html[data-design='studio']:is([data-stbox='grey'], [data-stbox='smoke'], [data-stbox='mist'], [data-stbox='carbon']) .bx-say[data-get] .bx-get li * { color: var(--st-box-ink); }
