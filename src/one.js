@@ -30,7 +30,7 @@ import { BACKDROPS } from './backdrops.js';
 import { BACKS } from './patterns.js';
 import { drawDesign, MARK, SCREEN, W as HSW, H as HSH } from './model.js';
 // (round 110) ?fresh=1: what this browser kept of the page's settings is let go and the page loads as it is given out (a phone that kept older settings)
-{ const q0 = new URLSearchParams(location.search); if (q0.has('fresh')) { try { for (const k of ['violet-look-10', 'violet-one-num', 'violet-one-default', 'violet-one-hi', 'violet-one-ink']) localStorage.removeItem(k); } catch { /* private window */ } q0.delete('fresh'); location.replace(location.pathname + (q0.toString() ? '?' + q0 : '') + location.hash); } }
+{ const q0 = new URLSearchParams(location.search); if (q0.has('fresh')) { try { for (const k of ['violet-look-10', 'violet-one-num', 'violet-one-default', 'violet-one-hi', 'violet-one-ink', 'violet-one-os188']) localStorage.removeItem(k); } catch { /* private window */ } q0.delete('fresh'); location.replace(location.pathname + (q0.toString() ? '?' + q0 : '') + location.hash); } }
 // (round 97) the screen's picture twice as large where the handset is shown large on a dense display (its letters were soft and heavy); ?scr=1 … 2 says otherwise
 { const q = parseFloat(new URLSearchParams(location.search).get('scr')); SCREEN.k = Number.isFinite(q) ? q : innerWidth >= 1000 ? 1.5 : 1; SCREEN.soft = true; }   /* (round 98: one and a half times, which a frame can carry; the letters' weight was the grade's doing: soft) */
 let hiOwn = '#ff3b1f', hiOwnSet = false;   // (a highlight colour of one's own: the well in the settings)
@@ -88,6 +88,9 @@ const T = 6.2832;
 // (round 123) the story. new: the team's page (violet-web.farbood-e74.workers.dev/mission/, 7 Dec): the missions first (we build Violet together:
 // apps, the OS, security), then the agent makes an app, it is shared, points, the leaderboard, security, the order; its words throughout.
 // previous: this page's own story of rounds 84 to 122 (Sentinel, the Shield and the back included)
+// (round 188, the owner: "make the default the grey thing we cooked on") the handset's screen in the OS's grey (Claude 01's: light grey, black ink) is
+// /one/'s first choice: set once in every browser (and in a fresh one); a link's ?os= and a later choice in the settings still win
+{ const q = new URLSearchParams(location.search); try { if (!q.has('os') && localStorage.getItem('violet-one-os188') !== '1') { setLook({ os: 'grey' }); localStorage.setItem('violet-one-os188', '1'); } } catch { /* private window */ if (!q.has('os')) setLook({ os: 'grey' }); } }
 // (round 186, the owner: "a very small dot to the left side: when you tap it, the look and the settings come on the screen; tap it again and all
 // settings hide, only this very small dot remains; it should overlay, so the buy key up top can be full width") Kept in this browser; on a phone it
 // starts hidden, on a wide window shown
