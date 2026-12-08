@@ -144,7 +144,7 @@ if (NEW) { const k = document.querySelector('.bar .buy'); if (k) k.innerHTML = '
 // for every stage: where the words' box of the way "box" stands (parts of the window's width and height), the part of the handset that
 // matters there and its name, how the handset is tilted when it moves with "focus", and the angle the "tour" takes for it (round 87: an
 // angle for what the stage shows: the code looked down on like a page, the game upright, the Store's key from below …)
-const BOX = { phone: [[0.65, 0.4], 'all', 'Violet phone', { s: 0.86, ry: 0.55, rx: 0.16, rz: -0.07 }, { s: 0.98, ry: 0.52, rx: 0.1, rz: -0.04 }], ask: [[0.66, 0.26], 'agent', 'Agent', { rx: 0.04, rz: 0.03 }, { s: 1.26, y: 1.2, ry: 0.12, rx: -0.05 }],
+const BOX = { phone: [[0.635, 0.4], 'all', 'Violet phone', { s: 0.86, ry: 0.55, rx: 0.16, rz: -0.07 }, { s: 0.98, ry: 0.52, rx: 0.1, rz: -0.04 }], ask: [[0.66, 0.26], 'agent', 'Agent', { rx: 0.04, rz: 0.03 }, { s: 1.26, y: 1.2, ry: 0.12, rx: -0.05 }],
   write: [[0.07, 0.3], 'code', 'Code', { rx: -0.06, rz: -0.04 }, { s: 1.5, y: -1.6, ry: -0.3, rx: 0.24, rz: 0.05 }], build: [[0.66, 0.5], 'game', 'Game', { rx: 0.1, rz: 0.06 }, { s: 1.14, ry: 0, rx: 0, rz: 0 }],
   home: [[0.07, 0.5], 'app', 'Your app', { rx: -0.04, rz: -0.03 }, { s: 1.0, y: -0.5, ry: 0.44, rx: 0.12, rz: -0.06 }], share: [[0.66, 0.3], 'add', 'Add to the Store', { rx: 0.02, rz: 0.04 }, { s: 1.46, y: -2.2, ry: 0.2, rx: -0.14 }],
   rank: [[0.07, 0.36], 'screen', 'Leaderboard', { s: 1.32, y: 0, rx: 0.05, rz: 0.03 }, { s: 1.2, ry: 0.2, rx: 0.08 }], points: [[0.07, 0.34], 'screen', 'Points', { s: 1.14, y: 0.3, rx: 0.02, rz: 0 }, { s: 1.15, y: 0.6, ry: -0.36, rx: 0.1, rz: 0.04 }], store: [[0.66, 0.52], 'list', 'Store', { rx: -0.03, rz: 0.03 }, { s: 1.3, y: -0.4, ry: -0.1, rx: 0.22 }],
@@ -683,7 +683,7 @@ h.onFrame = (time, dt) => {
   // sits there") the page begins as the main page does: the handset large, in the window's middle, turned a little (the main page's own pose), in
   // the scanner's picture with its screen seen through. It leaves that for the first stage's own place as the page goes on
   { const w0 = way === 'box' && lay.open !== 'plain' && (lay.intro || 'none') === 'none' ? 1 - smooth(clamp(pos / 0.85)) : 0; openW = w0; const odk = lay.openlook === 'dark'; setHomeDark(way === 'box' && lay.open !== 'plain' && odk);
-    if (w0 > 0.001) { if (!narrow) { P.x = lerp(P.x, -2.2, w0); P.y = lerp(P.y, 0.4, w0);   /* (round 148: a little left of the middle) */ P.s = lerp(P.s, 1.08, w0); P.ry = lerp(P.ry, -0.24, w0); P.rx = lerp(P.rx || 0, 0.1, w0); P.rz = lerp(P.rz || 0, 0.05, w0); }
+    if (w0 > 0.001) { if (!narrow) { P.x = lerp(P.x, -2.6, w0); P.y = lerp(P.y, 0.4, w0);   /* (round 148: a little left of the middle) */ P.s = lerp(P.s, 1.08, w0); P.ry = lerp(P.ry, -0.24, w0); P.rx = lerp(P.rx || 0, 0.1, w0); P.rz = lerp(P.rz || 0, 0.05, w0); }
       if (odk) { solid *= 1 - w0;   /* (as on the main page: the screen as part of the scanner's picture, not laid over it once more) */ P.scan = Math.max(P.scan || 0, w0); P.face = Math.max(P.face || 0, w0); P.see = (P.see || 0) * (1 - w0); P.glass = (P.glass || 0) * (1 - w0); P.light = lerp(P.light ?? 1, 1.05, w0); P.env = lerp(P.env ?? 0, 0.4, w0); } } }
   // (round 128, the owner: "I want the phone to turn around and orbit and go through slide x-ray views … interactive with the mouse cursor … orbit from
   // itself", and variants: taken apart, coming up the page at the start, nearer as on the main page) the opening's handset turns round by itself (a turn
