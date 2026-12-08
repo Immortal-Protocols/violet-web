@@ -323,3 +323,8 @@ html[data-way='box'] .bx-say.pts-room { padding-bottom: calc(var(--n-bxp, 16) * 
 
 /* (round 172) this view as a link */
 .one-share { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; } .one-share button { height: 32px; padding: 0 12px; border-radius: 8px; font: inherit; color: var(--ink); background: color-mix(in srgb, var(--ground) 60%, var(--ink)); } .one-share-url { flex: 1 1 100%; min-width: 0; height: 32px; padding: 0 10px; border: 0; border-radius: 8px; font: inherit; font-size: 12px; color: var(--ink); background: color-mix(in srgb, var(--ground) 75%, var(--ink)); } .one-share-say { font-size: 12px; color: var(--ink-3); }
+
+/* (round 180) clean: the page as a visitor sees it; a preset's 'view' opens it so */
+html[data-clean] :is(#one-set, .look) { display: none !important; }
+.one-pre-view { display: inline-grid; place-items: center; height: 28px; padding: 0 9px; border-radius: 8px; font-size: 12px; color: var(--ink-3); text-decoration: none; background: color-mix(in srgb, var(--ground) 75%, var(--ink)); }
+@media (hover: hover) and (pointer: fine) { .one-pre-view:hover { color: var(--ink); } }

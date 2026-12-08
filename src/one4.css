@@ -99,7 +99,11 @@ html[data-ink]:not([data-ink='auto']) .one-line { --lc: var(--tc); }
   .bar::before, .bar-blur { display: none; } .bar .mark { display: none; } .bar { padding-left: calc(var(--m) + 88px); } .one-set.shut { left: var(--m); } .bar .key.buy { flex: 1; justify-content: space-between; }
   /* (round 127, "the buy up top: more top padding … all even padding") the bar a little lower, clear of the window's head; the order key's word as far in as its price */
   .bar { top: calc(6px + env(safe-area-inset-top, 0px)); } /* (round 172: the settings' place on a phone is the left edge and the sheet at the foot, above) */
-  .bar .key.buy { padding: 0 5px 0 19px; } html[data-way='box'][data-mob='over'] .bx-t b { display: none; } html[data-way='box'] .bx-say.pts-room { padding-bottom: 50px !important; }
+  /* (round 180, the owner: "the buy button needs to look nicer up top and be full width at the top") taller, a soft glass under its line, the price a solid
+     tab at its end; seen as a visitor sees it (clean) it is the whole width of the bar */
+  html[data-way='box'] .bar .key.buy { height: 44px; padding: 0 6px 0 16px; font-size: 15px; background: color-mix(in srgb, var(--ground) 45%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 75%, transparent); }
+  html[data-way='box'] .bar .key.buy b { height: 32px; padding: 0 12px; border-radius: 0; background: var(--ink); color: var(--ground); }
+  html[data-clean] .bar { padding-left: var(--m); padding-right: var(--m); } html[data-way='box'][data-mob='over'] .bx-t b { display: none; } html[data-way='box'] .bx-say.pts-room { padding-bottom: 50px !important; }
   html[data-way='box'] .bx-say p { font-size: 14px; line-height: 1.42; }
   html[data-way='box'] .bx-say .key { font-size: 15px; padding: 0.62em 1em 0.66em; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
   html[data-way='box'] .bx-say .key:active { opacity: 0.8; }
