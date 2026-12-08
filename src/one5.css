@@ -148,10 +148,19 @@ html[data-design='studio'][data-stfont='space mono'][data-way='box'] .bx-say :is
    the middle, 460 wide, 56 tall, its corner 8, in the box's material; the name, the key, three squares that open the stages. kit full: the same
    the whole width, square. pill: round 191's. split: the name alone at the left, the key alone at the right, no bar. */
 html[data-design='studio'] .bar :is(.st-menu, .st-list) { display: none; }
-html[data-design='studio']:is([data-sthead='kit'], [data-sthead='kit full']) .bar { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 6px; width: min(460px, 100vw - 28px); height: 56px; padding: 0 8px 0 18px; border-radius: 8px; background: var(--st-box); }
+html[data-design='studio']:is([data-sthead='kit'], [data-sthead='kit full']) .bar { display: grid; grid-template-columns: 1fr auto auto auto; align-items: center; gap: 6px; width: min(460px, 100vw - 28px); height: 56px; padding: 0 8px 0 18px; border-radius: var(--st-bar-r, 8px);
+  background: var(--st-bar, var(--st-box)); box-shadow: var(--st-bar-edge, var(--st-box-edge)); -webkit-backdrop-filter: var(--st-bar-blur, var(--st-box-blur)); backdrop-filter: var(--st-bar-blur, var(--st-box-blur)); }
+/* (round 197, the owner, of the wire boxes on a phone: "I like this but make a better header like kit at the top") with wire the bar is the kit
+   page's bar drawn in wire: a panel of the ground under a blur, its square 1.5px black frame, the key black and square, the three squares black */
+html[data-design='studio'][data-stbox='wire'] { --st-bar: rgb(196 195 191 / .62); --st-bar-edge: inset 0 0 0 1.5px var(--st-ink); --st-bar-blur: blur(16px) saturate(1.1); --st-bar-r: 0; }
+html[data-design='studio'][data-stbox='wire'][data-sthead='kit full'] .bar { box-shadow: inset 0 -1.5px 0 var(--st-ink); }
+html[data-design='studio'][data-stbox='wire']:is([data-sthead='kit'], [data-sthead='kit full'])[data-way] .bar .key.buy { border-radius: 0; }
+html[data-design='studio'][data-stbox='wire'] .bar .st-menu { border-radius: 0 !important; }
+html[data-design='studio'][data-stbox='wire'] .bar .st-list:not([hidden]) { border-radius: 0 !important; background: var(--st-bar) !important; box-shadow: var(--st-bar-edge); }
+html[data-design='studio'][data-stbox='wire'] .bar .st-list a { border-radius: 0; }
 html[data-design='studio'][data-sthead='kit full'] .bar { top: 0; width: 100vw; height: 60px; padding: 0 12px 0 24px; border-radius: 0; }
-html[data-design='studio']:is([data-sthead='kit'], [data-sthead='kit full']) .bar .mark { font: var(--st-hw) 20px/1 var(--st-display); letter-spacing: -0.02em; color: var(--st-box-ink); justify-self: start; }
-html[data-design='studio']:is([data-sthead='kit'], [data-sthead='kit full'])[data-way] .bar .key.buy { height: 40px; padding: 0 16px; border-radius: 6px; }
+html[data-design='studio']:is([data-sthead='kit'], [data-sthead='kit full']) .bar .mark { font: var(--st-bw) 20px/1 var(--st-display); letter-spacing: -0.025em; color: var(--st-box-ink); justify-self: start; }
+html[data-design='studio']:is([data-sthead='kit'], [data-sthead='kit full'])[data-way] .bar .key.buy { height: 40px; padding: 0 16px; border-radius: 6px; font-size: 15px; }
 html[data-design='studio']:is([data-sthead='kit'], [data-sthead='kit full']) .bar .st-menu { display: grid; place-content: center; gap: 4px; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 6px; background: none; cursor: pointer; transition: background-color 250ms var(--st-ease); }
 html[data-design='studio'] .bar .st-menu i { display: block; width: 4px; height: 4px; background: var(--st-box-ink); }
 html[data-design='studio'] .bar .st-menu[aria-expanded='true'] { background: rgb(128 128 128 / .2); }
@@ -175,7 +184,7 @@ html[data-design='studio'][data-sthead='split'][data-way] .bar .key.buy { height
   html[data-design='studio'][data-sthead='kit']:not([data-clean]):not([data-setoff]) .bar { left: 30px; }   /* (room for the settings dot at the top left) */
   html[data-design='studio'][data-sthead='split'] .bar .mark { display: block; }
   html[data-design='studio'][data-sthead='split'] .bar { height: 56px; padding: 0 12px 0 18px; top: env(safe-area-inset-top); }
-  html[data-design='studio']:is([data-sthead='kit'], [data-sthead='kit full']):is([data-clean], [data-setoff]) .bar { padding: 0 6px 0 16px; background: var(--st-box); -webkit-backdrop-filter: var(--st-box-blur); backdrop-filter: var(--st-box-blur); }
+  html[data-design='studio']:is([data-sthead='kit'], [data-sthead='kit full']):is([data-clean], [data-setoff]) .bar { padding: 0 6px 0 16px; background: var(--st-bar, var(--st-box)); box-shadow: var(--st-bar-edge, var(--st-box-edge)); -webkit-backdrop-filter: var(--st-bar-blur, var(--st-box-blur)); backdrop-filter: var(--st-bar-blur, var(--st-box-blur)); }
   html[data-design='studio'] .bar .st-list a { height: 46px; font-size: 16px; }
   html[data-design='studio'][data-stmob='sheet'][data-way='box'] .bx-say { left: 0 !important; right: 0 !important; bottom: 0 !important; padding: 44px 22px calc(22px + env(safe-area-inset-bottom)); border-radius: 0;
     background: linear-gradient(180deg, transparent, rgb(20 20 20 / .5) 34px, rgb(14 14 14 / .82)); -webkit-mask: linear-gradient(180deg, transparent, #000 34px); mask: linear-gradient(180deg, transparent, #000 34px); }
