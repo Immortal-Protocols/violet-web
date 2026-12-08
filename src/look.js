@@ -78,7 +78,8 @@ if (!saved.d8) delete saved.sky;   // and its ground is r (the greyer j): the gr
 if (!saved.d7) for (const k of ['wash', 'washAfter', 'curve']) delete saved[k];   // round 54: the owner's "set 2" became the first look
 if (!saved.d10) for (const k of ['build', 'board', 'boardname', 'heading', 'pboard', 'pbuild', 'porder', 'order', 'says', 'ptsfx', 'psteps', 'skip', 'steps', 'flow', 'cam', 'game', 'share', 'makers', 'boxes', 'drive', 'talk', 'kernel', 'proof', 'ktext']) delete saved[k];   // round 72: the owner's choices of 6 Dec are the first ones; what was kept for them before is forgotten once
 if (!saved.d11) for (const k of ['sky', 'skyHue', 'skySat', 'skyLight', 'skyBlur', 'skymove', 'wash', 'washAfter', 'curve', 'mode', 'accent', 'grain', 'corners', 'cgrain']) delete saved[k];   // round 73: the owner's "set 4" (pasted 6 Dec) is the first look: ground q, its hue turned 21 degrees, its colour at 75 %; the look kept before is forgotten once
-if (!saved.d12) delete saved.corners;   // round 75: soft corners are the first choice; a kept choice of before is forgotten once
+if (!saved.d12) delete saved.corners;   
+if (!saved.d13) delete saved.icons;   // round 181: the OS's stencil icons are the first choice; a kept choice of before is forgotten once   // round 75: soft corners are the first choice; a kept choice of before is forgotten once
 if (!saved.f2) delete saved.flow;   // and the flow chosen before "push" became the first (round 46)
 const pick = (k, list, d) => { const v = q.get(k) || saved[k] || d; return list.includes(v) ? v : d; };
 const th = THEMES.find((t) => t.id === q.get('theme'));
@@ -94,7 +95,7 @@ state.skyHue = num('skyHue', 21, -180, 180); state.skySat = num('skySat', 75, 0,
 function containerGrain(v) { const d = document.documentElement; d.dataset.cgrain = v > 0 ? '1' : '0'; if (v === tileOf || v <= 0) return; tileOf = v;
   const n = 200, cv = document.createElement('canvas'); cv.width = cv.height = n; const c = cv.getContext('2d'), im = c.createImageData(n, n), a = im.data;
   for (let i = 0; i < a.length; i += 4) { const l = Math.random() < 0.5 ? 0 : 255, r = (Math.random() + Math.random()) / 2; a[i] = a[i + 1] = a[i + 2] = l; a[i + 3] = Math.round(r * r * v * 2.4); } c.putImageData(im, 0, 0); d.style.setProperty('--cgrain', `url(${cv.toDataURL('image/png')})`); }
-state.d10 = 1; state.d11 = 1; state.d12 = 1; state.t2 = 1; state.s2 = 1; state.f2 = 1; state.d5 = 1; state.d6 = 1; state.d7 = 1; state.d8 = 1; state.d9 = 1;
+state.d10 = 1; state.d11 = 1; state.d12 = 1; state.d13 = 1; state.t2 = 1; state.s2 = 1; state.f2 = 1; state.d5 = 1; state.d6 = 1; state.d7 = 1; state.d8 = 1; state.d9 = 1;
 export function registerLayouts(key, list, first) { LAYOUTS[key] = list; state[key] = pick(key, list, (first !== undefined && list.includes(first) ? first : null) || FIRST[key] || list[0]); }   // (first: a page may name its own first choice, e.g. from a kept default)
 
 // the faces to try the page in (those installed on this Mac; none is shipped): chosen in the look menu
@@ -122,7 +123,7 @@ export const PSTEPS = ['foot', 'row', 'top'], SKIPS = ['off', 'push'], HEROSUB =
 // (round 75) the pictures: blocks, cells, hollow lines, or the dots as they were (src/pixels.js). The handset's screen: in the page's own colours, or in a
 // grade of its own (what is ground, what is ink, what is the accent). The handset's light: the studio, or a pool of light that leaves part of it in shadow
 // (still, or passing over it as the page is scrolled).
-export const ICONSET = ['block', 'bold', 'cells', 'line', 'dots'], LIGHTS = ['studio', 'shadow', 'sweep']; registerLayouts('icons', ICONSET); registerLayouts('light', LIGHTS);
+export const ICONSET = ['stencil', 'slit lit', 'marker rough', 'block', 'bold', 'cells', 'line', 'dots'], LIGHTS = ['studio', 'shadow', 'sweep']; registerLayouts('icons', ICONSET); registerLayouts('light', LIGHTS);
 export const XRAYS = ['scan', 'glass']; registerLayouts('xray', XRAYS);   // (round 76) the handset seen through: the scanner's fine picture, or glossy glass with what is inside out of focus
 // (round 76) a grade of the screen: its ground, its widgets (the tiles and rows: a colour of their own, so they can be seen on a black ground too), its ink, its accent.
 // "custom" is the four colour fields of the look panel (they start from the grade that was on).

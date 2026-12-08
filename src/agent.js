@@ -16,6 +16,7 @@ import { $, $$, clamp, lerp, still } from './kit.js';
 import { edge, ring, opened, bump, OUT, INOUT, spring } from './osagent.js';
 import { DOTS, GLYPHS } from './storeapps.js';
 import { iconStyle, drawRows, styled, frame, frames, fps, moves } from './pixels.js';
+import { artSet, drawArt } from './articons.js';
 import { raid as RAIDG } from './raid.js';
 import RAID_SRC from './raid.js?raw';
 
@@ -277,8 +278,9 @@ function drawnHome(name) {
   box(c, 620, 20, 48, 24, 6); c.fill(); c.fillStyle = ground; font(c, 19, 600, MONO); c.textAlign = 'center'; c.fillText('91', 644, 39); c.textAlign = 'left';
   HOMEAPPS.forEach(([label, pic], i) => { const [x, y, w, h] = HOMEAT[i], f = frames(pic), n = f ? f.length : 1, per = n / fps(pic), local = (now + i * 0.41) % (per + 3), fi = !still && moves(st) && local < per ? Math.floor(local * fps(pic)) : 0;
     c.fillStyle = tile; box(c, x, y, w, h, 12); c.fill(); c.fillStyle = ink; font(c, 38);
-    if (h > 200) { c.fillText(label, x + 32, y + 68); drawRows(c, frame(pic, fi, st), x + 32, y + h - 32 - 96, 96, st); }
-    else { c.textBaseline = 'middle'; c.fillText(label, x + 32, y + h / 2 + 2); c.textBaseline = 'alphabetic'; drawRows(c, frame(pic, fi, st), x + w - 32 - 64, y + h / 2 - 32, 64, st); } });
+    const art = artSet(), artName = pic === 'globe' ? 'community' : pic === 'chess' ? 'arcade' : pic;   /* (round 181: the OS's own films where the set has one) */
+    if (h > 200) { c.fillText(label, x + 32, y + 68); if (!(art && drawArt(c, artName, art, now + i * 0.41, x + 32, y + h - 32 - 96, 96, ink, !still))) drawRows(c, frame(pic, fi, st), x + 32, y + h - 32 - 96, 96, st); }
+    else { c.textBaseline = 'middle'; c.fillText(label, x + 32, y + h / 2 + 2); c.textBaseline = 'alphabetic'; if (!(art && drawArt(c, artName, art, now + i * 0.41, x + w - 32 - 64, y + h / 2 - 32, 64, ink, !still))) drawRows(c, frame(pic, fi, st), x + w - 32 - 64, y + h / 2 - 32, 64, st); } });
   if (name === 'side') { c.save(); c.scale(2, 2); bump(c, { out: 10.4, half: 24, shoulder: 27, cy: 298 }); c.restore(); c.fillStyle = '#000'; c.fill(); for (let i = -1; i <= 1; i++) dot(c, 2 * (360 - 10.4 * 0.56), 2 * (298 + i * 7), 2.7, HOT); }   // the liquid at the side key, as in the picture
   return cv;
 }
