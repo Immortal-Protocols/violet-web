@@ -278,12 +278,11 @@ function missionsStudio(c, scroll) {
   const ground = dk('G'), tile = dk('BOX'), soft = dk('INK2'), ink = dk('INK'), top = 72; c.fillStyle = ground; c.fillRect(0, 0, W, H);
   c.save(); c.beginPath(); c.rect(0, top, W, STUDIO_BAR - top); c.clip(); c.translate(0, -scroll); c.textBaseline = 'alphabetic';
   c.textAlign = 'center'; c.fillStyle = ink; font(c, 30); c.fillText('Missions', 360, 150);
-  font(c, 150, 300, SROUND); const n = '630', nw = c.measureText(n).width; c.fillText(n, 360, 352); c.textAlign = 'left'; c.fillStyle = soft; font(c, 26); c.fillText('pt', 360 + nw / 2 + 10, 352);
-  c.textAlign = 'center'; font(c, 26); c.fillText('your points, 8,057 more to pass @wonderdawg', 360, 410);
+  font(c, 150, 300, SROUND); const n = '630', nw = c.measureText(n).width, pw = c.measureText('pt').width; c.textAlign = 'left'; c.fillText(n, 360 - (nw + pw) / 2, 352); c.fillStyle = soft; c.fillText('pt', 360 - (nw + pw) / 2 + nw, 352);   /* (round 202: the figure and its unit one size, the unit soft, as the OS sets it now) */
+  c.textAlign = 'center'; font(c, 26); c.fillText('your points, 351 more to pass @kalto-n', 360, 410);
   for (const [kind, y0, rows] of SMISS) { c.textAlign = 'left'; c.fillStyle = soft; font(c, 27); c.fillText(kind, 48, y0 + 40); c.textAlign = 'right'; c.fillStyle = ink; c.fillText('See all', 672, y0 + 40); c.textAlign = 'left';
-    rows.forEach(([name, size, pts, pic], j) => { const y = y0 + 70 + j * 168; c.fillStyle = tile; box(c, 24, y, 672, 162, 46); c.fill(); drawGlyph(c, pic, 60, y + 61, 40, ink);
-      c.fillStyle = ink; font(c, 28); c.fillText(name, 132, y + 72); c.fillStyle = soft; font(c, 26); c.fillText(size, 132, y + 110);
-      c.textAlign = 'right'; c.fillStyle = soft; font(c, 22); c.fillText('pt', 664, y + 104); const pw = c.measureText('pt').width; c.fillStyle = ink; font(c, 56, 300, SROUND); c.fillText(String(pts), 664 - pw - 8, y + 104); c.textAlign = 'left'; }); }
+    rows.forEach(([name, size, pts, pic], j) => { const y = y0 + 70 + j * 168; c.fillStyle = tile; box(c, 24, y, 672, 162, 46); c.fill();   /* (round 202: the name, then the points and the size under it; the picture at the right) */
+      c.fillStyle = ink; font(c, 29); c.fillText(name, 64, y + 72); c.fillStyle = soft; font(c, 26); c.fillText(`+${pts} pt · ${size}`, 64, y + 112); drawGlyph(c, pic, 616, y + 59, 44, ink); }); }
   c.restore(); studioBar(c, ground, ink, soft);
   // the switch at the foot: one tile, the place you are on a step lighter (the ground's colour) inside it
   c.fillStyle = ground; c.fillRect(0, STUDIO_BAR, W, H - STUDIO_BAR); c.fillStyle = tile; box(c, 24, 1460, 672, 100, 50); c.fill(); c.fillStyle = ground; box(c, 32, 1468, 216, 84, 42); c.fill();
@@ -301,7 +300,7 @@ let EDGEWAY = 'liquid'; export function setEdgeWay(v) { EDGEWAY = v === 'dots' ?
 let THEMED = false, HOMEDARK = false; export function setThemed(v) { THEMED = !!v; } export function setHomeDark(v) { HOMEDARK = !!v; }   /* (round 114: the first Home, before the side key, in its dark drawing) */   // (round 80) with a grade of the screen's own on, Home is drawn here always, and dark from the start (a grade reads dark pictures)
 // (round 191) Studio's Home, as the OS sets it (Faceplate handoff/screens/studio-home.json, its logical points doubled): Missions first and wide,
 // two square tiles, then the small ones in pairs; the name at the top left in the soft ink, the picture in one line under it or at the right
-const SHOME = [['Missions', 'missions', 24, 80, 672, 333, 1], ['Music', 'music', 24, 419, 333, 333, 1], ['Recorder', 'recorder', 363, 419, 333, 333, 1], ...[['Calculator', 'calculator'], ['Compass', 'compass'], ['Notes', 'notes'], ['Maps', 'maps'], ['Arcade', 'arcade'], ['Health', 'health'], ['Icons', 'pixels'], ['Store', 'store'], ['Settings', 'settings']].map(([a, b], i) => [a, b, i % 2 ? 363 : 24, 758 + Math.floor(i / 2) * 169.5, 333, 163.5, 0]), ['Community', 'community', 363, 1436, 333, 333, 1]];
+const SHOME = [['Missions', 'missions', 24, 80, 672, 333, 1], ['Music', 'music', 24, 419, 333, 333, 1], ['Recorder', 'recorder', 363, 419, 333, 333, 1], ...[['Compass', 'compass'], ['Calculator', 'calculator'], ['Notes', 'notes'], ['Arcade', 'arcade'], ['Health', 'health'], ['Store', 'store'], ['Settings', 'settings'], ['Browser', 'browser'], ['Camera', 'camera'], ['Messages', 'messages']].map(([a, b], i) => [a, b, i % 2 ? 363 : 24, 758 + Math.floor(i / 2) * 169.5, 333, 163.5, 0])];   /* (round 202: the apps of the OS's Home as it is now, Faceplate owner-home) */
 function studioBar(c, ground, ink, soft) { font(c, 28); c.textBaseline = 'alphabetic'; c.textAlign = 'left'; c.fillStyle = ink; c.fillText('8:51', 48, 44); drawRows(c, WIFI, 572, 22, 22, 'bold');
   c.fillStyle = soft; box(c, 620, 20, 48, 24, 12); c.fill(); c.fillStyle = ground; font(c, 19, 600); c.textAlign = 'center'; c.fillText('91', 644, 39); c.textAlign = 'left'; }
 function studioHome(name) {
@@ -716,6 +715,11 @@ function boardScreen(c, t) { askFaces(); const B = BOARD_T, cMain = c; c.fillSty
       c.save(); c.globalAlpha = clamp(inn * 1.4) * 0.6; c.drawImage(cv, 0, y - 24 + (1 - inn) * 46, 720, 150); c.restore(); return; }
     c.save(); c.globalAlpha = clamp(inn * 1.4); c.translate(0, (1 - inn) * 46);
     if (me && lift > 0.002) { const g = 1 + 0.024 * lift; c.translate(360, y + h / 2); c.scale(g, g); c.translate(-360, -(y + h / 2)); }
+    if (STUDIO) {   /* (round 202) the OS's leaderboard (Faceplate owner-missions-board): tiles alike, the place as a figure, the name and its points, the face at the right; yours a tone darker */
+      box(c, 24, y, 672, h, 38); c.fillStyle = dk(me ? 'FILL' : 'BOX'); c.fill(); if (me && hit > 0 && hit < 0.7) { c.globalAlpha *= 0.3 * (1 - hit / 0.7) ** 2; c.fillStyle = dk('INK'); box(c, 24, y, 672, h, 38); c.fill(); c.globalAlpha = clamp(inn * 1.4); }
+      const cy = y + h / 2, fs = first ? 76 : 58; c.textBaseline = 'alphabetic'; c.textAlign = 'center'; font(c, first ? 54 : 44, 300, SROUND); c.fillStyle = dk('INK'); c.fillText(String(place), 84, cy + (first ? 19 : 15));
+      c.textAlign = 'left'; font(c, first ? 32 : 28); c.fillText(me ? '@you' : '@' + name, 150, cy - 4); font(c, (first ? 30 : 26) * (me ? 1 + 0.07 * pulse : 1)); c.fillStyle = dk('INK2'); c.fillText(`${(me ? pts : p0).toLocaleString('en-US')} pt`, 150, cy + (first ? 34 : 28));
+      face(c, me ? null : FACES[i > ME ? i - 1 : i], 664 - fs, cy - fs / 2, fs, name[0].toUpperCase(), me); c.restore(); return; }
     box(c, 24, y, 672, h, 14); c.fillStyle = dk(first ? 'FILL' : 'BOX'); c.fill(); if (me) { c.strokeStyle = HOT; c.lineWidth = 4 + 3 * Math.max(pulse, lift); box(c, 26, y + 2, 668, h - 4, 12); c.stroke(); if (hit > 0 && hit < 0.7) { c.globalAlpha *= 0.3 * (1 - hit / 0.7) ** 2; c.fillStyle = HOT; box(c, 24, y, 672, h, 14); c.fill(); c.globalAlpha = clamp(inn * 1.4); } }
     const cy = y + h / 2, fs = first ? 92 : 64; c.textBaseline = 'middle'; c.textAlign = 'left'; font(c, first ? 34 : 28); c.fillStyle = first || me ? dk('INK') : dk('INK2'); c.fillText(ORD(place), 52, cy + 1);
     face(c, me ? null : FACES[i > ME ? i - 1 : i], 144, cy - fs / 2, fs, name[0].toUpperCase(), me);
@@ -736,8 +740,28 @@ export function screenPlayer({ game = 'raid' } = {}) {
     { const nx = performance.now(), dtx = Math.min(0.1, (nx - (S.xAt || nx)) / 1000); S.xAt = nx; if (S.tWas != null && (Math.abs(t - S.tWas) > 1.6 || S.mWas !== (S.mission != null)) && S.board == null && !S.bk && typeof document !== 'undefined') { if (!S.xCv) S.xCv = document.createElement('canvas'); S.xCv.width = c.canvas.width; S.xCv.height = c.canvas.height; S.xCv.getContext('2d').drawImage(c.canvas, 0, 0); S.xf = 0; } S.tWas = t; S.mWas = S.mission != null; S.xDt = dtx; }   /* (mWas, round 123: to and from the missions screen it crossfades too) */
     c.save(); c.globalAlpha = 1; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; // (S.board 0…1, round 95: the leaderboard over the run; it comes and goes in a short fade of its own, whichever way the page is going)
     { const now = performance.now(), dtb = Math.min(0.1, (now - (S.bAt || now)) / 1000), on = S.board != null; S.bAt = now; if (on) S.bU = S.board; let k = S.bk || 0; k += ((on ? 1 : 0) - k) * (1 - Math.exp(-dtb * 4.6));   /* (round 98: a slower change) */ if (on && k > 0.985) k = 1; if (!on && k < 0.015) k = 0; S.bk = k;
-      if (k < 1) { let shown = false; if (S.mission != null) { if (S.mS == null || still) { S.mS = S.mission; S.mV = 0; } else { const hh = Math.min(0.1, S.xDt || 0.016); S.mS += (S.mission - S.mS) * (1 - Math.exp(-8 * hh)); S.mV = 0; if (Math.abs(S.mission - S.mS) < 0.05) S.mS = S.mission; }   /* (round 132: as the team's page, a swipe to the stage's place) */   /* (round 124: the page sets the scroll as it goes; this only takes the edge off) */ shown = missionsScreen(c, S.mS); } else S.mS = null; if (!shown) run(c, t, S); } if (k >= 1) boardScreen(c, S.bU); else if (k > 0) { if (!S.bCv) { S.bCv = document.createElement('canvas'); S.bCv.width = W; S.bCv.height = H; } const bc = S.bCv.getContext('2d'); bc.save(); boardScreen(bc, S.bU); bc.restore(); c.globalAlpha = k; c.drawImage(S.bCv, 0, 0); c.globalAlpha = 1; } }
+      if (k < 1) { let shown = false; if (S.scene) shown = sceneScreen(c, S.scene, S.sceneK || 0); else if (S.mission != null) { if (S.mS == null || still) { S.mS = S.mission; S.mV = 0; } else { const hh = Math.min(0.1, S.xDt || 0.016); S.mS += (S.mission - S.mS) * (1 - Math.exp(-8 * hh)); S.mV = 0; if (Math.abs(S.mission - S.mS) < 0.05) S.mS = S.mission; }   /* (round 132: as the team's page, a swipe to the stage's place) */   /* (round 124: the page sets the scroll as it goes; this only takes the edge off) */ shown = missionsScreen(c, S.mS); } else S.mS = null; if (!shown) run(c, t, S); } if (k >= 1) boardScreen(c, S.bU); else if (k > 0) { if (!S.bCv) { S.bCv = document.createElement('canvas'); S.bCv.width = W; S.bCv.height = H; } const bc = S.bCv.getContext('2d'); bc.save(); boardScreen(bc, S.bU); bc.restore(); c.globalAlpha = k; c.drawImage(S.bCv, 0, 0); c.globalAlpha = 1; } }
     c.restore(); if (S.xf != null && S.xf < 1) { S.xf += S.xDt / 0.55; c.save(); c.globalAlpha = 1 - smooth(clamp(S.xf)); c.drawImage(S.xCv, 0, 0, W, H); c.restore(); } };
   f.S = S; return f;   // (f.S.clear, round 93: the page says when the handset is seen through)
 }
 export const RUNTIMES = { ...T, ...SH };
+// (round 202) the screens of the two stages the team's new story adds (one.js CH_TELL), drawn as the OS draws its pages in Studio: the name small at
+// the top, one figure large and thin, what it counts under it, then rows. k: how far the stage is, 0 … 1.
+//   compile: Violet OS built from its source: the seconds count up to 30 and each part of the build is ticked as it is done
+//   open: the Store, every app with who made it, and its source a press away
+const BUILD_STEPS = [['seL4 kernel', 'verified', 0.18], ['Violet OS', 'system and services', 0.5], ['Apps', '24 open source', 0.78], ['Image', 'signed for your phone', 1]];
+function sceneScreen(c, scene, k) {
+  const ground = dk('G'), tile = dk('BOX'), soft = dk('INK2'), ink = dk('INK');
+  if (scene === 'open') { if (ok(P.store)) c.drawImage(P.store, 0, 0, W, H); else { c.fillStyle = ground; c.fillRect(0, 0, W, H); } kinds(c, 0);
+    const a = OUT(clamp((k - 0.15) / 0.4)); if (a > 0) { c.globalAlpha = a; c.fillStyle = ground; c.fillRect(0, 1424, W, 176); c.fillStyle = tile; box(c, 24, 1440, 672, 112, 56); c.fill(); font(c, 27); c.fillStyle = soft; c.textBaseline = 'middle'; c.fillText('Source', 64, 1497); c.fillStyle = ink; c.textAlign = 'right'; c.fillText('github.com/Immortal-Protocols', 656, 1497); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.globalAlpha = 1; }
+    return true; }
+  if (scene !== 'compile') return false;
+  c.fillStyle = ground; c.fillRect(0, 0, W, H); if (STUDIO) studioBar(c, ground, ink, soft); c.textBaseline = 'alphabetic'; c.textAlign = 'center'; c.fillStyle = ink; font(c, 30); c.fillText('Build', 360, 150);
+  const sec = Math.min(30, Math.round(30 * INOUT(clamp(k / 0.92)))), n = String(sec); font(c, 168, 300, STUDIO ? SROUND : FONT); const nw = c.measureText(n).width; c.fillText(n, 360, 372); c.textAlign = 'left'; c.fillStyle = soft; font(c, 28); c.fillText('s', 360 + nw / 2 + 12, 372);
+  c.textAlign = 'center'; font(c, 26); c.fillText(k >= 0.999 ? 'Violet OS, built from its source' : 'building Violet OS from its source', 360, 432); c.textAlign = 'left';
+  BUILD_STEPS.forEach(([name, what, at], j) => { const y = 520 + j * 168, done = k >= at, from = j ? BUILD_STEPS[j - 1][2] : 0, busy = !done && k >= from;
+    c.fillStyle = tile; box(c, 24, y, 672, 156, 46); c.fill(); c.fillStyle = done || busy ? ink : soft; font(c, 29); c.fillText(name, 64, y + 68); c.fillStyle = soft; font(c, 25); c.fillText(what, 64, y + 106);
+    const cx = 632, cy = y + 78; if (done) { dot(c, cx, cy, 22, ink); tick(c, cx, cy, 1, ground, 1); } else if (busy) { c.strokeStyle = ink; c.lineWidth = 4; c.lineCap = 'round'; c.beginPath(); const a0 = performance.now() / 160; c.arc(cx, cy, 18, a0, a0 + 4.4); c.stroke(); } else { c.strokeStyle = soft; c.lineWidth = 3; c.beginPath(); c.arc(cx, cy, 18, 0, Math.PI * 2); c.stroke(); } });
+  // the line of the whole build at the foot
+  c.fillStyle = tile; box(c, 48, 1240, 624, 10, 5); c.fill(); c.fillStyle = ink; box(c, 48, 1240, 624 * clamp(k / 0.92), 10, 5); c.fill();
+  return true; }
