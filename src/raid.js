@@ -360,6 +360,7 @@ const RAIDER = [
 ];
 const FEET = ['#.#.#', '.#.#.', '.#.#.'];
 const SHIP = ['..#..', '.###.', '#####', '##.##'];
+let ART = null; export function setRaidArt(f) { ART = f; }
 const GREY = ['#f3f2ed', '#c9c7c1', '#a9a7a2'];
 const rnd = (k, n) => {
   const v = Math.sin(k * 127.1 + n * 311.7);
@@ -383,6 +384,7 @@ function dot(c, x, y, r, colour) {
 // a figure: rows of '#', a dot for each
 function figure(c, rows, x, y, gap, r, colour,
   turn = 0) {
+  if (ART && ART(c, rows, x, y, gap, colour, turn)) return;   // (violet-site round 203: drawn by another hand, the OS's marker, when one is set)
   c.save();
   c.translate(x, y);
   if (turn) c.rotate(turn);
