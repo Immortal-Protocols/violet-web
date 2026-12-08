@@ -225,3 +225,38 @@ html[data-design='studio']:is([data-sthead='kit'], [data-sthead='kit full']) .ba
   html[data-design='studio']:is([data-sthead='kit'], [data-sthead='kit full'])[data-way] .bar .key.buy { height: 36px; flex: none; }
   html[data-design='studio'] .bar .st-list a { height: 46px; }
 }
+
+/* ── (round 199, the owner: "I hate these grey, black, dark boxes for the containers with this weird gradient … either just blur inside the
+   wireframe or more like the Studio design system") five boxes, no gradient in any:
+   wire blur (first): the square 1.5px black frame, the page behind it blurred (16px) and a hair lighter, nothing else;
+   wire: the frame alone, nothing behind it blurred; wire round: the frame with Studio's corner (23), blurred inside;
+   studio: Studio's own tile, one tone lighter than the ground, no edge, its corner 23, the black key full width with corner 19;
+   studio blur: that tile see-through (white 42%) over a blur. The frame round the part follows: square or round, 1.5px of the ink. */
+html[data-design='studio']:is([data-stbox='wire blur'], [data-stbox='wire'], [data-stbox='wire round'], [data-stbox='studio'], [data-stbox='studio blur']) {
+  --st-box-ink: var(--st-ink); --st-box-soft: rgb(15 15 15 / .66); --st-key: var(--st-ink); --st-on-key: #fff; --st-frame: var(--st-ink); --st-wire: var(--st-ink); --st-fw: 1.5px; }
+html[data-design='studio'][data-stbox='wire blur'] { --st-box: rgb(255 255 255 / .08); --st-box-edge: inset 0 0 0 1.5px var(--st-ink); --st-box-blur: blur(16px); --st-box-r: 0; --st-pill: transparent; }
+html[data-design='studio'][data-stbox='wire'] { --st-box: transparent; --st-box-edge: inset 0 0 0 1.5px var(--st-ink); --st-box-blur: none; --st-box-r: 0; --st-pill: transparent; }
+html[data-design='studio'][data-stbox='wire round'] { --st-box: rgb(255 255 255 / .08); --st-box-edge: inset 0 0 0 1.5px var(--st-ink); --st-box-blur: blur(16px); --st-box-r: 23px; --st-pill: transparent; }
+html[data-design='studio'][data-stbox='studio'] { --st-box: #e9e8e5; --st-box-edge: none; --st-box-blur: none; --st-box-r: 23px; --st-pill: #e9e8e5; --st-held: #f6f6f4; }
+html[data-design='studio'][data-stbox='studio blur'] { --st-box: rgb(255 255 255 / .42); --st-box-edge: none; --st-box-blur: blur(24px) saturate(1.1); --st-box-r: 23px; --st-pill: rgb(255 255 255 / .6); --st-held: rgb(255 255 255 / .7); }
+html[data-design='studio'][data-stbox='wire'][data-way='box'] .bx-say { -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* the key: square in the wire boxes, Studio's 19 in the tiles, the box's width */
+html[data-design='studio']:is([data-stbox='wire blur'], [data-stbox='wire'])[data-way='box'] .bx-say .key { border-radius: 0; }
+html[data-design='studio'][data-stbox='wire round'][data-way='box'] .bx-say .key { border-radius: 14px; }
+html[data-design='studio']:is([data-stbox='studio'], [data-stbox='studio blur'])[data-way='box'] .bx-say .key { height: 52px; border-radius: 19px; }
+/* the frame's name: plain words over the wire frames, a small tile of the box over the Studio ones */
+html[data-design='studio']:is([data-stbox='wire blur'], [data-stbox='wire round'])[data-way='box'] .bx-t b { padding: 0; left: -1.5px; font-size: 13px; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html[data-design='studio'][data-stbox='wire round'][data-way='box'] .bx-t b { left: 12px; }
+/* the update field, in every box: no square behind it; in the wire boxes a frame of its own, in the tiles Studio's white field */
+html[data-design='studio'] .bx-say .hero-updates { background: none !important; border-radius: 0; }
+html[data-design='studio'] .bx-say .hero-updates :is(input, output) { min-height: 48px; padding: 0 16px; border: 0; color: var(--st-box-ink); font: var(--st-bw) 16px/22px var(--st-sans); }
+html[data-design='studio'] .bx-say .hero-updates input::placeholder { color: var(--st-box-soft); opacity: 1; }
+html[data-design='studio']:is([data-stbox='wire blur'], [data-stbox='wire'], [data-stbox='wire round']) .bx-say .hero-updates :is(input, output) { background: transparent; box-shadow: inset 0 0 0 1.5px var(--st-ink); border-radius: calc(var(--st-box-r) * .6); }
+html[data-design='studio']:is([data-stbox='studio'], [data-stbox='studio blur']) .bx-say .hero-updates :is(input, output) { background: var(--st-held); border-radius: 14px; }
+/* the order's list: rows framed in the wire boxes, a lighter tile in Studio's */
+html[data-design='studio']:is([data-stbox='wire blur'], [data-stbox='wire'], [data-stbox='wire round']) .bx-say[data-get] .bx-get li { background: none; box-shadow: inset 0 -1px 0 rgb(15 15 15 / .35); border-radius: 0; }
+/* on a phone: the sheet in the wire boxes is the blur with one line along its top; in Studio's the tile the whole width */
+@media (max-width: 820px) {
+  html[data-design='studio'][data-stmob='sheet']:is([data-stbox='wire blur'], [data-stbox='wire'], [data-stbox='wire round'])[data-way='box'] .bx-say { background: rgb(255 255 255 / .1); -webkit-mask: none; mask: none; box-shadow: inset 0 1.5px 0 var(--st-ink); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); padding-top: 22px; }
+  html[data-design='studio'][data-stmob='sheet']:is([data-stbox='studio'], [data-stbox='studio blur'])[data-way='box'] .bx-say { background: var(--st-box); -webkit-mask: none; mask: none; border-radius: 23px 23px 0 0; padding-top: 22px; }
+}
