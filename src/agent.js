@@ -15,6 +15,7 @@
 import { $, $$, clamp, lerp, still } from './kit.js';
 import { edge, ring, opened, bump, OUT, INOUT, spring } from './osagent.js';
 import { DOTS, GLYPHS } from './storeapps.js';
+import { iconStyle, drawRows, styled, frame, frames, fps, moves } from './pixels.js';
 import { raid as RAIDG } from './raid.js';
 import RAID_SRC from './raid.js?raw';
 
@@ -39,7 +40,7 @@ function skin(name) { const im = IM[name], black = name === 'agent', h = [1, 3, 
       else { if (!black && !plain && o < 0.5) for (let k = 0; k < 3; k++) d[i + k] *= TONE[k]; if (o > 0 && !same) for (let k = 0; k < 3; k++) d[i + k] = Math.max(0, Math.min(255, d[i + k] + o * (h[k] - ORANGE[k]))); } }
     g.putImageData(px, 0, 0); SK[name] = cv; } catch { /* the picture stays as it is */ } }
 for (const n in IM) IM[n].addEventListener('load', () => skin(n));
-const P = { get side() { return SK.side || IM.side; }, get talk() { return SK.talk || IM.talk; }, get talkL() { return SK.talkL || IM.talkL; }, get agent() { return SK.agent || IM.agent; }, get dark() { return SK.dark || IM.dark; }, get store() { return SK.store || IM.store; }, get storeAdd() { return SK.storeAdd || IM.storeAdd; } };
+const P = { get side() { return drawnHome('side') || SK.side || IM.side; }, get talk() { return SK.talk || IM.talk; }, get talkL() { return SK.talkL || IM.talkL; }, get agent() { return SK.agent || IM.agent; }, get dark() { return drawnHome('dark') || SK.dark || IM.dark; }, get store() { return SK.store || IM.store; }, get storeAdd() { return SK.storeAdd || IM.storeAdd; } };
 // the page's accent, for everything in the handset that is in the system's orange
 // (a dark accent, like the red of the drawn plan, would be lost on the handset's black: there it is the same hue, as bright as it goes)
 export function setAccent(hex, ground) { let v = /^#[0-9a-f]{6}$/i.test(hex || '') ? (hex.toLowerCase() === '#ff6200' ? '#ff5a14' : hex.toLowerCase()) : '#ff5a14';
@@ -217,9 +218,30 @@ function home2(c, k, t, base, liquid, held = 0, under = null) {
   if (liquid) { c.fillStyle = dk('G'); c.fillRect(697, 80, 23, 1340); c.scale(2, 2); bump(c, { out: 10.4, half: 24, shoulder: 27, cy: 298 }); c.scale(0.5, 0.5); c.fillStyle = '#000'; c.fill(); for (let i = -1; i <= 1; i++) dot(c, 2 * (360 - 10.4 * 0.56), 2 * (298 + i * 7), 2.7, HOT); }
   if (under) under();   // (the app on its way into the tile is drawn here: over Home, under its own tile)
   const a = smooth((k - 0.62) / 0.34); if (a <= 0) return; const sc = (1 + 0.018 * Math.sin(Math.PI * clamp((t - T.close - 0.86) / 0.55))) * (1 - 0.045 * held), glow = clamp(1 - (t - T.close - 1.0) / 2.6); c.save(); c.translate(360, 162); c.scale(sc, sc); c.translate(-360, -162); c.globalAlpha = clamp(a * 1.6);
-  c.fillStyle = dk('BOX'); box(c, 24, 80, 672, 164, 12); c.fill(); if (glow > 0 || held > 0) { c.globalAlpha = clamp(a * 1.6) * Math.max(0.5 * smooth(glow), 0.4 * held); c.fillStyle = dk('FILL'); box(c, 24, 80, 672, 164, 12); c.fill(); c.globalAlpha = clamp(a * 1.6); } font(c, 34); c.fillStyle = dk('INK2'); c.textBaseline = 'alphabetic'; c.fillText(APP, 56, 134); icon(c, APP, 56, 164, 11, dk('INK2'));
-  dot(c, 656, 122, 9 + 2 * Math.sin(t * 4), HOT); font(c, 24); c.fillStyle = dk('INK3'); c.textAlign = 'right'; c.fillText('new', 636, 130); c.textAlign = 'left'; c.restore();
+  c.fillStyle = MINE ? HOT : dk('BOX'); box(c, 24, 80, 672, 164, 12); c.fill(); if (glow > 0 || held > 0) { c.globalAlpha = clamp(a * 1.6) * Math.max(0.5 * smooth(glow), 0.4 * held); c.fillStyle = dk('FILL'); box(c, 24, 80, 672, 164, 12); c.fill(); c.globalAlpha = clamp(a * 1.6); } font(c, 34); c.fillStyle = MINE ? NIGHT : dk('INK2'); c.textBaseline = 'alphabetic'; c.fillText(APP, 56, 134); icon(c, APP, 56, 164, 11, MINE ? NIGHT : dk('INK2'));
+  dot(c, 656, 122, 9 + 2 * Math.sin(t * 4), MINE ? NIGHT : HOT); font(c, 24); c.fillStyle = MINE ? NIGHT : dk('INK3'); c.textAlign = 'right'; c.fillText('new', 636, 130); c.textAlign = 'left'; c.restore();
   for (const d of [0]) { const r = clamp((t - T.close - 0.8 - d) / 1.0); if (r > 0 && r < 1) { c.globalAlpha = (1 - r) * 0.85; c.strokeStyle = HOT; c.lineWidth = 5; box(c, 24 - OUT(r) * 22, 80 - OUT(r) * 22, 672 + OUT(r) * 44, 164 + OUT(r) * 44, 12 + OUT(r) * 22); c.stroke(); c.globalAlpha = 1; } }
+}
+
+// (round 76) Home, drawn here instead of taken from its picture whenever the pictures are not the dots: the same tiles in the same places, each with
+// its picture in the look's way of drawing, playing as on the phone (once through, then three seconds of rest; one tile after the other). So every
+// picture on the handset is in blocks, and moves. (The owner: "I want blocks as icons but I want all to work, all animations, all icons".)
+const HOMEAPPS = [['Music', 'music'], ['Recorder', 'recorder'], ['Calculator', 'calculator'], ['Compass', 'compass'], ['Notes', 'notes'], ['Maps', 'maps'], ['Arcade', 'chess'], ['Health', 'health'], ['Icons', 'pixels'], ['Store', 'store'], ['Settings', 'settings'], ['Community', 'globe'], ['Browser', 'browser']];
+const HOMEAT = [[24, 80, 672, 331], [24, 420, 332, 331], [364, 420, 332, 331], ...[760, 930, 1100, 1270, 1440].flatMap((y) => [[24, y, 332, 160], [364, y, 332, 160]])], HOMECV = {}, WIFI = ['#########', '.#######.', '..#####..', '...###...', '....#....'];
+let THEMED = false; export function setThemed(v) { THEMED = !!v; }   // (round 80) with a grade of the screen's own on, Home is drawn here always, and dark from the start (a grade reads dark pictures)
+function drawnHome(name) {
+  const st = iconStyle(); if (st === 'dots' && !THEMED) return null;
+  const dark = name === 'dark' || THEMED, cv = HOMECV[name] || (HOMECV[name] = Object.assign(document.createElement('canvas'), { width: W, height: H })), c = cv.getContext('2d'), now = performance.now() / 1000;
+  const ground = dark ? dk('G') : G, tile = dark ? dk('BOX') : CARD, ink = dark ? dk('INK2') : INK2, strong = dark ? dk('INK') : INK;
+  c.globalAlpha = 1; c.fillStyle = ground; c.fillRect(0, 0, W, H); c.textBaseline = 'alphabetic'; c.textAlign = 'left';
+  font(c, 25, 500); c.fillStyle = strong; c.fillText('3:20', 48, 41); drawRows(c, WIFI, 574, 22, 20, 'bold');   // the bar at the head: the time, the signal, the battery as a plate with its figure
+  box(c, 620, 20, 48, 24, 6); c.fill(); c.fillStyle = ground; font(c, 19, 600, MONO); c.textAlign = 'center'; c.fillText('91', 644, 39); c.textAlign = 'left';
+  HOMEAPPS.forEach(([label, pic], i) => { const [x, y, w, h] = HOMEAT[i], f = frames(pic), n = f ? f.length : 1, per = n / fps(pic), local = (now + i * 0.41) % (per + 3), fi = !still && moves(st) && local < per ? Math.floor(local * fps(pic)) : 0;
+    c.fillStyle = tile; box(c, x, y, w, h, 12); c.fill(); c.fillStyle = ink; font(c, 38);
+    if (h > 200) { c.fillText(label, x + 32, y + 68); drawRows(c, frame(pic, fi, st), x + 32, y + h - 32 - 96, 96, st); }
+    else { c.textBaseline = 'middle'; c.fillText(label, x + 32, y + h / 2 + 2); c.textBaseline = 'alphabetic'; drawRows(c, frame(pic, fi, st), x + w - 32 - 64, y + h / 2 - 32, 64, st); } });
+  if (name === 'side') { c.save(); c.scale(2, 2); bump(c, { out: 10.4, half: 24, shoulder: 27, cy: 298 }); c.restore(); c.fillStyle = '#000'; c.fill(); for (let i = -1; i <= 1; i++) dot(c, 2 * (360 - 10.4 * 0.56), 2 * (298 + i * 7), 2.7, HOT); }   // the liquid at the side key, as in the picture
+  return cv;
 }
 
 // Home as the run begins. With the side key: as it is, the liquid at its edge answering the presses. With the talk key:
@@ -263,8 +285,8 @@ function agentScreen(c, t, R) {
   const mid = R.talk === 'centre', RX = mid ? 360 : 160, RY = mid ? 610 : 628, RS = mid ? 300 : 250;
   const done = t >= T.built, fin = t - T.built; if (fin < 0.3) R.draw(c, lerp(RX, 74, go), lerp(RY, 200, go), lerp(RS, 96, go), NTEXT, 1 - OUT(fin / 0.3)); if (done) { c.globalAlpha = clamp(fin / 0.14); dot(c, 74, 200, 20 * (0.5 + 0.5 * spring(fin / 0.55, 0.2)), HOT); c.globalAlpha = 1; tick(c, 74, 200, OUT((fin - 0.14) / 0.36), NIGHT, 1.2); }
   // your words, as they are said: each one comes as it is spoken; then they are the request
-  { const n = t >= T.send ? WORDS.length : heard(t), px = lerp(mid ? 62 : 58, 46, go), x = lerp(50, 48, go), y = lerp(mid ? 900 : 872, 330, go); font(c, px, 300); c.textBaseline = 'alphabetic'; const all = lines(c, ASK, 620); let i = 0;
-    all.forEach((l, li) => { let lx = mid ? lerp(360 - c.measureText(l).width / 2, 48, go) : x; for (const w of l.split(' ')) { if (i < n) { const age = t >= T.send ? 1 : clamp(((t - T.say) / (T.said - T.say)) * WORDS.length - i); c.globalAlpha = OUT(age * 1.5); c.fillStyle = NTEXT; c.fillText(w, lx, y + li * px * 1.16 + (1 - OUT(age * 1.5)) * 14); } lx += c.measureText(w + ' ').width; i++; } }); c.globalAlpha = 1; }
+  { const ask = R.wish || ASK, words = ask.split(' ').length, n = t >= T.send ? words : R.wish ? Math.min(words, Math.floor(((t - T.say) / (T.said - T.say)) * words + 0.999)) : heard(t), px = lerp(mid ? 62 : 58, 46, go), x = lerp(50, 48, go), y = lerp(mid ? 900 : 872, 330, go); font(c, px, 300); c.textBaseline = 'alphabetic'; const all = lines(c, ask, 620); let i = 0;   /* (R.wish, round 94: another request than the run's own, for a mission that is started) */
+    all.forEach((l, li) => { let lx = mid ? lerp(360 - c.measureText(l).width / 2, 48, go) : x; for (const w of l.split(' ')) { if (i < n) { const age = t >= T.send ? 1 : clamp(((t - T.say) / (T.said - T.say)) * words - i); c.globalAlpha = OUT(age * 1.5); c.fillStyle = NTEXT; c.fillText(w, lx, y + li * px * 1.16 + (1 - OUT(age * 1.5)) * 14); } lx += c.measureText(w + ' ').width; i++; } }); c.globalAlpha = 1; }
   if (k <= 0) return; c.globalAlpha = k;
   const word = t < T.plan ? 'thinking' : done ? 'built' : 'building', el = Math.min(t, T.built) - T.send, PL = PLAN[R.game] || PLAN.maze, real = R.game === 'raid', LIST = real ? RAIDCODE : CODE, SUM = real ? CUMR : CUM, PH = [['plan', PL[0], T.plan, T.write], ['write', PL[1], T.write, T.wrote], ['build', 'for the phone', T.wrote, T.built1], ['install', 'on Home', T.built1, T.built]];
   const code = (top, high, size, lh) => { const cw = OUT((t - T.write + 0.25) / 0.5); if (cw <= 0) return; c.globalAlpha = k * cw; const y0 = top + (1 - cw) * 40, PANEL = '#1e1e1e'; c.fillStyle = PANEL; box(c, 40, y0, 640, high, 14); c.fill(); c.save(); box(c, 40, y0, 640, high, 14); c.clip();
@@ -315,21 +337,24 @@ const arrived = (t) => { let n = 0; for (const a of ARRIVE) if (t >= a) n++; ret
 // a letter size that makes a text as wide as it is in the reference picture (so what is drawn here stands where the system sets it)
 let fontsVer = 0; if (typeof document !== 'undefined' && document.fonts) { document.fonts.ready.then(() => { fontsVer++; }); document.fonts.addEventListener?.('loadingdone', () => { fontsVer++; }); }
 const fitted = new Map(), fit = (c, text, width, weight = 400) => { const k = `${text}|${width}|${weight}|${fontsVer}`; let v = fitted.get(k); if (!v) { c.font = `${weight} 100px ${FONT}`; v = (width / c.measureText(text).width) * 100; fitted.set(k, v); } return v; };
-const dots16 = (c, rows, x, y, pitch, r, colour) => { c.fillStyle = colour; c.beginPath(); rows.forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] === '#') { c.moveTo(x + (i + 0.5) * pitch + r, y + (j + 0.5) * pitch); c.arc(x + (i + 0.5) * pitch, y + (j + 0.5) * pitch, r, 0, 7); } }); c.fill(); };
+const dots16 = (c, rows, x, y, pitch, r, colour) => { const st = iconStyle(); if (st !== 'dots') { c.fillStyle = colour; const n = rows.length; drawRows(c, styled(rows, st), x, y, pitch * n, st === 'cells' ? 'cells' : 'bold'); return; }   /* (round 75: blocks) */ c.fillStyle = colour; c.beginPath(); rows.forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] === '#') { c.moveTo(x + (i + 0.5) * pitch + r, y + (j + 0.5) * pitch); c.arc(x + (i + 0.5) * pitch, y + (j + 0.5) * pitch, r, 0, 7); } }); c.fill(); };
 const touchAt = (c, x, y, k, r = 44) => { if (k <= 0.003) return; c.globalAlpha = 0.2 * k; dot(c, x, y, r * (0.86 + 0.14 * k), '#ffffff'); c.globalAlpha = 1; };
 const note = (c, text, k) => { if (k <= 0.003) return; font(c, 26); const w = c.measureText(text).width + 64; c.globalAlpha = k; c.fillStyle = dk('NOTE'); box(c, 360 - w / 2, 96 - (1 - k) * 26, w, 60, 30); c.fill(); c.fillStyle = dk('INK'); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, 360, 127 - (1 - k) * 26); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.globalAlpha = 1; };
 
 // one bar of the Store's list, as the list "All" sets it: the picture of dots, the name, under it who made it, the key
 function bar(c, y, app, k, t, age = 9) {
   const a = clamp(k * 1.5), fillK = app.mine ? clamp((t - SH.mine - 0.3) / (SH.popped - SH.mine - 0.3)) : 1, busy = app.mine && fillK < 1, since = t - SH.popped, pop = app.mine && since > 0 ? Math.sin(clamp(since / 0.5) * Math.PI) * 0.04 : 0;
-  c.save(); c.globalAlpha = a; if (age < 1.4) { const z = 0.84 + 0.16 * sp(age, 0.68, 0.3); c.translate(360, y + 64); c.scale(z, z); c.translate(-360, -(y + 64)); } if (pop > 0) { c.translate(360, y + 64); c.scale(1 + pop, 1 + pop); c.translate(-360, -(y + 64)); } box(c, 24, y, 672, 128, 12); c.fillStyle = dk('BOX'); c.fill();
+  c.save(); c.globalAlpha = a; if (age < 1.4) { const z = 0.84 + 0.16 * sp(age, 0.68, 0.3); c.translate(360, y + 64); c.scale(z, z); c.translate(-360, -(y + 64)); } if (pop > 0) { c.translate(360, y + 64); c.scale(1 + pop, 1 + pop); c.translate(-360, -(y + 64)); } const hot = MINE && app.mine; box(c, 24, y, 672, 128, 12); c.fillStyle = hot && !busy ? HOT : dk('BOX'); c.fill();
   if (app.mine && since > 0 && since < 1.4) { c.globalAlpha = a * 0.55 * (1 - smooth(since / 1.4)); c.fillStyle = dk('FILL'); box(c, 24, y, 672, 128, 12); c.fill(); c.globalAlpha = a; }
-  if (busy && fillK > 0) { c.save(); box(c, 24, y, 672, 128, 12); c.clip(); c.fillStyle = dk('FILL'); c.fillRect(24, y, 672 * (0.12 * OUT(fillK * 4) + 0.88 * INOUT(fillK)), 128); c.restore(); }
+  if (busy && fillK > 0) { c.save(); box(c, 24, y, 672, 128, 12); c.clip(); c.fillStyle = hot ? HOT : dk('FILL'); c.fillRect(24, y, 672 * (0.12 * OUT(fillK * 4) + 0.88 * INOUT(fillK)), 128); c.restore(); }
   if (!app.mine && age < 1.5) { c.globalAlpha = a * 0.5 * (1 - smooth(age / 1.5)); c.fillStyle = dk('FILL'); box(c, 24, y, 672, 128, 12); c.fill(); c.globalAlpha = a; }
   if (!app.mine && age < 2.8) { const al = clamp(age / 0.3) * (1 - smooth((age - 2.2) / 0.6)); c.globalAlpha = a * al; font(c, 24); c.fillStyle = HOT; c.textAlign = 'right'; c.textBaseline = 'alphabetic'; c.fillText('new', 548, y + 72); c.textAlign = 'left'; dot(c, 568, y + 64, 8, HOT); c.globalAlpha = a; }
-  const ink = app.mine ? dk('INK') : dk('INK3'); if (app.icon) dots16(c, app.icon, 56, y + 32, 4, 1.55, ink); else icon(c, app.name, 58, y + 34, 12, ink);
-  font(c, fit(c, 'Weather', 131.5)); c.fillStyle = dk('INK'); c.textBaseline = 'alphabetic'; c.fillText(app.name, 153, y + 63);
-  font(c, fit(c, 'by the agent', 127.5)); c.fillStyle = dk('INK2'); c.fillText(`by ${app.by}`, 153, y + 91);
+  const ink = hot && !busy ? NIGHT : app.mine ? dk('INK') : dk('INK3'); if (app.icon) dots16(c, app.icon, 56, y + 32, 4, 1.55, ink); else icon(c, app.name, 58, y + 34, 12, ink);
+  font(c, fit(c, 'Weather', 131.5)); c.fillStyle = hot && !busy ? NIGHT : dk('INK'); c.textBaseline = 'alphabetic'; c.fillText(app.name, 153, y + 63);
+  font(c, fit(c, 'by the agent', 127.5)); c.fillStyle = hot && !busy ? NIGHT : dk('INK2'); c.fillText(`by ${app.by}`, 153, y + 91);
+  // (round 98) while it loads in the accent: what the accent has reached is written in the accent's own ink, so it is read at every moment
+  if (hot && busy && fillK > 0) { const fw = 672 * (0.12 * OUT(fillK * 4) + 0.88 * INOUT(fillK)); c.save(); c.beginPath(); c.rect(24, y, fw, 128); c.clip(); box(c, 24, y, 672, 128, 12); c.fillStyle = HOT; c.fill();
+    if (app.icon) dots16(c, app.icon, 56, y + 32, 4, 1.55, NIGHT); else icon(c, app.name, 58, y + 34, 12, NIGHT); font(c, fit(c, 'Weather', 131.5)); c.fillStyle = NIGHT; c.textBaseline = 'alphabetic'; c.fillText(app.name, 153, y + 63); font(c, fit(c, 'by the agent', 127.5)); c.fillText(`by ${app.by}`, 153, y + 91); c.restore(); }
   c.fillStyle = dk('FIELD'); box(c, 593, y + 26, 78, 76, 10); c.fill();
   if (busy) { c.strokeStyle = dk('INK2'); c.lineWidth = 3.5; c.lineCap = 'round'; c.beginPath(); c.arc(632, y + 64, 12, t * 7, t * 7 + 4.4); c.stroke(); }
   else if (app.mine && since < 1.5) { c.globalAlpha = a * clamp(since / 0.14); dot(c, 632, y + 64, 22 * (0.5 + 0.5 * spring(since / 0.55, 0.24)), HOT); c.globalAlpha = a; tick(c, 632, y + 64, OUT((since - 0.12) / 0.36), NIGHT, 1.2); }   // it has arrived: the system's check, as when something has been fetched
@@ -357,6 +382,8 @@ function storeScreen(c, t) {
   if (ok(P.store)) c.drawImage(P.store, 0, 0, W, H); else { c.fillStyle = dk('G'); c.fillRect(0, 0, W, H); }
   const n = arrived(t), mx = t - SH.miss - 0.12, mk = mx > 0 ? 1 : 0, gone = sp(mx, 1, 0.5);   /* (round 69: the plate, the apps and the missions are on one spring that does not overshoot: one movement) */   // mx: how long ago the list began to go over to the missions
   kinds(c, t);
+  // (round 94) with the missions the screen's title is theirs: "Missions" is written over "Store"
+  if (mk > 0) { const a = smooth(clamp(mx / 0.4)); c.save(); c.globalAlpha = a; c.fillStyle = dk('G'); c.fillRect(0, 96, W, 112); c.fillStyle = dk('INK'); font(c, 62, 300); c.textBaseline = 'alphabetic'; c.fillText('Missions', 48, 178); c.restore(); }
   if (n > 0 || mk > 0) { c.save(); c.beginPath(); c.rect(0, 430, W, 976); c.clip(); c.fillStyle = dk('G'); c.fillRect(0, 430, W, 976);
     if (gone < 0.999) { c.save(); c.globalAlpha = 1 - smooth(gone * 1.25); c.translate(-gone * 720, 0);   /* (the apps leave to the left, all at once, quickly) */
       // a newcomer takes the first place; every row under it goes down one. They do not go as one block: a row starts a moment after the one above it (22 ms,
@@ -393,7 +420,7 @@ function share(c, t) {
       c.save(); c.translate(MX, MY); c.scale(0.9 + 0.1 * mk, 0.9 + 0.1 * mk); c.translate(-MX, -MY); c.globalAlpha = clamp(mk * 1.4); box(c, MX, MY, MW, IH * items.length, 12); c.fillStyle = DK.MENU; c.fill();
       if (pressed) { c.save(); box(c, MX, MY, MW, IH * items.length, 12); c.clip(); c.fillStyle = DK.MENUP; c.fillRect(MX, MY + IH, MW, IH); c.restore(); }
       font(c, fit(c, 'Remove', 100.5)); c.textBaseline = 'alphabetic';
-      items.forEach(([name, g], i) => { const y = MY + i * IH; if (g && GLYPHS[g]) dots16(c, GLYPHS[g], MX + 52 - 15.3, y + 44 - 15.3, 3.4, 1.35, DK.MENUINK); else dot(c, MX + 52, y + 44, 6, DK.FAULT); c.fillStyle = DK.MENUINK; c.fillText(name, MX + 98, y + 55); if (name === 'Open source it') { c.save(); font(c, 25); c.textAlign = 'right'; c.fillStyle = HOT; c.fillText('+300 pt', MX + MW - 22, y + 54); c.restore(); } });
+      items.forEach(([name, g], i) => { const y = MY + i * IH; if (g && GLYPHS[g]) dots16(c, GLYPHS[g], MX + 52 - 15.3, y + 44 - 15.3, 3.4, 1.35, DK.MENUINK); else dot(c, MX + 52, y + 44, 6, DK.FAULT); c.fillStyle = DK.MENUINK; c.fillText(name, MX + 98, y + 55); if (name === 'Open source it') { c.save(); font(c, 25); c.textAlign = 'right'; c.fillStyle = MINE ? DK.MENUINK : HOT; c.fillText('+300 pt', MX + MW - 22, y + 54);   /* (MINE: in the menu's ink, read in every look) */ c.restore(); } });
       c.restore(); c.globalAlpha = 1; touchAt(c, MX + 250, MY + IH * 1.5, Math.sin(clamp((t - SH.pick) / 0.34) * Math.PI)); }
   }
   if (sk > 0) { c.globalAlpha = 0.4 * sk; c.fillStyle = '#000'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; c.save(); c.translate((1 - sk) * W, 0); storeScreen(c, t); c.restore(); }
@@ -454,7 +481,7 @@ function run(c, t, S) {
     c.save();
     if (talk) { if (p > 0) { box(c, lerp(24, 0, p), lerp(1432, 0, p), lerp(672, W, p), lerp(128, H, p), lerp(14, 66, p)); c.fillStyle = mixc(HOT, NIGHT, (p - 0.1) / 0.16); c.fill(); } }
     else { const s1 = spring((t - SIDE.p1) / 0.7, 0.26) * (1 - OUT((t - SIDE.p1 - 0.22) / 0.6)), s2 = spring((t - SIDE.p2) / 0.7, 0.26), swell = Math.max(0, Math.min(1.15, Math.max(s1, s2))), out = clear ? 26 * swell : 10.4 + 12 * swell;
-      c.scale(2, 2); bump(c, { out: lerp(out, 374, p), half: lerp(24 + 3 * swell, 440, p), shoulder: 27 + 8 * swell + 130 * Math.sin(Math.PI * p), cy: lerp(298, 400, p) }); c.scale(0.5, 0.5); c.fillStyle = p > 0 ? mixc('#000000', NIGHT, p * 1.5) : '#000'; if (!clear || out > 0.6 || p > 0) c.fill();
+      c.scale(2, 2); bump(c, { out: lerp(out, 374, p), half: lerp(24 + 3 * swell, 440, p), shoulder: 27 + 8 * swell + 130 * Math.sin(Math.PI * p), cy: lerp(298, 400, p) }); c.scale(0.5, 0.5); c.fillStyle = clear && S.wave && S.wave !== 'black' ? mixc(S.wave === 'accent' ? HOT : '#f4f3ee', NIGHT, smooth((p - 0.52) / 0.44)) : p > 0 ? mixc('#000000', NIGHT, p * 1.5) : '#000'; if (!clear || out > 0.6 || p > 0) c.fill();   /* (S.white, round 93: over the handset seen through the liquid is light, a white wave, and darkens into the agent's screen as it settles) */
       if (p < 0.2 && (!clear || swell > 0.25)) { c.globalAlpha = 1 - p * 5; for (let i = -1; i <= 1; i++) dot(c, 2 * (360 - out * 0.56), 2 * (298 + i * 7), 2.7, HOT); c.globalAlpha = 1; } }
     // what is on the agent's screen is seen only near the end of the way, and comes a very little larger as it does
     const seen = OUT((p - 0.8) / 0.2); if (p > 0 && seen > 0) { c.clip(); const sc = 0.955 + 0.045 * seen; c.translate(360, 800); c.scale(sc, sc); c.translate(-360, -800); c.globalAlpha = seen; agentScreen(c, t, R); const sink = INOUT((t - T.app + 0.55) / 0.6); if (sink > 0) { c.globalAlpha = sink; c.fillStyle = NIGHT; c.fillRect(0, 0, W, H); } }
@@ -559,3 +586,61 @@ export function frameAt(t, start = 'side', view = 'list', talk = 'left', game = 
   S.E.set(t < T.send ? 'listening' : 'thinking'); S.R.set(t < T.say ? 'idle' : t < T.send ? 'listen' : 'think'); for (let i = 0; i < 30; i++) { S.E.push(0, 0.4); S.R.push(0.4); S.E.step(0.016); S.R.step(0.016); }
   c.textAlign = 'left'; c.textBaseline = 'alphabetic'; run(c, t, S); return cv;
 }
+
+// (round 77) the run's screen for any page: const play = screenPlayer(); play(ctx, t) draws the screen at the run's moment t (0 … RUNTIMES.len)
+// into a 720 × 1600 context (the handset's own screen, or any canvas of that size)
+// (round 96) the leaderboard: everyone who builds Violet (an example, as on the page), you among them. t: seconds since it came.
+// Its moments are BOARD_T, which the page shares: your points come from outside as dots (n of them, the first landing at start + fly,
+// then one every gap), your row goes over the one above it at scoop, the key at the foot is pressed at press.
+export const BOARD_T = { n: 16, start: 1.0, gap: 0.12, fly: 0.75, scoop: 3.95, scoop2: 4.9, key: 6.3, press: 8.6, len: 9.9 };   /* (round 99: scoop, scoop2: past the one above, then past the next) */   /* (key: the view goes to the key at the foot) */
+// (round 97) what a page may ask of the screens: the app you made in the accent wherever it is shown (MINE); portraits drawn as negatives,
+// because a light grade turns the screen's dark and light round and they must come out of it as they are (NEG)
+let MINE = false, NEG = false; export function setMineTint(v) { MINE = !!v; } export function setScreenNeg(v) { NEG = !!v; }
+const ME = 4, BOARD = [['emre.k', 5300], ['maya-r', 3700], ['anika.s', 2425], ['tobi-w', 2325], ['you', 2200],   /* (round 98: your 300 take you two places up, from fifth to third) */ ['lucia.m', 1525], ['kenji-o', 1200], ['sam.ade', 975], ['ines-p', 775], ['hao.l', 650], ['nora-v', 475], ['dmitri.z', 350], ['priya-n', 300]];
+const ORD = (n) => n + (n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th');
+// the portraits: the placeholders of the page's own leaderboard (public/people/list.json; not in the repository, and then there are none)
+const FACES = []; let facesAsked = false;
+function askFaces() { if (facesAsked || typeof fetch === 'undefined') return; facesAsked = true;
+  fetch('/people/list.json').then((r) => (r.ok ? r.json() : [])).then((l) => { (Array.isArray(l) ? l : []).slice(0, 14).forEach((f, i) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.decoding = 'async'; im.src = f.src; const [px = '50%', py = '50%'] = String(f.pos || '').split(' '); FACES[i] = { im, px: parseFloat(px) / 100 || 0.5, py: parseFloat(py) / 100 || 0.5, zoom: f.zoom || 1 }; }); }).catch(() => {}); }
+// (round 100) a portrait is cut, greyed (and turned for a light grade) once and kept: doing it every frame cost several ms a frame
+function face(c, f, x, y, sz, letter, me) { if (f && ok(f.im)) { const key = `${NEG ? 1 : 0}|${sz}`; f.cvs = f.cvs || {}; let cv = f.cvs[key];
+    if (!cv) { cv = f.cvs[key] = document.createElement('canvas'); const px = Math.round(sz * 2); cv.width = cv.height = px; const g = cv.getContext('2d'); g.scale(2, 2); box(g, 0, 0, sz, sz, sz * 0.2); g.clip(); const k = Math.max(sz / f.im.naturalWidth, sz / f.im.naturalHeight) * f.zoom, dw = f.im.naturalWidth * k, dh = f.im.naturalHeight * k; try { g.filter = NEG ? 'grayscale(1) invert(1)' : 'grayscale(1)'; } catch { /* in its colours then */ } try { g.drawImage(f.im, (sz - dw) * f.px, (sz - dh) * f.py, dw, dh); } catch { /* a picture that may not be drawn: the letter stands in */ f.im = null; } }
+    if (f.im) { c.drawImage(cv, x, y, sz, sz); return; } }
+  c.save(); box(c, x, y, sz, sz, sz * 0.2); c.fillStyle = dk('FIELD'); c.fill(); c.fillStyle = me ? HOT : dk('INK2'); font(c, sz * 0.46, 400); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(letter, x + sz / 2, y + sz / 2 + 2); c.restore(); }
+const FAR = {};
+function boardScreen(c, t) { askFaces(); const B = BOARD_T, cMain = c; c.fillStyle = dk('G'); c.fillRect(0, 0, W, H); if (ok(P.store)) c.drawImage(P.store, 0, 0, W, 96, 0, 0, W, 96);
+  c.fillStyle = dk('INK'); font(c, 62, 300); c.textBaseline = 'alphabetic'; c.textAlign = 'left'; c.fillText('Leaderboard', 48, 168); font(c, 30); c.fillStyle = dk('INK2'); c.fillText('Everyone who builds Violet', 48, 222);
+  let landed = 0, last = -9; for (let q = 0; q < B.n; q++) { const at = B.start + q * B.gap + B.fly, k = clamp((t - at) / 0.1); landed += k; if (k > 0) last = at; }
+  const pts = Math.round(2200 + (300 * landed) / B.n), pulse = last > 0 && landed < B.n + 1 ? Math.exp(-(t - last) * 9) : 0, ux = clamp((t - B.scoop) / 1.5), up = ux * ux * ux * (ux * (6 * ux - 15) + 10), up1 = smooth(clamp((up - 0.08) / 0.5)), up2 = smooth(clamp((up - 0.46) / 0.5)), hit = t - B.scoop - 1.5, lift = Math.sin(Math.PI * ux);   /* (round 100: one movement past both, begun and ended softly; each of the two gives way as it is passed) */
+  const rowY = (k) => (k === 0 ? 268 : 418 + (k - 1) * 104), rowH = (k) => (k === 0 ? 136 : 92);   /* (round 97: more room between the rows) */
+  const row = (i, y, cx) => { const c = cx || cMain, [name, p0] = BOARD[i], me = name === 'you', first = i === 0, h = rowH(first ? 0 : 1), inn = cx ? 1 : sp(t - 0.1 - 0.035 * i, 1, 0.45); if (inn <= 0) return;
+    const place = me ? (up > 0.75 ? 3 : up > 0.28 ? 4 : 5) : i === 3 ? (up1 > 0.5 ? 5 : 4) : i === 2 ? (up2 > 0.5 ? 4 : 3) : i + 1, far = place > 10;
+    if (far && !cx) { const key = `${NEG ? 1 : 0}|${dk('BOX')}|${HOT}|${FACES[i > ME ? i - 1 : i] && ok(FACES[i > ME ? i - 1 : i].im) ? 1 : 0}`; let cv = FAR[i]; if (!cv || cv.k !== key) { cv = FAR[i] = document.createElement('canvas'); cv.width = 720 * 2; cv.height = 150 * 2; cv.k = key; const g = cv.getContext('2d'); g.scale(2, 2); try { g.filter = 'blur(5px)'; } catch { /* unblurred then */ } row(i, 24, g); }
+      c.save(); c.globalAlpha = clamp(inn * 1.4) * 0.6; c.drawImage(cv, 0, y - 24 + (1 - inn) * 46, 720, 150); c.restore(); return; }
+    c.save(); c.globalAlpha = clamp(inn * 1.4); c.translate(0, (1 - inn) * 46);
+    if (me && lift > 0.002) { const g = 1 + 0.024 * lift; c.translate(360, y + h / 2); c.scale(g, g); c.translate(-360, -(y + h / 2)); }
+    box(c, 24, y, 672, h, 14); c.fillStyle = dk(first ? 'FILL' : 'BOX'); c.fill(); if (me) { c.strokeStyle = HOT; c.lineWidth = 4 + 3 * Math.max(pulse, lift); box(c, 26, y + 2, 668, h - 4, 12); c.stroke(); if (hit > 0 && hit < 0.7) { c.globalAlpha *= 0.3 * (1 - hit / 0.7) ** 2; c.fillStyle = HOT; box(c, 24, y, 672, h, 14); c.fill(); c.globalAlpha = clamp(inn * 1.4); } }
+    const cy = y + h / 2, fs = first ? 92 : 64; c.textBaseline = 'middle'; c.textAlign = 'left'; font(c, first ? 34 : 28); c.fillStyle = first || me ? dk('INK') : dk('INK2'); c.fillText(ORD(place), 52, cy + 1);
+    face(c, me ? null : FACES[i > ME ? i - 1 : i], 144, cy - fs / 2, fs, name[0].toUpperCase(), me);
+    font(c, first ? 46 : 38); c.fillStyle = dk('INK'); c.fillText(name, 144 + fs + 30, cy + 1);
+    c.textAlign = 'right'; font(c, (first ? 46 : 38) * (me ? 1 + 0.07 * pulse : 1), 300); c.fillStyle = me ? HOT : dk('INK'); c.fillText((me ? pts : p0).toLocaleString('en-US'), 636, cy + 1); c.textAlign = 'left'; font(c, 22); c.fillStyle = dk('INK2'); c.fillText('pt', 646, cy + 7); c.restore(); };
+  for (let i = 0; i < BOARD.length; i++) { if (i === ME) continue; row(i, i === 3 ? lerp(rowY(3), rowY(4), up1) : i === 2 ? lerp(rowY(2), rowY(3), up2) : rowY(i)); } row(ME, lerp(rowY(4), rowY(2), up));
+  // more of them under the tenth, lost in the ground; then the key
+  c.fillStyle = dk('G'); for (let q = 0; q < 14; q++) { c.globalAlpha = ((q + 1) / 14) ** 1.6; c.fillRect(0, 1336 + q * 8, W, 9); } c.globalAlpha = 1; c.fillRect(0, 1444, W, H - 1444);
+  { const inn = sp(t - 0.55, 1, 0.5), pr = clamp((t - B.press) / 0.14) * (1 - clamp((t - B.press - 0.3) / 0.3)); if (inn > 0) { c.save(); c.globalAlpha = clamp(inn * 1.4); c.translate(0, (1 - inn) * 46); const g = 1 - 0.022 * pr; c.translate(360, 1500); c.scale(g, g); c.translate(-360, -1500);
+      box(c, 24, 1440, 672, 120, 16); c.fillStyle = HOT; c.fill(); if (pr > 0) { c.globalAlpha *= 0.22 * pr; c.fillStyle = '#000'; c.fill(); c.globalAlpha = clamp(inn * 1.4); }
+      c.fillStyle = NIGHT; c.textBaseline = 'middle'; c.textAlign = 'left'; font(c, 44); c.fillText('Pick a mission', 60, 1502); c.textAlign = 'right'; font(c, 34, 300); c.fillText('+ pt', 660, 1502); c.restore(); } }
+  c.textAlign = 'left'; c.textBaseline = 'alphabetic'; }
+
+export function screenPlayer({ game = 'raid' } = {}) {
+  const S = { start: 'side', E: edge(33), R: ring(90) }; S.R.view = 'list'; S.R.bars = { h: Array.from({ length: WAVE }, (_, i) => (i < 5 ? 0 : 0.5 + 0.45 * Math.sin(i * 1.7) * Math.sin(i * 0.6))), l: 0.34, acc: 0 }; S.R.talk = 'centre'; S.game = game; S.R.game = game;
+  const f = (c, t) => { S.E.set(t < T.send ? 'listening' : 'thinking'); S.R.set(t < T.say ? 'idle' : t < T.send ? 'listen' : 'think'); S.E.push(0, 0.4); S.R.push(0.4); S.E.step(0.016); S.R.step(0.016);
+    // (round 99) a cut in what the screen shows (its time leaping) is let go softly: what was there stays over the new for half a second
+    { const nx = performance.now(), dtx = Math.min(0.1, (nx - (S.xAt || nx)) / 1000); S.xAt = nx; if (S.tWas != null && Math.abs(t - S.tWas) > 1.6 && S.board == null && !S.bk && typeof document !== 'undefined') { if (!S.xCv) S.xCv = document.createElement('canvas'); S.xCv.width = c.canvas.width; S.xCv.height = c.canvas.height; S.xCv.getContext('2d').drawImage(c.canvas, 0, 0); S.xf = 0; } S.tWas = t; S.xDt = dtx; }
+    c.save(); c.globalAlpha = 1; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; // (S.board 0…1, round 95: the leaderboard over the run; it comes and goes in a short fade of its own, whichever way the page is going)
+    { const now = performance.now(), dtb = Math.min(0.1, (now - (S.bAt || now)) / 1000), on = S.board != null; S.bAt = now; if (on) S.bU = S.board; let k = S.bk || 0; k += ((on ? 1 : 0) - k) * (1 - Math.exp(-dtb * 4.6));   /* (round 98: a slower change) */ if (on && k > 0.985) k = 1; if (!on && k < 0.015) k = 0; S.bk = k;
+      if (k < 1) run(c, t, S); if (k >= 1) boardScreen(c, S.bU); else if (k > 0) { if (!S.bCv) { S.bCv = document.createElement('canvas'); S.bCv.width = W; S.bCv.height = H; } const bc = S.bCv.getContext('2d'); bc.save(); boardScreen(bc, S.bU); bc.restore(); c.globalAlpha = k; c.drawImage(S.bCv, 0, 0); c.globalAlpha = 1; } }
+    c.restore(); if (S.xf != null && S.xf < 1) { S.xf += S.xDt / 0.55; c.save(); c.globalAlpha = 1 - smooth(clamp(S.xf)); c.drawImage(S.xCv, 0, 0, W, H); c.restore(); } };
+  f.S = S; return f;   // (f.S.clear, round 93: the page says when the handset is seen through)
+}
+export const RUNTIMES = { ...T, ...SH };

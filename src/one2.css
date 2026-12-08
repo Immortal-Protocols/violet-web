@@ -1,0 +1,158 @@
+/* "Phone all the way", what rounds 82 to 85 added (src/one.js): the grounds, the settings sheet, the ways arc, big, run, box and hand,
+   and the second setting of "left" and the pills. What was there before is in one.css. */
+
+/* ── the ground. A flat one, a sheet with a surface (#field, src/field.js) or a picture (#one-pic): the look's own ground, sky and studio
+   are put away; the ink is the body's own (light on a dark ground, dark on a light one) */
+html[data-og], html[data-og] body { background: var(--og) !important; }
+html[data-og] body { color: var(--ink); }
+html[data-og] :is(#ground, .bd-sky, .bd-grain, #studio-bg) { display: none !important; }
+#field, #one-pic { position: fixed; z-index: 0; inset: 0; display: block; width: 100%; height: 100%; pointer-events: none; }
+#field[hidden], #one-pic[hidden] { display: none; }
+#one-pic { overflow: hidden; background: #151515; }
+#one-pic i { position: absolute; inset: 0; background: center / cover no-repeat; }
+#one-pic.soft i { inset: -7%; background-size: 100% 100%; filter: blur(30px); }   /* (a studio ground: the tiny picture over the whole window, out of focus) */
+#one-pic b { position: absolute; inset: -200px; background: var(--grain-img) 0 0 / 200px 200px; mix-blend-mode: overlay; opacity: 0.3; animation: grain-step 0.5s steps(1, end) infinite; }
+@media (prefers-reduced-motion: reduce) { #one-pic b { animation: none; } }
+/* whether the page comes to rest on a stage */
+html[data-hold='free']:has(.one-page), html[data-way='run']:has(.one-page) { scroll-snap-type: none; }
+
+.one-arc, .one-run, .one-box, .h-big, .one-blocks { display: none; }   /* (the bar of blocks at the foot is gone: "I don't want these black bars at the bottom") */
+.one-say .w { display: inline-block; }
+
+/* ── the settings: the way is always there; the rest opens with the key and shows what the way and the ground that are on can be set to */
+.one-set { position: fixed; z-index: 6; left: var(--m); bottom: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; max-width: min(700px, 52vw); max-height: 52vh; overflow-y: auto; scrollbar-width: none; pointer-events: auto; }
+.one-set-key { height: 36px; padding: 0 12px; border-radius: 10px; background: var(--box); font-family: var(--mono); font-size: 12px; color: var(--ink-2); transition: color 180ms var(--out); }
+@media (hover: hover) and (pointer: fine) { .one-set-key:hover { color: var(--ink); } }
+
+/* ── left (and hand): the headline's first line always stands at the same height, whatever the lines are (the block was set about the
+   window's middle, so the headline moved up and down from stage to stage); one measure from headline to sentence to key */
+@media (min-width: 821px) {
+  html:is([data-way='left'], [data-way='hand']) .one-say { top: 33vh; gap: 0; width: min(35vw, 540px); transform: none; }
+  html:is([data-way='left'], [data-way='hand']) .one-say :is(h1, h2) { font-size: clamp(40px, 4.3vw, 70px); letter-spacing: -0.04em; line-height: 1.02; text-wrap: balance; }
+  html:is([data-way='left'], [data-way='hand']) .one-say p { max-width: 22em; margin-top: clamp(14px, 1.4vw, 22px); }
+  html:is([data-way='left'], [data-way='hand']) .one-say .key { margin-top: clamp(18px, 1.8vw, 28px); }
+  html[data-way='hand'] .one-say { width: min(25vw, 380px); } html[data-way='hand'] .one-say :is(h1, h2) { font-size: clamp(34px, 3.4vw, 54px); }   /* (the hand and the handset take the middle) */
+}
+
+/* ── the pills: at the left (pat); their type face (pfont: a face of the Mac); their texts: 3 the stage's name, the headline and the
+   sentence · 2 the headline, and the sentence in the one that is on · 1 the headline alone */
+html[data-way='pills'][data-pat='left'] .one-pills { right: auto; left: var(--m); justify-items: start; }
+html:not([data-pfont='sans']) :is(.one-pills, .one-arc) { font-family: var(--pf); letter-spacing: -0.02em; }
+html[data-arcset='text'] .one-arc { font-family: inherit; letter-spacing: inherit; }
+.one-pills em { font-style: normal; }
+html:is([data-ptext='2'], [data-ptext='1']) .one-pills b { display: none; }
+html:is([data-ptext='2'], [data-ptext='1']) .one-pills a > span { display: block; font-size: 1em; line-height: 1.2; }
+html:is([data-ptext='2'], [data-ptext='1']) .one-pills strong { margin: 0; font-size: 1em; font-weight: 400; letter-spacing: 0; line-height: 1.2; color: inherit; }
+html:is([data-ptext='2'], [data-ptext='1']) .one-pills em { display: none; }
+html:is([data-ptext='2'], [data-ptext='1']) .one-pills li.on strong { margin: 0.05em 0; font-size: 1.9em; font-weight: 300; letter-spacing: -0.03em; line-height: 1.05; color: var(--ink); }
+html[data-ptext='2'] .one-pills li.on em { display: block; margin-top: 0.45em; font-size: 0.88em; line-height: 1.4; }
+html[data-plook='solid']:is([data-ptext='2'], [data-ptext='1']) .one-pills li.on strong { color: var(--ground); }
+
+/* ── arc: the headlines on a dial. Every headline hangs on a point that the script turns about the dial's middle; its sentence hangs under
+   it and is there only while the headline lies level */
+.one-arc { --as: 1; } html[data-arcsize='s'] .one-arc { --as: 0.8; } html[data-arcsize='l'] .one-arc { --as: 1.22; }
+.arc-it, .arc-tk { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
+.arc-in { position: absolute; left: 0; top: 0; width: max-content; max-width: min(33vw, 540px); transform: translateY(-50%); pointer-events: auto; }
+html[data-arcat='right'] .arc-in { max-width: min(27vw, 430px); }
+.arc-in > a { display: block; color: inherit; }
+.arc-in h2 { font-size: calc(clamp(34px, 3.6vw, 60px) * var(--as)); font-weight: 300; letter-spacing: -0.04em; line-height: 1; text-wrap: balance; }
+.arc-more { position: absolute; left: 0; top: 100%; display: grid; justify-items: start; gap: 14px; width: min(30vw, 440px); max-width: 100%; padding-top: 10px; opacity: var(--near, 0); filter: blur(calc((1 - var(--near, 0)) * 10px)); }
+.arc-it:not(.here) .arc-more { pointer-events: none; }
+.arc-more p { font-size: calc(clamp(17px, 1.3vw, 20px) * (0.4 + 0.6 * var(--as))); line-height: 1.4; color: color-mix(in srgb, var(--ink) 84%, transparent); text-wrap: pretty; }
+.arc-more .link { color: inherit; text-transform: none; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+/* what is drawn along the dial: ticks as on a ruler, one fine line with a dot for every stage, dots alone, or nothing */
+.arc-tk i { position: absolute; right: 0; top: -1px; width: 14px; height: 2px; background: var(--ink); transform-origin: 100% 50%; }
+.arc-tk.minor i { width: 7px; height: 1px; top: -0.5px; } .arc-tk.here i { background: var(--accent); }
+.arc-ring { position: absolute; left: 0; top: 0; display: none; box-sizing: border-box; border: 1px solid color-mix(in srgb, var(--ink) 34%, transparent); border-radius: 50%; }
+html[data-arcline='line'] .arc-ring { display: block; }
+html:is([data-arcline='line'], [data-arcline='dots']) .arc-tk i { right: -3.5px; top: -3.5px; width: 7px; height: 7px; border-radius: 50%; transform-origin: 50% 50%; }
+html[data-arcline='dots'] .arc-tk.minor i { right: -1.5px; top: -1.5px; width: 3px; height: 3px; }
+html[data-arcline='line'] .arc-tk.minor, html[data-arcline='none'] .arc-tk { display: none; }
+@media (min-width: 821px) {
+  html[data-way='arc'] :is(.one-caps, .one-nav) { display: none; }
+  html[data-way='arc'] .one-arc { position: fixed; z-index: 3; inset: 0; display: block; overflow: hidden; pointer-events: none; }
+}
+/* set in small monospace */
+html[data-arcset='mono'] .one-arc { font-family: var(--mono); } html[data-arcset='mono']:not([data-pfont='sans']) .one-arc { font-family: var(--pf); }
+html[data-arcset='mono'] .arc-in { max-width: min(30vw, 430px); }
+html[data-arcset='mono'] .arc-in h2 { font-size: calc(clamp(19px, 1.6vw, 27px) * var(--as)); font-weight: 400; letter-spacing: -0.03em; line-height: 1.12; }
+html[data-arcset='mono'] .arc-more { padding-top: 8px; } html[data-arcset='mono'] .arc-more p { font-size: 14px; letter-spacing: -0.02em; line-height: 1.45; }
+/* set as pills: the one that lies level opens; their type, size, look and texts are the pills' own settings */
+html[data-arcset='pills'] .one-arc { --ps: 17px; font-size: var(--ps); } html[data-arcset='pills'][data-psize='s'] .one-arc { --ps: 14px; } html[data-arcset='pills'][data-psize='l'] .one-arc { --ps: 19px; } html[data-arcset='pills'][data-psize='xl'] .one-arc { --ps: 23px; }
+html[data-arcset='pills'] .arc-in { max-width: min(34vw, 500px); padding: 0.56em 1.05em 0.6em; border-radius: 1.4em; background: color-mix(in srgb, var(--ink) 9%, transparent); color: color-mix(in srgb, var(--ink) 66%, transparent); line-height: 1.2; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+html[data-arcset='pills'] .arc-in h2 { font-family: inherit; font-size: 1.1em; font-weight: 400; letter-spacing: inherit; line-height: 1.2; }
+html[data-arcset='pills'] .arc-it.here .arc-in { padding: 0.8em 1.15em 0.95em; background: color-mix(in srgb, var(--ink) 16%, transparent); color: color-mix(in srgb, var(--ink) 82%, transparent); }
+html[data-arcset='pills'] .arc-it.here h2 { font-size: 1.9em; font-weight: 300; letter-spacing: -0.03em; line-height: 1.05; color: var(--ink); }
+html[data-arcset='pills'] .arc-more { position: static; display: none; width: auto; padding-top: 0.45em; gap: 0.8em; opacity: 1; filter: none; }
+html[data-arcset='pills'] .arc-it.here .arc-more { display: grid; animation: one-pill 620ms var(--out) both; }
+html[data-arcset='pills'] .arc-more p { font-size: 0.88em; color: inherit; } html[data-arcset='pills'][data-ptext='1'] .arc-more p { display: none; } html[data-arcset='pills'][data-ptext='1'] .arc-more:not(:has(.key)) { display: none; }
+html[data-arcset='pills'][data-plook='solid'] .arc-in { background: var(--ink); color: color-mix(in srgb, var(--ground) 70%, var(--ink)); -webkit-backdrop-filter: none; backdrop-filter: none; } html[data-arcset='pills'][data-plook='solid'] .arc-it.here .arc-in { background: var(--ink); color: color-mix(in srgb, var(--ground) 84%, var(--ink)); } html[data-arcset='pills'][data-plook='solid'] .arc-it.here h2 { color: var(--ground); }
+html[data-arcset='pills'][data-plook='line'] .arc-in { background: none; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 30%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; } html[data-arcset='pills'][data-plook='line'] .arc-it.here .arc-in { background: none; box-shadow: inset 0 0 0 1px var(--ink); }
+html[data-arcset='pills'][data-plook='block'] .arc-in { border-radius: 0; background: color-mix(in srgb, var(--ink) 12%, transparent); } html[data-arcset='pills'][data-plook='block'] .arc-it.here .arc-in { background: color-mix(in srgb, var(--ink) 22%, transparent); }
+
+/* ── big: large words at the left, out of a blur word by word; no sentence under them (round 85: a step smaller, "a bit too large") */
+html[data-way='big'] .h-std { display: none; } html[data-way='big'] .h-big { display: inline; }
+html[data-way='big'] .one-say p { display: none; }
+html[data-way='big'] .one-say > :is(h1, h2), html[data-way='big'] .one-say.on > :is(h1, h2) { opacity: 1; filter: none; transform: none; transition: none; }
+html[data-way='big'] .one-say .w { opacity: 0; filter: blur(18px); transform: translate3d(0, 0.16em, 0); transition: opacity 200ms var(--out), filter 200ms var(--out), transform 200ms var(--out); }
+html[data-way='big'] .one-say.on .w { opacity: 1; filter: blur(0); transform: none; transition: opacity 620ms var(--out) calc(90ms + var(--i) * 60ms), filter 780ms var(--out) calc(90ms + var(--i) * 60ms), transform 780ms var(--out) calc(90ms + var(--i) * 60ms); }
+html[data-way='big'] .one-say.on > .key { transition-delay: 460ms; }
+@media (prefers-reduced-motion: reduce) { html[data-way='big'] .one-say .w, html[data-way='big'] .one-say.on .w { filter: none; transform: none; transition: opacity 200ms linear; } }
+@media (min-width: 821px) {
+  html[data-way='big'] .one-say { left: calc(var(--m) + clamp(0px, 2vw, 32px)); top: 30vh; gap: clamp(22px, 2.2vw, 34px); width: min(44vw, 900px); transform: none; }
+  html[data-way='big'] .one-say :is(h1, h2) { font-size: clamp(46px, 5.9vw, 102px); letter-spacing: -0.05em; line-height: 0.95; text-wrap: balance; }
+}
+
+/* ── run: one running text; the page is not held on a stage; no ladder, the handset is large and stands clear of the text */
+html[data-way='run'] :is(.one-caps, .one-nav) { display: none; }
+html[data-way='run'] .one-ch { height: auto; padding: 10vh 0; scroll-snap-align: none; }
+html[data-way='run'] .one-ch:first-child { padding-top: 34vh; } html[data-way='run'] .one-ch:last-of-type { padding-bottom: 44vh; }
+html[data-way='run'] .one-run { display: block; width: min(42vw, 860px); margin-left: calc(var(--m) + clamp(0px, 3.4vw, 56px)); font-size: clamp(30px, 3.35vw, 56px); font-weight: 400; letter-spacing: -0.036em; line-height: 1.07; text-wrap: pretty; pointer-events: auto; }
+.one-run .w { opacity: 0.2; transition: opacity 460ms var(--out); } .one-run .w.lit { opacity: 1; } .one-ch.past .one-run .w.lit { opacity: 0.4; }
+.one-run canvas.w { display: inline-block; width: 0.74em; height: 0.74em; margin: 0 0.06em 0 0.1em; vertical-align: -0.05em; image-rendering: pixelated; }
+.one-run .key { height: 1.5em; margin-left: 0.3em; padding: 0 0.7em; vertical-align: 0.22em; font-size: 0.34em; letter-spacing: 0.02em; }
+.one-run .key.w:not(.lit) { pointer-events: none; }
+/* set as "one": only the paragraph of the stage that is on is there · "small": a narrow column in a small size */
+html[data-way='run'][data-runset='one'] .one-run { transition: opacity 520ms var(--out); } html[data-way='run'][data-runset='one'] .one-ch.past .one-run .w.lit { opacity: 1; }
+html[data-way='run'][data-runset='small'] .one-run { width: min(30vw, 500px); font-size: clamp(21px, 1.85vw, 30px); letter-spacing: -0.02em; line-height: 1.24; } html[data-way='run'][data-runset='small'] .one-ch { padding: 7vh 0; } html[data-way='run'][data-runset='small'] .one-ch:first-child { padding-top: 38vh; }
+@media (prefers-reduced-motion: reduce) { .one-run .w { transition: none; } }
+@media (min-width: 821px) {
+  /* in the middle: the handset at the head of the window, the text read under it, in the lower half */
+  html[data-way='run'][data-runat='centre'] .one-ch { padding: 6vh 0; } html[data-way='run'][data-runat='centre'] .one-ch:first-child { padding-top: 68vh; } html[data-way='run'][data-runat='centre'] .one-ch:last-of-type { padding-bottom: 36vh; }
+  html[data-way='run'][data-runat='centre'] .one-run { width: min(66vw, 1100px); margin: 0 auto; text-align: center; text-wrap: balance; }
+}
+
+/* ── box: one box follows a part of the handset, a second carries the words, all in one size of one face (monospace, or the face chosen),
+   typed. Whether the box on the handset is there, whether a line joins the two, how they come in, their size and spacing are settings */
+html[data-way='box'] :is(.one-caps, .one-nav) { display: none; }
+html[data-way='box'] .one-box { position: fixed; z-index: 3; inset: 0; display: block; font-family: var(--mono); pointer-events: none; }
+html[data-way='box']:not([data-pfont='sans']) .one-box { font-family: var(--pf); }
+.one-box { --bs: 16px; --bl: 1.42; --bp: 15px 18px 17px; } html[data-boxsize='s'] .one-box { --bs: 14px; } html[data-boxsize='l'] .one-box { --bs: 19px; }
+html[data-boxgap='tight'] .one-box { --bl: 1.26; --bp: 10px 13px 11px; } html[data-boxgap='airy'] .one-box { --bl: 1.64; --bp: 24px 27px 26px; }
+.bx-t { position: absolute; left: 0; top: 0; box-sizing: border-box; border: 1px solid var(--ink); }
+.bx-t b { position: absolute; left: -1px; bottom: calc(100% + 7px); font-size: var(--bs); font-weight: 400; letter-spacing: -0.02em; line-height: 1; white-space: nowrap; color: var(--ink); }
+html[data-way='box'][data-og='light'] .bx-t { border-color: #ffffff; mix-blend-mode: difference; } html[data-way='box'][data-og='light'] .bx-t b { color: #ffffff; }   /* (on a light ground the box is dark on the ground and light where it lies on the handset) */
+.bx-say { position: absolute; left: calc(var(--fx) * 100vw); top: calc(var(--fy) * 100vh); display: grid; justify-items: start; gap: calc(var(--bl) * 0.5em); box-sizing: border-box; width: min(28vw, 27em); padding: var(--bp); border: 1px solid var(--ink); font-size: var(--bs); line-height: var(--bl); letter-spacing: -0.02em; visibility: hidden; }
+.bx-say.on { visibility: visible; pointer-events: auto; }
+.bx-say :is(h1, h2, p) { min-height: calc(var(--bl) * 1em); font: inherit; letter-spacing: inherit; color: var(--ink); text-wrap: pretty; }
+.bx-say p { color: color-mix(in srgb, var(--ink) 72%, transparent); }
+.bx-say.on:not(.typed) :is(h1, h2)::after { content: ''; display: inline-block; width: 0.55em; height: 1em; margin-left: 0.1em; vertical-align: -0.16em; background: var(--ink); }   /* (the place where it is being typed) */
+.bx-say p .link { color: inherit; text-transform: none; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+.bx-say :is(p, .key) { opacity: 0; filter: blur(8px); transition: opacity 240ms var(--out), filter 240ms var(--out); } .bx-say.typed :is(p, .key) { opacity: 1; filter: blur(0); transition: opacity 620ms var(--out), filter 760ms var(--out); } .bx-say.typed .key { transition-delay: 90ms; }
+html[data-boxlook='glass'] :is(.bx-say, .bx-t) { background: color-mix(in srgb, var(--ink) 7%, transparent); } html[data-boxlook='glass'] .bx-say { -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+/* how the two come in: out of a soft blur · their line drawn from the left · a little too large, settling */
+@keyframes bx-blur { from { opacity: 0; filter: blur(12px); } } @keyframes bx-draw { from { clip-path: inset(-40px 100% -4px -4px); } to { clip-path: inset(-40px -4px -4px -4px); } } @keyframes bx-grow { from { opacity: 0; filter: blur(6px); scale: 1.07; } }
+.bx-t.lock, .bx-say.on { animation: bx-blur 760ms var(--out) both; }
+html[data-boxin='draw'] :is(.bx-t.lock, .bx-say.on) { animation: bx-draw 620ms var(--out) both; } html[data-boxin='grow'] :is(.bx-t.lock, .bx-say.on) { animation: bx-grow 680ms var(--out) both; }
+@media (prefers-reduced-motion: reduce) { .bx-t.lock, .bx-say.on { animation: none !important; } .bx-say :is(p, .key) { filter: none; } }
+
+@media (max-width: 820px) {
+  /* narrow windows: arc is set as "left"; the others keep their idea in one column */
+  .one-set { top: calc(var(--bar) + 6px); bottom: auto; max-width: calc(100vw - 2 * var(--m)); } .one-set .layouts { flex-wrap: wrap; max-width: calc(100vw - 2 * var(--m)); }
+  html[data-way='big'] .one-say :is(h1, h2) { font-size: 40px; letter-spacing: -0.05em; line-height: 0.97; }
+  html[data-way='run'] .one { z-index: auto; } html[data-way='run'] .one-ch { position: relative; z-index: 0; padding: 7vh 0; } html[data-way='run'] .one-ch:first-child { padding-top: 58vh; }
+  html[data-way='run'] .one-run { width: auto; margin: 0 var(--m); font-size: 30px; }
+  html[data-way='run'] body::before { content: ''; position: fixed; z-index: 1; left: 0; right: 0; top: 0; height: 52vh; background: linear-gradient(var(--og, var(--ground)) 90%, transparent); pointer-events: none; }
+  html[data-way='run'] .one-page #stage { z-index: 2; }
+  .bx-say { left: var(--m); right: var(--m); top: auto; bottom: 84px; width: auto; }
+}

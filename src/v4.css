@@ -1,0 +1,182 @@
+/* Round 82, direction one (look › the website › kit): the truffle identity's slide-through, with parts after the owner's pictures of 6 Dec
+   around it (src/v4.js). One language for every part's head, the one of the statement ("I want to keep exactly this visual language"):
+   a centred headline, pictograms in blocks, a large grey sentence. No labels over lines, no counts. Security is that head and a
+   slide-through of its own (three ways to set it: ksec); the missions are three columns of soft cards after the first truffle page; the
+   builders stand in the same card. Everything but these parts is the truffle identity (src/v2.css). */
+.k-part, .k-sec, .k-keys { display: none; }
+html[data-web='kit'] .k-part { display: grid; } html[data-web='kit'] .k-sec { display: block; } html[data-web='kit'] .k-keys { display: grid; justify-items: center; }
+html[data-web='kit'] :is(#v-security, #v-missions) { display: none; }
+html[data-web='kit'] #v2 { --kg: #8d8d8d; --kc: #f2f2f2; --kc2: #e9e9e9; --ka: #c9463d; }   /* (the white ground's accent is its ink; the first of a column is in the red of the owner's picture) */
+
+.k-part { grid-template-columns: minmax(0, 1fr); justify-items: center; padding: clamp(96px, 10vw, 168px) var(--pad) 0; text-align: center; }
+.k-part + .v-two { margin-top: clamp(96px, 10vw, 168px); }
+#v2 .k-h { max-width: 15.5em; font-size: clamp(32px, 3.3vw, 52px); font-weight: 400; letter-spacing: -0.028em; line-height: 1.08; text-wrap: balance; }
+.k-g { max-width: 31em; margin-top: clamp(20px, 2.2vw, 34px); font-size: clamp(22px, 2.25vw, 35px); letter-spacing: -0.015em; line-height: 1.17; color: var(--kg); text-wrap: pretty; }
+.k-g.small { max-width: 27em; margin-top: 22px; font-size: clamp(18px, 1.4vw, 21px); letter-spacing: 0; line-height: 1.4; }
+.k-note { max-width: 34em; font-size: 14px; line-height: 1.4; color: var(--kg); }
+.k-foot { display: grid; justify-items: center; gap: 18px; margin-top: clamp(36px, 3.6vw, 56px); }
+html[data-web='kit'] .v-key.quiet { background: var(--kc2); color: var(--vi); }
+
+/* ── the statement: headline, pictograms (the Mac, its cable, the phone), grey sentence; the slide-through follows closely */
+.k-say { padding-top: clamp(72px, 8vw, 128px); }
+.k-math { padding-top: clamp(40px, 5vw, 80px); }
+.k-pic { display: flex; align-items: flex-end; justify-content: center; margin-top: clamp(22px, 2.4vw, 36px); }
+.k-pic canvas, .k-ic canvas { display: block; image-rendering: pixelated; }
+.k-cable { position: relative; width: 132px; height: 4px; margin: 0 -6px 16px; background: #c4c4c4; }
+.k-cable::after { content: ''; position: absolute; left: 50%; bottom: 0; width: 26px; height: 26px; border: 4px solid #c4c4c4; border-radius: 50%; transform: translateX(-50%); }
+html[data-web='kit'] .v-swipe { padding-top: clamp(32px, 3.4vw, 52px); }
+
+/* ── the slide-through in this identity: the words at the card's left edge, the pill at its right edge */
+html[data-web='kit'] .v-swipe { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
+html[data-web='kit'] .v-row { grid-column: 1 / -1; }
+html[data-web='kit'] .v-card { border-radius: 10px; }
+html[data-web='kit'] .v-cap { justify-items: start; min-height: 7.4em; margin-top: 28px; padding: 0 0 0 calc((100vw - min(1120px, 78vw)) / 2); text-align: left; }
+html[data-web='kit'] .v-ctl { margin-top: 28px; padding-right: calc((100vw - min(1120px, 78vw)) / 2); }
+
+/* ── security's slide-through, three ways. The handset seen through (.k-live) stands over the row and stays while the cards go by */
+html[data-web='kit'] .k-sec { position: relative; display: block; }
+.k-secrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
+.k-live { position: absolute; z-index: 2; left: 0; top: 0; display: block; width: 100%; height: 60vh; pointer-events: none; }
+html[data-web='kit'] .k-sec .v-card { background: var(--kc); }
+.k-in { display: none; }
+.k-in h3 { font-weight: 500; letter-spacing: -0.02em; line-height: 1.1; } .k-in p { color: var(--kg); text-wrap: pretty; }
+.k-keys { margin-top: 22px; }
+.k-sec + .k-keys { margin-top: -56px; padding-bottom: 20px; }
+/* b: three narrower cards in view, the words in the card */
+.k-sec[data-v='b'] .v-row { --cw: min(470px, 33vw); gap: 14px; } .k-sec[data-v='b'] .v-card { height: min(64vh, 580px); min-height: 440px; }
+.k-sec[data-v='b'] .k-in { position: absolute; left: 30px; right: 30px; bottom: 28px; display: grid; gap: 10px; text-align: left; } .k-sec[data-v='b'] .k-in h3 { font-size: clamp(22px, 1.9vw, 28px); } .k-sec[data-v='b'] .k-in p { font-size: clamp(16px, 1.25vw, 18px); line-height: 1.38; }
+.k-sec:is([data-v='b'], [data-v='c']) .v-cap { display: none; } html[data-web='kit'] .k-sec:is([data-v='b'], [data-v='c']) .v-ctl { grid-column: 1 / -1; justify-content: center; padding-right: 0; }
+/* c: wide black cards, the words large at the left, the handset at the right */
+html[data-web='kit'] .k-sec[data-v='c'] .v-card { background: #0b0b0b; color: #ffffff; }
+.k-sec[data-v='c'] .k-in { position: absolute; left: 7%; top: 50%; display: grid; gap: clamp(14px, 1.6vw, 24px); width: 44%; text-align: left; transform: translateY(-50%); } .k-sec[data-v='c'] .k-in h3 { font-size: clamp(30px, 3.3vw, 52px); font-weight: 400; letter-spacing: -0.03em; line-height: 1.04; } .k-sec[data-v='c'] .k-in p { max-width: 24em; font-size: clamp(17px, 1.4vw, 21px); line-height: 1.4; color: #9c9c9c; }
+
+/* ── the parts that are set in more than one way (kmis, ktog): only the one chosen is there */
+.k-va, .k-vb, .k-vc { display: none !important; }
+[data-v='a'] > .k-va { display: grid !important; } [data-v='b'] > .k-vb, [data-v='c'] > .k-vc { display: block !important; } [data-v='c'] > ol.k-vc { display: grid !important; }
+/* a row to push through inside a part: over the whole window's width */
+html[data-web='kit'] .k-swipe { display: block; justify-self: stretch; margin: clamp(56px, 6vw, 96px) calc(-1 * var(--pad)) 0; padding: 0; text-align: left; }
+html[data-web='kit'] .k-swipe .v-ctl { justify-content: center; margin-top: 26px; padding: 0; }
+/* missions b: a card a kind; its name large at the left, its missions as rows */
+html[data-web='kit'] .k-swipe .v-card { background: var(--kc); cursor: default; }
+.k-swipe .v-card canvas { position: static; width: auto; height: auto; aspect-ratio: auto; border-radius: 0; transform: none; }   /* (the first slide-through's cards hold a screen; these hold block pictures) */
+.k-vb .v-card { display: grid; grid-template-columns: minmax(0, 0.42fr) minmax(0, 1fr); gap: 0 clamp(20px, 3vw, 56px); height: auto; min-height: 0; padding: clamp(26px, 2.8vw, 44px); }
+.k-kind { font-size: clamp(40px, 4.6vw, 76px); font-weight: 400; letter-spacing: -0.04em; line-height: 0.98; }
+.k-rows { display: grid; align-content: start; gap: 7px; }
+.k-rowc.k-card { min-height: 88px; background: #ffffff; }
+/* missions c and builders b: narrow cards, several in view */
+.k-swipe.narrow .v-row { --cw: min(330px, 26vw); gap: 10px; padding: 0 var(--pad); scroll-snap-type: x proximity; scroll-padding: 0 var(--pad); } .k-swipe.narrow .v-card { height: min(52vh, 440px); min-height: 380px; opacity: 1; transform: none; scroll-snap-align: start; }   /* (they begin at the page's left edge and are all equally there) */
+.k-tall { position: absolute; inset: 0; display: grid; grid-template-rows: 1fr auto auto auto auto; justify-items: start; gap: 8px; padding: 26px 26px 24px; color: var(--vi); }
+.k-tall canvas { display: block; image-rendering: pixelated; }
+.k-tall .k-pt { font-size: clamp(34px, 2.9vw, 44px); } .k-tall strong { margin-top: 4px; font-size: clamp(18px, 1.4vw, 21px); font-weight: 500; letter-spacing: -0.012em; line-height: 1.2; }
+.k-txt { min-height: 2.7em; font-size: 16px; line-height: 1.35; color: var(--kg); } .k-tall .v-key { margin-top: 10px; }
+.k-swipe.narrow .v-card:first-child .k-pt { color: var(--ka); } .k-swipe.narrow .v-card:first-child .v-key { background: var(--ka); color: #ffffff; }
+/* builders c: a list */
+.k-list { grid-template-columns: minmax(0, 1fr); width: min(100%, 980px); margin-top: clamp(48px, 5vw, 80px); text-align: left; box-shadow: inset 0 1px 0 var(--vr); }
+.k-list li { display: grid; grid-template-columns: 35px minmax(8em, 0.7fr) minmax(0, 1.3fr) auto; align-items: center; gap: 0 clamp(16px, 2vw, 32px); min-height: 84px; box-shadow: inset 0 -1px 0 var(--vr); }
+.k-list strong { font-size: clamp(19px, 1.6vw, 24px); font-weight: 500; letter-spacing: -0.015em; } .k-list span { font-size: clamp(16px, 1.2vw, 18px); color: var(--kg); } .k-list li.first .k-pt { color: var(--ka); }
+
+/* ── the kernel's size: two numbers, very large; theirs grey, ours in ink */
+.k-kernel { padding-top: clamp(72px, 8vw, 128px); }
+.k-nums { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px clamp(28px, 5vw, 96px); width: min(100%, 1180px); margin-top: clamp(48px, 5.4vw, 88px); }
+.k-nums > div { display: grid; justify-items: center; align-content: start; gap: 10px; }
+.k-nums b { font-size: clamp(54px, 7.6vw, 124px); font-weight: 300; letter-spacing: -0.055em; line-height: 0.95; font-variant-numeric: tabular-nums; }
+.k-nums .theirs b { color: #c2c2c2; }
+.k-nums strong { margin-top: 10px; font-size: clamp(18px, 1.45vw, 21px); font-weight: 500; letter-spacing: -0.012em; line-height: 1.25; }
+.k-nums p { max-width: 22em; font-size: clamp(17px, 1.3vw, 19px); line-height: 1.38; color: var(--kg); text-wrap: pretty; }
+
+/* ── where the kernel is used: narrow cards, a picture's field over the words */
+[data-v] > .k-on, .k-part > .k-on { display: block !important; }
+.k-uses .k-tall { grid-template-rows: 1fr auto auto; gap: 10px; padding: 14px 14px 22px; } .k-uses .k-tall strong { margin: 12px 12px 0; } .k-uses .k-txt { margin: 0 12px; min-height: 4.1em; }
+.k-uses .k-swipe.narrow .v-card { height: min(60vh, 520px); min-height: 440px; } .k-uses .k-swipe.narrow .v-card:first-child .k-pt { color: inherit; }
+.k-ph { position: relative; display: block; align-self: stretch; justify-self: stretch; overflow: hidden; border-radius: 6px; background: var(--kc2); }   /* (a field for a picture that is not there yet) */
+.k-swipe .v-card canvas.k-xr { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* ── what it connects to: three wide cards; the words and three facts at the left, a picture at the right */
+.k-duo { display: none; } html[data-web='kit'] .k-duo { display: block; margin: clamp(96px, 10vw, 168px) 0 0; }
+.k-duo .v-card { cursor: default; }
+.k-duo .k-in { position: absolute; left: 7%; top: 50%; display: grid; gap: clamp(14px, 1.6vw, 24px); width: 44%; text-align: left; transform: translateY(-50%); }
+.k-duo .k-in h3 { font-size: clamp(30px, 3.3vw, 52px); font-weight: 400; letter-spacing: -0.03em; line-height: 1.04; } .k-duo .k-in p { max-width: 25em; font-size: clamp(17px, 1.4vw, 21px); line-height: 1.4; color: var(--kg); }
+.k-duo dl { display: grid; margin-top: clamp(8px, 1vw, 16px); box-shadow: inset 0 1px 0 rgba(10, 10, 10, 0.1); } .k-duo dl > div { display: grid; grid-template-columns: minmax(7em, 0.5fr) minmax(0, 1fr); gap: 0 20px; padding: 13px 0; box-shadow: inset 0 -1px 0 rgba(10, 10, 10, 0.1); font-size: clamp(16px, 1.2vw, 18px); line-height: 1.3; }
+.k-duo dt { font-weight: 500; } .k-duo dd { margin: 0; color: var(--kg); }
+.k-duo .v-card :is(.k-shot, .k-ph) { position: absolute; left: auto; bottom: auto; right: 9%; top: 8%; width: auto; height: 84%; aspect-ratio: 720 / 1600; border-radius: clamp(14px, 1.6vw, 24px); object-fit: cover; }
+.k-duo .v-card .k-ph { right: 7%; top: 12%; width: 36%; height: 76%; aspect-ratio: auto; border-radius: 8px; }
+
+/* (round 87) the slide-through for the rest: the kernel's two numbers at a card's right; the uses as rows; the handset seen through */
+.k-slot { display: none; } html[data-web='kit'] .k-slot { display: block; margin-top: clamp(96px, 10vw, 168px); }
+.k-duo .k-in.wide { width: 50%; } .k-duo .k-in.wide dl > div { grid-template-columns: minmax(9em, 0.62fr) minmax(0, 1fr); padding: 10px 0; font-size: clamp(15px, 1.1vw, 17px); }
+.k-nums2 { position: absolute; right: 7%; top: 50%; display: grid; gap: clamp(26px, 3vw, 48px); width: 36%; text-align: left; transform: translateY(-50%); }
+.k-nums2 > div { display: grid; gap: 10px; } .k-nums2 b { font-size: clamp(46px, 5.6vw, 92px); font-weight: 300; letter-spacing: -0.055em; line-height: 0.95; font-variant-numeric: tabular-nums; } .k-nums2 .theirs b { color: #c2c2c2; }
+.k-nums2 span { font-size: clamp(16px, 1.25vw, 19px); line-height: 1.3; color: var(--kg); } .k-nums2 .ours span { color: var(--vi); }
+.k-duo .v-card .k-ph.k-seen { top: 6%; height: 88%; background: none; }
+
+/* (round 88) the first site's own sections in this page (order, security, what it connects to): shown, and their heads in this page's
+   language: the headline centred, the sentence large and grey under it */
+html[data-web='kit'] #v2 .k-slot > .sec { display: block; }
+html[data-web='kit'] .k-slot { --pad: clamp(18px, 1.7vw, 24px); font-size: 17px; line-height: 1.4; color: var(--ink); }   /* (the type of the page, not of this container) */
+html[data-web='kit'] #v2 #k-kernel-slot .sec-head { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: clamp(14px, 1.6vw, 24px); padding: 0 var(--pad); text-align: center; }
+html[data-web='kit'] #v2 #k-kernel-slot .sec-head h2 { max-width: 15.5em; font-size: clamp(32px, 3.3vw, 52px); font-weight: 400; letter-spacing: -0.028em; line-height: 1.08; text-wrap: balance; }
+html[data-web='kit'] #v2 #k-kernel-slot .sec-head .body { grid-column: auto; max-width: 31em; margin: 0; font-size: clamp(22px, 2.25vw, 35px); font-weight: 400; letter-spacing: -0.015em; line-height: 1.17; color: #8d8d8d; opacity: 1; }
+html[data-web='kit'] #v2 :is(#k-kernel-slot, #k-duo-slot) .set { display: none; }   /* (their own settings stay on the first site; here they would lie over the head) */
+html[data-web='kit'] #v2 #k-duo-slot h2 { font-size: clamp(32px, 3.3vw, 52px); font-weight: 400; letter-spacing: -0.028em; line-height: 1.08; }
+/* missions d: a mission a wide card · builders d: portraits */
+.k-vd, .k-ve { display: none !important; } [data-v='d'] > .k-vd { display: block !important; }
+.k-vd .k-in { position: absolute; left: 7%; top: 50%; display: grid; justify-items: start; gap: clamp(14px, 1.6vw, 24px); width: 46%; text-align: left; transform: translateY(-50%); }
+.k-vd .k-in h3 { font-size: clamp(30px, 3.3vw, 52px); font-weight: 400; letter-spacing: -0.03em; line-height: 1.04; text-wrap: balance; } .k-vd .k-in p { max-width: 25em; font-size: clamp(17px, 1.4vw, 21px); line-height: 1.4; color: var(--kg); }
+.k-go { display: flex; align-items: center; gap: clamp(18px, 2vw, 32px); margin-top: clamp(10px, 1.4vw, 22px); } .k-go .k-pt { font-size: clamp(44px, 4.4vw, 68px); }
+.k-bigpx { position: absolute; right: 12%; top: 50%; display: grid; place-items: center; transform: translateY(-50%); } .k-bigpx canvas { display: block; image-rendering: pixelated; }
+.k-vd .v-card:first-child .k-pt { color: var(--ka); } .k-vd .v-card:first-child .v-key { background: var(--ka); color: #ffffff; }
+.k-swipe.narrow.k-vd .v-card { height: min(66vh, 580px); min-height: 480px; }
+.k-face { grid-template-rows: 1fr auto auto auto; padding: 14px 14px 22px; } .k-face .k-pt { margin: 12px 12px 0; } .k-face strong { margin: 0 12px; } .k-face .k-txt { margin: 0 12px; }
+.k-swipe .v-card .k-face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) contrast(1.04); }
+
+/* ── the back: the real editor in a frame */
+.k-frame { justify-self: stretch; height: min(86vh, 900px); min-height: 560px; margin-top: clamp(48px, 5vw, 80px); overflow: hidden; border-radius: 10px; background: var(--kc); } .k-frame iframe { display: block; width: 100%; height: 100%; border: 0; }
+
+/* ── the missions: three columns of cards */
+.k-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px clamp(16px, 2.2vw, 44px); width: min(100%, 1560px); margin-top: clamp(56px, 6vw, 96px); text-align: left; }
+.k-col h3 { margin: 0 10px 18px; font-size: clamp(18px, 1.4vw, 21px); font-weight: 400; letter-spacing: -0.01em; line-height: 1.2; }
+.k-card { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: 0 clamp(14px, 1.4vw, 24px); min-height: clamp(104px, 8.2vw, 124px); padding: 16px clamp(14px, 1.4vw, 22px) 16px clamp(16px, 1.6vw, 26px); border-radius: 10px; background: var(--kc); color: var(--vi); transition: background-color 180ms var(--out), transform 140ms var(--out); }
+.k-card + .k-card { margin-top: 7px; }
+a.k-card:active { transform: scale(0.99); }
+.k-ic { display: grid; place-items: center; width: 48px; height: 48px; }
+.k-tx { display: grid; gap: 8px; min-width: 0; }
+.k-tx strong { font-size: clamp(17px, 1.3vw, 19px); font-weight: 500; letter-spacing: -0.012em; line-height: 1.2; text-wrap: balance; }
+.k-pt { font-size: clamp(30px, 2.5vw, 38px); font-weight: 300; letter-spacing: -0.035em; line-height: 1; font-variant-numeric: tabular-nums; }
+.k-pt i { margin-left: 0.4em; font-size: 15px; font-style: normal; font-weight: 400; letter-spacing: 0; color: var(--kg); }
+.k-card.first .k-pt { color: var(--ka); } .k-card.first .v-key { background: var(--ka); color: #ffffff; }
+@media (hover: hover) and (pointer: fine) { a.k-card:hover { background: var(--kc2); } }
+
+/* ── the builders: the same card */
+.k-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px clamp(16px, 2.2vw, 44px); width: min(100%, 1560px); margin-top: clamp(56px, 6vw, 96px); text-align: left; }
+.k-grid .k-card + .k-card { margin-top: 0; }
+.k-made { max-width: 9.5em; font-size: 15px; line-height: 1.25; text-align: right; color: var(--kg); }
+
+@media (max-width: 1100px) { .k-cols, .k-grid { grid-template-columns: minmax(0, 1fr); width: min(100%, 620px); } }
+@media (max-width: 820px) {
+  html[data-web='kit'] .v-swipe { grid-template-columns: minmax(0, 1fr); } html[data-web='kit'] .v-cap { padding: 0 7vw; }
+  html[data-web='kit'] .v-ctl { justify-content: flex-start; padding: 0 7vw; }
+  .k-cable { width: 84px; } .k-pic.three .k-cable { width: 28px; margin: 0 10px; } .k-card { grid-template-columns: 40px minmax(0, 1fr) auto; } .k-made { max-width: 7em; font-size: 14px; }
+  .k-sec[data-v='b'] .v-row { --cw: 78vw; }
+  .k-sec[data-v='c'] .k-in { left: 22px; right: 22px; top: auto; bottom: 22px; width: auto; transform: none; } .k-secrow { grid-template-columns: minmax(0, 1fr); }
+  .k-vd .k-in { left: 22px; right: 22px; top: 22px; width: auto; transform: none; } .k-bigpx { right: 22px; top: auto; bottom: 22px; transform: none; } .k-bigpx canvas { scale: 0.6; transform-origin: 100% 100%; }
+  .k-nums2 { left: 22px; right: 22px; top: auto; bottom: 22px; width: auto; transform: none; } .k-duo .k-in.wide { width: auto; }
+  .k-nums { grid-template-columns: minmax(0, 1fr); } .k-duo .k-in { left: 22px; right: 22px; top: 22px; width: auto; transform: none; } .k-duo .v-card { height: auto; min-height: 640px; } .k-duo .v-card :is(.k-shot, .k-ph) { display: none; }
+  .k-vb .v-card { grid-template-columns: minmax(0, 1fr); gap: 18px; } .k-swipe.narrow .v-row { --cw: 70vw; } .k-list li { grid-template-columns: 35px minmax(0, 1fr) auto; } .k-list span { display: none; } .k-sec[data-v='c'] .k-in h3 { font-size: 26px; } .k-sec[data-v='c'] .k-in p { font-size: 15px; }
+  .v-pill button { padding: 0 12px; font-size: 15px; }
+}
+
+/* ── the demo's step pills (the first site and this identity): on an arc, and in other looks, sizes and type. Only what is chosen away
+   from the first choice changes anything, so the demo as it was stays as it was */
+#agent .agent-steps li { --k: 0; --mid: 1.5; } #agent .agent-steps li:nth-child(2) { --k: 1; } #agent .agent-steps li:nth-child(3) { --k: 2; } #agent .agent-steps li:nth-child(4) { --k: 3; } #agent .agent-steps li:nth-child(5) { --k: 4; } #agent .agent-steps li:nth-child(6) { --k: 5; }
+#agent .agent-steps li:first-child:nth-last-child(3), #agent .agent-steps li:first-child:nth-last-child(3) ~ li { --mid: 1; } #agent .agent-steps li:first-child:nth-last-child(5), #agent .agent-steps li:first-child:nth-last-child(5) ~ li { --mid: 2; } #agent .agent-steps li:first-child:nth-last-child(6), #agent .agent-steps li:first-child:nth-last-child(6) ~ li { --mid: 2.5; }
+@media (min-width: 821px) {
+  html:is([data-sarc='out'], [data-sarc='in']) #agent .agent-step { --a: calc((var(--k) - var(--mid)) * 6.5deg); transform-origin: 28px 50%; transition: background-color 320ms var(--out), min-width 520ms var(--out), transform 520ms var(--out); }
+  html[data-sarc='out'] #agent .agent-step { transform: translateX(calc(-420px * (1 - cos(var(--a))))) rotate(var(--a)); }
+  html[data-sarc='in'] #agent .agent-step { transform: translateX(calc(420px * (1 - cos(var(--a))))) rotate(calc(-1 * var(--a))); }
+  html:is([data-sarc='out'], [data-sarc='in']) #agent .agent-steps { gap: 14px; }
+}
+html[data-splook='solid'] #agent .agent-step, html[data-splook='solid'] #agent .agent-step.on { background: var(--ink); } /* (the words on a solid pill are the ink turned over: in the demo the ink is light whatever the page's ground is) */ html[data-splook='solid'] #agent .agent-step :is(b, p) { color: var(--ink); filter: invert(1); opacity: 0.62; } html[data-splook='solid'] #agent .agent-step:is(.on, .was) b { opacity: 1; } html[data-splook='solid'] #agent .agent-step.on p { opacity: 0.74; }
+html[data-splook='line'] #agent .agent-step, html[data-splook='line'] #agent .agent-step.on { background: none; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 28%, transparent); } html[data-splook='line'] #agent .agent-step.on { box-shadow: inset 0 0 0 1px var(--ink); }
+html[data-splook='block'] #agent .agent-step { border-radius: 0; } html[data-splook='block'] #agent .agent-step > i { border-radius: 0; }
+html[data-spsize='s'] #agent .agent-step b { font-size: 15px; } html[data-spsize='s'] #agent .agent-step p { font-size: 13px; } html[data-spsize='l'] #agent .agent-step b { font-size: 21px; } html[data-spsize='l'] #agent .agent-step p { font-size: 16px; } html[data-spsize='xl'] #agent .agent-step b { font-size: 25px; letter-spacing: -0.02em; } html[data-spsize='xl'] #agent .agent-step p { font-size: 18px; }
+html[data-spfont='mono'] #agent .agent-step :is(b, p) { font-family: var(--mono); letter-spacing: -0.02em; }

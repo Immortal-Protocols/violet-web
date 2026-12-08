@@ -320,3 +320,6 @@ a.build-row:active { transform: scale(0.995); }
 
 /* round 63: the line under "Complete a mission." is read on every ground (it was the pale grey of a note) */
 .build-say .body { max-width: 30em; color: var(--ink); opacity: 0.86; text-wrap: balance; } .build-say .body .link { color: inherit; text-decoration: underline; text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
+
+/* ── round 74: the key that leads to the missions' own page, under the lists */
+.build-all { display: flex; justify-content: center; margin-top: clamp(24px, 2.6vw, 40px); }

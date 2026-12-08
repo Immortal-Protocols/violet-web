@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The pixel pictures — Violet</title>
+  <style>
+    html { background: #0b0b0b; color: #f2f1ec; font: 14px/1.4 ui-monospace, Menlo, monospace; }
+    body { margin: 0; padding: 32px; }
+    h1 { font: 300 40px/1 system-ui, sans-serif; letter-spacing: -0.04em; margin: 0 0 8px; } p { margin: 0 0 28px; color: #a3a29b; max-width: 60em; }
+    table { border-collapse: collapse; } th { text-align: left; font-weight: 400; color: #a3a29b; padding: 0 28px 14px 0; } td { padding: 0 28px 18px 0; vertical-align: middle; }
+    .tile { display: inline-grid; place-items: center; width: 96px; height: 96px; border-radius: 14px; background: #1b1b1b; margin-right: 8px; } .tile.s { width: 48px; height: 48px; border-radius: 10px; }
+    .tile.inv { background: #f2f1ec; } .tile.hot { background: #d0342c; }
+    canvas { display: block; }
+  </style>
+</head>
+<body>
+  <h1>The pixel pictures.</h1>
+  <p>Every picture of the system in the four new ways and as dots; block, cells and dots move. Large on a tile, small on a tile, reversed, and on the accent. Chosen for the whole site in look › the phone and the pictures › pictures.</p>
+  <table id="t"></table>
+  <script type="module">
+    import DOTS from '/src/dots.json';
+    import { ICONS, still, drawRows, frame, frames, fps, moves } from '/src/pixels.js';
+    const names = Object.keys(DOTS.icons).filter((n) => !n.startsWith('notes-')), d = Math.min(2, devicePixelRatio || 1);
+    const cell = (name, st, px, cls, ink) => { const cv = document.createElement('canvas'); cv.width = cv.height = px * d; cv.style.width = cv.style.height = px + 'px'; const c = cv.getContext('2d'); c.fillStyle = ink; drawRows(c, still(name, st), 0, 0, px * d, st); const t = document.createElement('span'); t.className = 'tile ' + cls; t.append(cv); return t; };
+    const t = document.getElementById('t'); t.innerHTML = '<tr><th></th>' + ICONS.map((s) => `<th>${s}</th>`).join('') + '</tr>';
+    for (const n of names) { const tr = document.createElement('tr'); tr.innerHTML = `<td>${n}</td>`; for (const st of ICONS) { const td = document.createElement('td'); const big = cell(n, st, 64, '', '#f2f1ec'); if (moves(st) && frames(n) && frames(n).length > 1) { const cv = big.firstChild, c = cv.getContext('2d'); let i = 0; setInterval(() => { i = (i + 1) % (frames(n).length + Math.round(fps(n) * 1.5)); c.clearRect(0, 0, cv.width, cv.height); c.fillStyle = '#f2f1ec'; drawRows(c, frame(n, i < frames(n).length ? i : 0, st), 0, 0, cv.width, st); }, 1000 / fps(n)); } td.append(big, cell(n, st, 27, 's', '#f2f1ec'), cell(n, st, 27, 's inv', '#0b0b0b'), cell(n, st, 27, 's hot', '#0b0b0b')); tr.append(td); } t.append(tr); }
+  </script>
+</body>
+</html>

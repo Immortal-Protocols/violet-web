@@ -1,0 +1,114 @@
+/* Round 81 (look › the website): three more variants.
+     first   the first truffle skin of round 76 again, on the first site's own sections, with larger type and more air
+             (the owner: "the first truffle design was actually quite good … I would like to see that, just with better typography, spacing")
+     mix     the first site as it is, with a new part for the missions and "built together" (src/v3.js) in the look's own colours
+     pocket  the same new part in the language of analogue.co/pocket: black, centred, two-tone, pictograms, hairlines */
+#v3 { display: none; }
+html:is([data-web='mix'], [data-web='pocket']) #v3 { display: block; }
+html:is([data-web='mix'], [data-web='pocket']) :is(#build, #board) { display: none; }
+
+/* ── the new part: what both looks share */
+#v3 { --ti: var(--ink); --t2: color-mix(in srgb, var(--ink) 58%, transparent); --tl: color-mix(in srgb, var(--ink) 14%, transparent); position: relative; z-index: 2; }
+.t-part { padding: clamp(104px, 12vw, 184px) var(--m) 0; }
+.t-label { display: flex; align-items: center; gap: 10px; margin-bottom: clamp(20px, 2vw, 30px); font-family: var(--mono); font-size: 13px; line-height: 1; color: var(--t2); }
+.t-label::before { content: ''; width: 8px; height: 8px; background: var(--accent); }
+.t-say { max-width: 19em; font-size: clamp(34px, 4.1vw, 68px); font-weight: 300; letter-spacing: -0.04em; line-height: 1.04; text-wrap: balance; }
+.t-say span { color: var(--t2); }
+.t-note { max-width: 34em; font-size: 14px; line-height: 1.4; color: var(--t2); }
+.t-key { display: inline-flex; align-items: center; height: 44px; padding: 0 20px; border-radius: var(--r-key); background: var(--ink); color: var(--ground); font-size: 16px; white-space: nowrap; transition: transform 140ms var(--out), opacity 140ms var(--out); }
+.t-key:active { transform: scale(0.97); } @media (hover: hover) and (pointer: fine) { .t-key:hover { opacity: 0.84; } }
+.t-foot { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-top: 20px; }
+
+/* the three kinds: a press keeps the missions of that kind and lets the others stand back */
+.t-kinds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--seam); margin-top: clamp(44px, 5vw, 80px); }
+.t-kind { display: flex; align-items: center; gap: 20px; padding: 22px 24px; border-radius: var(--r); background: var(--box); color: var(--ink); text-align: left; cursor: pointer; transition: background-color 220ms var(--out), color 220ms var(--out), transform 140ms var(--out), opacity 220ms var(--out); }
+.t-kind:active { transform: scale(0.985); }
+.t-kind canvas { flex: none; image-rendering: pixelated; }
+.t-kind strong { display: block; font-size: clamp(24px, 2.1vw, 32px); font-weight: 300; letter-spacing: -0.03em; line-height: 1.05; }
+.t-kind em { display: block; margin-top: 7px; font-family: var(--mono); font-size: 13px; font-style: normal; line-height: 1.2; color: var(--t2); }
+.t-kind[aria-pressed='true'] { --ti: var(--ground); --t2: color-mix(in srgb, var(--ground) 64%, transparent); background: var(--ink); color: var(--ground); }
+@media (hover: hover) and (pointer: fine) { .t-kind[aria-pressed='false']:hover { background: var(--box-2); } }
+
+/* every mission a tile */
+.t-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--seam); margin-top: var(--seam); }
+.t-tile { position: relative; display: grid; grid-template-rows: auto auto 1fr auto; justify-items: start; gap: 8px; min-height: 100%; padding: 20px 20px 18px; border-radius: var(--r); background: var(--box); color: var(--ink); transition: background-color 220ms var(--out), opacity 260ms var(--out), transform 140ms var(--out); }
+.t-tile:active { transform: scale(0.985); } .t-tile.off { opacity: 0.2; }
+.t-ic { display: grid; place-items: center; justify-self: stretch; height: clamp(132px, 12vw, 176px); margin-bottom: 6px; }
+.t-ic canvas { image-rendering: pixelated; }
+.t-tile .t-pt { position: absolute; right: 16px; top: 16px; }
+.t-pt { font-family: var(--mono); font-size: 13px; line-height: 1; white-space: nowrap; color: var(--t2); }
+.t-tile strong { font-size: clamp(19px, 1.5vw, 23px); font-weight: 400; letter-spacing: -0.02em; line-height: 1.15; }
+.t-tx { font-size: 15px; line-height: 1.35; color: var(--t2); }
+.t-go { display: inline-flex; align-items: center; height: 30px; margin-top: 10px; padding: 0 12px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--ink) 9%, transparent); font-family: var(--mono); font-size: 13px; line-height: 1; transition: background-color 180ms var(--out), color 180ms var(--out); }
+@media (hover: hover) and (pointer: fine) { .t-tile:hover { background: var(--box-2); } .t-tile:hover .t-go { background: var(--accent); color: var(--on-accent); } }
+
+/* the builders: a row each; their points counted out in blocks */
+.t-lead { display: grid; margin-top: clamp(40px, 4.4vw, 72px); border-top: 1px solid var(--tl); }
+.t-lead li { display: grid; grid-template-columns: 2.2em minmax(7em, 0.7fr) minmax(0, 1.1fr) minmax(0, 1.5fr) auto; align-items: center; gap: 20px; min-height: 68px; border-bottom: 1px solid var(--tl); }
+.t-n { font-family: var(--mono); font-size: 13px; color: var(--t2); }
+.t-lead strong { font-size: clamp(20px, 1.6vw, 25px); font-weight: 400; letter-spacing: -0.02em; }
+.t-made { font-size: 15px; color: var(--t2); }
+.t-bar { height: 14px; width: calc(var(--n) * 14px); max-width: 100%; background: repeating-linear-gradient(90deg, var(--ink) 0 10px, transparent 10px 14px); clip-path: inset(0 100% 0 0); }
+.t-lead li:first-child .t-bar { background: repeating-linear-gradient(90deg, var(--accent) 0 10px, transparent 10px 14px); }
+.t-lead.in .t-bar { clip-path: inset(0 0 0 0); transition: clip-path 900ms steps(18, end) 120ms; }
+.t-lead .t-pt { color: var(--ink); }
+.t-lead + .t-note { margin-top: 18px; }
+@media (prefers-reduced-motion: reduce) { .t-lead .t-bar, .t-lead.in .t-bar { clip-path: none; transition: none; } }
+
+/* ── pocket: the same parts after analogue.co/pocket */
+html[data-web='pocket'] #v3 { --ti: #ffffff; --t2: #77777c; --tl: #262628; margin-top: clamp(96px, 11vw, 168px); padding-bottom: clamp(104px, 12vw, 184px); background: #000000; color: #ffffff; }
+html[data-web='pocket'] .t-part { display: grid; justify-items: center; text-align: center; }
+html[data-web='pocket'] .t-label { justify-content: center; font-family: inherit; font-size: 15px; font-weight: 500; color: #ffffff; } html[data-web='pocket'] .t-label::before { display: none; }
+html[data-web='pocket'] .t-say { max-width: 17em; font-size: clamp(34px, 4.4vw, 72px); font-weight: 500; letter-spacing: -0.045em; line-height: 1.03; }
+html[data-web='pocket'] .t-kinds { width: min(100%, 920px); gap: 0; margin-top: clamp(56px, 6vw, 96px); }
+html[data-web='pocket'] .t-kind { flex-direction: column; gap: 18px; padding: 8px 12px; border-radius: 0; background: none; color: #ffffff; text-align: center; }
+html[data-web='pocket'] .t-kind strong { font-size: 19px; font-weight: 500; letter-spacing: -0.02em; } html[data-web='pocket'] .t-kind em { font-family: inherit; font-size: 15px; }
+html[data-web='pocket'] .t-kind[aria-pressed='true'] { --ti: #ffffff; --t2: #77777c; background: none; color: #ffffff; } html[data-web='pocket'] #v3.picked .t-kind[aria-pressed='false'] { opacity: 0.34; }
+html[data-web='pocket'] .t-grid { width: 100%; gap: 1px; margin-top: clamp(56px, 6vw, 96px); border-block: 1px solid var(--tl); background: var(--tl); text-align: left; }
+html[data-web='pocket'] .t-tile { padding: 28px 24px 26px; border-radius: 0; background: #000000; color: #ffffff; }
+html[data-web='pocket'] .t-ic { place-items: center start; height: 112px; margin-bottom: 14px; }
+html[data-web='pocket'] .t-tile .t-pt { right: 24px; top: 28px; } html[data-web='pocket'] .t-pt { font-family: inherit; font-size: 15px; font-variant-numeric: tabular-nums; }
+html[data-web='pocket'] .t-tile strong { font-size: 20px; font-weight: 500; }
+html[data-web='pocket'] .t-go { height: 30px; padding: 0 14px; border-radius: 9999px; background: #ffffff; color: #000000; font-family: inherit; font-size: 14px; font-weight: 500; text-transform: capitalize; }
+html[data-web='pocket'] .t-foot { width: 100%; margin-top: 28px; text-align: left; } html[data-web='pocket'] .t-key { height: 40px; border-radius: 9999px; background: #ffffff; color: #000000; font-size: 15px; font-weight: 500; }
+html[data-web='pocket'] .t-lead { width: min(100%, 1040px); text-align: left; } html[data-web='pocket'] .t-lead strong { font-weight: 500; } html[data-web='pocket'] .t-n { font-family: inherit; font-size: 15px; }
+html[data-web='pocket'] .t-bar, html[data-web='pocket'] .t-lead li:first-child .t-bar { background: repeating-linear-gradient(90deg, #ffffff 0 10px, transparent 10px 14px); } html[data-web='pocket'] .t-lead .t-pt { color: #ffffff; }
+@media (hover: hover) and (pointer: fine) { html[data-web='pocket'] .t-tile:hover { background: #0d0d0e; } html[data-web='pocket'] .t-tile:hover .t-go { background: #ffffff; color: #000000; } html[data-web='pocket'] .t-kind[aria-pressed='false']:hover { background: none; } }
+
+@media (max-width: 1000px) { .t-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .t-lead li { grid-template-columns: 1.8em minmax(0, 1fr) auto; row-gap: 6px; padding: 14px 0; } .t-made { grid-column: 2 / -1; grid-row: 2; } .t-bar { grid-column: 2 / -1; grid-row: 3; } }
+@media (max-width: 700px) {
+  .t-kinds { grid-template-columns: minmax(0, 1fr); } html[data-web='pocket'] .t-kinds { grid-template-columns: repeat(3, minmax(0, 1fr)); } html[data-web='pocket'] .t-kind em { font-size: 13px; }
+  .t-tile { padding: 14px 14px 14px; } .t-ic { height: 108px; } .t-tile strong { font-size: 18px; } .t-tx { font-size: 14px; }
+  .t-foot { flex-direction: column; align-items: flex-start; }
+}
+
+/* ── first: the old truffle (below) whole, its opening too, with larger type and more air. (The owner on "old": "that version I wanted, with
+   better type, larger type and spacing".) The same even hierarchy: a headline is one step above the text, not a display size. */
+html[data-web='first'] { --r: 10px; --r-media: 14px; --r-key: 5px; --soft: rgba(0, 0, 0, 0.05); --soft-2: rgba(0, 0, 0, 0.08); --box: #f4f4f4; --ink-2: rgba(0, 0, 0, 0.7); --ink-3: rgba(0, 0, 0, 0.48); }
+html[data-web='first'] body { font-size: 18px; line-height: 1.5; }
+html[data-web='first'] :is(h1, h2) { font-size: clamp(30px, 3vw, 46px) !important; font-weight: 400 !important; letter-spacing: -0.022em !important; line-height: 1.1 !important; white-space: normal !important; }
+html[data-web='first'] :is(h3, h4) { font-size: clamp(19px, 1.45vw, 22px) !important; font-weight: 500 !important; letter-spacing: -0.005em !important; line-height: 1.3 !important; }
+html[data-web='first'] .body, html[data-web='first'] p { font-size: clamp(17px, 1.25vw, 19px) !important; line-height: 1.5 !important; letter-spacing: 0; }
+html[data-web='first'] .body { max-width: 31em; margin-top: 16px; color: var(--ink-2); }
+html[data-web='first'] .key, html[data-web='first'] .key.small, html[data-web='first'] .key.big { height: 40px; padding: 0 18px; border-radius: 5px; font-size: 13px; letter-spacing: 0.07em; text-transform: uppercase; }
+html[data-web='first'] .key.wide { height: 52px; font-size: 14px; }
+html[data-web='first'] .key.buy { gap: 12px; padding: 0 5px 0 18px; } html[data-web='first'] .key.buy b { height: 30px; padding: 0 10px; border-radius: 4px; font-size: 13px; }
+html[data-web='first'] .chip { height: 30px; font-size: 13px; letter-spacing: 0.01em; }
+html[data-web='first'] .mark { font-size: 21px; font-weight: 400; letter-spacing: 0; } html[data-web='first'] .bar .mark { position: absolute; left: 50%; transform: translateX(-50%); }
+html[data-web='first'] .hero-word { display: none; }
+html[data-web='first'] .sec { padding-top: clamp(128px, 14vw, 216px); }
+html[data-web='first'] .sec-head { gap: 4px; margin-bottom: clamp(44px, 5vw, 76px); }
+html[data-web='first'] #duo h2 { max-width: 11em; } html[data-web='first'] .compute-foot h3 { font-size: 17px !important; } html[data-web='first'] .compute-foot p { font-size: 15px !important; line-height: 1.4 !important; }   /* (the two cards of this part hold a drawing and a table: larger words run into the drawing) */
+
+/* ── old: the first truffle skin exactly as it was in round 76 (small even type, 4 px keys in small capitals), kept to compare "first" with */
+html[data-web='old'] { --r: 8px; --r-media: 12px; --r-key: 4px; --soft: rgba(0, 0, 0, 0.05); --soft-2: rgba(0, 0, 0, 0.08); --box: #f4f4f4; --ink-2: rgba(0, 0, 0, 0.72); --ink-3: rgba(0, 0, 0, 0.5); }
+html[data-web='old'] body { font-size: 15px; line-height: 1.5; }
+html[data-web='old'] :is(h1, h2) { font-size: clamp(20px, 1.9vw, 24px) !important; font-weight: 400 !important; letter-spacing: -0.005em !important; line-height: 1.2 !important; white-space: normal !important; }
+html[data-web='old'] :is(h3, h4) { font-size: 15px !important; font-weight: 500 !important; letter-spacing: 0 !important; line-height: 1.35 !important; }
+html[data-web='old'] .body, html[data-web='old'] p { font-size: 15px !important; line-height: 1.5 !important; letter-spacing: 0.01em; }
+html[data-web='old'] .body { max-width: 32em; margin-top: 12px; color: var(--ink-2); }
+html[data-web='old'] .key, html[data-web='old'] .key.small, html[data-web='old'] .key.big { height: 32px; padding: 0 14px; border-radius: 4px; font-size: 12px; letter-spacing: 0.07em; text-transform: uppercase; }
+html[data-web='old'] .key.buy { gap: 10px; padding: 0 4px 0 14px; } html[data-web='old'] .key.buy b { height: 24px; padding: 0 8px; border-radius: 3px; font-size: 12px; }
+html[data-web='old'] .chip { height: 26px; font-size: 12px; letter-spacing: 0.01em; }
+html[data-web='old'] .mark { font-size: 18px; font-weight: 400; letter-spacing: 0; } html[data-web='old'] .bar .mark { position: absolute; left: 50%; transform: translateX(-50%); }
+html[data-web='old'] .hero-word { display: none; }

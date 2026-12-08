@@ -1,0 +1,28 @@
+/* /one/, round 106: the navigation line (wide windows; off unless chosen in the settings). */
+
+/* ── the navigation line: a fine line, a tick a stage, a small square where the page is ── */
+.one-line { --lc: var(--tc, var(--ink)); position: fixed; z-index: 5; height: 30px; color: var(--lc); cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; outline: none; }
+.one-line[data-at='off'] { display: none; }
+.one-line[data-at='bottom'] { left: max(58vw, 560px); right: var(--m); bottom: 14px; }
+html:has(.one-set.right) .one-line[data-at='bottom'] { bottom: 60px; }   /* (the settings moved to the right: the line lies above them) */
+.one-line[data-at='top'] { left: clamp(150px, 16vw, 260px); right: clamp(250px, 22vw, 340px); top: 13px; }
+.one-line[data-at='right'] { right: 12px; top: 50%; width: 30px; height: min(62vh, 580px); translate: 0 -50%; }
+.one-line :is(i, b, span) { position: absolute; left: 0; top: 50%; pointer-events: none; }
+.ln-track { right: 0; height: 1px; margin-top: -0.5px; background: color-mix(in srgb, var(--lc) 26%, transparent); }
+.ln-fill { right: 0; height: 1px; margin-top: -0.5px; background: var(--lc); transform-origin: 0 50%; transform: scaleX(0); }
+.ln-t { --g: 0; width: 1px; height: 7px; margin: -3.5px 0 0 -0.5px; background: color-mix(in srgb, var(--lc) calc(46% + var(--g) * 54%), transparent); scale: 1 calc(1 + var(--g) * 1.7); }
+.ln-now { width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; background: var(--lc); }
+.ln-ghost { width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; box-shadow: inset 0 0 0 1px var(--lc); opacity: 0; transition: opacity 140ms var(--out); }
+.one-line .ln-name { top: auto; bottom: calc(50% + 15px); font-family: var(--mono); font-size: 11px; letter-spacing: -0.01em; line-height: 1; white-space: nowrap; opacity: 0; transition: opacity 160ms var(--out); }
+.one-line[data-at='top'] .ln-name { bottom: auto; top: calc(50% + 15px); }
+.one-line.on :is(.ln-ghost, .ln-name) { opacity: 1; }
+.one-line.held .ln-now { scale: 1.6; } .ln-now { transition: scale 140ms var(--out); }
+.one-line:focus-visible { outline: 1px solid var(--lc); outline-offset: 4px; }
+/* at the right edge it stands: the same parts, turned */
+.one-line[data-at='right'] :is(i, b, span) { left: 50%; top: 0; }
+.one-line[data-at='right'] .ln-track { right: auto; bottom: 0; width: 1px; height: auto; margin: 0 0 0 -0.5px; }
+.one-line[data-at='right'] .ln-fill { right: auto; bottom: 0; width: 1px; height: auto; margin: 0 0 0 -0.5px; transform-origin: 50% 0; transform: scaleY(0); }
+.one-line[data-at='right'] .ln-t { width: 7px; height: 1px; margin: -0.5px 0 0 -3.5px; scale: calc(1 + var(--g) * 1.7) 1; }
+.one-line[data-at='right'] .ln-name { top: 0; bottom: auto; left: calc(50% - 16px); }
+html[data-ink]:not([data-ink='auto']) .one-line { --lc: var(--tc); }
+@media (prefers-reduced-motion: reduce) { .ln-ghost, .ln-name, .ln-now { transition: none; } }

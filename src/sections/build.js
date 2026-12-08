@@ -12,9 +12,10 @@
 //   d  list, the mark large   the round mark at the right is 56 px, with "be the one to build it" beside it, always
 //             there on a desktop; under the pointer the mark fills with the accent from its middle; its arrow stays in the middle
 import './build.css';
-import { BUILD } from '../content.js';
+import { BUILD, MISSIONS } from '../content.js';
 import { $, $$, css, dotPicture, dotFrames, liquid, rise, REPO } from '../kit.js';
 import { registerLayouts, layoutKeys } from '../look.js';
+import { iconStyle, drawRows, still as stillOf } from '../pixels.js';
 // on a phone (round 58): tabs: one kind at a time, chosen on a pill; stack: the three lists one under the other; swipe: the lists side by side (round 57)
 registerLayouts('pbuild', ['tabs', 'stack', 'swipe']);
 
@@ -35,7 +36,7 @@ const rests = new Set();
 function rest(cv) {
   const p = dotFrames(cv.dataset.dots); if (!p) return; const count = (fr) => fr.join('').split('#').length, full = p.frames.reduce((m, fr) => (count(fr) > count(m) ? fr : m), p.frames[0]);   // the frame with the most dots: the whole picture
   const draw = () => { const s = Math.round(cv.clientWidth * Math.min(devicePixelRatio || 1, 2)); if (!s) return; cv.width = cv.height = s; const c = cv.getContext('2d'), q = s / p.grid; c.fillStyle = css(cv.dataset.ink, cv);
-    full.forEach((row, y) => { for (let x = 0; x < p.grid; x++) if (row[x] === '#') { c.beginPath(); c.arc((x + 0.5) * q, (y + 0.5) * q, q * p.radius, 0, 7); c.fill(); } }); };
+    { const st = iconStyle(); drawRows(c, st === 'dots' || st === 'cells' ? full : stillOf(cv.dataset.dots, st), 0, 0, s, st); } };
   new ResizeObserver(draw).observe(cv); rests.add(draw);
 }
 const play = (root) => $$('canvas[data-dots]', root).forEach((cv) => ('rest' in cv.dataset ? rest(cv) : dotPicture(cv, cv.dataset.dots, cv.dataset.ink)));
@@ -81,19 +82,15 @@ function grid() {
 // each are shown where the lists are equal; all of them (five, four, three) where they are not. Five of these were added
 // with this layout to fill the lists and are examples, not yet anything the project has opened: A messages app, Offline
 // maps, A podcast app, Encrypted storage, Rules for what an app may do.
-const KINDS = [
-  { name: 'Apps', items: [['A camera app', 'camera', 450], ['A messages app', 'messages', 400], ['Whatever you want on it', 'build', 300], ['Offline maps', 'maps', 280], ['A podcast app', 'recorder', 250]] },
-  { name: 'OS', items: [['Phone Internet on the Moto G Play', 'browser', 800], ['All eight cores', 'pixels', 700], ['Bluetooth on the Moto G Play', 'recorder', 650], ['Violet on more phones', 'compass', 500]] },
-  { name: 'Security', items: [['Verified boot on the handset', 'settings', 600], ['Encrypted storage', 'files', 550], ['Rules for what an app may do', 'open', 450]] },
-];
+const KINDS = MISSIONS.map((k) => ({ name: k.kind, items: k.items.map((m) => [m.name, m.dots, m.pts]) }));   // (round 74: the missions are kept in content.js, so the page of their own shows the same ones)
 const kinds = (n) => KINDS.map((k, i) => ({ name: k.name, items: k.items.slice(0, Array.isArray(n) ? n[i] : n) }));
 // every mission is asked for by its own key (the owner: "there should be a button for each that invites you to build it")
-const trow = (m) => `<li><a class="cbox build-tr" href="${REPO}" rel="noopener">${pic(m[1], '--ink')}<h4>${m[0]}</h4><span class="build-mi-p"><b>${m[2]}</b> pt</span><span class="key small">build it</span></a></li>`;
+const trow = (m) => `<li><a class="cbox build-tr" href="${REPO}" rel="noopener">${pic(m[1], '--ink')}<h4>${m[0]}</h4><span class="build-mi-p"><b>${m[2]}</b> pt</span><span class="key small">start</span></a></li>`;   /* (round 74: "start"; it said "build it") */
 // l: three lists of cards: on each the dot picture and the points on one line, the name, and a key as wide as the card
 const tcard = (m) => `<li><a class="cbox build-lc" href="${REPO}" rel="noopener"><span class="build-lc-top">${pic(m[1], '--ink')}<span class="build-mi-p"><b>${m[2]}</b> pt</span></span><h4>${m[0]}</h4><span class="key small">start building</span></a></li>`;
 const triCards = () => `${say()}<div class="build-tri build-tri-cards">${kinds(3).map((k, i) => `<section class="build-kind rise" style="--d:${i * 80}ms"><h3>${k.name}</h3><ul>${k.items.map(tcard).join('')}</ul></section>`).join('')}</div>`;
 // n: three lists with the points first: the figure large at the left, the name, the key
-const tpts = (m) => `<li><a class="cbox build-tr build-tp" href="${REPO}" rel="noopener"><span class="build-mi-p"><b>${m[2]}</b> pt</span><h4>${m[0]}</h4><span class="key small">build it</span></a></li>`;
+const tpts = (m) => `<li><a class="cbox build-tr build-tp" href="${REPO}" rel="noopener"><span class="build-mi-p"><b>${m[2]}</b> pt</span><h4>${m[0]}</h4><span class="key small">start</span></a></li>`;
 const triPts = () => `${say()}<div class="build-tri build-tri-pts">${kinds([5, 4, 3]).map((k, i) => `<section class="build-kind rise" style="--d:${i * 80}ms"><h3>${k.name}</h3><ul>${k.items.map(tpts).join('')}</ul></section>`).join('')}</div>`;
 // g: three lists side by side, a name over each; every mission a row of its own. i: the same with lists of different lengths.
 const tri = (n) => () => `${say()}<div class="build-tri">${kinds(n).map((k, i) => `<section class="build-kind rise" style="--d:${i * 80}ms"><h3>${k.name}</h3><ul>${k.items.map(trow).join('')}</ul></section>`).join('')}</div>`;
@@ -108,6 +105,7 @@ const tabs = () => `${say()}<div class="build-tabs rise"><div class="build-pill"
 const tabsRows = () => `${say()}<div class="build-tabs rise"><div class="build-pill">${KINDS.map((k) => `<button type="button" class="chip">${k.name}</button>`).join('')}</div></div><div class="build-kind build-one build-one-rows rise"><ul>${KINDS[0].items.map(trow).join('')}</ul></div>`;
 function wireTabs(box) { const pill = $('.build-pill', box), listEl = $('.build-one ul', box) || $('.build-one', box); if (!pill || !listEl) return; const rows = listEl.tagName === 'UL' ? trow : big, keys = $$('button', pill), pick = (i) => { listEl.innerHTML = KINDS[i].items.map(rows).join(''); play(listEl); }, set = liquid(pill, (i) => pick(i), { words: true }); keys.forEach((b, i) => b.addEventListener('click', () => { pick(i); set(i); })); requestAnimationFrame(() => set(0)); }
 const triAs = (cls) => () => tri(3)().replace('<div class="build-tri">', `<div class="build-tri ${cls}">`);
+const ALL = '<p class="build-all rise"><a class="key quiet" href="/missions/">all missions</a></p>';   // (round 74) the missions have a page of their own
 const make = { o: triAs('build-tri-big'), p: triAs('build-tri-swap'), q: tabsRows, a: () => list(false), b: cols, c: cards, d: () => list(true), m: swipe, e: missions, f: grid, g: tri(3), h: triBox, i: tri([5, 4, 3]), j: bands, k: tabs, l: triCards, n: triPts };
 
 export default {
@@ -119,7 +117,7 @@ export default {
     let desk = 'g', ph = 'tabs', shownV = '';
     const show = () => { let v = desk; if (innerWidth < 821 && document.documentElement.dataset.narrow !== 'before') v = ph === 'tabs' ? 'q' : 'g';
       if (!make[v]) v = 'a'; if (innerWidth < 821 && !'efghijklnopq'.includes(v)) v = 'm'; el.dataset.v = v; if (v === shownV) return false; shownV = v;
-      if (!kept[v]) { const box = document.createElement('div'); box.className = 'build-wrap'; box.innerHTML = make[v](); kept[v] = box; el.replaceChildren(box); play(box); if (v === 'k' || v === 'q') wireTabs(box); }
+      if (!kept[v]) { const box = document.createElement('div'); box.className = 'build-wrap'; box.innerHTML = make[v]() + ALL; kept[v] = box; el.replaceChildren(box); play(box); if (v === 'k' || v === 'q') wireTabs(box); }
       else el.replaceChildren(kept[v]);
       return true;
     };

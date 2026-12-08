@@ -1,0 +1,62 @@
+// The way "box" of /one/ (rounds 84 to 87). The owner: "use these almost like computer algorithm recognition squares to guide the viewer's
+// attention to where to look … focus on specific actions like the double tap … and have these transparent boxes where we also type in the
+// text … white boxes with white text inside describing what's happening, popping up super smoothly, with the soft blur appearing … no
+// black background, just the line around it".
+// One mark follows a part of the handset (the side key while it is pressed, the agent, the code, a mission's row, the chip in the handset
+// seen through …): its corners are that part's corners on the window, found anew every frame, and when the stage changes it glides and
+// reshapes to the next part. Its name stands over it. A second box carries the stage's words.
+// Round 87, after the owner's review: the mark as a whole box, as corners, or as corners with a cross; a joining line as an option again,
+// straight or with two right angles; the words typed letter by letter, word by word, decoded or simply there; and where the words stand:
+// at the sides (as before), by the mark itself (it goes with the part like a tag), or as a log at the window's foot, a line a stage, the
+// earlier ones fading above the one that is being written.
+import { $, $$, clamp, still } from './kit.js';
+import { W, H, D, SW, SH, SY } from './model.js';
+import { SOC } from './inside.js';
+
+// a part of the handset as a box in its own measures: [x0, y0, x1, y1, z]. scr(…): a part of the screen, in parts of its width and height
+const scr = (u0, v0, u1, v1) => [-SW / 2 + SW * u0, SY + SH / 2 - SH * v1, -SW / 2 + SW * u1, SY + SH / 2 - SH * v0, D / 2];
+export const PARTS = {
+  all: [-W / 2, -H / 2, W / 2, H / 2, 0], key: [W / 2 - 0.5, 0.45, W / 2 + 0.35, 2.05, 0], screen: scr(0, 0, 1, 1),
+  agent: scr(0.24, 0.26, 0.76, 0.5), app: scr(0.02, 0.048, 0.98, 0.152), menu: scr(0.33, 0.105, 0.985, 0.28), code: scr(0.05, 0.44, 0.95, 0.94), game: scr(0.05, 0.1, 0.95, 0.8), add: scr(0.03, 0.5, 0.97, 0.705), head: scr(0.04, 0.085, 0.96, 0.2), list: scr(0.04, 0.27, 0.96, 0.86), row: scr(0.04, 0.268, 0.96, 0.362), board: scr(0.025, 0.09, 0.975, 0.985), you: scr(0.03, 0.326, 0.97, 0.515), bstart: scr(0.033, 0.9, 0.967, 0.975), addkey: scr(0.05, 0.612, 0.95, 0.7),
+  chip: [SOC.x - 1.15, SOC.y - 1.15, SOC.x + 1.15, SOC.y + 1.15, SOC.z],
+};
+const GLYPHS = 'abcdefghkmnopqrstuvwxyz0123456789/_';
+
+export function boxWay(host, CH, phone) {
+  host.innerHTML = `<svg class="bx-wire" aria-hidden="true"><polyline fill="none"/><rect width="5" height="5"/></svg><div class="bx-t" aria-hidden="true"><b></b><i></i><i></i><i></i><i></i><u></u></div><div class="bx-says">${CH.map((c, i) => `<div class="bx-say"${c.bp != null ? ' data-sub="1"' : ''} data-i="${i}" data-side="${c.say[0] < 0.5 ? 'l' : 'r'}" style="--fx:${c.say[0]};--fy:${c.say[1]}"><${i ? 'h2' : 'h1'} aria-label="${c.bh || c.h}"></${i ? 'h2' : 'h1'}><p>${c.bp ?? c.p}</p>${c.key ? `<a class="key ${c.key[2] || ''}" href="${c.key[1]}">${c.key[0]}</a>` : ''}</div>`).join('')}</div>`;
+  const tEl = $('.bx-t', host), name = $('b', tEl), wire = $('.bx-wire polyline', host), dot = $('.bx-wire rect', host), says = $$('.bx-say', host), heads = says.map((s) => s.firstElementChild);
+  let glide = 0, snap = 0, on = -1, part = '', r = null, typed = 0, shown = '', sayRect = null, label = '', at = '', by = null, tick = 0, tail = '';
+  const rectOf = (p) => { const [x0, y0, x1, y1, z] = PARTS[p] || PARTS.all, zs = p === 'all' ? [-D / 2, D / 2] : [z]; let a = 1e9, b = 1e9, c = -1e9, d = -1e9;
+    for (const zz of zs) for (const [x, y] of [[x0, y0], [x1, y0], [x0, y1], [x1, y1]]) { const q = phone.project(x, y, zz); a = Math.min(a, q.x); b = Math.min(b, q.y); c = Math.max(c, q.x); d = Math.max(d, q.y); } return [a - 7, b - 7, c + 7, d + 7]; };
+  return {
+    // every frame: the stage, which part the mark is on now and what it is called, and how it is set (o.at where the words stand ·
+    // o.type how they come · o.line the joining line · o.cps letters a second)
+    frame(i, dt, want, wantName, o) {
+      if (o.at !== at) { at = o.at; on = -1; by = null; says.forEach((s) => { s.style.translate = ''; }); }
+      if (i !== on) { on = i; typed = 0; shown = ''; by = null; sayRect = null;
+        says.forEach((s, k) => { const d = i - k, past = at === 'log' && k < i; s.classList.toggle('on', k === i); s.dataset.d = d >= 0 && d < 4 ? d : ''; s.classList.toggle('typed', past); heads[k].textContent = past ? CH[k].bh || CH[k].h : ''; }); }
+      if (want !== part || wantName !== label) { if (want !== part && r) glide = 1.5; part = want; label = wantName; name.textContent = wantName; tEl.classList.remove('lock'); void tEl.offsetWidth; tEl.classList.add('lock'); }
+      // the headline comes: typed letter by letter, word by word, decoded out of other letters, or there at once; then the sentence
+      const full = CH[i].bh || CH[i].h, hd = heads[i];   /* (bh: a headline for the box alone, where the mark already says the name) */
+      if (typed < full.length) { typed = still || o.type === 'fade' ? full.length : Math.min(full.length, typed + dt * (o.type === 'words' ? o.cps * 0.7 : o.cps)); let n = Math.floor(typed);
+        if (o.type === 'words' && typed < full.length) n = Math.max(0, full.lastIndexOf(' ', n));
+        let txt = full.slice(0, n); if (o.type === 'decode' && n < full.length) { if (++tick % 4 === 0 || !tail) tail = Array.from({ length: 3 }, () => GLYPHS[(Math.random() * GLYPHS.length) | 0]).join(''); txt += [...tail].map((g, q) => (n + q >= full.length ? '' : full[n + q] === ' ' ? ' ' : g)).join(''); }
+        if (typed >= full.length) { txt = full; says[i].classList.add('typed'); sayRect = null; } if (txt !== shown) { hd.textContent = txt; shown = txt; } }
+      // the mark goes to its part: nearly at once while it stays on it (the handset moves), gliding when the part changes
+      glide = Math.max(0, glide - dt); snap = Math.max(0, snap - dt); const to = rectOf(part), k = r && snap <= 0 ? 1 - Math.exp(-dt * (glide > 0 ? 3.0 : 11)) : 1;   /* (snap: while the window is being resized the mark stays exactly on its part) */   /* (round 97: slowly from one part to the next, so the box is seen to grow or to close on it) */ r = r ? r.map((v, j) => v + (to[j] - v) * k) : to;
+      tEl.style.translate = `${r[0].toFixed(1)}px ${r[1].toFixed(1)}px`; tEl.style.width = `${Math.max(8, r[2] - r[0]).toFixed(1)}px`; tEl.style.height = `${Math.max(8, r[3] - r[1]).toFixed(1)}px`;
+      // the words by the mark: at the side of it that the stage's words are on, going with it
+      if (at === 'by') { const el = says[i], w = el.offsetWidth, hh = el.offsetHeight, right = CH[i].say[0] >= 0.5, x = clamp(right ? r[2] + 30 : r[0] - 30 - w, 16, innerWidth - w - 16), y = clamp(r[1], 84, Math.max(84, innerHeight - hh - 70));
+        by = by ? [by[0] + (x - by[0]) * k, by[1] + (y - by[1]) * k] : [x, y]; el.style.translate = `${by[0].toFixed(1)}px ${by[1].toFixed(1)}px`; sayRect = [by[0], by[1], by[0] + w, by[1] + hh]; }
+      // the joining line: from the mark to the words' box. Straight, corner to corner; or out of the mark's side, across, and into the box
+      if (o.line === 'off') return;
+      // (the words' box where it is laid out, not where its entrance has it at this moment: the line met a box that was still coming in)
+      if (at !== 'by') { const el = says[i]; let x = 0, y = 0, n = el; while (n && n !== host) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; } sayRect = el.offsetWidth ? [x, y, x + el.offsetWidth, y + el.offsetHeight] : null; }
+      if (sayRect) { const sx = (sayRect[0] + sayRect[2]) / 2 > (r[0] + r[2]) / 2, sy = (sayRect[1] + sayRect[3]) / 2 > (r[1] + r[3]) / 2, bx = sx ? sayRect[0] : sayRect[2]; let ax = sx ? r[2] : r[0], ay, pts;
+        if (o.line === 'elbow') { ay = (r[1] + r[3]) / 2; const yb = clamp(sayRect[1] + 22, sayRect[1], sayRect[3]), xm = (ax + bx) / 2; pts = `${ax.toFixed(1)},${ay.toFixed(1)} ${xm.toFixed(1)},${ay.toFixed(1)} ${xm.toFixed(1)},${yb.toFixed(1)} ${bx.toFixed(1)},${yb.toFixed(1)}`; }
+        else { const below = sayRect[1] > r[3], above = sayRect[3] < r[1]; ay = below ? r[3] : r[1]; const yb = above ? sayRect[3] : sayRect[1]; pts = `${ax.toFixed(1)},${ay.toFixed(1)} ${bx.toFixed(1)},${yb.toFixed(1)}`; }
+        wire.setAttribute('points', pts); dot.setAttribute('x', (ax - 2.5).toFixed(1)); dot.setAttribute('y', (ay - 2.5).toFixed(1)); wire.parentNode.style.opacity = says[i].classList.contains('typed') ? 1 : 0.4; }
+    },
+    resize() { sayRect = null; snap = 0.3; glide = 0; }, reset() { on = -1; r = null; at = ''; },
+  };
+}

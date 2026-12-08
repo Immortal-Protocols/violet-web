@@ -1,3 +1,4 @@
+import { BACKDROPS } from './backdrops.js';
 // The look of the site: a ground, an accent, how strong the film grain is, the scan's colours, and which layout each
 // section that has more than one is shown in. Chosen in a small panel and kept in this browser.
 // A link can set them too: ?theme=paper  or  ?mode=coal&accent=pink&grain=fine&uses=b&store=c
@@ -17,6 +18,7 @@ export const MODES = [
   { id: 'braun', name: 'Braun', dark: true, v: { ground: '#111110', box: '#191817', box2: '#21201e', key: '#2b2a28', ink: '#e8e5df', ink2: '#a4a09a', ink3: '#6d6a65', line: '#2a2927', tile: '#191817', onTile: '#e8e5df' } },
   { id: 'grey', name: 'Grey', dark: false, v: { ground: '#e5e5e5', box: '#d9d9d9', box2: '#cfcfcf', key: '#c8c8c8', ink: '#0c0c0c', ink2: '#4d4d4d', ink3: '#7a7a7a', line: '#bebebe', tile: '#d9d9d9', onTile: '#0c0c0c' } },
   // after the sheet of black dots, the keyboard, the drawn globe: paper and black
+  { id: 'white', name: 'White', dark: false, mono: true, v: { ground: '#ffffff', box: '#f2f2f2', box2: '#e9e9e9', key: '#dedede', ink: '#000000', ink2: '#4d4d4d', ink3: '#8a8a8a', line: '#e4e4e4', tile: '#f2f2f2', onTile: '#000000' } },   // (round 76: the ground of the two web variants)
   { id: 'paper', name: 'Paper', dark: false, v: { ground: '#f2f1ee', box: '#e7e6e2', box2: '#dddcd7', key: '#d3d2cd', ink: '#0b0b0b', ink2: '#484846', ink3: '#807f7b', line: '#cfcec9', tile: '#e7e6e2', onTile: '#0b0b0b' } },
   // blue alone: on this ground the accent is the blue itself
   { id: 'cobalt', name: 'Cobalt', dark: false, mono: true, v: { ground: '#c4c9cc', box: '#b7bdc1', box2: '#adb4b8', key: '#a5adb2', ink: '#1a27d6', ink2: '#3a45c8', ink3: '#636cc6', line: '#9aa3bd', tile: '#b7bdc1', onTile: '#1a27d6' } },
@@ -75,25 +77,28 @@ if (!saved.d9) delete saved.game;   // the shooter became the first game (the ga
 if (!saved.d8) delete saved.sky;   // and its ground is r (the greyer j): the ground kept before is forgotten once
 if (!saved.d7) for (const k of ['wash', 'washAfter', 'curve']) delete saved[k];   // round 54: the owner's "set 2" became the first look
 if (!saved.d10) for (const k of ['build', 'board', 'boardname', 'heading', 'pboard', 'pbuild', 'porder', 'order', 'says', 'ptsfx', 'psteps', 'skip', 'steps', 'flow', 'cam', 'game', 'share', 'makers', 'boxes', 'drive', 'talk', 'kernel', 'proof', 'ktext']) delete saved[k];   // round 72: the owner's choices of 6 Dec are the first ones; what was kept for them before is forgotten once
+if (!saved.d11) for (const k of ['sky', 'skyHue', 'skySat', 'skyLight', 'skyBlur', 'skymove', 'wash', 'washAfter', 'curve', 'mode', 'accent', 'grain', 'corners', 'cgrain']) delete saved[k];   // round 73: the owner's "set 4" (pasted 6 Dec) is the first look: ground q, its hue turned 21 degrees, its colour at 75 %; the look kept before is forgotten once
+if (!saved.d12) delete saved.corners;   // round 75: soft corners are the first choice; a kept choice of before is forgotten once
 if (!saved.f2) delete saved.flow;   // and the flow chosen before "push" became the first (round 46)
 const pick = (k, list, d) => { const v = q.get(k) || saved[k] || d; return list.includes(v) ? v : d; };
 const th = THEMES.find((t) => t.id === q.get('theme'));
-const state = { mode: th ? th.mode : pick('mode', MODES.map((m) => m.id), 'plan3'), accent: th ? th.accent : pick('accent', ACCENTS.map((a) => a.id), 'brick'),   /* (the owner's look of 5 Dec: the ground of plan 3, the accent Oxide light) */ scan: pick('scan', SCANS, 'auto'), grain: pick('grain', GRAINS, 'fine'), corners: pick('corners', CORNERS, 'round') };
+const state = { mode: th ? th.mode : pick('mode', MODES.map((m) => m.id), 'plan3'), accent: th ? th.accent : pick('accent', ACCENTS.map((a) => a.id), 'brick'),   /* (the owner's look of 5 Dec: the ground of plan 3, the accent Oxide light) */ scan: pick('scan', SCANS, 'auto'), grain: pick('grain', GRAINS, 'fine'), corners: pick('corners', CORNERS, 'soft') };
 // the layouts the owner chose (round twelve); any other section starts on its first
-const FIRST = { hero: 'd', words: 'e', security: 'd', can: 'b', build: 'o', board: 'f', boardname: 'leaderboard', heading: '3',   /* (round 72: build o, board f, "Leaderboard.": the owner's screenshots of 6 Dec) */ order: 'a', source: 'h', type: 'favorit', steps: 'b', flow: 'push', sky: 'r', makers: 'both', cam: 'moves', talk: 'centre', boxes: 'ahead', share: 'pills', drive: 'time', wash: 'sky', washAfter: 'return', curve: 'on', game: 'raid' };
+const FIRST = { hero: 'd', words: 'e', security: 'd', can: 'b', build: 'o', board: 'f', boardname: 'leaderboard', heading: '3',   /* (round 72: build o, board f, "Leaderboard.": the owner's screenshots of 6 Dec) */ order: 'a', source: 'h', type: 'favorit', steps: 'b', flow: 'push', sky: 'q', makers: 'both', cam: 'moves', talk: 'centre', boxes: 'ahead', share: 'pills', drive: 'time', wash: 'sky', washAfter: 'return', curve: 'on', game: 'raid' };
 // grain in the containers: 0 none … 60 strong; a tile of specks made once for each strength
 state.cgrain = Math.max(0, Math.min(60, +(q.get('cgrain') ?? saved.cgrain ?? 0) || 0)); let tileOf = -1;
 // the opening's ground: its hue turned (degrees), the strength of its colour and its lightness (per cent), a blur (px)
 const num = (k, d, lo, hi) => { const v = +(q.get(k.toLowerCase()) ?? saved[k] ?? d); return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d; };
-state.skyHue = num('skyHue', 0, -180, 180); state.skySat = num('skySat', 100, 0, 220); state.skyLight = num('skyLight', 100, 50, 150); state.skyBlur = num('skyBlur', 0, 0, 30);
+state.hue = num('hue', -1, -1, 360); state.hueSat = num('hueSat', 82, 0, 100);   // (round 77) the active colour by hand: a hue (-1: the look's own accent) and how strong it is
+state.skyHue = num('skyHue', 21, -180, 180); state.skySat = num('skySat', 75, 0, 220); state.skyLight = num('skyLight', 100, 50, 150); state.skyBlur = num('skyBlur', 0, 0, 30);
 function containerGrain(v) { const d = document.documentElement; d.dataset.cgrain = v > 0 ? '1' : '0'; if (v === tileOf || v <= 0) return; tileOf = v;
   const n = 200, cv = document.createElement('canvas'); cv.width = cv.height = n; const c = cv.getContext('2d'), im = c.createImageData(n, n), a = im.data;
   for (let i = 0; i < a.length; i += 4) { const l = Math.random() < 0.5 ? 0 : 255, r = (Math.random() + Math.random()) / 2; a[i] = a[i + 1] = a[i + 2] = l; a[i + 3] = Math.round(r * r * v * 2.4); } c.putImageData(im, 0, 0); d.style.setProperty('--cgrain', `url(${cv.toDataURL('image/png')})`); }
-state.d10 = 1; state.t2 = 1; state.s2 = 1; state.f2 = 1; state.d5 = 1; state.d6 = 1; state.d7 = 1; state.d8 = 1; state.d9 = 1;
-export function registerLayouts(key, list) { LAYOUTS[key] = list; state[key] = pick(key, list, FIRST[key] || list[0]); }
+state.d10 = 1; state.d11 = 1; state.d12 = 1; state.t2 = 1; state.s2 = 1; state.f2 = 1; state.d5 = 1; state.d6 = 1; state.d7 = 1; state.d8 = 1; state.d9 = 1;
+export function registerLayouts(key, list, first) { LAYOUTS[key] = list; state[key] = pick(key, list, (first !== undefined && list.includes(first) ? first : null) || FIRST[key] || list[0]); }   // (first: a page may name its own first choice, e.g. from a kept default)
 
 // the faces to try the page in (those installed on this Mac; none is shipped): chosen in the look menu
-export const TYPES = ['space', 'diatype', 'favorit', 'system', 'inter', 'geist', 'instrument', 'hanken', 'manrope', 'figtree', 'onest', 'albert', 'host', 'mona', 'md']; registerLayouts('type', TYPES);
+export const TYPES = ['space', 'diatype', 'favorit', 'system', 'inter', 'geist', 'instrument', 'hanken', 'manrope', 'figtree', 'onest', 'albert', 'host', 'mona', 'md', 'mono']; registerLayouts('type', TYPES);
 // the open faces come from a font host (Bunny Fonts), and only when one of them is chosen: so they are seen on any machine
 const WEB = { inter: 'inter:300,400,500', geist: 'geist:300,400,500', instrument: 'instrument-sans:400,500', hanken: 'hanken-grotesk:300,400,500', manrope: 'manrope:300,400,500', figtree: 'figtree:300,400,500', onest: 'onest:300,400,500', albert: 'albert-sans:300,400,500' }, fetched = new Set();
 function face(id) { if (!WEB[id] || fetched.has(id)) return; fetched.add(id); const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = `https://fonts.bunny.net/css?family=${WEB[id]}&display=swap`; document.head.append(l); }
@@ -113,7 +118,41 @@ export const SAYS = ['benefits', 'steps']; registerLayouts('says', SAYS);
 // round 65: how the points come. ticks: small "+5"s rise from the counter; roll: the counter alone; track: a line of three stretches fills under it;
 // sparks: a few dots leave the figure; fly: the dots through the air of round 63
 export const PTSFX = ['swarm', 'scatter', 'stream', 'roll', 'track']; registerLayouts('ptsfx', PTSFX);   /* (round 69: swarm first: "I think Swarm looks best") */   /* (round 67: fly first, drawn anew; sparks is gone) */
-export const PSTEPS = ['foot', 'row', 'top'], SKIPS = ['off', 'push'], HEROSUB = ['off', 'on']; registerLayouts('psteps', PSTEPS); registerLayouts('skip', SKIPS); registerLayouts('herosub', HEROSUB);   /* (round 63: the key "skip the demo" is gone, and its places with it) */
+export const PSTEPS = ['foot', 'row', 'top'], SKIPS = ['off', 'push'], HEROSUB = ['off', 'on']; registerLayouts('psteps', PSTEPS); registerLayouts('skip', SKIPS); registerLayouts('herosub', HEROSUB);
+// (round 75) the pictures: blocks, cells, hollow lines, or the dots as they were (src/pixels.js). The handset's screen: in the page's own colours, or in a
+// grade of its own (what is ground, what is ink, what is the accent). The handset's light: the studio, or a pool of light that leaves part of it in shadow
+// (still, or passing over it as the page is scrolled).
+export const ICONSET = ['block', 'bold', 'cells', 'line', 'dots'], LIGHTS = ['studio', 'shadow', 'sweep']; registerLayouts('icons', ICONSET); registerLayouts('light', LIGHTS);
+export const XRAYS = ['scan', 'glass']; registerLayouts('xray', XRAYS);   // (round 76) the handset seen through: the scanner's fine picture, or glossy glass with what is inside out of focus
+// (round 76) a grade of the screen: its ground, its widgets (the tiles and rows: a colour of their own, so they can be seen on a black ground too), its ink, its accent.
+// "custom" is the four colour fields of the look panel (they start from the grade that was on).
+export const OSTHEMES = {
+  green: { paper: '#cfe8bc', box: '#bbd9a6', ink: '#1f3d2b', acc: '#0b1d13' }, moss: { paper: '#14241a', box: '#213a2a', ink: '#cfe8bc', acc: '#9be36a' },
+  bone: { paper: '#e9e6dc', box: '#d8d4c6', ink: '#1b1a17', acc: '#d0342c' }, grey: { paper: '#c4c3bf', box: '#b1b0ab', ink: '#1c1c1c', acc: '#000000' }, greyred: { paper: '#d2d1cc', box: '#bfbeb8', ink: '#1c1c1c', acc: '#d0342c' },
+  slate: { paper: '#8d9399', box: '#7b838a', ink: '#0f1113', acc: '#f2f1ec' }, ice: { paper: '#dfe7ee', box: '#cbd6e0', ink: '#14202b', acc: '#1f6feb' },
+  graphite: { paper: '#2b2c2e', box: '#3d3e41', ink: '#ecebe6', acc: '#ff5a14' }, black: { paper: '#000000', box: '#1d1d1f', ink: '#f2f1ec', acc: '#e03a2f' }, ink: { paper: '#050505', box: '#171717', ink: '#f2f1ec', acc: '#ffffff' },
+  violet: { paper: '#1a1526', box: '#2c2342', ink: '#ece8f7', acc: '#a98bff' }, amber: { paper: '#120d05', box: '#261c0b', ink: '#ffb648', acc: '#ff7a1a' } };
+// (round 76) a variant of the whole website: what it sets stands in place of the look's own choices while it is on
+// (round 79) a studio ground in place of the sky: one of the owner's nine (src/backdrops.js), out of focus, with grain
+// (round 80) six more, made here: light in an oval and dark all round (the owner: "more oval, or more all around, not a linear gradient"), after the
+// greys of the TV and the bag. [where the oval's middle is (x, y in %), its colour, the colour all round, how far the oval reaches]
+const OVALS = { oval: [50, 46, '#c6c7cb', '#3d3e42', 0.78], ovaldark: [50, 48, '#7b7c80', '#0d0d0f', 0.82], spot: [50, 40, '#d6d6d9', '#202022', 0.52], high: [50, 10, '#cdcfd2', '#27282b', 0.95], low: [50, 86, '#b9bbbf', '#18191c', 0.9], well: [50, 50, '#17181b', '#989a9e', 0.8] };
+if (typeof document !== 'undefined') for (const [name, [cx, cy, a, b, reach]] of Object.entries(OVALS)) { const n = 32, cv = document.createElement('canvas'); cv.width = cv.height = n; const c = cv.getContext('2d'), g = c.createRadialGradient(n * cx / 100, n * cy / 100, 0, n * cx / 100, n * cy / 100, n * reach * 0.9);
+  const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), A = hex(a), B = hex(b), at = (t) => `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(',')})`;
+  for (let k = 0; k <= 8; k++) { const u = k / 8; g.addColorStop(u, at(u * u * (3 - 2 * u))); } c.fillStyle = g; c.fillRect(0, 0, n, n);
+  const d = c.getImageData(0, 0, n, n).data; let sum = 0; for (let i = 0; i < d.length; i += 4) sum += 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2];
+  BACKDROPS[name] = { src: cv.toDataURL('image/png'), w: n, h: n, lum: sum / (n * n) / 255 }; }
+export const STUDIOS = ['off', ...Object.keys(BACKDROPS)]; registerLayouts('studio', STUDIOS); state.studioGrain = num('studioGrain', 24, 0, 70);
+state.studioDark = num('studioDark', 0, 0, 90); state.studioOval = num('studioOval', 0, 0, 100); state.studioTex = num('studioTex', 0, 0, 100);   // darker · darker toward the edges · coarser grain
+const studioLight = (S) => !!BACKDROPS[S.studio] && BACKDROPS[S.studio].lum * (1 - S.studioDark / 100) * (1 - S.studioOval / 400) > 0.5;
+export const WEBS = ['own', 'grid', 'dark', 'truffle', 'kit', 'first', 'old', 'mix', 'pocket'];   /* (round 82: kit = the truffle slide-through with the mission columns of the first truffle page and parts after analogue.co/pocket, src/v4.js) */   /* (round 81: first = the first truffle skin, refined; mix and pocket = the first site with a new part for the missions, src/v3.js) */ registerLayouts('web', WEBS);
+// (round 80) the opening and the demo are left as the look has them; an identity sets what the page is after them
+const WEBSTATE = { old: { mode: 'white', wash: 'off', type: 'diatype', corners: 'soft', grain: 'off', cgrain: 0, hero: 'b', words: 'a', herosub: 'on' }, first: { mode: 'white', wash: 'off', type: 'favorit', corners: 'soft', grain: 'off', cgrain: 0, hero: 'b', words: 'a', herosub: 'on' }, truffle: { mode: 'white', wash: 'off', type: 'favorit', corners: 'soft', grain: 'off', cgrain: 0 }, kit: { mode: 'white', wash: 'off', type: 'favorit', corners: 'soft', grain: 'off', cgrain: 0 }, grid: { mode: 'white', wash: 'off', type: 'mono', corners: 'square', grain: 'off', cgrain: 0 }, dark: { wash: 'sky', type: 'favorit', corners: 'soft' } };
+const eff = () => { let S = WEBSTATE[state.web] ? { ...state, ...WEBSTATE[state.web] } : state; if (state.web === 'dark' && !BACKDROPS[S.studio]) S = { ...S, studio: 'ovaldark' };   /* (the dark identity stands on a studio ground: the one chosen, or the dark oval) */ return studioLight(S) ? { ...S, washTone: 100 } : S; };   // (a light studio ground: light cards with dark ink on it)
+export const OSLOOKS = ['page', ...Object.keys(OSTHEMES), 'custom']; registerLayouts('os', OSLOOKS);
+const OSKEYS = [['osPaper', 'paper', 'background'], ['osBox', 'box', 'widgets'], ['osInk', 'ink', 'text and pictures'], ['osAcc', 'acc', 'accent']];
+for (const [k, f] of OSKEYS) state[k] = /^#[0-9a-f]{6}$/i.test(saved[k] || '') ? saved[k] : OSTHEMES.black[f];
+export const osTheme = () => (state.os === 'custom' ? Object.fromEntries(OSKEYS.map(([k, f]) => [f, state[k]])) : OSTHEMES[state.os] || null);
 // the opening's ground (it was a setting of the opening itself: here it can be changed from anywhere on the page), and whether it moves
 export const SKIES = ['a', 'f', 'g', 'h', 'j', 'q', 'r', 'k', 'l', 'm', 'o', 'p'], MOVES = ['on', 'off']; registerLayouts('sky', SKIES); registerLayouts('skymove', MOVES);
 // the whole-page sky: how dark the veil is that comes over it after the agent's section (per cent), how solid the page's boxes are on it (per cent), and how much they blur what is behind them (px)
@@ -122,19 +161,30 @@ export const CURVES = ['off', 'on'], AFTERS = ['veil', 'flat', 'return', 'flip']
 state.washTone = num('washTone', 0, 0, 100);   // how light the cards are on the whole-page ground: 0 the dark ink, 100 the light one
 state.washVeil = num('washVeil', 29, 0, 80); state.washBox = num('washBox', 42, 0, 95); state.washBlur = num('washBlur', 14, 0, 40);
 
-export function look() {
-  const m = MODES.find((x) => x.id === (state.wash === 'sky' ? 'black' : state.mode)), a = ACCENTS.find((x) => x.id === state.accent), acc = m.mono ? m.v.ink : !m.dark && a.id === 'bone' ? m.v.ink : a.v;
-  const lum = ((h) => { const n = parseInt(h.slice(1), 16); return (0.3 * (n >> 16 & 255) + 0.59 * (n >> 8 & 255) + 0.11 * (n & 255)) / 255; })(acc);
-  return { ...m, accentId: a.id, ground: m.v.ground, accent: acc, onAccent: m.mono ? m.v.ground : lum > 0.42 ? '#0c0c0c' : '#f2f1ec', pure: acc, scan: state.scan, grain: state.grain, corners: state.corners, layouts: Object.fromEntries(Object.keys(LAYOUTS).map((k) => [k, state[k]])) };
+const hslHex = (h, s, l) => { s /= 100; l /= 100; const k = (n) => (n + h / 30) % 12, a = s * Math.min(l, 1 - l), f = (n) => Math.round(255 * (l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1)))).toString(16).padStart(2, '0'); return `#${f(0)}${f(8)}${f(4)}`; };
+// the studio ground: one fixed layer behind the page (not on the pages that have a ground of their own), the tiny picture out of focus, grain over it
+let studioGrainImg = '';
+function studioGround(S) {
+  const b = BACKDROPS[S.studio], own = document.body && document.body.matches('.sl-page, .cr-page, .gr-page'), d = document.documentElement.dataset; let el = document.getElementById('studio-bg');
+  d.studio = b && !own ? S.studio : 'off'; if (!b || own || !document.body) { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'studio-bg'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = '<i></i><b></b>'; document.body.prepend(el);
+    if (!studioGrainImg) { const n = 256, cv = document.createElement('canvas'); cv.width = cv.height = n; const c = cv.getContext('2d'), im = c.createImageData(n, n), a = im.data; for (let i = 0; i < a.length; i += 4) { const v = 128 + ((Math.random() + Math.random() + Math.random()) / 3 - 0.5) * 220; a[i] = a[i + 1] = a[i + 2] = Math.max(0, Math.min(255, v)); a[i + 3] = 255; } c.putImageData(im, 0, 0); studioGrainImg = `url(${cv.toDataURL('image/png')})`; }
+    el.style.setProperty('--grain-img', studioGrainImg); }
+  el.firstChild.style.backgroundImage = `url(${b.src})`; el.style.setProperty('--sg', (S.studioGrain / 100).toFixed(2)); el.style.setProperty('--sb', (1 - S.studioDark / 100).toFixed(3)); el.style.setProperty('--sv', (S.studioOval / 100).toFixed(3)); el.style.setProperty('--st', `${Math.round(256 + S.studioTex * 6)}px`);
 }
-function apply() {
+export function look() { const S = eff();
+  const m = MODES.find((x) => x.id === (studioLight(S) ? 'paper' : S.wash === 'sky' ? 'black' : S.mode)), a = ACCENTS.find((x) => x.id === S.accent), acc0 = m.mono ? m.v.ink : !m.dark && a.id === 'bone' ? m.v.ink : a.v, acc = S.hue >= 0 ? hslHex(S.hue, S.hueSat, 52) : acc0;
+  const lum = ((h) => { const n = parseInt(h.slice(1), 16); return (0.3 * (n >> 16 & 255) + 0.59 * (n >> 8 & 255) + 0.11 * (n & 255)) / 255; })(acc);
+  return { ...m, accentId: a.id, ground: m.v.ground, accent: acc, onAccent: m.mono && S.hue < 0 ? m.v.ground : lum > 0.42 ? '#0c0c0c' : '#f2f1ec', pure: acc, scan: S.scan, grain: S.grain, corners: S.corners, layouts: Object.fromEntries(Object.keys(LAYOUTS).map((k) => [k, S[k]])) };
+}
+function apply() { const S = eff();
   const L = look(), s = document.documentElement.style, d = document.documentElement.dataset;
   for (const [k, val] of Object.entries({ ...L.v, ground: L.ground, accent: L.accent, onAccent: L.onAccent })) s.setProperty('--' + k.replace(/[A-Z0-9]/g, (c) => '-' + c.toLowerCase()), val);
   // the soft fills as plain rgba (not color-mix): a colour made by color-mix is carried from one state to the next through another colour space, and between a warm ink and the accent that way passes through an olive green
   { const m = /^#([0-9a-f]{6})$/i.exec(L.v.ink || ''); if (m) { const n = parseInt(m[1], 16), c = `${n >> 16}, ${(n >> 8) & 255}, ${n & 255}`; s.setProperty('--soft', `rgba(${c}, 0.05)`); s.setProperty('--soft-2', `rgba(${c}, 0.09)`); } }
-  if (state.wash === 'sky') { const b = state.washBox / 100, tn = state.washTone / 100, mx = (lo, hi) => Math.round(lo + (hi - lo) * tn), rgb = `${mx(10, 242)}, ${mx(14, 241)}, ${mx(18, 236)}`; s.setProperty('--soft', `rgba(${rgb}, ${b.toFixed(3)})`); s.setProperty('--soft-2', `rgba(${rgb}, ${Math.min(0.97, b + 0.16).toFixed(3)})`); s.setProperty('--box', `rgba(${rgb}, ${b.toFixed(3)})`); s.setProperty('--wash-veil', (state.washVeil / 100).toFixed(3)); s.setProperty('--wash-blur', `${state.washBlur}px`); } else s.removeProperty('--box-wash');
-  d.washblur = state.wash === 'sky' && state.washBlur > 0 ? '1' : '0'; d.washbox = state.wash === 'sky' && state.washTone > 52 ? 'light' : 'dark';
-  face(state.type); { const f = [state.skyHue ? `hue-rotate(${state.skyHue}deg)` : '', state.skySat !== 100 ? `saturate(${state.skySat / 100})` : '', state.skyLight !== 100 ? `brightness(${state.skyLight / 100})` : '', state.skyBlur ? `blur(${state.skyBlur}px)` : ''].filter(Boolean).join(' '); s.setProperty('--sky-filter', f || 'none'); s.setProperty('--sky-zoom', state.skyBlur ? (1 + state.skyBlur / 240).toFixed(3) : '1'); } containerGrain(state.cgrain); d.mode = L.id; d.wash = state.wash || 'off'; d.dark = L.dark ? '1' : '0'; d.corners = L.corners; for (const k in LAYOUTS) document.querySelectorAll(`[data-layout="${k}"]`).forEach((el) => { el.dataset.v = state[k]; });
+  if (S.wash === 'sky') { const b = S.washBox / 100, tn = S.washTone / 100, mx = (lo, hi) => Math.round(lo + (hi - lo) * tn), rgb = `${mx(10, 242)}, ${mx(14, 241)}, ${mx(18, 236)}`; s.setProperty('--soft', `rgba(${rgb}, ${b.toFixed(3)})`); s.setProperty('--soft-2', `rgba(${rgb}, ${Math.min(0.97, b + 0.16).toFixed(3)})`); s.setProperty('--box', `rgba(${rgb}, ${b.toFixed(3)})`); s.setProperty('--wash-veil', (S.washVeil / 100).toFixed(3)); s.setProperty('--wash-blur', `${S.washBlur}px`); } else s.removeProperty('--box-wash');
+  d.washblur = S.wash === 'sky' && S.washBlur > 0 ? '1' : '0'; d.washbox = S.wash === 'sky' && S.washTone > 52 ? 'light' : 'dark';
+  face(S.type); { const f = [S.skyHue ? `hue-rotate(${S.skyHue}deg)` : '', S.skySat !== 100 ? `saturate(${S.skySat / 100})` : '', S.skyLight !== 100 ? `brightness(${S.skyLight / 100})` : '', S.skyBlur ? `blur(${S.skyBlur}px)` : ''].filter(Boolean).join(' '); s.setProperty('--sky-filter', f || 'none'); s.setProperty('--sky-zoom', S.skyBlur ? (1 + S.skyBlur / 240).toFixed(3) : '1'); } containerGrain(S.cgrain); d.mode = L.id; d.wash = S.wash || 'off'; d.dark = L.dark ? '1' : '0'; d.corners = L.corners; d.icons = S.icons; d.web = S.web; studioGround(S); for (const k in LAYOUTS) document.querySelectorAll(`[data-layout="${k}"]`).forEach((el) => { el.dataset.v = S[k]; });
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', L.ground);
   for (const fn of listeners) fn(L);
 }
@@ -161,7 +211,7 @@ export function lookPanel() {
         <button type="button" class="look-copy" id="lookCopy">copy this look as text</button>
       </details>
       <details open><summary>background</summary>
-        <p>picture</p>${words('sky', SKIES)}<p>motion</p>${words('skymove', MOVES)}<p>curve of a globe</p>${words('curve', CURVES)}
+        <p>studio ground, in place of the sky</p>${words('studio', STUDIOS)}${slide('studioDark', 'darker', 0, 90)}${slide('studioOval', 'darker toward the edges (an oval)', 0, 100)}${slide('studioGrain', 'texture: how much grain', 0, 70)}${slide('studioTex', 'texture: how coarse', 0, 100)}<p>picture</p>${words('sky', SKIES)}<p>motion</p>${words('skymove', MOVES)}<p>curve of a globe</p>${words('curve', CURVES)}
         ${slide('skyHue', 'colour feel', -180, 180)}${slide('skySat', 'saturation', 0, 220)}${slide('skyLight', 'light', 50, 150)}${slide('skyBlur', 'blur', 0, 30)}
       </details>
       <details open><summary>background behind the whole page</summary>
@@ -173,6 +223,13 @@ export function lookPanel() {
         <p>look</p><div class="look-words" data-k="theme">${THEMES.map((t) => `<button type="button" data-v="${t.id}">${t.name}</button>`).join('')}</div>
         <p>ground</p><div class="look-row" data-k="mode">${MODES.map((m) => `<button type="button" data-v="${m.id}" title="${m.name}" aria-label="${m.name}" style="--sw:${m.v.ground};--sw2:${m.v.ink}"></button>`).join('')}</div>
         <p>accent</p><div class="look-row" data-k="accent">${ACCENTS.map((a) => `<button type="button" data-v="${a.id}" title="${a.name}" aria-label="${a.name}" style="--sw:${a.v};--sw2:${a.v}"></button>`).join('')}</div>
+        ${slide('hue', 'active colour by hand (far left: the look\'s own)', -1, 360)}${slide('hueSat', 'how strong', 0, 100)}
+      </details>
+      <details open><summary>the website</summary>
+        <p>variant</p>${words('web', WEBS)}
+      </details>
+      <details open><summary>the phone and the pictures</summary>
+        <p>pictures</p>${words('icons', ICONSET)}<p>the phone's screen</p>${words('os', OSLOOKS)}<div class="look-fields">${OSKEYS.map(([k, , label]) => `<label><input type="color" data-c="${k}" value="${state[k]}" aria-label="${label}"><span>${label}</span></label>`).join('')}</div><p>the phone's light</p>${words('light', LIGHTS)}<p>the phone seen through</p>${words('xray', XRAYS)}
       </details>
       <details><summary>type and shape</summary>
         <p>type</p>${words('type', TYPES)}<p>lines of the drawings</p>${words('lines', LINES)}<p>corners</p>${words('corners', CORNERS)}<p>phone layout</p>${words('narrow', NARROWS)}<p>the run's pills say</p>${words('says', SAYS)}<p>how the points come</p>${words('ptsfx', PTSFX)}<p>phone: the run's steps</p>${words('psteps', PSTEPS)}<p>way out of the run</p>${words('skip', SKIPS)}<p>line in the opening</p>${words('herosub', HEROSUB)}
@@ -183,13 +240,17 @@ export function lookPanel() {
     </div>`;
   const bar = document.querySelector('.bar'); (bar ? bar.querySelector('.key') : null)?.before(el); if (!el.parentElement) document.body.append(el);
   const key = el.querySelector('.look-key'), sheet = el.querySelector('.look-sheet');
-  const SLIDES = ['skyHue', 'skySat', 'skyLight', 'skyBlur', 'washVeil', 'washBox', 'washTone', 'washBlur', 'cgrain'];
+  // (round 76) the four colour fields of the phone's screen: they show the grade that is on; changing one makes the grade "custom", starting from that grade
+  { const fields = [...el.querySelectorAll('.look-fields input')], now = () => osTheme() || { paper: '#1f1d1c', box: '#353431', ink: '#f3f2ed', acc: look().accent };
+    el.querySelector('.look-fields').addEventListener('input', (e) => { const t = now(), patch = { os: 'custom' }; for (const [k, f] of OSKEYS) patch[k] = t[f]; patch[e.target.dataset.c] = e.target.value; setLook(patch); });
+    onLook(() => { const t = now(); fields.forEach((i) => { const f = OSKEYS.find(([k]) => k === i.dataset.c)[1]; if (document.activeElement !== i && /^#[0-9a-f]{6}$/i.test(t[f])) i.value = t[f]; }); }); }
+  const SLIDES = ['skyHue', 'skySat', 'skyLight', 'skyBlur', 'washVeil', 'washBox', 'washTone', 'washBlur', 'cgrain', 'hue', 'hueSat', 'studioGrain', 'studioDark', 'studioOval', 'studioTex'];
   for (const k of SLIDES) { const sl = el.querySelector('#' + k); sl.addEventListener('input', (e) => setLook({ [k]: +e.target.value })); sl.addEventListener('dblclick', () => { const d = { skyHue: 0, skyBlur: 0, washVeil: 29, washBox: 42, washTone: 0, washBlur: 14, cgrain: 0 }[k] ?? 100; sl.value = d; setLook({ [k]: d }); }); }
   // presets: the whole look as it is now, kept under a name (in this browser); pressed, it comes back; the small key beside it takes it away
   const PKEY = 'violet-presets', box = el.querySelector('#look-presets'), esc = (v) => String(v).replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`); let presets = []; try { presets = JSON.parse(localStorage.getItem(PKEY) || '[]'); } catch { /* none kept */ } if (!Array.isArray(presets)) presets = [];
   const SLIDE0 = { skyHue: 0, skySat: 100, skyLight: 100, skyBlur: 0, washVeil: 29, washBox: 42, washTone: 0, washBlur: 14, cgrain: 0 };
   // two looks that are always there: set 1, the look before round 54 (the ground in the opening only); set 2, the first look now. One the reader saved under the same name stands in its place.
-  const BUILT = [{ name: 'set 1', state: { ...SLIDE0, sky: 'j', skymove: 'on', wash: 'off', washAfter: 'veil', curve: 'off' } }, { name: 'set 2', state: { ...SLIDE0, sky: 'r', skymove: 'on', wash: 'sky', washAfter: 'return', curve: 'on' } }];
+  const BUILT = [{ name: 'set 4', state: { ...SLIDE0, skyHue: 21, skySat: 75, sky: 'q', skymove: 'on', wash: 'sky', washAfter: 'return', curve: 'on' } }, { name: 'set 1', state: { ...SLIDE0, sky: 'j', skymove: 'on', wash: 'off', washAfter: 'veil', curve: 'off' } }, { name: 'set 2', state: { ...SLIDE0, sky: 'r', skymove: 'on', wash: 'sky', washAfter: 'return', curve: 'on' } }];
   const keep = () => { try { localStorage.setItem(PKEY, JSON.stringify(presets)); } catch { /* private window */ } }, show = () => { const mine = new Set(presets.map((p) => p.name)), built = BUILT.map((p, n) => (mine.has(p.name) ? '' : `<span class="look-preset"><button type="button" data-built="${n}">${p.name}</button></span>`)).join(''); box.innerHTML = built + presets.map((p, n) => `<span class="look-preset"><button type="button" data-preset="${n}">${esc(p.name)}</button><button type="button" class="look-del" data-del="${n}" aria-label="Delete the preset ${esc(p.name)}"></button></span>`).join(''); };
   el.querySelector('#presetSave').addEventListener('click', () => { const inp = el.querySelector('#presetName'), name = inp.value.trim() || `preset ${presets.length + 1}`; presets = presets.filter((p) => p.name !== name); presets.push({ name, state: JSON.parse(JSON.stringify(state)) }); inp.value = ''; keep(); show(); });
   box.addEventListener('click', (e) => { const a = e.target.closest('[data-preset]'), b0 = e.target.closest('[data-built]'), x = e.target.closest('[data-del]'); if (x) { presets.splice(+x.dataset.del, 1); keep(); show(); } else if (a || b0) { const p = a ? presets[+a.dataset.preset] : BUILT[+b0.dataset.built]; if (p) { setLook(JSON.parse(JSON.stringify(p.state))); for (const k of SLIDES) el.querySelector('#' + k).value = state[k]; } } e.stopPropagation(); });
