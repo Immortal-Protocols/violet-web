@@ -130,7 +130,7 @@ html[data-way='box'] .one-box { position: fixed; z-index: 3; inset: 0; display: 
 html[data-way='box']:not([data-pfont='sans']) .one-box { font-family: var(--pf); }
 .one-box { --bs: 16px; --bl: 1.42; --bp: 15px 18px 17px; } html[data-boxsize='s'] .one-box { --bs: 14px; } html[data-boxsize='l'] .one-box { --bs: 19px; }
 html[data-boxgap='tight'] .one-box { --bl: 1.26; --bp: 10px 13px 11px; } html[data-boxgap='airy'] .one-box { --bl: 1.64; --bp: 24px 27px 26px; }
-.bx-t { position: absolute; left: 0; top: 0; box-sizing: border-box; border: 1px solid var(--ink); }
+.bx-t { position: absolute; left: 0; top: 0; box-sizing: border-box; border: 1px solid var(--ink); contain: layout style; }   /* (round 178: its size changes every frame; the layout that costs stays inside it) */
 .bx-t b { position: absolute; left: -1px; bottom: calc(100% + 7px); font-size: var(--bs); font-weight: 400; letter-spacing: -0.02em; line-height: 1; white-space: nowrap; color: var(--ink); }
 html[data-way='box'][data-og='light'] .bx-t { border-color: #ffffff; mix-blend-mode: difference; } html[data-way='box'][data-og='light'] .bx-t b { color: #ffffff; }   /* (on a light ground the box is dark on the ground and light where it lies on the handset) */
 .bx-say { position: absolute; left: calc(var(--fx) * 100vw); top: calc(var(--fy) * 100vh); display: grid; justify-items: start; gap: calc(var(--bl) * 0.5em); box-sizing: border-box; width: min(28vw, 27em); padding: var(--bp); border: 1px solid var(--ink); font-size: var(--bs); line-height: var(--bl); letter-spacing: -0.02em; visibility: hidden; }

@@ -11,7 +11,7 @@
 import DOTS from './dots.json';
 
 export const ICONS = ['block', 'bold', 'cells', 'line', 'dots'];
-export const iconStyle = () => { const v = document.documentElement.dataset.icons; return ICONS.includes(v) ? v : 'block'; };
+export const iconStyle = () => { const v = document.documentElement.dataset.icons; return ICONS.includes(v) ? v : 'block'; };   // (round 181: the OS's own films, stencil · slit lit · marker rough, are drawn on the handset's Home by src/articons.js; everywhere else they stand as block)
 export const moves = (style = iconStyle()) => style === 'block' || style === 'cells' || style === 'dots';
 const SMALL = DOTS.small.icons, BIG = DOTS.icons;
 

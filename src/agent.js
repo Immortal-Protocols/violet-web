@@ -14,8 +14,9 @@
 // The code that is written on the screen is the shooter's own: src/raid.js, read as text, line for line what runs the game.
 import { $, $$, clamp, lerp, still } from './kit.js';
 import { edge, ring, opened, bump, OUT, INOUT, spring } from './osagent.js';
-import { DOTS, GLYPHS } from './storeapps.js';
+import { DOTS, GLYPHS, STORE_APPS } from './storeapps.js';
 import { iconStyle, drawRows, styled, frame, frames, fps, moves } from './pixels.js';
+import { artSet, drawArt, drawIcon, DOTS_ROWS } from './articons.js';
 import { raid as RAIDG } from './raid.js';
 import RAID_SRC from './raid.js?raw';
 
@@ -108,7 +109,11 @@ const dot = (c, x, y, r, colour) => { c.fillStyle = colour; c.beginPath(); c.arc
 const img = (c, im, fill = G) => { if (ok(im)) c.drawImage(im, 0, 0, W, H); else { c.fillStyle = fill; c.fillRect(0, 0, W, H); } };
 function lines(c, text, max) { const out = []; let line = ''; for (const w of text.split(' ')) { const next = line ? line + ' ' + w : w; if (c.measureText(next).width > max && line) { out.push(line); line = w; } else line = next; } if (line) out.push(line); return out; }
 const tick = (c, x, y, k, colour = NIGHT, s = 1) => { if (k <= 0) return; const a = clamp(k / 0.32), b = clamp((k - 0.32) / 0.68); c.strokeStyle = colour; c.lineWidth = 4 * s; c.lineCap = 'round'; c.lineJoin = 'round'; c.beginPath(); c.moveTo(x - 8.5 * s, y + 0.5 * s); c.lineTo(x - 8.5 * s + 6 * s * a, y + 0.5 * s + 6 * s * a); if (b > 0) c.lineTo(x - 2.5 * s + 11 * s * b, y + 6.5 * s - 13 * s * b); c.stroke(); };   // (its box is 17 by 13 round x, y)
-function icon(c, name, x, y, cell, colour) { let h = 2166136261; for (const ch of name) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } h >>>= 0;
+// (round 184, the owner: "all the app icons in there" in the chosen style) an application's picture in the look's set when one is chosen:
+// the film of that application if Faceplate has one, else its own bitmap (or the Dots game's) through the set's drawing; false: draw as before
+function appArt(c, name, rows, x, y, size, colour) { const set = artSet(); if (!set) return false; return drawIcon(c, name, rows || (name === APP ? DOTS_ROWS : null), set, performance.now() / 1000, x, y, size, colour, !still); }   /* (round 185: by articons.js's drawIcon: the spaceship, the stencil pieces, the films) */
+const appDots = (c, name, rows, x, y, pitch, r, colour) => { if (!appArt(c, name, rows, x, y, pitch * (rows ? rows.length : 16), colour)) dots16(c, rows, x, y, pitch, r, colour); };
+function icon(c, name, x, y, cell, colour) { if (appArt(c, name, null, x - cell * 0.1, y - cell * 0.1, cell * 5.2, colour)) return; let h = 2166136261; for (const ch of name) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } h >>>= 0;
   for (let j = 0; j < 5; j++) for (let i = 0; i < 3; i++) if ((h >> (j * 3 + i)) & 1 || (i === 2 && j === 2)) { dot(c, x + (i + 0.5) * cell, y + (j + 0.5) * cell, cell * 0.36, colour); if (i < 2) dot(c, x + (4 - i + 0.5) * cell, y + (j + 0.5) * cell, cell * 0.36, colour); } }
 const toast = (c, text, k) => { if (k <= 0.003) return; font(c, 26); const w = c.measureText(text).width + 64; c.globalAlpha = k; c.fillStyle = INK; box(c, 360 - w / 2, 96 - (1 - k) * 26, w, 60, 30); c.fill(); c.fillStyle = CARD; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, 360, 127 - (1 - k) * 26); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.globalAlpha = 1; };
 const mixc = (a, b, k) => { const hx = (s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16)), x = hx(a), y = hx(b); return `rgb(${x.map((v, i) => Math.round(lerp(v, y[i], clamp(k)))).join(', ')})`; };
@@ -277,8 +282,9 @@ function drawnHome(name) {
   box(c, 620, 20, 48, 24, 6); c.fill(); c.fillStyle = ground; font(c, 19, 600, MONO); c.textAlign = 'center'; c.fillText('91', 644, 39); c.textAlign = 'left';
   HOMEAPPS.forEach(([label, pic], i) => { const [x, y, w, h] = HOMEAT[i], f = frames(pic), n = f ? f.length : 1, per = n / fps(pic), local = (now + i * 0.41) % (per + 3), fi = !still && moves(st) && local < per ? Math.floor(local * fps(pic)) : 0;
     c.fillStyle = tile; box(c, x, y, w, h, 12); c.fill(); c.fillStyle = ink; font(c, 38);
-    if (h > 200) { c.fillText(label, x + 32, y + 68); drawRows(c, frame(pic, fi, st), x + 32, y + h - 32 - 96, 96, st); }
-    else { c.textBaseline = 'middle'; c.fillText(label, x + 32, y + h / 2 + 2); c.textBaseline = 'alphabetic'; drawRows(c, frame(pic, fi, st), x + w - 32 - 64, y + h / 2 - 32, 64, st); } });
+    const art = artSet(), artName = pic === 'globe' ? 'community' : pic === 'chess' ? 'arcade' : pic;   /* (round 181: the OS's own films where the set has one) */
+    if (h > 200) { c.fillText(label, x + 32, y + 68); if (!(art && drawArt(c, artName, art, now + i * 0.41, x + 32, y + h - 32 - 96, 96, ink, !still))) drawRows(c, frame(pic, fi, st), x + 32, y + h - 32 - 96, 96, st); }
+    else { c.textBaseline = 'middle'; c.fillText(label, x + 32, y + h / 2 + 2); c.textBaseline = 'alphabetic'; if (!(art && drawArt(c, artName, art, now + i * 0.41, x + w - 32 - 64, y + h / 2 - 32, 64, ink, !still))) drawRows(c, frame(pic, fi, st), x + w - 32 - 64, y + h / 2 - 32, 64, st); } });
   if (name === 'side') { c.save(); c.scale(2, 2); bump(c, { out: 10.4, half: 24, shoulder: 27, cy: 298 }); c.restore(); c.fillStyle = '#000'; c.fill(); for (let i = -1; i <= 1; i++) dot(c, 2 * (360 - 10.4 * 0.56), 2 * (298 + i * 7), 2.7, HOT); }   // the liquid at the side key, as in the picture
   return cv;
 }
@@ -388,12 +394,12 @@ function bar(c, y, app, k, t, age = 9) {
   if (busy && fillK > 0) { c.save(); box(c, 24, y, 672, 128, 12); c.clip(); c.fillStyle = hot ? HOT : dk('FILL'); c.fillRect(24, y, 672 * (0.12 * OUT(fillK * 4) + 0.88 * INOUT(fillK)), 128); c.restore(); }
   if (!app.mine && age < 1.5) { c.globalAlpha = a * 0.5 * (1 - smooth(age / 1.5)); c.fillStyle = dk('FILL'); box(c, 24, y, 672, 128, 12); c.fill(); c.globalAlpha = a; }
   if (!app.mine && age < 2.8) { const al = clamp(age / 0.3) * (1 - smooth((age - 2.2) / 0.6)); c.globalAlpha = a * al; font(c, 24); c.fillStyle = HOT; c.textAlign = 'right'; c.textBaseline = 'alphabetic'; c.fillText('new', 548, y + 72); c.textAlign = 'left'; dot(c, 568, y + 64, 8, HOT); c.globalAlpha = a; }
-  const ink = hot && !busy ? NIGHT : app.mine ? dk('INK') : dk('INK3'); if (app.icon) dots16(c, app.icon, 56, y + 32, 4, 1.55, ink); else icon(c, app.name, 58, y + 34, 12, ink);
+  const ink = hot && !busy ? NIGHT : app.mine ? dk('INK') : dk('INK3'); if (app.icon) appDots(c, app.name, app.icon, 56, y + 32, 4, 1.55, ink); else icon(c, app.name, 58, y + 34, 12, ink);
   font(c, fit(c, 'Weather', 131.5)); c.fillStyle = hot && !busy ? NIGHT : dk('INK'); c.textBaseline = 'alphabetic'; c.fillText(app.name, 153, y + 63);
   font(c, fit(c, 'by the agent', 127.5)); c.fillStyle = hot && !busy ? NIGHT : dk('INK2'); c.fillText(`by ${app.by}`, 153, y + 91);
   // (round 98) while it loads in the accent: what the accent has reached is written in the accent's own ink, so it is read at every moment
   if (hot && busy && fillK > 0) { const fw = 672 * (0.12 * OUT(fillK * 4) + 0.88 * INOUT(fillK)); c.save(); c.beginPath(); c.rect(24, y, fw, 128); c.clip(); box(c, 24, y, 672, 128, 12); c.fillStyle = HOT; c.fill();
-    if (app.icon) dots16(c, app.icon, 56, y + 32, 4, 1.55, NIGHT); else icon(c, app.name, 58, y + 34, 12, NIGHT); font(c, fit(c, 'Weather', 131.5)); c.fillStyle = NIGHT; c.textBaseline = 'alphabetic'; c.fillText(app.name, 153, y + 63); font(c, fit(c, 'by the agent', 127.5)); c.fillText(`by ${app.by}`, 153, y + 91); c.restore(); }
+    if (app.icon) appDots(c, app.name, app.icon, 56, y + 32, 4, 1.55, NIGHT); else icon(c, app.name, 58, y + 34, 12, NIGHT); font(c, fit(c, 'Weather', 131.5)); c.fillStyle = NIGHT; c.textBaseline = 'alphabetic'; c.fillText(app.name, 153, y + 63); font(c, fit(c, 'by the agent', 127.5)); c.fillText(`by ${app.by}`, 153, y + 91); c.restore(); }
   c.fillStyle = dk('FIELD'); box(c, 593, y + 26, 78, 76, 10); c.fill();
   if (busy) { c.strokeStyle = dk('INK2'); c.lineWidth = 3.5; c.lineCap = 'round'; c.beginPath(); c.arc(632, y + 64, 12, t * 7, t * 7 + 4.4); c.stroke(); }
   else if (app.mine && since < 1.5) { c.globalAlpha = a * clamp(since / 0.14); dot(c, 632, y + 64, 22 * (0.5 + 0.5 * spring(since / 0.55, 0.24)), HOT); c.globalAlpha = a; tick(c, 632, y + 64, OUT((since - 0.12) / 0.36), NIGHT, 1.2); }   // it has arrived: the system's check, as when something has been fetched
@@ -413,13 +419,15 @@ function kinds(c, t) { const x = t - SH.miss - 0.12, lead = sp(x, 1, 0.42), trai
   font(c, fit(c, 'Games', 90)); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = k < 0.5 ? dk('INK') : dk('INK2'); c.fillText('Apps', 196, 357);
   c.save(); c.translate(524, 357); c.scale(1 - 0.06 * press, 1 - 0.06 * press); c.fillStyle = k < 0.5 ? dk('INK2') : dk('INK'); c.fillText('Missions', 0, 0); c.restore(); c.textAlign = 'left'; c.textBaseline = 'alphabetic';
   touchAt(c, 524, 356, press, 56); }
-function mrow(c, y, [name, pic, pts], sel = 0) { box(c, 24, y, 672, 128, 12); c.fillStyle = dk('BOX'); c.fill(); if (sel > 0.003) { const al = c.globalAlpha; c.globalAlpha = al * 0.55 * sel; c.fillStyle = dk('FILL'); box(c, 24, y, 672, 128, 12); c.fill(); c.globalAlpha = al; } const g = DOTS[pic]; if (g) dots16(c, g, 56, y + 32, 4, 1.55, dk('INK3')); else icon(c, name, 58, y + 34, 12, dk('INK3'));
+function mrow(c, y, [name, pic, pts], sel = 0) { box(c, 24, y, 672, 128, 12); c.fillStyle = dk('BOX'); c.fill(); if (sel > 0.003) { const al = c.globalAlpha; c.globalAlpha = al * 0.55 * sel; c.fillStyle = dk('FILL'); box(c, 24, y, 672, 128, 12); c.fill(); c.globalAlpha = al; } const g = DOTS[pic]; if (g) appDots(c, pic, g, 56, y + 32, 4, 1.55, dk('INK3')); else icon(c, name, 58, y + 34, 12, dk('INK3'));
   font(c, fit(c, 'Weather', 131.5)); c.fillStyle = dk('INK'); c.textBaseline = 'alphabetic'; c.fillText(name, 153, y + 59); font(c, 27, 500); c.fillStyle = HOT; c.fillText(`+${pts} pt`, 153, y + 97);
   c.fillStyle = dk('FIELD'); box(c, 593, y + 26, 78, 76, 10); c.fill(); if (sel > 0.003) { const al = c.globalAlpha; c.globalAlpha = al * sel; c.fillStyle = HOT; box(c, 593, y + 26, 78, 76, 10); c.fill(); c.globalAlpha = al; } const o = GLYPHS.open; if (o) dots16(c, o, 632 - 16.2, y + 64 - 16.2, 3.6, 1.45, sel > 0.5 ? NIGHT : dk('INK')); }
 // the Store: its list, what has arrived in it, and the sheet that takes the address
 function storeScreen(c, t) {
   if (ok(P.store)) c.drawImage(P.store, 0, 0, W, H); else { c.fillStyle = dk('G'); c.fillRect(0, 0, W, H); }
-  const n = arrived(t), mx = t - SH.miss - 0.12, mk = mx > 0 ? 1 : 0, gone = sp(mx, 1, 0.5);   /* (round 69: the plate, the apps and the missions are on one spring that does not overshoot: one movement) */   // mx: how long ago the list began to go over to the missions
+  const n = arrived(t), restyle = (j, y) => { const app = STORE_APPS[j]; if (!app || !artSet()) return; c.fillStyle = dk('BOX'); c.fillRect(50, y + 26, 76, 76); if (!appArt(c, app.name, app.icon, 56, y + 32, 64, dk('INK3'))) dots16(c, app.icon, 56, y + 32, 4, 1.55, dk('INK3')); };   /* (round 184: the Store picture's own rows, their icons in the chosen set) */
+  if (ok(P.store) && artSet()) for (let j = 0; j < 7; j++) restyle(j, 436 + 136 * j);
+  const mx = t - SH.miss - 0.12, mk = mx > 0 ? 1 : 0, gone = sp(mx, 1, 0.5);   /* (round 69: the plate, the apps and the missions are on one spring that does not overshoot: one movement) */   // mx: how long ago the list began to go over to the missions
   kinds(c, t);
   // (round 94) with the missions the screen's title is theirs: "Missions" is written over "Store"
   if (mk > 0) { const a = smooth(clamp(mx / 0.4)); c.save(); c.globalAlpha = a; c.fillStyle = dk('G'); c.fillRect(0, 96, W, 112); c.fillStyle = dk('INK'); font(c, 62, 300); c.textBaseline = 'alphabetic'; c.fillText('Missions', 48, 178); c.restore(); }
@@ -429,7 +437,7 @@ function storeScreen(c, t) {
       // no more than six rows' worth), and each goes softly (no speed at its start or its end), so the list gives way as a wave
       const give = (m, depth) => { const d = Math.min(6, depth); return 136 * sp(t - ARRIVE[m] - 0.005 * d, 0.82 + 0.006 * d, 0.4 + 0.008 * d); };   /* (the rows nearest the newcomer are the quickest and bounce a hair; the ones further down are softer) */
       for (let i = n - 1; i >= 0; i--) { let y = 436; for (let m = i + 1; m < ARRIVE.length; m++) y += give(m, m - i); if (y < 1420) bar(c, y, FEED[i], clamp((t - ARRIVE[i]) / 0.16), t, t - ARRIVE[i]); }
-      if (ok(P.store)) for (let j = 0; j < 8; j++) { let y = 436 + 136 * j; for (let m = 0; m < ARRIVE.length; m++) y += give(m, m + 1 + j); if (y < 1420) c.drawImage(P.store, 0, 436 + 136 * j, W, 136, 0, y, W, 136); }
+      if (ok(P.store)) for (let j = 0; j < 8; j++) { let y = 436 + 136 * j; for (let m = 0; m < ARRIVE.length; m++) y += give(m, m + 1 + j); if (y < 1420) { c.drawImage(P.store, 0, 436 + 136 * j, W, 136, 0, y, W, 136); restyle(j, y); } }
       c.restore(); }
     // the missions come in from the right, where their key is, as one list
     // the missions come in from the right, where their key is: each row on a spring, a row a moment after the one above it (the gaps grow shorter)
