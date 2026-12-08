@@ -65,8 +65,10 @@ html[data-ink]:not([data-ink='auto']) .one-line { --lc: var(--tc); }
   html[data-msnap='off']:has(.one-page) { scroll-snap-type: none; }
   html[data-snapfree]:has(.one-page) { scroll-snap-type: none; }   /* (round 169: from the opening to the missions the page goes with the finger) */
   /* the settings: one small key in the bar's free middle; open, the panel hangs under the bar */
-  .one-set .set-top .layouts, .one-set .set-side { display: none; } .one-set { top: calc(var(--bar) + 2px); bottom: auto; left: var(--m); right: auto; }
-  .one-set { z-index: 41; max-height: min(70vh, 70svh); } .one-set.shut { top: 13px; left: 92px; } .one-set.shut .one-set-key { height: 30px; padding: 0 10px; font-size: 12px; opacity: 0.8; touch-action: manipulation; }
+  /* (round 172, the owner: "the controls should overlay the page and not interfere with any real building blocks of the site like the buy button") shut:
+     one small key at the left edge, half way down, out of the bar and the words; open: a sheet over the lower part of the page, wide for the thumb */
+  .one-set .set-top .layouts, .one-set .set-side { display: none; } .one-set { z-index: 60; top: auto; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); left: 8px; right: 8px; width: auto; max-height: min(66vh, 66svh); }
+  .one-set.shut { top: 50%; bottom: auto; left: 4px; right: auto; translate: 0 -50%; } .one-set.shut .one-set-key { height: 30px; padding: 0 9px; font-size: 11px; opacity: 0.72; touch-action: manipulation; background: color-mix(in srgb, var(--ground) 70%, var(--ink)); }
   /* less on the window */
   html[data-way='box'][data-mlabel='off'] .bx-t b { display: none; } html[data-way='box'] .bx-t b { font-size: 11px; } html[data-way='box'] .bx-wire { display: none; }
   /* the settings on a phone: the tab for the phone, and the presets */
@@ -95,7 +97,7 @@ html[data-ink]:not([data-ink='auto']) .one-line { --lc: var(--tc); }
   /* (round 126) the bar on a phone: no ground or blur behind it, no name; the settings key at the left, the look key, and the order key the rest of the row */
   .bar::before, .bar-blur { display: none; } .bar .mark { display: none; } .bar { padding-left: calc(var(--m) + 88px); } .one-set.shut { left: var(--m); } .bar .key.buy { flex: 1; justify-content: space-between; }
   /* (round 127, "the buy up top: more top padding … all even padding") the bar a little lower, clear of the window's head; the order key's word as far in as its price */
-  .bar { top: calc(6px + env(safe-area-inset-top, 0px)); } .one-set.shut { top: calc(19px + env(safe-area-inset-top, 0px)); } .one-set:not(.shut) { top: calc(var(--bar) + 8px + env(safe-area-inset-top, 0px)); }
+  .bar { top: calc(6px + env(safe-area-inset-top, 0px)); } /* (round 172: the settings' place on a phone is the left edge and the sheet at the foot, above) */
   .bar .key.buy { padding: 0 5px 0 19px; } html[data-way='box'][data-mob='over'] .bx-t b { display: none; } html[data-way='box'] .bx-say.pts-room { padding-bottom: 50px !important; }
   html[data-way='box'] .bx-say p { font-size: 14px; line-height: 1.42; }
   html[data-way='box'] .bx-say .key { font-size: 15px; padding: 0.62em 1em 0.66em; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
