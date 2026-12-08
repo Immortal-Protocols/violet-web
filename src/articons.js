@@ -2,7 +2,7 @@
 // styles: slit lit, stencil and marker rough") The OS's own icon films, as Faceplate draws them (src/fp, copied from the Faceplate repository:
 // src/icons/art.js), on the handset's screen. Each frame of a film is SVG markup; it is made into a picture once per colour and drawn into
 // the screen's canvas. A film plays, then rests three seconds, as the block pictures do on Home.
-import { artFilm } from './fp/src/icons/art.js';
+import { artFilm, artRows } from './fp/src/icons/art.js';
 
 export const ARTSETS = { stencil: 'stencil', 'slit lit': 'lit', 'marker rough': 'rough' };
 export const artSet = () => ARTSETS[document.documentElement.dataset.icons] || null;
@@ -16,3 +16,16 @@ export function drawArt(c, name, set, t, x, y, size, colour, moving = true) {
   const n = f.frames.length, per = n / (f.fps || 8), local = ((t % (per + 3)) + per + 3) % (per + 3), i = moving && n > 1 && local < per ? Math.min(n - 1, Math.floor(local * (f.fps || 8))) : 0;
   const im = pic(set, name, f, i, colour) || pic(set, name, f, 0, colour); if (im) c.drawImage(im, x, y, size, size); return true;
 }
+
+// (round 184) any bitmap in a set (an application's own picture, the Dots game), through Faceplate's own drawing functions (artRows)
+const rowPics = new Map();
+export function drawArtRows(c, rows, set, x, y, size, colour) {
+  if (!rows) return false; const key = `${set}|${colour}|${rows.join('/')}`; let im = rowPics.get(key);
+  if (im === undefined) { const f = artRows(rows, set); if (!f) { rowPics.set(key, null); return false; } const [w, h] = f.vb, svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${PX}" height="${PX}" color="${colour}">${f.m}</svg>`; im = new Image(); im.decoding = 'async'; im.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`; rowPics.set(key, im); }
+  if (!im) return false; if (im.complete && im.naturalWidth) c.drawImage(im, x, y, size, size); return true;
+}
+// the names the films know an application by
+const FILM = { community: 'community', globe: 'community', arcade: 'arcade', chess: 'chess', games: 'arcade', notes: 'notes', maps: 'maps', compass: 'compass', music: 'music', recorder: 'recorder', calculator: 'calculator', health: 'health', icons: 'pixels', store: 'store', settings: 'settings', browser: 'browser', weather: 'weather', messages: 'messages', camera: 'camera', clock: 'clock', calendar: 'calendar', dice: 'dice', missions: 'missions', meld: 'meld' };
+export const filmName = (name) => FILM[String(name || '').toLowerCase().trim().split(/\s+/).pop()] || FILM[String(name || '').toLowerCase().trim()] || null;
+// the Dots game's own picture: its dots round a small square, as the game's field is
+export const DOTS_ROWS = ['.........', '.#.#.#.#.', '.........', '.#.###.#.', '...#.#...', '.#.###.#.', '.........', '.#.#.#.#.', '.........'];

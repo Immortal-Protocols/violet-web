@@ -286,3 +286,14 @@ export function artFilm(name, set) {
   cache.set(key, out); return out;
 }
 export const ART_NAMES = ['music', 'recorder', 'calculator', 'compass', 'notes', 'maps', 'arcade', 'health', 'pixels', 'store', 'settings', 'community', 'browser', 'weather', 'messages', 'camera', 'clock', 'calendar', 'chess', 'dice', 'meld', 'missions'];
+
+// (violet-site, round 184: the one addition to this copy) any bitmap of '#' and '.' rows in a set, through the set's own drawing functions
+// above: stencil's pieces, slit's bars (lit: only the lit ones), rough's torn marker passes. For the pictures the films do not have
+// (an application's own picture, the Dots game). Returns { vb, m } (one frame) or null.
+export function artRows(rows, set) {
+  if (!rows || !rows.length) return null; const n = rows.length, k = 24 / n, run = runs(rows);
+  if (set === 'stencil') return stencil(run.map(([x, y, e]) => [x * k + k / 2, y * k + k / 2, e * k + k / 2, y * k + k / 2]));
+  if (set === 'slit' || set === 'lit') return slit(rows, set === 'lit');
+  if (set === 'rough') { const s = 100 / n, d = run.map(([x, y, e]) => `M${f2(x * s + s / 2)} ${f2(y * s + s / 2)}L${f2(e * s + s / 2 + 0.4)} ${f2(y * s + s / 2 + 0.2)}`).join(' '); return ROUGH.rough(d, [], 1, 0); }
+  return null;
+}
