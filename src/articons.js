@@ -48,6 +48,7 @@ const MGLYPH = { converter: '<path d="M4 8.5h14.5M15 5l3.5 3.5L15 12M20 15.5H5.5
   battery: '<rect x="2.5" y="7" width="17" height="10" rx="2"/><path d="M21.5 10.5v3"/><path class="f" d="M5 9.5h7v5H5z"/>', files: '<path d="M5.5 2.5h9l4 4v15h-13z"/><path d="M14.5 2.5v4h4"/><rect x="9" y="12.5" width="6" height="5" rx="1"/><path d="M10.2 12.5v-1.3a1.8 1.8 0 0 1 3.6 0v1.3"/>',
   sandbox: '<path d="M12 2.5 20.5 7v10L12 21.5 3.5 17V7z"/><path d="M3.5 7 12 11.5 20.5 7M12 11.5v10"/>', timer: '<circle cx="12" cy="13" r="8.5"/><path d="M12 8.5V13l3 2M9.5 2.5h5"/>' };
 export function drawGlyph(c, name, x, y, size, colour) { const m = MGLYPH[name] || vectorIcon(name, 'glyph'); if (!m) return false; const im = staticPic(`vec|${name}`, [24, 24], VEC_CSS + m, colour); if (im) c.drawImage(im, x, y, size, size); return true; }
+export function drawMarker(c, key, d, dots, x, y, size, colour) { const f = artMarker(d, dots); if (!f) return false; const im = staticPic(`mk|${key}`, f.vb, f.m, colour); if (im) c.drawImage(im, x, y, size, size); return true; }   // (round 205: the game's ships drawn in the rough marker)
 export const keyOf = (name) => String(name || '').toLowerCase().replace(/[^a-z]/g, '');
 export function drawIcon(c, name, rows, set, t, x, y, size, colour, moving = true) {
   const key = keyOf(name), fn = filmName(name);

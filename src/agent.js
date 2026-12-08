@@ -16,12 +16,12 @@ import { $, $$, clamp, lerp, still } from './kit.js';
 import { edge, ring, opened, bump, OUT, INOUT, spring } from './osagent.js';
 import { DOTS, GLYPHS, STORE_APPS } from './storeapps.js';
 import { iconStyle, drawRows, styled, frame, frames, fps, moves } from './pixels.js';
-import { artSet, drawArt, drawIcon, drawGlyph, drawArtRows, DOTS_ROWS } from './articons.js';
+import { artSet, drawArt, drawIcon, drawGlyph, drawArtRows, drawMarker, DOTS_ROWS } from './articons.js';
 import { setRaidArt } from './raid.js';
 import { raid as RAIDG } from './raid.js';
 import RAID_SRC from './raid.js?raw';
 
-const W = 720, H = 1600, NIGHT = '#141414', NTEXT = '#f3f2ed', NTEXT2 = '#9b9b98', FONT0 = '"Space Grotesk Variable", system-ui, sans-serif', MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+const W = 720, H = 1600; let NIGHT = '#141414', NTEXT = '#f3f2ed', NTEXT2 = '#9b9b98'; const FONT0 = '"Space Grotesk Variable", system-ui, sans-serif', MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
 const pic = (n) => Object.assign(new Image(), { src: `/screens/${n}.png` }), IM = { side: pic('home-agent-liquid'), talk: pic('home-agent-talk'), talkL: pic('home-agent-talk-listening'), agent: pic('agent-app-talking'), dark: pic('home-liquid-dark'), store: pic('store-all-dark'), storeAdd: pic('store-all-add-dark') };
 const ok = (im) => !!im && (im instanceof HTMLCanvasElement || (im.complete && im.naturalWidth > 0));
 let HOT = '#ff5a14', KEYW = '#ffb38f';
@@ -108,10 +108,15 @@ const glide = (list, s, lag) => { const j = Math.max(0, Math.floor((s - lag) / 2
 // its own Home and Missions. Everything else on the handset is drawn as before and takes Studio's colours from its grade (look.js, OSTHEMES.studio).
 const OSP = {}; const osPic = (n) => (OSP[n] || (OSP[n] = Object.assign(new Image(), { src: `/screens/os/${n}.png` })));   // (round 203) home, missions, board, store, store-add, agent
 let STUDIO = false, FONT = FONT0; const SFONT = '"SF Pro Text", -apple-system, system-ui, "Inter Variable", Inter, sans-serif', SROUND = '"SF Pro Rounded", ui-rounded, -apple-system, system-ui, "Inter Variable", Inter, sans-serif';
-export function setStudio(v) { v = !!v; if (v === STUDIO) return; STUDIO = v; FONT = v ? SFONT : FONT0; fitted.clear(); MINE = MINE0 && !v; Object.assign(DK, v ? DKS : DK0); tonedHex.clear(); for (const k in HOMECV) delete HOMECV[k]; SSTORE = null;
+export function setStudio(v) { v = !!v; if (v === STUDIO) return; STUDIO = v; FONT = v ? SFONT : FONT0; NIGHT = v ? '#ffffff' : '#141414'; NTEXT = v ? '#0f0f0f' : '#f3f2ed'; NTEXT2 = v ? '#6b6b6b' : '#9b9b98'; fitted.clear(); MINE = MINE0 && !v; Object.assign(DK, v ? DKS : DK0); tonedHex.clear(); for (const k in HOMECV) delete HOMECV[k]; SSTORE = null;
   // (round 203) the game's ships and raiders in the OS's rough marker, as every other picture
-  setRaidArt(v ? (c, rows, x, y, gap, colour, turn) => { const w = Math.max(...rows.map((r) => r.length)), h = rows.length, n = Math.max(w, h), top = Math.floor((n - h) / 2), sq = Array.from({ length: n }, (_, j) => { const r = rows[j - top] || ''; const pad = Math.floor((n - r.length) / 2); return ('.'.repeat(pad) + r + '.'.repeat(n)).slice(0, n); }), sz = gap * n * 1.08;
-    c.save(); c.translate(x, y); if (turn) c.rotate(turn); const done = drawArtRows(c, sq, 'rough', -sz / 2, -sz / 2, sz, '#0f0f0f'); c.restore(); return done; } : null); }
+  setRaidArt(v ? (c, rows, x, y, gap, colour, turn) => { const k = SHIPS[rows[0]] || SHIPS['.#.#.'], sz = gap * 5 * (k.big || 1.3);
+    c.save(); c.translate(x, y); if (turn) c.rotate(turn); const done = drawMarker(c, k.key, k.d, k.dots, -sz / 2, -sz / 2, sz, '#0f0f0f'); c.restore(); return done; } : null); }
+// the ships of the game, drawn as the OS's marker draws a picture (on 100): yours a fighter; the raiders a saucer, a winged bug and a squid
+const SHIPS = { '..#..': { key: 'fighter', big: 1.5, d: 'M50 10 L60 44 L60 60 L84 76 L84 84 L60 78 L56 90 L44 90 L40 78 L16 84 L16 76 L40 60 L40 44 Z M50 26 L50 50 M30 70 L30 80 M70 70 L70 80', dots: [[50, 40, 4]] },
+  '.#.#.': { key: 'saucer', d: 'M12 54 C20 36 80 36 88 54 C80 66 20 66 12 54 Z M34 42 C36 26 64 26 66 42 M28 64 L20 80 M50 66 L50 84 M72 64 L80 80', dots: [[34, 54, 4], [50, 54, 4], [66, 54, 4]] },
+  '#...#': { key: 'bug', d: 'M50 26 L32 42 L12 30 L18 62 L36 58 L50 76 L64 58 L82 62 L88 30 L68 42 Z M40 50 L60 50 M44 76 L40 88 M56 76 L60 88', dots: [[42, 42, 4], [58, 42, 4]] },
+  '.###.': { key: 'squid', d: 'M28 52 C28 22 72 22 72 52 L72 60 L28 60 Z M32 60 L24 82 M44 60 L40 86 M56 60 L60 86 M68 60 L76 82', dots: [[41, 44, 5], [59, 44, 5]] } };
 // (round 203) Studio's own palette, drawn as it is (the screen has no grade in Studio): the OS's white, its tiles, its inks; the menu black for contrast
 const DKS = { G: '#ffffff', BOX: '#f0f0f0', INK: '#0f0f0f', INK2: '#5c5c5c', INK3: '#8a8a8a', FIELD: '#f0f0f0', FILL: '#e2e2e2', SCRIM: '#000000', GAP: '#ffffff', MENU: '#0f0f0f', MENUP: '#3c3c3c', MENUINK: '#ffffff', FAULT: '#b8402f', NOTE: '#0f0f0f' };   /* (in Studio your app is a tile like the others, not a slab of the accent; the menu a white plate with ink, not a light one turned round by the grade) */
 const corner = (w, h, r) => { if (!STUDIO || r >= Math.min(w, h) / 2 - 1) return r; const m = Math.min(w, h); return m >= 96 ? Math.min(m / 2, Math.max(r, 38)) : m >= 48 ? Math.max(r, 22) : r; };
@@ -387,18 +392,18 @@ function agentScreen(c, t, R) {
     all.forEach((l, li) => { let lx = mid ? lerp(360 - c.measureText(l).width / 2, 48, go) : x; for (const w of l.split(' ')) { if (i < n) { const age = t >= T.send ? 1 : clamp(((t - T.say) / (T.said - T.say)) * words - i); c.globalAlpha = OUT(age * 1.5); c.fillStyle = NTEXT; c.fillText(w, lx, y + li * px * 1.16 + (1 - OUT(age * 1.5)) * 14); } lx += c.measureText(w + ' ').width; i++; } }); c.globalAlpha = 1; }
   if (k <= 0) return; c.globalAlpha = k;
   const word = t < T.plan ? 'thinking' : done ? 'built' : 'building', el = Math.min(t, T.built) - T.send, PL = PLAN[R.game] || PLAN.maze, real = R.game === 'raid', LIST = real ? RAIDCODE : CODE, SUM = real ? CUMR : CUM, PH = [['plan', PL[0], T.plan, T.write], ['write', PL[1], T.write, T.wrote], ['build', 'for the phone', T.wrote, T.built1], ['install', 'on Home', T.built1, T.built]];
-  const code = (top, high, size, lh) => { const cw = STUDIO ? OUT((t - T.plan) / 0.9) : OUT((t - T.write + 0.25) / 0.5); if (cw <= 0) return; c.globalAlpha = k * cw; const y0 = top + (1 - cw) * 40, PANEL = STUDIO ? '#1c1c1c' : '#1e1e1e'; c.fillStyle = PANEL; box(c, 40, y0, 640, high, STUDIO ? 38 : 14); c.fill(); c.save(); box(c, 40, y0, 640, high, 14); c.clip();
+  const code = (top, high, size, lh) => { const cw = STUDIO ? OUT((t - T.plan) / 0.9) : OUT((t - T.write + 0.25) / 0.5); if (cw <= 0) return; c.globalAlpha = k * cw; const y0 = top + (1 - cw) * 40, PANEL = STUDIO ? '#f0f0f0' : '#1e1e1e'; c.fillStyle = PANEL; box(c, 40, y0, 640, high, STUDIO ? 38 : 14); c.fill(); c.save(); box(c, 40, y0, 640, high, 14); c.clip();
     /* the shooter's file is 530 lines and is written in the same four seconds: its first lines are seen as they are typed, then it runs (the lines paler the faster they go by, so it does not flicker), and it comes to rest on its last lines */
     const wu = clamp((t - T.write) / (T.wrote - T.write)), glide = 1 - (1 - wu ** 1.4) ** 3.4, fast = real ? clamp(9 * wu * (1 - wu) ** 2.2) * 0.8 : 0, pos = (real ? 0.08 * wu + 0.92 * glide : wu) * SUM[LIST.length];   /* (it gathers speed over its first third and takes the rest of its time to come to rest) */ let n = 0; while (n < LIST.length - 1 && pos >= SUM[n + 1]) n++; const part = clamp((pos - SUM[n]) / Math.max(1, LIST[n].length)), wrote = n + part, room = Math.floor((high - 70) / lh), slide = Math.max(0, wrote - room + 1) * lh, busy = t < T.wrote;
     font(c, size, 400, MONO); c.textBaseline = 'alphabetic'; const ch = c.measureText('M').width, X = real ? 98 : 104, dim = 1 - 0.6 * fast;
     for (let i = Math.max(0, n - room - 3); i <= n; i++) { const y = y0 + 54 + i * lh - slide; if (y < y0 - 4 || y > y0 + high + lh) continue; const text = LIST[i]; c.globalAlpha = k * cw * (i === n ? 1 : dim); const shown = i === n && busy ? Math.ceil(text.length * part) : text.length;
-      if (i === n && busy) { c.fillStyle = 'rgba(255, 255, 255, 0.05)'; c.fillRect(40, y - size - 5, 640, lh); }
-      c.textAlign = 'right'; c.fillStyle = i === n && busy ? NTEXT2 : '#55554f'; c.fillText(String(i + 1 + (real ? RAIDFROM : 0)), X - 22, y); c.textAlign = 'left';
+      if (i === n && busy) { c.fillStyle = STUDIO ? 'rgba(0, 0, 0, 0.05)' : 'rgba(255, 255, 255, 0.05)'; c.fillRect(40, y - size - 5, 640, lh); }
+      c.textAlign = 'right'; c.fillStyle = i === n && busy ? NTEXT2 : STUDIO ? '#b3b3ae' : '#55554f'; c.fillText(String(i + 1 + (real ? RAIDFROM : 0)), X - 22, y); c.textAlign = 'left';
       let at = 0; const put = (s, colour) => { const from = at; at += s.length; if (from >= shown || !s.trim()) return; c.fillStyle = colour; c.fillText(s.slice(0, shown - from), X + from * ch, y); };
-      TOK.lastIndex = 0; let m, last = 0; while ((m = TOK.exec(text))) { if (m.index > last) put(text.slice(last, m.index), '#c4c3be'); put(m[0], m[1] ? '#74736e' : m[2] ? '#e9e2d2' : m[3] ? KEYW : m[4] ? KEYW : NTEXT); last = m.index + m[0].length; if (!m[0].length) TOK.lastIndex++; } if (last < text.length) put(text.slice(last), '#c4c3be');
-      if (i === n && busy) { c.fillStyle = HOT; c.fillRect(X + shown * ch + 2, y - size + 2, ch * 0.8, size + 2); } }
+      TOK.lastIndex = 0; let m, last = 0; while ((m = TOK.exec(text))) { if (m.index > last) put(text.slice(last, m.index), STUDIO ? '#3c3c3c' : '#c4c3be'); put(m[0], m[1] ? (STUDIO ? '#9a9a96' : '#74736e') : m[2] ? (STUDIO ? '#5c5c5c' : '#e9e2d2') : m[3] || m[4] ? (STUDIO ? '#0f0f0f' : KEYW) : NTEXT); last = m.index + m[0].length; if (!m[0].length) TOK.lastIndex++; } if (last < text.length) put(text.slice(last), STUDIO ? '#3c3c3c' : '#c4c3be');
+      if (i === n && busy) { c.fillStyle = STUDIO ? '#0f0f0f' : HOT; c.fillRect(X + shown * ch + 2, y - size + 2, ch * 0.8, size + 2); } }
     // the lines leave softly at the top, and come softly at the foot
-    for (const [ya, yb] of [[y0, y0 + 46], [y0 + high, y0 + high - 46]]) { const g = c.createLinearGradient(0, ya, 0, yb); g.addColorStop(0, PANEL); g.addColorStop(1, STUDIO ? 'rgba(28, 28, 28, 0)' : 'rgba(30, 30, 30, 0)'); c.fillStyle = g; c.fillRect(40, Math.min(ya, yb), 640, 46); }
+    for (const [ya, yb] of [[y0, y0 + 46], [y0 + high, y0 + high - 46]]) { const g = c.createLinearGradient(0, ya, 0, yb); g.addColorStop(0, PANEL); g.addColorStop(1, STUDIO ? 'rgba(240, 240, 240, 0)' : 'rgba(30, 30, 30, 0)'); c.fillStyle = g; c.fillRect(40, Math.min(ya, yb), 640, 46); }
     c.restore(); c.globalAlpha = k; };
   font(c, 30); c.fillStyle = NTEXT2; c.fillText(word, 126, 211); c.textAlign = 'right'; font(c, 26, 400, MONO); c.fillText(`${stamp(t)} s`, 672, 210); c.textAlign = 'left';
   if (R.view === 'code') {
@@ -737,12 +742,14 @@ function face(c, f, x, y, sz, letter, me) { if (f && ok(f.im)) { const key = `${
 const FAR = {};
 // (round 203) the OS's leaderboard (capture-os.mjs: 13 rows of 86 points, 90 apart from 272; you in the fourth row). You come in lower and
 // climb to that row as your points land: the rows are the picture's own, moved
-function boardOS(c, t) { const im = osPic('board'); if (!ok(im)) return false; const B = BOARD_T, PH = im.naturalHeight * (W / im.naturalWidth), top = 540, foot = H - 168, y0 = 544, P = 180, ME4 = 3;
-  let landed = 0; for (let q = 0; q < B.n; q++) { const at = B.start + q * B.gap + B.fly; landed += clamp((t - at) / 0.1); } const ux = clamp((t - B.scoop) / 1.5), up = ux * ux * ux * (ux * (6 * ux - 15) + 10), lift = Math.sin(Math.PI * ux);
+function boardOS(c, t) { const im = osPic('board'); if (!ok(im)) return false; const B = BOARD_T, PH = im.naturalHeight * (W / im.naturalWidth), top = 540, foot = H - 168, y0 = 544, P = 180, ME = 3, FROM = 4, TO = 2;   /* (round 205, the owner: "you at place 5, it brings you to place 3") */
+  const ux = clamp((t - B.scoop) / 1.5), up = ux * ux * ux * (ux * (6 * ux - 15) + 10), lift = Math.sin(Math.PI * ux), at = lerp(FROM, TO, up), rowsY = (j) => y0 + j * P;
+  if (!boardOS.tile) { try { const cv = document.createElement('canvas'); cv.width = 4; cv.height = 4; const g = cv.getContext('2d', { willReadFrequently: true }), pick = (y) => { g.drawImage(im, 40, y, 1, 1, 0, 0, 1, 1); const d = g.getImageData(0, 0, 1, 1).data; return `rgb(${d[0]},${d[1]},${d[2]})`; }; boardOS.tile = pick(rowsY(0) + 86); boardOS.me = pick(rowsY(ME) + 86); } catch { boardOS.tile = '#f0f0f0'; boardOS.me = '#e3e3e3'; } }
+  const num = (y, n, me) => { c.fillStyle = me ? boardOS.me : boardOS.tile; c.fillRect(40, y + 36, 80, 100); c.fillStyle = '#0f0f0f'; font(c, 48, 300, SFONT); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(n), 82, y + 88); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; };
   c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H); c.drawImage(im, 0, 0, W, top, 0, 0, W, top);
-  c.save(); c.beginPath(); c.rect(0, top, W, foot - top); c.clip(); const from = 6, at = lerp(from, ME4, up), rowsY = (j) => y0 + j * P;
-  for (let j = 0; j < 9; j++) { if (j === ME4) continue; const slot = j < ME4 ? j : j - clamp(at - (j - 1)); c.drawImage(im, 0, rowsY(j) - 4, W, P, 0, rowsY(slot) - 4, W, P); }   /* (a row below yours stands a place higher until you pass it) */
-  const my = lerp(rowsY(from), rowsY(ME4), up), g = 1 + 0.03 * lift; c.save(); c.translate(360, my + 86); c.scale(g, g); c.translate(-360, -(my + 86)); c.drawImage(im, 0, rowsY(ME4) - 4, W, P, 0, my - 4, W, P); c.restore(); c.restore();
+  c.save(); c.beginPath(); c.rect(0, top, W, foot - top); c.clip(); const others = [0, 1, 2, 4, 5, 6, 7];
+  others.forEach((j, n) => { const slot = n + clamp(n + 1 - at), y = rowsY(slot); c.drawImage(im, 0, rowsY(j) - 4, W, P, 0, y - 4, W, P); num(y, Math.round(slot) + 1, false); });
+  const my = rowsY(at), g = 1 + 0.03 * lift; c.save(); c.translate(360, my + 86); c.scale(g, g); c.translate(-360, -(my + 86)); c.drawImage(im, 0, rowsY(ME) - 4, W, P, 0, my - 4, W, P); num(my, Math.round(at) + 1, true); c.restore(); c.restore();
   c.drawImage(im, 0, PH - 168, W, 168, 0, foot, W, 168); return true; }
 function boardScreen(c, t) { if (STUDIO && boardOS(c, t)) return; askFaces(); const B = BOARD_T, cMain = c; c.fillStyle = dk('G'); c.fillRect(0, 0, W, H); if (ok(P.store)) c.drawImage(P.store, 0, 0, W, 96, 0, 0, W, 96);
   c.fillStyle = dk('INK'); c.textBaseline = 'alphabetic'; if (STUDIO) { c.textAlign = 'center'; font(c, 30); c.fillText('Leaderboard', 360, 150); font(c, 26); c.fillStyle = dk('INK2'); c.fillText('Everyone who builds Violet', 360, 206); } else { font(c, 62, 300); c.textAlign = 'left'; c.fillText('Leaderboard', 48, 168); font(c, 30); c.fillStyle = dk('INK2'); c.fillText('Everyone who builds Violet', 48, 222); } c.textAlign = 'left';
