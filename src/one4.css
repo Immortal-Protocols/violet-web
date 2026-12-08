@@ -63,6 +63,7 @@ html[data-ink]:not([data-ink='auto']) .one-line { --lc: var(--tc); }
   html[data-msnap='page']:has(.one-page) { scroll-snap-type: y mandatory; }
   html[data-msnap='page']:not([data-way='run']) .one-ch, html[data-msnap='page']:not([data-way='run']) .one-ch[style*='--long'] { height: 100vh; height: 100svh; scroll-snap-align: start; scroll-snap-stop: always; }
   html[data-msnap='off']:has(.one-page) { scroll-snap-type: none; }
+  html[data-snapfree]:has(.one-page) { scroll-snap-type: none; }   /* (round 169: from the opening to the missions the page goes with the finger) */
   /* the settings: one small key in the bar's free middle; open, the panel hangs under the bar */
   .one-set .set-top .layouts, .one-set .set-side { display: none; } .one-set { top: calc(var(--bar) + 2px); bottom: auto; left: var(--m); right: auto; }
   .one-set { z-index: 41; max-height: min(70vh, 70svh); } .one-set.shut { top: 13px; left: 92px; } .one-set.shut .one-set-key { height: 30px; padding: 0 10px; font-size: 12px; opacity: 0.8; touch-action: manipulation; }

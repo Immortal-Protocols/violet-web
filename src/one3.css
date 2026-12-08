@@ -319,3 +319,9 @@ html[data-way='box'] .bx-say.pts-room { padding-bottom: calc(var(--n-bxp, 16) * 
 @keyframes part-flash { 0%, 30% { border-color: var(--hi, var(--accent)); } 100% { border-color: color-mix(in srgb, var(--ink) 70%, transparent); } }
 @keyframes part-flash2 { 0%, 12% { border-color: var(--hi, var(--accent)); } 18%, 24% { border-color: transparent; } 30%, 42% { border-color: var(--hi, var(--accent)); } 100% { border-color: color-mix(in srgb, var(--ink) 70%, transparent); } }
 @media (prefers-reduced-motion: reduce) { .one-parts i.fl { animation: none; } }
+
+/* (round 168) the settings hidden: the page as a visitor sees it */
+html[data-noset] :is(#one-set, .look) { display: none !important; }
+.set-foot { position: relative; display: flex; flex: none; flex-direction: column; } .set-foot .set-help { padding-right: 64px; }
+.set-hide { position: absolute; right: 12px; bottom: 12px; height: 28px; padding: 0 9px; border-radius: 8px; font: inherit; font-size: 12px; color: var(--ink-3); background: color-mix(in srgb, var(--ground) 55%, var(--ink)); }
+@media (hover: hover) and (pointer: fine) { .set-hide:hover { color: var(--ink); } }
