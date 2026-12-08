@@ -198,3 +198,30 @@ html[data-design='studio'][data-sthead='split'][data-way] .bar .key.buy { height
 /* (round 195) the order's list inside a dark box: its rows a light step of the box, its words the box's */
 html[data-design='studio']:is([data-stbox='grey'], [data-stbox='smoke'], [data-stbox='mist'], [data-stbox='carbon']) .bx-say[data-get] .bx-get li { background: rgb(255 255 255 / .14); }
 html[data-design='studio']:is([data-stbox='grey'], [data-stbox='smoke'], [data-stbox='mist'], [data-stbox='carbon']) .bx-say[data-get] .bx-get li, html[data-design='studio']:is([data-stbox='grey'], [data-stbox='smoke'], [data-stbox='mist'], [data-stbox='carbon']) .bx-say[data-get] .bx-get li * { color: var(--st-box-ink); }
+
+/* ── (round 198, the owner: "make the header look exactly like the kit one") the kit page's bar as it is there (src/v2.css .v-bar, .v-mark,
+   .v-key, .v-menu, .v-list), whatever the box: a black at 86% under a blur 14px, 460 wide, 56 tall, its corner 8; the name 20px; the key in
+   the mono, 12px, capitals spaced 0.08em, white at 16%, its corner 4; three white squares 4px; the list of the stages under it, black at 94%. */
+html[data-design='studio']:is([data-sthead='kit'], [data-sthead='kit full']) .bar { background: rgba(12, 12, 12, 0.86) !important; box-shadow: none !important; -webkit-backdrop-filter: blur(14px) !important; backdrop-filter: blur(14px) !important;
+  border-radius: 8px; height: 56px; padding: 0 8px 0 18px; gap: 6px; color: #fff; }
+html[data-design='studio'][data-sthead='kit full'] .bar { border-radius: 0; height: 60px; padding: 0 12px 0 24px; }
+html[data-design='studio']:is([data-sthead='kit'], [data-sthead='kit full']) .bar .mark { font: 400 20px/1 var(--st-display); letter-spacing: -0.02em; color: #fff; }
+html[data-design='studio']:is([data-sthead='kit'], [data-sthead='kit full'])[data-way] .bar .key.buy { display: inline-flex; gap: 10px; height: 36px; padding: 0 16px; border-radius: 4px; background: rgba(255, 255, 255, 0.16); color: #fff;
+  font: 400 12px/1 var(--mono, ui-monospace, monospace); letter-spacing: 0.08em; text-transform: uppercase; transition: opacity 140ms var(--st-ease), scale 140ms var(--st-ease); }
+html[data-design='studio']:is([data-sthead='kit'], [data-sthead='kit full'])[data-way] .bar .key.buy b { font-weight: 400; opacity: 0.62; color: #fff; }
+html[data-design='studio']:is([data-sthead='kit'], [data-sthead='kit full'])[data-way] .bar .key.buy:active { scale: .97; }
+@media (hover: hover) and (pointer: fine) { html[data-design='studio']:is([data-sthead='kit'], [data-sthead='kit full'])[data-way] .bar .key.buy:hover { background: rgba(255, 255, 255, 0.16); color: #fff; opacity: .82; } }
+html[data-design='studio']:is([data-sthead='kit'], [data-sthead='kit full']) .bar .look-key { height: 36px; padding: 0 12px; border: 0; border-radius: 4px; background: rgba(255, 255, 255, 0.1); box-shadow: none; color: #fff; font: 400 12px/1 var(--mono, ui-monospace, monospace); }
+html[data-design='studio']:is([data-sthead='kit'], [data-sthead='kit full']) .bar .st-menu { width: 40px; height: 40px; border-radius: 4px !important; }
+html[data-design='studio']:is([data-sthead='kit'], [data-sthead='kit full']) .bar .st-menu i { background: #fff; }
+html[data-design='studio']:is([data-sthead='kit'], [data-sthead='kit full']) .bar .st-menu[aria-expanded='true'] { background: rgba(255, 255, 255, 0.1); }
+html[data-design='studio']:is([data-sthead='kit'], [data-sthead='kit full']) .bar .st-list:not([hidden]) { top: 62px; padding: 8px; border-radius: 8px !important; background: rgba(12, 12, 12, 0.94) !important; box-shadow: none !important; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+html[data-design='studio']:is([data-sthead='kit'], [data-sthead='kit full']) .bar .st-list a { height: 42px; padding: 0 10px; border-radius: 4px !important; font: 400 16px/1 var(--st-sans); color: #fff; }
+html[data-design='studio']:is([data-sthead='kit'], [data-sthead='kit full']) .bar .st-list a + a { box-shadow: 0 -1px 0 rgba(255, 255, 255, 0.1); }
+@media (hover: hover) and (pointer: fine) { html[data-design='studio']:is([data-sthead='kit'], [data-sthead='kit full']) .bar :is(.st-list a, .st-menu):hover { background: rgba(255, 255, 255, 0.1); } }
+html[data-design='studio']:is([data-sthead='kit'], [data-sthead='kit full']) .bar :is(.st-list a, .st-menu, .key.buy, .mark):focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+@media (max-width: 820px) {
+  html[data-design='studio']:is([data-sthead='kit'], [data-sthead='kit full']) .bar { height: 56px; padding: 0 8px 0 18px; }
+  html[data-design='studio']:is([data-sthead='kit'], [data-sthead='kit full'])[data-way] .bar .key.buy { height: 36px; flex: none; }
+  html[data-design='studio'] .bar .st-list a { height: 46px; }
+}
