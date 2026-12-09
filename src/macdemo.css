@@ -142,13 +142,7 @@ html body figure.st-macwin[data-mode='above'] .mw-track { transition: none; }
 html body figure.st-macwin[data-mode='bare'] .mw-v { box-shadow: none; }
 html[data-stmac='kit'] .bx-say.mac-say, html[data-stmac='below'] .bx-say.mac-say, html[data-stmac='above'] .bx-say.mac-say, html[data-stmac='bare'] .bx-say.mac-say { display: none !important; }
 /* kit: white page, the cards in the kit page's own colours, the caption centred, the pill with its mark */
-html[data-stmac='kit'][data-macon='1'] body { background: #ffffff !important; transition: background-color 500ms ease; }
-html[data-stmac='kit'][data-macon='1'] body::before, html[data-stmac='kit'][data-macon='1'] body::after { opacity: 0 !important; transition: opacity 500ms ease; }
 html body figure.st-macwin[data-mode='kit'] .mw-card { border-radius: 14px; box-sizing: border-box; display: grid; place-items: center; }
-html body figure.st-macwin[data-mode='kit'] .mw-card:nth-child(1) { background: linear-gradient(165deg, #eceeef, #d3dade); }
-html body figure.st-macwin[data-mode='kit'] .mw-card:nth-child(2) { background: linear-gradient(165deg, #efeeeb, #dcd9d2); }
-html body figure.st-macwin[data-mode='kit'] .mw-card:nth-child(3) { background: linear-gradient(165deg, #e8eef2, #c9d8e2); }
-html body figure.st-macwin[data-mode='kit'] .mw-card:nth-child(4) { background: linear-gradient(165deg, #e9efe4, #cfdcc4); }
 html body figure.st-macwin[data-mode='kit'] .mw-v { box-shadow: 0 0 0 1px rgb(10 10 10 / .08); }
 html body figure.st-macwin[data-mode='kit'] .mw-under { width: min(62vw, 1040px); grid-template-columns: 1fr; justify-items: center; text-align: center; }
 html body figure.st-macwin[data-mode='kit'] .mw-utext { width: 100%; min-height: 84px; } html body figure.st-macwin[data-mode='kit'] .mw-ucap { left: 0; right: 0; }
@@ -165,3 +159,21 @@ html body figure.st-macwin.mw-ph:is([data-mode='below'], [data-mode='above'], [d
 html body figure.st-macwin.mw-ph:is([data-mode='below'], [data-mode='above'], [data-mode='bare']) .mw-rail { order: 3; } html body figure.st-macwin.mw-ph:is([data-mode='below'], [data-mode='above'], [data-mode='bare']) .mw-ukey { order: 4; margin-top: 16px; }
 html body figure.st-macwin.mw-ph:is([data-mode='below'], [data-mode='above'], [data-mode='bare'], [data-mode='kit']) { top: calc(max(10px, env(safe-area-inset-top)) + 76px) !important; translate: none; }
 html body figure.st-macwin[data-mode='kit']:not(.mw-ph) { top: calc(50% + 28px); }   /* (clear of the bar) */
+
+/* ── round 225 ── kit: the white the section goes over to (a layer, its opacity the section's own eased coming); the cards on the website's stone:
+   its warm grey, the soft unevenness of the sheet and its grain (the same two textures as the ground "stone") */
+.mw-white { position: fixed; inset: 0; z-index: 1; background: #ffffff; opacity: 0; visibility: hidden; pointer-events: none; will-change: opacity; }
+html body figure.st-macwin[data-mode='kit'] .mw-card { background-color: #b9b8b3;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .3 0 0 0 0 .3 0 0 0 .2 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E"), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='900'%3E%3Cfilter id='t'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.011 .014' numOctaves='3' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .49 0 0 0 .2 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23t)'/%3E%3C/svg%3E");
+  background-size: 220px 220px, 900px 900px; }
+html body figure.st-macwin[data-mode='kit'] .mw-card:nth-child(2) { background-position: 60px 40px, 300px 120px; } html body figure.st-macwin[data-mode='kit'] .mw-card:nth-child(3) { background-position: 120px 80px, 600px 240px; } html body figure.st-macwin[data-mode='kit'] .mw-card:nth-child(4) { background-position: 180px 20px, 150px 500px; }
+/* kit: room for two lines of words over the pill, the pill and the key apart */
+html body figure.st-macwin[data-mode='kit'] .mw-utext { min-height: 112px; }
+html body figure.st-macwin[data-mode='kit'] .mw-rail { margin-top: 10px; }
+html body figure.st-macwin[data-mode='kit'] .mw-ukey { margin-top: 16px; }
+/* the Mac's mark on the keys that download the app */
+.ap-mark { width: 0.95em; height: 1.1em; margin-right: 0.55em; vertical-align: -0.16em; flex: none; }
+html body figure.st-macwin .mw-ukey { display: inline-flex; align-items: center; justify-content: center; }
+.bx-say .key .ap-mark { margin-right: 0.6em; }
+html body figure.st-macwin .mw-ukey { gap: 0.55em; } html body figure.st-macwin .mw-ukey .ap-mark { margin: 0; }
+html body figure.st-macwin .mw-cyc span { line-height: 2.6cqw; overflow: hidden; white-space: nowrap; }
