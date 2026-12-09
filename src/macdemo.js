@@ -11,12 +11,13 @@ const I = {
   flag: '<path d="M6.5 20.5v-16M6.5 4.5h11l-2.2 4 2.2 4h-11"/>', phone: '<rect x="7.5" y="3" width="9" height="18" rx="2.4"/>', plus: '<path d="M12 6v12M6 12h12"/>',
   mic: '<rect x="9.5" y="4" width="5" height="10" rx="2.5"/><path d="M6.5 11.5a5.5 5.5 0 0011 0M12 17v3"/>', check: '<path d="M6 12.5l4 4 8-9"/>', mac: '<rect x="3.5" y="5" width="17" height="11" rx="1.6"/><path d="M2 19h20"/>',
   cloud: '<path d="M7.5 18.5h9.2a3.8 3.8 0 00.5-7.6 5.2 5.2 0 00-10-1.1 4.4 4.4 0 00.3 8.7z"/>',
+  power: '<path d="M12 4v7.5"/><path d="M7.4 7.2a6.5 6.5 0 109.2 0"/>', side: '<rect x="4" y="5" width="16" height="14" rx="2.6"/><path d="M14.5 5v14"/>',
 };
 const svg = (k, cls = '') => `<svg class="mw-i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>`;
 const waves = '<span class="mw-wave" aria-hidden="true">' + [5, 9, 13, 8, 11, 6].map((h) => `<i style="--h:${h}"></i>`).join('') + '</span>';
 const bar = (t) => `<div class="mw-bar" aria-hidden="true"><i></i><i></i><i></i><span>${t}</span><b class="mw-seg"><u>Agent</u><s>Violet phone</s></b></div>`;
 const ASK = 'A camera app that keeps my pictures on the phone';
-const MODELS = [['On this Mac', 'runs offline · MLX', 'mac'], ['ChatGPT', 'your subscription', 'cloud'], ['Claude', 'your subscription', 'cloud'], ['Codex', 'your subscription', 'cloud']];
+const MODELS = [['On this Mac', 'private, no account · MLX', 'mac'], ['ChatGPT', 'on your ChatGPT plan', 'cloud'], ['Claude', 'on your Claude plan', 'cloud']];   /* (round 267, the owner: "why should there be Codex and ChatGPT, that's the same": Codex is ChatGPT's builder, on the same plan; the lines as the app's own picker says them, AgentState.swift) */
 const comp = (pill, cls = '') => `<div class="mw-comp ${cls}"${/mw-f/.test(cls) ? ' data-focus' : ''}><p class="mw-ask"><span class="mw-typed"></span><i class="mw-caret"></i><span class="mw-ph">Ask Violet</span></p><div class="mw-tools">${svg('plus', 'mw-plus')}<span class="mw-model">${pill}</span>${svg('mic')}<span class="mw-send">${waves}</span></div></div>`;
 
 const HTML = `<figure class="st-macwin mw" aria-label="Violet Agent on the Mac"><div class="mw-track">
@@ -37,13 +38,13 @@ const HTML = `<figure class="st-macwin mw" aria-label="Violet Agent on the Mac">
     <div class="mw-reply" data-at="0.9"><canvas class="mw-ring2" width="64" height="64" aria-hidden="true"></canvas><p>No phone needed: I’m building Camera on the emulator, here on your Mac.</p></div>
     <div class="mw-build" data-at="1.5"><p class="mw-bh"><i class="mw-spin"></i><b>Building</b> Camera<span class="mw-secs">0s</span></p>
       <p class="mw-step" data-at="1.7" data-done="2.6">Wrote it<i>${svg('check')}</i></p><p class="mw-step" data-at="2.6" data-done="3.8">Built it<i>${svg('check')}</i></p><p class="mw-step" data-at="3.8" data-done="4.8">On the emulator<i>${svg('check')}</i></p></div></div>
-    <div class="mw-emu" data-at="1.2" data-focus><p class="mw-emut">${svg('phone')}The emulator</p><div class="mw-dev"><i class="mw-cam"></i><div class="mw-scr"><span class="mw-vf"></span><span class="mw-shut"></span><small>Camera</small></div></div></div></div></section></div>
+    <div class="mw-emu" data-at="1.2" data-focus><div class="mw-eh"><p>Phone<small>VioletOS emulator · live</small></p><span class="mw-rk">${svg('power')}</span><span class="mw-rk">${svg('side')}</span></div><div class="mw-dev"><div class="mw-scr"><img class="mw-home" src="/screens/os/home.png" alt="" decoding="async"><div class="mw-camapp"><span class="mw-vf"></span><span class="mw-shut"></span></div></div></div><div class="mw-pb"><p><span>Building Camera</span><small class="mw-stg">Writing it</small></p><i class="mw-prog"><b></b></i></div></div></div></section></div>
 </div></figure>`;
 
 // caps: the words of each stage ({ h, p, key }), set over its window when they stand on it (stack)
 export function macDemo(host = document.body, caps = []) {
   host.insertAdjacentHTML('beforeend', HTML); const el = host.lastElementChild, track = el.querySelector('.mw-track'), cards = [...el.querySelectorAll('.mw-v')], wraps = [...el.querySelectorAll('.mw-card')], capEls = [...el.querySelectorAll('.mw-cap')], R = ring(90), R2 = ring(60);
-  const cv = el.querySelector('.mw-ring'), g = cv.getContext('2d'), cv2 = el.querySelector('.mw-ring2'), g2 = cv2.getContext('2d'), typed = el.querySelector('.mw-typed'), secs = el.querySelector('.mw-secs'), cyc = el.querySelector('.mw-cyc'), mrows = [...el.querySelectorAll('.mw-mrow')];
+  const cv = el.querySelector('.mw-ring'), g = cv.getContext('2d'), cv2 = el.querySelector('.mw-ring2'), g2 = cv2.getContext('2d'), typed = el.querySelector('.mw-typed'), secs = el.querySelector('.mw-secs'), prog = el.querySelector('.mw-prog b'), stg = el.querySelector('.mw-stg'), cyc = el.querySelector('.mw-cyc'), mrows = [...el.querySelectorAll('.mw-mrow')];
   const timed = [...el.querySelectorAll('[data-at]')];
   capEls.forEach((c, k) => { const w = caps[k]; if (!w) return; c.innerHTML = `<h2>${w.h}</h2>${w.p ? `<p>${w.p}</p>` : ''}${w.key ? `<a class="mw-key ${w.key[2] || ''}" href="${w.key[1]}"${/^https?:/.test(w.key[1]) ? ' target="_blank" rel="noopener"' : ''}>${w.key[0]}</a>` : ''}`; });
   let mode = '', capH = 0, measured = 0, railX = [], railW = [], qs = null, qv = 0;
@@ -93,7 +94,7 @@ export function macDemo(host = document.body, caps = []) {
     if (cur === 0) { const n = Math.max(0, Math.min(ASK.length, Math.floor((ts - 0.6) * 24))); if (typed.textContent.length !== n) typed.textContent = ASK.slice(0, n); el.classList.toggle('mw-typing', n > 0); R.set(n > 0 && n < ASK.length ? 'listen' : 'idle'); R.push(n > 0 && n < ASK.length ? 0.3 + 0.4 * Math.abs(Math.sin(now * 8.1)) : 0); R.step(dt); g.clearRect(0, 0, 240, 240); R.draw(g, 120, 120, 230, '#0f0f0f', 1); R.draw(g, 120, 120, 230, '#0f0f0f', 0.6); }
     if (cur === 1) { const m = Math.floor(Math.max(0, ts - 0.6) / 1.4) % MODELS.length; if (cyc.dataset.m !== String(m)) { cyc.dataset.m = String(m); cyc.style.setProperty('--m', m); mrows.forEach((r, k) => r.classList.toggle('sel', k === m)); } }
     el.classList.toggle('mw-started', cur === 2 && ts >= 1.7);
-    if (cur === 3) { R2.set(ts < 4.8 ? 'think' : 'idle'); R2.step(dt); g2.clearRect(0, 0, 64, 64); R2.draw(g2, 32, 32, 64, '#0f0f0f', 1); secs.textContent = `${Math.max(0, Math.floor(Math.min(ts, 4.8) - 1.5))}s`; el.classList.toggle('mw-built', ts >= 4.8); }
+    if (cur === 3) { R2.set(ts < 4.8 ? 'think' : 'idle'); R2.step(dt); g2.clearRect(0, 0, 64, 64); R2.draw(g2, 32, 32, 64, '#0f0f0f', 1); secs.textContent = `${Math.max(0, Math.floor(Math.min(ts, 4.8) - 1.5))}s`; prog.style.transform = `scaleX(${Math.max(0.06, Math.min(1, (ts - 1.5) / 3.3)).toFixed(3)})`; const sg = ts < 2.6 ? 'Writing it' : ts < 3.8 ? 'Building it' : 'Installing it'; if (stg.textContent !== sg) stg.textContent = sg; el.classList.toggle('mw-built', ts >= 4.8); }
   }
   return { el, update, focus };
 }
