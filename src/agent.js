@@ -538,12 +538,12 @@ function studioRow(c, y, a, k) { const now = performance.now() / 1000, dt = srT 
 function storeOS(c, t) { const mix = osPic('store-mix'), gm = osPic('store-mix-games'), sheet = osPic('store-add'); if (!ok(mix) || !ok(gm)) return false;
   // (round 230) opened, the Store is the OS's "mix" as it is on the phone
   if (t <= 0) { c.drawImage(mix, 0, 0, W, H); return true; }
-  const top0 = 112, rowY = 300, foot = 1338, a = clamp((t - STORE_T.come) / 0.5), k = clamp((t - STORE_T.come - 0.3) / (STORE_T.done - STORE_T.come - 0.3)), give = 180 * OUT(clamp((t - STORE_T.come) / 0.55));
-  c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H); c.drawImage(mix, 0, 0, W, 96, 0, 0, W, 96); c.drawImage(gm, 0, 0, W, 116, 0, top0, W, 116);
+  const top0 = 196, rowY = 360, foot = 1400, keyY = H - 52 - 126, a = clamp((t - STORE_T.come) / 0.5), k = clamp((t - STORE_T.come - 0.3) / (STORE_T.done - STORE_T.come - 0.3)), give = 180 * OUT(clamp((t - STORE_T.come) / 0.55));
+  c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H); c.drawImage(mix, 0, 0, W, 186, 0, 0, W, 186); c.drawImage(gm, 0, 0, W, 116, 0, top0, W, 116);   /* (round 251, the owner: "on top the Store's name, then everything lower, so Add an app at the foot has less room under it") */
   c.save(); c.beginPath(); c.rect(0, rowY - 8, W, foot - rowY + 8); c.clip(); c.drawImage(gm, 0, 116, W, foot - rowY, 0, rowY - 4 + give, W, foot - rowY);
   if (a > 0) studioRow(c, rowY, a, t < STORE_T.done ? k : 1 + (t - STORE_T.done)); c.restore();
   { const g = c.createLinearGradient(0, foot - 56, 0, foot); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, '#ffffff'); c.fillStyle = g; c.fillRect(0, foot - 56, W, 56); }
-  c.drawImage(gm, 0, foot, W, H - foot, 0, foot, W, H - foot);
+  c.drawImage(gm, 0, 1340, W, 138, 0, keyY - 6, W, 138); c.fillStyle = '#b5b5b5'; box(c, 312, H - 16, 96, 6, 3); c.fill();
   const up = OUT((t - SH.sheet) / 0.62) * (1 - INOUT((t - SH.shut) / 0.5)); if (up > 0.002 && ok(sheet)) { const cut = 1180; c.globalAlpha = up; c.drawImage(sheet, 0, 0, W, cut, 0, 0, W, cut); c.globalAlpha = 1; c.drawImage(sheet, 0, cut, W, H - cut, 0, cut + (1 - up) * (H - cut), W, H - cut);
     const shown = t < SH.type ? 0 : Math.min(REPO.length, Math.ceil(clamp((t - SH.type) / (SH.typed - SH.type)) * REPO.length)); if (shown > 0 && up > 0.98) { c.fillStyle = '#f0f0f0'; c.fillRect(48, 1316, 560, 46); c.fillStyle = '#0f0f0f'; font(c, 28); c.textBaseline = 'middle'; c.fillText(REPO.slice(0, shown), 52, 1340); c.textBaseline = 'alphabetic'; }
     const u = (t - SH.add) / 0.46, down = u > 0 && u < 1 ? Math.sin(Math.PI * Math.min(1, u)) : 0; if (down > 0) touchAt(c, 360, 1490, down); }
