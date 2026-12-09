@@ -532,13 +532,13 @@ function studioRow(c, y, a, k) { const now = performance.now() / 1000, dt = srT 
   c.fillStyle = '#f0f0f0'; box(c, 24, y, 672, 172, 38); c.fill();
   if (busy && k > 0) { c.save(); box(c, 24, y, 672, 172, 38); c.clip(); c.fillStyle = 'rgba(0, 0, 0, 0.035)'; c.fillRect(24, y, 672 * OUT(k), 172); c.restore(); }
   drawIcon(c, APP, DOTS_ROWS, 'rough', 0, 70, y + 64, 52, '#0f0f0f', false); c.textBaseline = 'alphabetic'; c.fillStyle = '#0f0f0f'; font(c, 30, 400, SFONT); c.fillText(APP, 158, y + 76); c.fillStyle = '#7a7a7a'; font(c, 26, 400, SFONT); c.fillText(busy ? 'Adding …' : 'Games · by you', 158, y + 114);
-  if (busy) { c.fillStyle = '#e4e4e4'; box(c, 548, y + 50, 116, 72, 36); c.fill(); SR.set('think'); SR.step(still ? 1 / 60 : dt); c.save(); c.translate(606, y + 86); c.scale(0.31, 0.31); for (let q = 0; q < 3; q++) SR.draw(c, 0, 0, 200, '#0f0f0f', 1); c.restore(); }
+  if (busy) { c.fillStyle = '#e4e4e4'; box(c, 548, y + 50, 116, 72, 36); c.fill(); SR.set('think'); SR.step(still ? 1 / 60 : dt); c.save(); c.translate(606, y + 86); c.scale(0.32, 0.32); for (let q = 0; q < 5; q++) SR.draw(c, 0, 0, 200, '#000000', 1);   /* (round 261: the loading ring darker still) */ c.restore(); }
   else { const pop = 1 + 0.06 * Math.sin(Math.PI * clamp((k - 1) * 4)); c.save(); c.translate(606, y + 86); c.scale(pop, pop); c.fillStyle = '#0f0f0f'; box(c, -58, -36, 116, 72, 36); c.fill(); c.fillStyle = '#ffffff'; font(c, 26, 500, SFONT); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('Open', 0, 1); c.restore(); }
   c.restore(); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; }
 function storeOS(c, t) { const mix = osPic('store-mix'), gm = osPic('store-mix-games'), sheet = osPic('store-add'); if (!ok(mix) || !ok(gm)) return false;
   // (round 230) opened, the Store is the OS's "mix" as it is on the phone
   if (t <= 0) { c.drawImage(mix, 0, 0, W, H); return true; }
-  const top0 = 196, rowY = 360, foot = 1400, keyY = H - 52 - 126, a = clamp((t - STORE_T.come) / 0.5), k = clamp((t - STORE_T.come - 0.3) / (STORE_T.done - STORE_T.come - 0.3)), give = 180 * OUT(clamp((t - STORE_T.come) / 0.55));
+  const top0 = 226, rowY = 392, foot = 1400,   /* (round 261, the owner: more room under the Store's name) */ keyY = H - 52 - 126, a = clamp((t - STORE_T.come) / 0.5), k = clamp((t - STORE_T.come - 0.3) / (STORE_T.done - STORE_T.come - 0.3)), give = 180 * OUT(clamp((t - STORE_T.come) / 0.55));
   c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H); c.drawImage(mix, 0, 0, W, 186, 0, 0, W, 186); c.drawImage(gm, 0, 0, W, 116, 0, top0, W, 116);   /* (round 251, the owner: "on top the Store's name, then everything lower, so Add an app at the foot has less room under it") */
   c.save(); c.beginPath(); c.rect(0, rowY - 8, W, foot - rowY + 8); c.clip(); c.drawImage(gm, 0, 116, W, foot - rowY, 0, rowY - 4 + give, W, foot - rowY);
   if (a > 0) studioRow(c, rowY, a, t < STORE_T.done ? k : 1 + (t - STORE_T.done)); c.restore();
