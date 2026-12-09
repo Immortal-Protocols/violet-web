@@ -573,3 +573,21 @@ html[data-design='studio'] .bx-t.lock { animation: st-grow 640ms var(--st-ease) 
    a speck of a pixel or two, denser, a little lighter on the whole */
 html[data-design='studio'][data-stground='stone'] body::after { opacity: calc(var(--n-stgr, .5) * 1.1); mix-blend-mode: multiply;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.35' numOctaves='2' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .3 0 0 0 0 .29 0 0 0 1.4 -.5'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E") 0 0 / 200px 200px; }
+/* (round 241, the owner: "can't see the buy text unless I hover") the black keys' words white, whatever else is chosen (a light ground's own) */
+html[data-design='studio']:not([data-stdark='dark'])[data-way] .bx-say .key.hot:not(.tone) { background: #0f0f0f !important; color: #f2f1ec !important; }
+html[data-design='studio']:not([data-stdark='dark'])[data-way] .bx-say .key.hot:not(.tone) * { color: inherit !important; }
+/* (round 241, the owner: "for the right side variant make it with black background, white font, not this line inside") bare's buy key filled */
+html[data-design='studio'][data-sthead='bare'][data-way] .bar .key.buy { border: 0 !important; background: #0f0f0f !important; color: #f2f1ec !important; padding: 0 14px !important; }
+html[data-design='studio'][data-sthead='bare'][data-way] .bar .key.buy b { height: auto; padding: 0; background: none !important; color: rgb(242 241 236 / .62) !important; }
+@media (hover: hover) and (pointer: fine) { html[data-design='studio'][data-sthead='bare'][data-way] .bar .key.buy:hover { background: #2a2a2a !important; } }
+/* (round 241, the owner: "the grow in on the boxes is not smooth, the easing, and a glitch as it settles, as if the blur re-renders") one
+   smooth ease-out (0.22, 1, 0.36, 1) over 720 ms, the blur and the size together to an explicit end, and the box keeps a zero blur after it,
+   so nothing changes how it is drawn the moment the animation ends */
+@keyframes st-grow2 { from { opacity: 0; filter: blur(8px); scale: 0.95; } to { opacity: 1; filter: blur(0px); scale: 1; } }
+html[data-design='studio'] :is(.bx-say.on, .bx-t.lock) { animation: st-grow2 720ms cubic-bezier(0.22, 1, 0.36, 1) both; filter: blur(0px); will-change: opacity, filter, scale; }
+@media (prefers-reduced-motion: reduce) { html[data-design='studio'] :is(.bx-say.on, .bx-t.lock) { animation: none; } }
+/* (round 241, the owner: "why is the film grain not moving?") the grain moves as film does: the layer a little larger than the window, set to
+   a new place eight times a second (a transform, so the page is not painted again) */
+@keyframes st-film { 0% { transform: translate(0, 0); } 12.5% { transform: translate(-37px, 21px); } 25% { transform: translate(18px, -44px); } 37.5% { transform: translate(-12px, -9px); } 50% { transform: translate(41px, 30px); } 62.5% { transform: translate(-29px, 47px); } 75% { transform: translate(7px, -27px); } 87.5% { transform: translate(-46px, -40px); } 100% { transform: translate(0, 0); } }
+html[data-design='studio']:is([data-stground='stone'], [data-stground='backdrop'], [data-stground='grain']) body::after { inset: -60px; animation: st-film 1s steps(1, end) infinite; will-change: transform; }
+@media (prefers-reduced-motion: reduce) { html[data-design='studio'] body::after { animation: none !important; } }

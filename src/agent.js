@@ -521,22 +521,15 @@ function osRow(c, y, k, t) { const a = clamp(k * 1.5), fillK = clamp((t - SH.min
 function storeTabs(c, on) { const X = [98, 228, 360, 491, 622], N = ['Top', 'Games', 'Tools', 'Media', 'All']; c.fillStyle = '#f0f0f0'; box(c, 24, 364, 672, 112, 56); c.fill();
   c.fillStyle = '#ffffff'; box(c, X[on] - 66, 372, 132, 96, 40); c.fill(); font(c, 28, 400, SFONT); c.textAlign = 'center'; c.textBaseline = 'alphabetic';
   N.forEach((n, i) => { c.fillStyle = i === on ? '#0f0f0f' : '#5f5f5f'; c.fillText(n, X[i], 430); }); c.textAlign = 'left'; }
-function storeOS(c, t) { const mix = osPic('store-mix'), gm = osPic('store-mix-games'), long = osPic('store-mix-long'), sheet = osPic('store-add'); if (!ok(mix) || !ok(gm)) return false;
-  // (round 230, the owner and the OS's chat: the Store is the OS's "mix", as it is on the phone (VioletOS studio-final19): opened, it is that screen.
-  // (round 238, the owner: "refine the animation there") as Earn points begins the Store is seen from its top, then goes down to its switch
-  // (0.8 s, eased out), Games is chosen there (the list crossfades to the games, 0.4 s), and only then your game comes in at the top of the
-  // list, the rows under it giving way; the switch stands lower, so the note at the top has room
-  if (t <= 0) { c.drawImage(mix, 0, 0, W, H); return true; }
-  const top0 = 180, foot = 1338, lead = STUDIO ? 1.0 : 0, tt = t - lead, n = arrived(tt), give = n > 0 ? SROW.pitch * sp(tt - ARRIVE[0], 0.84, 0.42) : 0;
-  const sc = STUDIO && ok(long) ? OUT(clamp((t - 35.62) / 0.8)) : 1, sw = STUDIO && ok(long) ? OUT(clamp((t - 36.3) / 0.4)) : 1, scroll = sc * (1316 - top0);
-  c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H);
-  c.save(); c.beginPath(); c.rect(0, 96, W, foot - 96); c.clip();
-  if (sw < 1) c.drawImage(long, 0, 0, W, Math.min(long.naturalHeight, 2000), 0, -scroll, W, Math.min(long.naturalHeight, 2000));   /* the All list as the Store is gone down */
-  if (sw > 0) { c.globalAlpha = sw; c.drawImage(gm, 0, 0, W, 116, 0, top0, W, 116); c.save(); c.beginPath(); c.rect(0, top0 + 116, W, foot - top0 - 116); c.clip(); c.fillStyle = '#ffffff'; c.fillRect(0, top0 + 116, W, foot); c.drawImage(gm, 0, 116, W, foot - top0, 0, top0 + 116 + give, W, foot - top0);
-    if (n > 0) osRow(c, SROW.y, clamp((tt - ARRIVE[0]) / 0.16), tt); c.restore(); c.globalAlpha = 1; }
-  c.restore(); c.drawImage(mix, 0, 0, W, 96, 0, 0, W, 96);
-  { const g = c.createLinearGradient(0, foot - 56, 0, foot); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, '#ffffff'); c.fillStyle = g; c.fillRect(0, foot - 56, W, 56); }
-  c.drawImage(gm, 0, foot, W, H - foot, 0, foot, W, H - foot);
+function storeOS(c, t) { const mix = osPic('store-mix'), sheet = osPic('store-add'); if (!ok(mix)) return false;
+  // (round 230) the Store is the OS's "mix", as it is on the phone (VioletOS studio-final19). (round 241, the owner: "mobile still has the wrong
+  // Store, weirdly spaced, the wrong one") it stays that page, its top as the OS opens it: your game comes into Yours, the first of its
+  // pictures (the others move along one place, 84 apart), the count goes from 5 to 6; nothing scrolls, no list of games
+  c.drawImage(mix, 0, 0, W, H); if (t <= 0) return true;
+  const tt = t - (STUDIO ? 1.0 : 0), a = clamp((tt - ARRIVE[0]) / 0.7), e = OUT(a);
+  if (a > 0) { c.save(); c.beginPath(); box(c, 24, 464, 560, 148, 40); c.clip(); c.fillStyle = '#f0f0f0'; c.fillRect(40, 492, 520, 92); c.drawImage(mix, 52, 492, 436, 92, 52 + 84 * e, 492, 436, 92); c.restore();
+    const pop = a < 1 ? 0.6 + 0.4 * OUT(clamp(a / 0.6)) + 0.08 * Math.sin(Math.PI * clamp((a - 0.4) / 0.6)) : 1; c.save(); c.globalAlpha = clamp(a * 1.6); c.translate(94, 538); c.scale(pop, pop); drawIcon(c, APP, DOTS_ROWS, 'rough', 0, -28, -28, 56, '#0f0f0f', false); c.restore(); c.globalAlpha = 1;
+    if (a > 0.5) { c.fillStyle = '#ffffff'; c.fillRect(630, 396, 40, 26); font(c, 26, 400, SFONT); c.textAlign = 'right'; c.textBaseline = 'alphabetic'; c.fillStyle = '#9a9a9a'; c.fillText('6', 664, 418); c.textAlign = 'left'; } }
   const up = OUT((t - SH.sheet) / 0.62) * (1 - INOUT((t - SH.shut) / 0.5)); if (up > 0.002 && ok(sheet)) { const cut = 1180; c.globalAlpha = up; c.drawImage(sheet, 0, 0, W, cut, 0, 0, W, cut); c.globalAlpha = 1; c.drawImage(sheet, 0, cut, W, H - cut, 0, cut + (1 - up) * (H - cut), W, H - cut);
     const shown = t < SH.type ? 0 : Math.min(REPO.length, Math.ceil(clamp((t - SH.type) / (SH.typed - SH.type)) * REPO.length)); if (shown > 0 && up > 0.98) { c.fillStyle = '#f0f0f0'; c.fillRect(48, 1316, 560, 46); c.fillStyle = '#0f0f0f'; font(c, 28); c.textBaseline = 'middle'; c.fillText(REPO.slice(0, shown), 52, 1340); c.textBaseline = 'alphabetic'; }
     const u = (t - SH.add) / 0.46, down = u > 0 && u < 1 ? Math.sin(Math.PI * Math.min(1, u)) : 0; if (down > 0) touchAt(c, 360, 1490, down); }
