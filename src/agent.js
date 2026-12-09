@@ -513,7 +513,10 @@ function storeTabs(c, on) { const X = [98, 228, 360, 491, 622], N = ['Top', 'Gam
 function storeOS(c, t) { const im = osPic('store'), sheet = osPic('store-add'); if (!ok(im)) return false; const PH = im.naturalHeight * (W / im.naturalWidth), keyAt = PH - 190, top = 500, foot = H - 190;
   c.drawImage(im, 0, 0, W, top, 0, 0, W, top); c.fillStyle = '#ffffff'; c.fillRect(0, top, W, H - top); if (t > 0) storeTabs(c, 1);   /* (round 213: your game comes into the Games tab) */
   const n = arrived(t), give = n > 0 ? SROW.pitch * sp(t - ARRIVE[0], 0.84, 0.42) : 0;
-  c.save(); c.beginPath(); c.rect(0, top, W, foot - top); c.clip(); c.drawImage(im, 0, top, W, foot - top, 0, top + give, W, foot - top); if (n > 0) osRow(c, SROW.y, clamp((t - ARRIVE[0]) / 0.16), t); c.restore();
+  c.save(); c.beginPath(); c.rect(0, top, W, foot - top); c.clip();
+  if (t > 0) { [0, 2, 4, 6, 8].forEach((j, k) => { const y = SROW.y + k * SROW.pitch + give; if (y > foot) return; c.drawImage(im, 0, SROW.y + j * SROW.pitch - 4, W, SROW.pitch, 0, y - 4, W, SROW.pitch); c.fillStyle = '#f0f0f0'; c.fillRect(38, y + 26, 80, 120); }); }   /* (round 214, the owner: in the Games tab, so only games, and no places: the Top list's numbers painted out) */
+  else c.drawImage(im, 0, top, W, foot - top, 0, top + give, W, foot - top);
+  if (n > 0) osRow(c, SROW.y, clamp((t - ARRIVE[0]) / 0.16), t); c.restore();
   c.drawImage(im, 0, keyAt, W, PH - keyAt, 0, foot, W, H - foot);
   const up = OUT((t - SH.sheet) / 0.62) * (1 - INOUT((t - SH.shut) / 0.5)); if (up > 0.002 && ok(sheet)) { const cut = 1180; c.globalAlpha = up; c.drawImage(sheet, 0, 0, W, cut, 0, 0, W, cut); c.globalAlpha = 1; c.drawImage(sheet, 0, cut, W, H - cut, 0, cut + (1 - up) * (H - cut), W, H - cut);
     const shown = t < SH.type ? 0 : Math.min(REPO.length, Math.ceil(clamp((t - SH.type) / (SH.typed - SH.type)) * REPO.length)); if (shown > 0 && up > 0.98) { c.fillStyle = '#f0f0f0'; c.fillRect(48, 1316, 560, 46); c.fillStyle = '#0f0f0f'; font(c, 28); c.textBaseline = 'middle'; c.fillText(REPO.slice(0, shown), 52, 1340); c.textBaseline = 'alphabetic'; }
@@ -782,11 +785,11 @@ const FAR = {};
 const BROWS = [['nskpaun', 26176, 0], ['wonderdawg', 8686, 1], ['Leanderlorenzo', 4620, 3], ['tovalind', 4410, 2], ['okonkwo-e', 3275, 4]], YOU0 = 4380, YOU1 = 4680;
 function boardOS(c, t) { const im = osPic('board'); if (!ok(im)) return false; const B = BOARD_T, PH = im.naturalHeight * (W / im.naturalWidth), top = 540, foot = H - 168, y0 = 544, P = 180, rowsY = (j) => y0 + j * P;
   // (round 213, "moving up is janky": one even climb) the points come in over the whole run; each pass is its own soft move of 0.9 s, begun as your points reach the one above
-  const p1 = softer(clamp((t - B.start - 0.45) / 0.9)), p2 = softer(clamp((t - B.start - 2.15) / 0.9)), pts = Math.round(YOU0 + 40 * p1 + 230 * p2 + 30 * softer(clamp((t - B.start - 3.2) / 0.8))), at = 4 - p1 - p2, lift = Math.max(Math.sin(Math.PI * p1), Math.sin(Math.PI * p2));
+  const cl = softer(clamp((t - B.start - 0.3) / 2.6)), pts = Math.round(lerp(YOU0, YOU1, cl)), p1 = smooth(clamp((pts - 4395) / 30)), p2 = smooth(clamp((pts - 4605) / 30)), at = 4 - 2 * cl, lift = Math.sin(Math.PI * cl);
   const grey = '#f0f0f0', ink = '#000000';
   c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H); c.drawImage(im, 0, 0, W, top, 0, 0, W, top);
   // the figure: the points still to come to pass the one above you
-  { const [nm, v] = p1 < 0.6 ? ['tovalind', 4410] : p2 < 0.6 ? ['Leanderlorenzo', 4620] : ['wonderdawg', 8686]; pointsHead(c, 0, Math.max(1, v - pts), `points to pass @${nm}`); }
+  { const [nm, v] = pts < 4410 ? ['tovalind', 4410] : pts < 4620 ? ['Leanderlorenzo', 4620] : ['wonderdawg', 8686]; pointsHead(c, 0, pts, `your points, ${(v - pts).toLocaleString('en-US')} more to pass @${nm}`); }   /* (round 214: the figure is your points; under it what it takes to pass the next one) */
   const row = (y, place, name, v, face, me) => { c.save(); box(c, 16, y, 688, 172, 40); c.clip(); c.fillStyle = me ? '#e6e6e6' : grey; c.fillRect(16, y, 688, 172);
       if (face != null) { c.save(); c.beginPath(); c.arc(600, y + 86, 46, 0, Math.PI * 2); c.clip(); c.drawImage(im, 554, rowsY(face) + 40, 92, 92, 554, y + 40, 92, 92); c.restore(); } else { c.fillStyle = ink; c.beginPath(); c.arc(600, y + 86, 44, 0, Math.PI * 2); c.fill(); c.fillStyle = '#ffffff'; font(c, 34, 400, SFONT); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('Y', 600, y + 88); }
       c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillStyle = ink; font(c, 64, 300, SFONT); c.fillText(String(place), 100, y + 110);
