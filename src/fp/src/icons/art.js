@@ -299,3 +299,5 @@ export function artRows(rows, set) {
 }
 // (violet-site, round 185, part of the same addition) a marker path on 100 through rough's own passes and torn edge
 export const artMarker = (d, dots = []) => ROUGH.rough(d, dots, 1, 0);
+// (violet-site round 220) the rough marker with a seed of its own, for a picture's boil frames outside the named set (the bar's tree)
+export const artMarkerSeed = (d, dots = [], seed = 0) => ROUGH.rough(d, dots, 1, seed);
