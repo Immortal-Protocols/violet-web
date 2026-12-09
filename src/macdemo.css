@@ -77,3 +77,24 @@ html body figure.st-macwin .mw-v [data-at] { opacity: 0; translate: 0 0.8cqw; tr
 @keyframes mw-blink { 50% { opacity: 0; } }
 @keyframes mw-spin { to { rotate: 1turn; } }
 @media (prefers-reduced-motion: reduce) { html body figure.st-macwin.mw * { animation: none !important; transition: none !important; } }
+/* (round 216) each window with its words standing on it (stack, the default): one piece, the words' box sharing the window's top edge, no line
+   to it and no second frame; the row goes window to window. Alternate (desktop): one window at a time, left then right, the words beside it */
+html body figure.st-macwin .mw-card { flex: none; display: flex; flex-direction: column; }
+html body figure.st-macwin .mw-cap { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 24px; padding: 20px 24px 20px 26px; pointer-events: auto;
+  background: rgb(255 255 255 / .12); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: inset 1.5px 1.5px 0 var(--st-ink, #0f0f0f), inset -1.5px 0 0 var(--st-ink, #0f0f0f); }
+html body figure.st-macwin .mw-cap h2 { grid-column: 1; font: var(--st-hw, 300) 30px/1.08 var(--st-display, inherit); letter-spacing: var(--st-ht, -0.02em); color: var(--st-ink, #0f0f0f); }
+html body figure.st-macwin .mw-cap p { grid-column: 1; margin-top: 6px; font: var(--st-bw, 400) 16px/22px var(--st-sans, inherit); color: rgb(15 15 15 / .64); }
+html body figure.st-macwin .mw-cap .mw-key { grid-column: 2; grid-row: 1 / span 2; display: grid; place-items: center; height: 46px; padding: 0 22px; background: var(--st-ink, #0f0f0f); color: #fff; font: 400 14px/1 'Space Mono', ui-monospace, monospace; text-decoration: none; white-space: nowrap; touch-action: manipulation; }
+html body figure.st-macwin .mw-cap .mw-key.quiet { background: rgb(255 255 255 / .9); color: var(--st-ink, #0f0f0f); }
+@media (hover: hover) and (pointer: fine) { html body figure.st-macwin .mw-cap .mw-key:hover { background: #2a2a2a; } html body figure.st-macwin .mw-cap .mw-key.quiet:hover { background: #fff; } }
+html body figure.st-macwin .mw-cap .mw-key:focus-visible { outline: 2px solid var(--st-ink, #0f0f0f); outline-offset: 3px; }
+html body figure.st-macwin[data-mode='stack'] .mw-v { border-radius: 0 0 1.2cqw 1.2cqw; }
+html body figure.st-macwin[data-mode='alternate'] .mw-card { position: absolute; top: 0; }
+html body figure.st-macwin[data-mode='alternate'] .mw-cap { display: none; }
+html body figure.st-macwin.mw-ph .mw-cap { grid-template-columns: 1fr; padding: 16px 18px; } html body figure.st-macwin.mw-ph .mw-cap h2 { font-size: 26px; }
+html body figure.st-macwin.mw-ph .mw-cap p { font-size: 15px; line-height: 20px; } html body figure.st-macwin.mw-ph .mw-cap .mw-key { grid-column: 1; grid-row: auto; margin-top: 12px; height: 44px; }
+html body figure.st-macwin.mw.mw-ph { top: calc(max(10px, env(safe-area-inset-top)) + 76px) !important; }
+/* the page's own box for these stages is not needed when the words stand on the windows */
+html[data-stmac='stack'] .bx-say.mac-say, html[data-stmac='stack'] .bx-wire.mac-wire { display: none !important; }
+@media (max-width: 820px) { .bx-say.mac-say { display: none !important; } }
+html[data-macon='1'] :is(.bx-wire, .bx-t) { opacity: 0 !important; transition: opacity 200ms ease; }

@@ -19,39 +19,46 @@ const MODELS = [['On this Mac', 'runs offline · MLX', 'mac'], ['ChatGPT', 'your
 const comp = (pill, cls = '') => `<div class="mw-comp ${cls}"><p class="mw-ask"><span class="mw-typed"></span><i class="mw-caret"></i><span class="mw-ph">Ask Violet</span></p><div class="mw-tools">${svg('plus', 'mw-plus')}<span class="mw-model">${pill}</span>${svg('mic')}<span class="mw-send">${waves}</span></div></div>`;
 
 const HTML = `<figure class="st-macwin mw" aria-label="Violet Agent on the Mac"><div class="mw-track">
-  <section class="mw-v" data-v="0">${bar('Violet Agent')}<div class="mw-in mw-c">
+  <div class="mw-card"><div class="mw-cap"></div><section class="mw-v" data-v="0">${bar('Violet Agent')}<div class="mw-in mw-c">
     <canvas class="mw-ring" width="240" height="240" aria-hidden="true"></canvas><h3>What should we make?</h3>
     ${comp('<span>Violet with ChatGPT</span>')}
-    <div class="mw-chips"><span>${svg('flag')}A camera app <em>450 pt</em></span><span>${svg('flag')}A messages app <em>400 pt</em></span></div></div></section>
-  <section class="mw-v" data-v="1">${bar('Violet Agent')}<div class="mw-in">
+    <div class="mw-chips"><span>${svg('flag')}A camera app <em>450 pt</em></span><span>${svg('flag')}A messages app <em>400 pt</em></span></div></div></section></div>
+  <div class="mw-card"><div class="mw-cap"></div><section class="mw-v" data-v="1">${bar('Violet Agent')}<div class="mw-in">
     <div class="mw-menu" data-at="0.2"><h6>Local</h6>${MODELS.map(([n, d, ic], k) => `${k === 1 ? '<h6>Frontier</h6>' : ''}<p class="mw-mrow" data-m="${k}">${svg(ic)}<span>${n}<small>${d}</small></span><i>${svg('check')}</i></p>`).join('')}</div>
-    ${comp(`<span class="mw-cyc">${MODELS.map(([n]) => `<span>${n === 'On this Mac' ? 'Violet on this Mac' : 'Violet with ' + n}</span>`).join('')}</span>`, 'mw-low')}</div></section>
-  <section class="mw-v" data-v="2">${bar('Missions')}<div class="mw-in">
+    ${comp(`<span class="mw-cyc">${MODELS.map(([n]) => `<span>${n === 'On this Mac' ? 'Violet on this Mac' : 'Violet with ' + n}</span>`).join('')}</span>`, 'mw-low')}</div></section></div>
+  <div class="mw-card"><div class="mw-cap"></div><section class="mw-v" data-v="2">${bar('Missions')}<div class="mw-in">
     <div class="mw-mhead"><p>Missions<small>start one here, your agent builds it</small></p><b>4,380<small>pt</small></b></div>
     <p class="mw-tabs"><u>Apps</u><s>OS</s><s>Security</s></p>
-    ${[['A camera app', 'Apps · Medium', 450], ['A messages app', 'Apps · Medium', 400], ['Battery monitor', 'OS · Small', 250], ['File safety', 'Security · Boss', 480]].map(([n, d, p], k) => `<div class="mw-mis${k === 0 ? ' mw-first' : ''}" data-at="${(0.15 + k * 0.1).toFixed(2)}">${svg('flag')}<p>${n}<small>${d}</small></p><b>+${p} pt</b><kbd>${k === 0 ? '<span class="mw-go">Start</span><span class="mw-on"><i class="mw-spin"></i>Building</span>' : 'Start'}</kbd></div>`).join('')}</div></section>
-  <section class="mw-v" data-v="3">${bar('Violet Agent')}<div class="mw-in mw-split"><div class="mw-chat">
+    ${[['A camera app', 'Apps · Medium', 450], ['A messages app', 'Apps · Medium', 400], ['Battery monitor', 'OS · Small', 250], ['File safety', 'Security · Boss', 480]].map(([n, d, p], k) => `<div class="mw-mis${k === 0 ? ' mw-first' : ''}" data-at="${(0.15 + k * 0.1).toFixed(2)}">${svg('flag')}<p>${n}<small>${d}</small></p><b>+${p} pt</b><kbd>${k === 0 ? '<span class="mw-go">Start</span><span class="mw-on"><i class="mw-spin"></i>Building</span>' : 'Start'}</kbd></div>`).join('')}</div></section></div>
+  <div class="mw-card"><div class="mw-cap"></div><section class="mw-v" data-v="3">${bar('Violet Agent')}<div class="mw-in mw-split"><div class="mw-chat">
     <div class="mw-mission" data-at="0"><span>${svg('flag')}</span><p><small>Mission · Apps</small>A camera app</p><b>450<small>pt</small></b></div>
     <p class="mw-me" data-at="0.3">Build it for my phone. I don’t have it yet.</p>
     <div class="mw-reply" data-at="0.9"><canvas class="mw-ring2" width="64" height="64" aria-hidden="true"></canvas><p>No phone needed: I’m building Camera on the emulator, here on your Mac.</p></div>
     <div class="mw-build" data-at="1.5"><p class="mw-bh"><i class="mw-spin"></i><b>Building</b> Camera<span class="mw-secs">0s</span></p>
       <p class="mw-step" data-at="1.7" data-done="2.6">Wrote it<i>${svg('check')}</i></p><p class="mw-step" data-at="2.6" data-done="3.8">Built it<i>${svg('check')}</i></p><p class="mw-step" data-at="3.8" data-done="4.8">On the emulator<i>${svg('check')}</i></p></div></div>
-    <div class="mw-emu" data-at="1.2"><p class="mw-emut">${svg('phone')}The emulator</p><div class="mw-dev"><i class="mw-cam"></i><div class="mw-scr"><span class="mw-vf"></span><span class="mw-shut"></span><small>Camera</small></div></div></div></div></section>
+    <div class="mw-emu" data-at="1.2"><p class="mw-emut">${svg('phone')}The emulator</p><div class="mw-dev"><i class="mw-cam"></i><div class="mw-scr"><span class="mw-vf"></span><span class="mw-shut"></span><small>Camera</small></div></div></div></div></section></div>
 </div></figure>`;
 
-export function macDemo(host = document.body) {
-  host.insertAdjacentHTML('beforeend', HTML); const el = host.lastElementChild, track = el.querySelector('.mw-track'), cards = [...el.querySelectorAll('.mw-v')], R = ring(90), R2 = ring(60);
+// caps: the words of each stage ({ h, p, key }), set over its window when they stand on it (stack)
+export function macDemo(host = document.body, caps = []) {
+  host.insertAdjacentHTML('beforeend', HTML); const el = host.lastElementChild, track = el.querySelector('.mw-track'), cards = [...el.querySelectorAll('.mw-v')], wraps = [...el.querySelectorAll('.mw-card')], capEls = [...el.querySelectorAll('.mw-cap')], R = ring(90), R2 = ring(60);
   const cv = el.querySelector('.mw-ring'), g = cv.getContext('2d'), cv2 = el.querySelector('.mw-ring2'), g2 = cv2.getContext('2d'), typed = el.querySelector('.mw-typed'), secs = el.querySelector('.mw-secs'), cyc = el.querySelector('.mw-cyc'), mrows = [...el.querySelectorAll('.mw-mrow')];
   const timed = [...el.querySelectorAll('[data-at]')];
+  capEls.forEach((c, k) => { const w = caps[k]; if (!w) return; c.innerHTML = `<h2>${w.h}</h2>${w.p ? `<p>${w.p}</p>` : ''}${w.key ? `<a class="mw-key ${w.key[2] || ''}" href="${w.key[1]}"${/^https?:/.test(w.key[1]) ? ' target="_blank" rel="noopener"' : ''}>${w.key[0]}</a>` : ''}`; });
+  let mode = 'stack', capH = 0;
   let cur = -1, t0 = 0, last = 0, W = 0, cw = 0, ch = 0, z = 1, phone = false;
   const size = () => { const w = innerWidth; if (w === W) return; W = w; phone = w <= 820; cw = phone ? w * 0.86 : Math.min(w * 0.5, 820); ch = phone ? Math.min(innerHeight * 0.58, 520) : cw / 1.48; const unit = phone ? cw / 36 : cw / 86; z = unit / (w / 100);
-    el.classList.toggle('mw-ph', phone); el.style.height = `${ch}px`; cards.forEach((c) => { c.style.zoom = String(z); c.style.width = `${cw / z}px`; c.style.height = `${ch / z}px`; }); };
-  const focus = () => (cards[cur] || cards[0]).getBoundingClientRect();
+    el.classList.toggle('mw-ph', phone); cards.forEach((c) => { c.style.zoom = String(z); c.style.width = `${cw / z}px`; c.style.height = `${ch / z}px`; }); wraps.forEach((w) => { w.style.width = `${cw}px`; }); capH = 0; };
+  const focus = () => (cards[Math.max(0, cur)] || cards[0]).getBoundingClientRect();
   // q: where the page is among the windows (0 … 3, between them on the way); vis: how much of the section is in
-  function update(q, vis, now = performance.now() / 1000) {
-    const dt = last ? Math.min(0.05, now - last) : 0; last = now; if (vis < 0.002) { cur = -1; return; } size();
-    const gap = phone ? 14 : 40, mid = phone ? W / 2 : W * 0.31; track.style.transform = `translate3d(${(mid - cw / 2 - q * (cw + gap)).toFixed(1)}px, 0, 0)`; track.style.gap = `${gap}px`;
-    cards.forEach((c, k) => { const d = Math.min(1, Math.abs(q - k)); c.style.opacity = (1 - 0.62 * d).toFixed(3); });
+  // q: where the page is among the windows (0 … 3, between them on the way); vis: how much of the section is in; m: 'stack' (the words on each window,
+  // the row going from one to the next) or 'alternate' (one window at a time, at the left, then the right, the words beside it with the line)
+  function update(q, vis, m = 'stack', now = performance.now() / 1000) {
+    const dt = last ? Math.min(0.05, now - last) : 0; last = now; if (vis < 0.002) { cur = -1; return; } size(); mode = phone ? 'stack' : m; el.dataset.mode = mode;
+    if (!capH && mode === 'stack') capH = Math.max(...capEls.map((c) => c.offsetHeight)); el.style.height = `${ch + (mode === 'stack' ? capH : 0)}px`;
+    if (mode === 'stack') { const gap = phone ? 14 : 48, mid = phone ? W / 2 : W / 2; track.style.transform = `translate3d(${(mid - cw / 2 - q * (cw + gap)).toFixed(1)}px, 0, 0)`; track.style.gap = `${gap}px`;
+      wraps.forEach((c, k) => { const d = Math.min(1, Math.abs(q - k)); c.style.opacity = (1 - 0.7 * d).toFixed(3); c.style.transform = ''; c.style.left = ''; }); }
+    else { track.style.transform = 'none'; const H = innerHeight; wraps.forEach((c, k) => { const d = q - k, a = Math.max(0, 1 - Math.abs(d) * 1.25), e = a * a * (3 - 2 * a); c.style.left = `${k % 2 ? W - W * 0.05 - cw : W * 0.05}px`; c.style.opacity = e.toFixed(3); c.style.transform = `translate3d(0, ${(-d * H * 0.55).toFixed(1)}px, 0)`; }); }
     const a = Math.max(0, Math.min(cards.length - 1, Math.round(q))); if (a !== cur) { cur = a; t0 = now; cards.forEach((c, k) => c.classList.toggle('cur', k === a)); el.dataset.step = String(a); }
     const ts = now - t0;
     for (const x of timed) { const own = +(x.closest('.mw-v')?.dataset.v ?? -1); x.classList.toggle('in', own === cur && ts >= +x.dataset.at); if (x.dataset.done) x.classList.toggle('done', own === cur && ts >= +x.dataset.done); }
