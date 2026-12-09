@@ -607,3 +607,10 @@ html[data-design='studio'][data-sthead='bare'][data-way] .bar .key.buy > span:no
 html[data-design='studio'][data-sthead='bare'][data-way] .bar .key.buy b { display: inline-flex !important; align-items: center; height: auto !important; padding: 0 12px !important; border-radius: 0 !important; background: var(--st-ink) !important; color: #f2f1ec !important; font: inherit !important; }
 @media (hover: hover) and (pointer: fine) { html[data-design='studio'][data-sthead='bare'][data-way] .bar .key.buy { transition: background-color 160ms ease, color 160ms ease; } html[data-design='studio'][data-sthead='bare'][data-way] .bar .key.buy:hover { background: var(--st-ink) !important; } html[data-design='studio'][data-sthead='bare'][data-way] .bar .key.buy:hover > span:not(.st-tree) { color: #f2f1ec !important; } }
 html[data-design='studio'][data-sthead='bare'][data-way] .bar .key.buy b { opacity: 1 !important; }
+
+/* (round 246, the owner: "add very slight film grain over everything") a fine moving grain over the whole page, the handset, the boxes and the
+   bar too: a layer above all that takes no touch, soft-light so it neither greys nor darkens, at 8% (#stog); it moves as the ground's does */
+html[data-design='studio']::after { content: ''; position: fixed; inset: -60px; z-index: 2147483000; pointer-events: none; opacity: var(--n-stog, .08); mix-blend-mode: soft-light;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.25' numOctaves='2' seed='23' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E") 0 0 / 200px 200px;
+  animation: st-film 1s steps(1, end) infinite; will-change: transform; }
+@media (prefers-reduced-motion: reduce) { html[data-design='studio']::after { animation: none; } }
