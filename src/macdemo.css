@@ -75,10 +75,14 @@ html body figure.st-macwin .mw-rk { display: grid; place-items: center; width: 2
 html body figure.st-macwin .mw-dev { flex: 1; min-height: 0; display: grid; place-items: center; padding: 0.6cqw 0; }
 html body figure.st-macwin .mw-scr { position: relative; height: 100%; max-width: 100%; aspect-ratio: 0.462; padding: 2.6%; border-radius: 13% / 5.85%; background: #0f0f0f; box-shadow: inset 0 0 0 0.08cqw rgb(0 0 0 / .06); box-sizing: border-box; }
 html body figure.st-macwin .mw-home, html body figure.st-macwin .mw-camapp { position: absolute; inset: 1.2% 2.6%; border-radius: 11.6% / 5.2%; object-fit: cover; }
-html body figure.st-macwin img.mw-home { inset: auto; left: 2.6%; top: 1.2%; width: 94.8%; height: 97.6%; opacity: 1; scale: 1; transition: none; will-change: auto; }   /* (over the older window pictures' rule, .st-macwin img, that keeps a picture hidden until it is its turn) */
-html body figure.st-macwin .mw-camapp { background: #000; opacity: 0; transition: opacity 600ms var(--e); overflow: hidden; } html body figure.st-macwin.mw-built .mw-camapp { opacity: 1; }
-html body figure.st-macwin .mw-vf { position: absolute; inset: 14% 0 24%; background: radial-gradient(120% 80% at 30% 35%, #8c8a84, #3c3b38 60%, #1d1d1c); }
-html body figure.st-macwin .mw-shut { position: absolute; left: 50%; bottom: 7%; width: 22%; aspect-ratio: 1; translate: -50% 0; border-radius: 50%; background: #fff; box-shadow: 0 0 0 0.25cqw #000, 0 0 0 0.45cqw #fff; }
+/* (round 271, the owner: "the camera is weird, it should just pop up as a new app on the home screen") the phone stays on its Home (the emulator's
+   own, its last row with one free place), and once built the new app's tile pops into that place at the right */
+html body figure.st-macwin .mw-os { position: absolute; left: 2.6%; top: 1.2%; width: 94.8%; height: 97.6%; border-radius: 11.6% / 5.2%; overflow: hidden; background: #fff; }
+html body figure.st-macwin .mw-os img { position: absolute; opacity: 1; scale: 1; transition: none; will-change: auto; }
+html body figure.st-macwin .mw-os img.mw-home { inset: 0; width: 100%; height: 100%; object-fit: fill; }
+html body figure.st-macwin .mw-os img.mw-newapp { left: 50.556%; top: 90%; width: 46.111%; height: 9.5%; inset: auto; left: 50.556%; top: 90%; object-fit: fill; opacity: 0; scale: 0.6; transition: opacity 260ms var(--e), scale 560ms cubic-bezier(0.34, 1.5, 0.64, 1); }
+html body figure.st-macwin.mw-built .mw-os img.mw-newapp { opacity: 1; scale: 1; }
+@media (prefers-reduced-motion: reduce) { html body figure.st-macwin .mw-os img.mw-newapp { scale: 1; transition: opacity 200ms ease; } }
 html body figure.st-macwin .mw-pb { flex: none; display: grid; gap: 0.55cqw; padding-top: 0.6cqw; transition: opacity 400ms var(--e); } html body figure.st-macwin.mw-built .mw-pb { opacity: 0; }
 html body figure.st-macwin .mw-pb p { display: flex; align-items: baseline; gap: 0.8cqw; font-size: 1.05cqw; color: var(--i); } html body figure.st-macwin .mw-pb small { margin-left: auto; font-size: 0.98cqw; color: rgb(0 0 0 / .56); }
 html body figure.st-macwin .mw-prog { display: block; height: 0.25cqw; border-radius: 99px; background: rgb(0 0 0 / .059); overflow: hidden; } html body figure.st-macwin .mw-prog b { display: block; height: 100%; border-radius: 99px; background: var(--i); transform-origin: 0 50%; transform: scaleX(0.06); transition: transform 300ms linear; }
