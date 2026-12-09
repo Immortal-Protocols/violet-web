@@ -532,7 +532,7 @@ function studioRow(c, y, a, k) { const now = performance.now() / 1000, dt = srT 
   c.fillStyle = '#f0f0f0'; box(c, 24, y, 672, 172, 38); c.fill();
   if (busy && k > 0) { c.save(); box(c, 24, y, 672, 172, 38); c.clip(); c.fillStyle = 'rgba(0, 0, 0, 0.035)'; c.fillRect(24, y, 672 * OUT(k), 172); c.restore(); }
   drawIcon(c, APP, DOTS_ROWS, 'rough', 0, 70, y + 64, 52, '#0f0f0f', false); c.textBaseline = 'alphabetic'; c.fillStyle = '#0f0f0f'; font(c, 30, 400, SFONT); c.fillText(APP, 158, y + 76); c.fillStyle = '#7a7a7a'; font(c, 26, 400, SFONT); c.fillText(busy ? 'Adding …' : 'Games · by you', 158, y + 114);
-  if (busy) { c.fillStyle = '#e4e4e4'; box(c, 548, y + 50, 116, 72, 36); c.fill(); SR.set('think'); SR.step(still ? 1 / 60 : dt); c.save(); c.translate(606, y + 86); c.scale(0.3, 0.3); for (let q = 0; q < 2; q++) SR.draw(c, 0, 0, 200, '#0f0f0f', 1); c.restore(); }
+  if (busy) { c.fillStyle = '#e4e4e4'; box(c, 548, y + 50, 116, 72, 36); c.fill(); SR.set('think'); SR.step(still ? 1 / 60 : dt); c.save(); c.translate(606, y + 86); c.scale(0.31, 0.31); for (let q = 0; q < 3; q++) SR.draw(c, 0, 0, 200, '#0f0f0f', 1); c.restore(); }
   else { const pop = 1 + 0.06 * Math.sin(Math.PI * clamp((k - 1) * 4)); c.save(); c.translate(606, y + 86); c.scale(pop, pop); c.fillStyle = '#0f0f0f'; box(c, -58, -36, 116, 72, 36); c.fill(); c.fillStyle = '#ffffff'; font(c, 26, 500, SFONT); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('Open', 0, 1); c.restore(); }
   c.restore(); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; }
 function storeOS(c, t) { const mix = osPic('store-mix'), gm = osPic('store-mix-games'), sheet = osPic('store-add'); if (!ok(mix) || !ok(gm)) return false;
