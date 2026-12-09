@@ -617,3 +617,16 @@ html[data-design='studio']::after { content: ''; position: fixed; inset: -60px; 
 /* (round 247, the owner: "you should not see the frame through the melt on the phone's opening") the grow-in holds only its start (backwards):
    once played, the frame and the box are what their own rules say again (the opening's frame hidden by --open, a box's own fading) */
 html[data-design='studio'] :is(.bx-say.on, .bx-t.lock) { animation-fill-mode: backwards !important; }
+
+/* (round 248, the owner, on his phone: "the transition from Built different does not feel smooth when its text disappears … swiping through apps,
+   OS, security feels laggy") the boxes keep one way of being drawn as they come and go (a zero blur on every box, not only on the one shown), and on a
+   phone they grow in without the blur (opacity and size only: a blurred layer is costly on a phone and dropped frames) */
+@media (min-width: 821px) { html[data-design='studio'] :is(.bx-say, .bx-t) { filter: blur(0px); } }
+@keyframes st-grow-ph { from { opacity: 0; scale: 0.96; } to { opacity: 1; scale: 1; } }
+@media (max-width: 820px) {
+  html[data-design='studio'] :is(.bx-say.on, .bx-t.lock) { animation: st-grow-ph 520ms cubic-bezier(0.22, 1, 0.36, 1) backwards !important; filter: none !important; will-change: opacity, transform; }
+  html[data-design='studio'] .bx-say { filter: none !important; }
+  /* (round 248, the owner: "the boxes on mobile at the top can move more up, then better spacing") the top box just under the bar's line */
+  html[data-design='studio'][data-way='box'] .bx-say[data-at='top'] { top: calc(max(10px, env(safe-area-inset-top)) + 54px) !important; left: 12px !important; right: 12px !important; }
+  html[data-design='studio'][data-sthead='bare'][data-way='box'] .bx-say[data-at='top'] { top: calc(env(safe-area-inset-top) + 56px) !important; }
+}
