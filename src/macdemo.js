@@ -82,7 +82,7 @@ export function macDemo(host = document.body) {
   const focus = () => { const v = views[cur] || views[0], f = v && v.querySelector('[data-focus]'); return f ? f.getBoundingClientRect() : null; };
   // q: where the page is among the four stages (0 to 3, between them on the way); vis: how much of the window is in
   function update(q, vis, now = performance.now() / 1000) {
-    const dt = last ? Math.min(0.05, now - last) : 0; last = now; if (vis < 0.002) { cur = -1; return; }
+    const dt = last ? Math.min(0.05, now - last) : 0; last = now; if (vis < 0.002) { if (cur !== -1) views.forEach((v) => { v.style.visibility = 'hidden'; }); cur = -1; return; }   /* (a view's own visibility would show through the hidden window)*/
     const a = Math.max(0, Math.min(3, Math.round(q))); if (a !== cur) { cur = a; t0 = now; el.dataset.step = String(a); views.forEach((v, k) => v.classList.toggle('cur', k === a)); }
     const ts = now - t0;
     views.forEach((v, k) => { const w = Math.max(0, Math.min(1, 1 - Math.abs(q - k) * 1.9)), e = w * w * (3 - 2 * w); v.style.opacity = e.toFixed(3); v.style.visibility = e > 0.002 ? 'visible' : 'hidden'; v.style.transform = `translate3d(0, ${((k - q) * 18).toFixed(1)}px, 0)`; });

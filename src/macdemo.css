@@ -115,3 +115,6 @@ html body figure.st-macwin .mw-pairv h3 { margin-top: 2cqw; }
 html body figure.st-macwin .mw-pairv .mw-seg2 { display: flex; margin-top: 2cqw; padding: 0.3cqw; border-radius: 99px; background: var(--t); font-size: 1.2cqw; } html body figure.st-macwin .mw-pairv .mw-seg2 :is(b, span) { padding: 0.4cqw 1.4cqw; border-radius: 99px; font-weight: 400; color: var(--so); } html body figure.st-macwin .mw-pairv .mw-seg2 b { background: var(--g); color: var(--i); }
 html body figure.st-macwin .mw-pairv .mw-code { background: var(--t); } html body figure.st-macwin .mw-pairv .mw-ok { background: var(--t); }
 html body figure.st-macwin .mw-pairv .mw-steps { color: var(--so); } html body figure.st-macwin .mw-pairv .mw-steps b { background: var(--t); color: var(--i); }
+/* (round 207) on the x-ray Mac's screen (src/macx.js sets its matrix3d each frame): the window's own box at the origin, drawn at 1000 wide */
+html body figure.st-macwin.mw.mx { left: 0 !important; right: auto !important; top: 0 !important; translate: none !important; width: 1000px !important; transform-origin: 0 0 !important; transition: none !important; box-shadow: none !important; border-radius: 0.5cqw; }
+.st-macx { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 1; pointer-events: none; visibility: hidden; }

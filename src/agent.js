@@ -820,8 +820,8 @@ const PROMPTS = ['Strengthen the security', 'Optimize the OS', 'Build the apps']
 function promptsScreen(c) { const now = performance.now() / 1000, dt = prT < 0 ? 0 : Math.min(0.05, now - prT); prT = now; const per = 3.2, q = Math.floor(now / per) % PROMPTS.length, u = (now % per) / per, text = PROMPTS[q], words = text.split(' ');
   const said = clamp(u / 0.4) * words.length, out = smooth((u - 0.86) / 0.14); PR.set('listen'); PR.push(u < 0.42 ? 0.4 + 0.5 * Math.abs(Math.sin(now * 9.3) * Math.sin(now * 3.1)) : 0.12); PR.step(still ? 1 / 60 : dt);
   c.fillStyle = NIGHT; c.fillRect(0, 0, W, H); studioBar(c, NIGHT, NTEXT, NTEXT2); PR.draw(c, 360, 600, 380, NTEXT, 1); PR.draw(c, 360, 600, 380, NTEXT, 1);
-  font(c, 84, 400); c.textBaseline = 'alphabetic'; const all = lines(c, text, 620); let i = 0;
-  all.forEach((l, li) => { let lx = 360 - c.measureText(l).width / 2; for (const w of l.split(' ')) { const age = clamp(said - i); if (age > 0) { c.globalAlpha = OUT(age * 1.5) * (1 - out); c.fillStyle = NTEXT; c.fillText(w, lx, 980 + li * 96 + (1 - OUT(age * 1.5)) * 14 - out * 26); } lx += c.measureText(w + ' ').width; i++; } });
+  font(c, 56, 400); c.textBaseline = 'alphabetic'; const all = lines(c, text, 620); let i = 0;
+  all.forEach((l, li) => { let lx = 360 - c.measureText(l).width / 2; for (const w of l.split(' ')) { const age = clamp(said - i); if (age > 0) { c.globalAlpha = OUT(age * 1.5) * (1 - out); c.fillStyle = NTEXT; c.fillText(w, lx, 960 + li * 66); }   /* (round 207: the words only fade, in and out: moving up and down they read as the handset wiggling) */ lx += c.measureText(w + ' ').width; i++; } });
   c.globalAlpha = 1; }
 function sceneScreen(c, scene, k, S) {
   if (scene === 'prompts') { if (!STUDIO) return false; promptsScreen(c); return true; }

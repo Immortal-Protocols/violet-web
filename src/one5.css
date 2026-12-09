@@ -425,3 +425,15 @@ html[data-design='studio'] .bar .st-list a small { font: 400 11px/1 'Space Mono'
 @media (max-width: 820px) { html[data-design='studio']:is([data-sthead='kit'], [data-sthead='kit full']) .bar .st-list:not([hidden]) { width: auto; left: 0; } html[data-design='studio']:is([data-sthead='kit'], [data-sthead='kit full']) .bar .st-list a { height: 50px; } }
 /* (round 206) the app's window is live now (src/macdemo.js): its own frame of ink, no picture bar */
 .st-macwin.mw { box-shadow: 0 0 0 1.5px var(--st-ink, #0f0f0f); background: #fff; }
+
+/* ── round 207 ── */
+/* the parts' outlines when the handset is apart: black like every line here, under the words (not white boxes over them) */
+html[data-design='studio'] .one-parts { z-index: 1; }
+html[data-design='studio'] .one-parts i { border: 1px solid rgb(15 15 15 / .38) !important; mix-blend-mode: normal !important; }
+html[data-design='studio'] .one-parts i[data-m='1'] { border: 1.5px solid var(--st-ink, #0f0f0f) !important; }
+/* the lines under the words a size up (the owner: "the subtext has too little font size") */
+@media (min-width: 821px) { html[data-design='studio'][data-way='box'] .bx-say p { font-size: 17px; line-height: 25px; } }
+@media (max-width: 820px) { html[data-design='studio'][data-way='box'] .bx-say p { font-size: 16px; line-height: 22px; } }
+/* Mathematically verifiable: room round the drawn sum, the key under it */
+html[data-design='studio'][data-way='box'] .bx-say .bx-eq { margin: 12px 0 20px; }
+html[data-design='studio'][data-way='box'] .bx-say .bx-eq + .key, html[data-design='studio'][data-way='box'] .bx-say .key { margin-top: 14px; }
