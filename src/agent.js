@@ -106,7 +106,10 @@ const glide = (list, s, lag) => { const j = Math.max(0, Math.floor((s - lag) / 2
 // ── drawing
 // (round 191) the OS's Studio: its face (SF Pro where the reader has it, Inter elsewhere), its corners (19 pt on a tile, 23 on a row: 38 and 46 here),
 // its own Home and Missions. Everything else on the handset is drawn as before and takes Studio's colours from its grade (look.js, OSTHEMES.studio).
-const OSP = {}; const osPic = (n) => (OSP[n] || (OSP[n] = Object.assign(new Image(), { src: `/screens/os/${n}.png` })));   // (round 203) home, missions, board, store, store-add, agent
+const OSP = {}; const osPic = (n) => (OSP[n] || (OSP[n] = Object.assign(new Image(), { src: `/screens/os/${n}.png` })));
+// (round 240, the owner: "why the weird old broken Store … the old leaderboard glitching through") every picture of the OS is asked for at once,
+// and while one is still on its way the screen stays white instead of falling back to the older drawings
+for (const n of ['home', 'missions', 'board', 'store-add', 'agent', 'mission', 'store-mix', 'store-mix-games', 'store-mix-long', 'updates', 'updates-busy']) osPic(n);   // (round 203) home, missions, board, store, store-add, agent
 let STUDIO = false, FONT = FONT0; const SFONT = '"SF Pro Text", -apple-system, system-ui, "Inter Variable", Inter, sans-serif', SROUND = '"SF Pro Rounded", ui-rounded, -apple-system, system-ui, "Inter Variable", Inter, sans-serif';
 export function setStudio(v) { v = !!v; if (v === STUDIO) return; STUDIO = v; FONT = v ? SFONT : FONT0; NIGHT = v ? '#ffffff' : '#141414'; NTEXT = v ? '#0f0f0f' : '#f3f2ed'; NTEXT2 = v ? '#6b6b6b' : '#9b9b98'; fitted.clear(); MINE = MINE0 && !v; Object.assign(DK, v ? DKS : DK0); tonedHex.clear(); for (const k in HOMECV) delete HOMECV[k]; SSTORE = null;
   // (round 203) the game's ships and raiders in the OS's rough marker, as every other picture
@@ -548,7 +551,7 @@ function studioStore() { if (SSTORE) return SSTORE; const cv = Object.assign(doc
   STORE_APPS.slice(0, 8).forEach((app, j) => { const y = 436 + 136 * j; c.fillStyle = tile; box(c, 24, y, 672, 128, 38); c.fill(); c.textBaseline = 'alphabetic'; c.fillStyle = ink; font(c, 29); c.fillText(app.name, 153, y + 60); c.fillStyle = soft; font(c, 25); c.fillText(`by ${app.maker}`, 153, y + 96);
     c.fillStyle = dk('FILL'); box(c, 572, y + 34, 96, 60, 30); c.fill(); c.fillStyle = ink; font(c, 26); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('Get', 620, y + 65); c.textAlign = 'left'; });
   return (SSTORE = cv); }
-function storeScreen(c, t) { if (STUDIO && storeOS(c, t)) return;
+function storeScreen(c, t) { if (STUDIO) { if (!storeOS(c, t)) { c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H); } return; }
   if (ok(P.store)) c.drawImage(P.store, 0, 0, W, H); else { c.fillStyle = dk('G'); c.fillRect(0, 0, W, H); }
   const n = arrived(t), restyle = (j, y) => { const app = STORE_APPS[j]; if (!app || !artSet()) return; c.fillStyle = dk('BOX'); c.fillRect(50, y + 26, 76, 76); if (!appArt(c, app.name, app.icon, 56, y + 32, 64, dk('INK3'))) dots16(c, app.icon, 56, y + 32, 4, 1.55, dk('INK3')); };   /* (round 184: the Store picture's own rows, their icons in the chosen set) */
   if (ok(P.store) && artSet()) for (let j = 0; j < 7; j++) restyle(j, 436 + 136 * j);
@@ -594,6 +597,7 @@ function holdMenu(c, t, mk) { const MW = 536, MX = 360 - MW / 2, MY = 268, P = 1
   c.fillStyle = '#000000'; box(c, MX, MY, MW, MH, 54); c.fill(); c.textAlign = 'left';
   HOLDROWS.forEach(([n, d], i) => { const y = MY + P + i * RH; if (i === 0 && pressed) { c.fillStyle = '#262626'; box(c, MX + P, y, MW - 2 * P, RH, 42); c.fill(); }
     c.fillStyle = '#ffffff'; font(c, 30); c.textBaseline = 'middle'; c.fillText(n, MX + P + 40, y + RH / 2 + 1);
+    if (i === 0) { c.textAlign = 'right'; c.fillStyle = 'rgba(255,255,255,0.62)'; font(c, 26); c.fillText('+300 pt', MX + MW - P - 36 - 36 - 28, y + RH / 2 + 1); c.textAlign = 'left'; }   /* (round 240: what it brings, as before) */
     c.save(); c.translate(MX + MW - P - 36 - 36, y + RH / 2 - 18); c.scale(1.5, 1.5); c.globalAlpha *= 0.8; c.strokeStyle = '#ffffff'; c.lineWidth = 1.6; c.lineCap = 'round'; c.lineJoin = 'round'; c.stroke(new Path2D(d)); c.restore(); });
   c.textBaseline = 'alphabetic'; c.restore(); c.globalAlpha = 1; touchAt(c, 360, MY + P + RH / 2, Math.sin(clamp((t - SH.pick) / 0.34) * Math.PI)); }
 function share(c, t) {
@@ -817,7 +821,7 @@ function boardOS(c, t) { const im = osPic('board'); if (!ok(im)) return false; c
   for (let j = 5; j < 8; j++) { const y = rowsY(j + 1); c.drawImage(im, 0, rowsY(j), W, 172, 0, y, W, 172); c.fillStyle = grey; c.fillRect(40, y + 36, 110, 100); c.fillStyle = ink; font(c, 64, 300, SFONT); c.textAlign = 'center'; c.fillText(String(j + 2), 100, y + 110); c.textAlign = 'left'; }
   { const my = rowsY(at), g = 1 + 0.012 * lift; c.save(); c.translate(360, my + 86); c.scale(g, g); c.translate(-360, -(my + 86)); row(my, Math.round(at) + 1, 'you', pts, null, true); c.restore(); }
   c.restore(); c.drawImage(im, 0, PH - 168, W, 168, 0, foot, W, 168); osSeg(c, 1); return true; }
-function boardScreen(c, t) { if (STUDIO && boardOS(c, t)) return; askFaces(); const B = BOARD_T, cMain = c; c.fillStyle = dk('G'); c.fillRect(0, 0, W, H); if (ok(P.store)) c.drawImage(P.store, 0, 0, W, 96, 0, 0, W, 96);
+function boardScreen(c, t) { if (STUDIO) { if (!boardOS(c, t)) { c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H); } return; } askFaces(); const B = BOARD_T, cMain = c; c.fillStyle = dk('G'); c.fillRect(0, 0, W, H); if (ok(P.store)) c.drawImage(P.store, 0, 0, W, 96, 0, 0, W, 96);
   c.fillStyle = dk('INK'); c.textBaseline = 'alphabetic'; if (STUDIO) { c.textAlign = 'center'; font(c, 30); c.fillText('Leaderboard', 360, 150); font(c, 26); c.fillStyle = dk('INK2'); c.fillText('Everyone who builds Violet', 360, 206); } else { font(c, 62, 300); c.textAlign = 'left'; c.fillText('Leaderboard', 48, 168); font(c, 30); c.fillStyle = dk('INK2'); c.fillText('Everyone who builds Violet', 48, 222); } c.textAlign = 'left';
   let landed = 0, last = -9; for (let q = 0; q < B.n; q++) { const at = B.start + q * B.gap + B.fly, k = clamp((t - at) / 0.1); landed += k; if (k > 0) last = at; }
   const pts = Math.round(2200 + (300 * landed) / B.n), pulse = last > 0 && landed < B.n + 1 ? Math.exp(-(t - last) * 9) : 0, ux = clamp((t - B.scoop) / 1.5), up = ux * ux * ux * (ux * (6 * ux - 15) + 10), up1 = smooth(clamp((up - 0.08) / 0.5)), up2 = smooth(clamp((up - 0.46) / 0.5)), hit = t - B.scoop - 1.5, lift = Math.sin(Math.PI * ux);   /* (round 100: one movement past both, begun and ended softly; each of the two gives way as it is passed) */
@@ -879,6 +883,11 @@ function promptsScreen(c) { const now = performance.now() / 1000, dt = prT < 0 ?
 const UR = ring(90); let updT = -1;
 const UPD = { y: 632, pitch: 164, cx: 620, dy: 78, r: 36, foot: [24, 1328, 672, 144], fx: 112, fy: 1400 };
 function compileOS(c, k) { const im = osPic('updates'), bz = osPic('updates-busy'); if (!ok(im) || !ok(bz)) return false; c.drawImage(im, 0, 0, W, H);
+  // (round 240, the owner: "compiles in seconds: instead of this update 0.9.2 it should have the 30 second counter") the seconds counted to 30
+  // where the version stood, in the same rounded light figure, the unit small and soft beside it; under it what is being done
+  { c.fillStyle = '#ffffff'; c.fillRect(30, 300, 660, 250); const sec = Math.min(30, Math.round(30 * INOUT(clamp(k / 0.92)))), n = String(sec); c.textBaseline = 'alphabetic'; font(c, 136, 300, SROUND); const nw = c.measureText(n).width; font(c, 34, 400, SFONT); const sw = c.measureText('s').width; const x0 = 360 - (nw + 12 + sw) / 2;
+    font(c, 136, 300, SROUND); c.fillStyle = '#000000'; c.textAlign = 'left'; c.fillText(n, x0, 451); font(c, 34, 400, SFONT); c.fillStyle = '#9a9a9a'; c.fillText('s', x0 + nw + 12, 451);
+    font(c, 28, 400, SFONT); c.fillStyle = '#7a7a7a'; c.textAlign = 'center'; c.fillText(k >= 0.999 ? 'Violet OS, built from its source' : 'building Violet OS from its source', 360, 508); c.textAlign = 'left'; }
   const a0 = performance.now() / 160;
   BUILD_STEPS.forEach(([, , at], j) => { const y = UPD.y + j * UPD.pitch, cy = y + UPD.dy, from = j ? BUILD_STEPS[j - 1][2] : 0, done = k >= at, on = !done && k >= from, R = UPD.r, sx = UPD.cx - R, sy = cy - R;
     if (!done) { c.drawImage(bz, sx, UPD.y + 3 * UPD.pitch + UPD.dy - R, 2 * R, 2 * R, sx, sy, 2 * R, 2 * R);   /* the grey disc of a step still to come (the OS's last row while it builds) */
@@ -893,12 +902,12 @@ function compileOS(c, k) { const im = osPic('updates'), bz = osPic('updates-busy
 function sceneScreen(c, scene, k, S) {
   if (scene === 'prompts') { if (!STUDIO) return false; promptsScreen(c); return true; }
   const ground = dk('G'), tile = dk('BOX'), soft = dk('INK2'), ink = dk('INK');
-  if (scene === 'open') { if (STUDIO && storeOS(c, 0)) { /* the OS's Store */ } else { if (ok(P.store)) c.drawImage(P.store, 0, 0, W, H); else { c.fillStyle = ground; c.fillRect(0, 0, W, H); } kinds(c, 0); }
+  if (scene === 'open') { if (STUDIO) { if (!storeOS(c, 0)) { c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H); } } else { if (ok(P.store)) c.drawImage(P.store, 0, 0, W, H); else { c.fillStyle = ground; c.fillRect(0, 0, W, H); } kinds(c, 0); }
     const a = OUT(clamp((k - 0.15) / 0.4)); if (a > 0) { c.globalAlpha = a; c.fillStyle = ground; c.fillRect(0, 1424, W, 176); c.fillStyle = tile; box(c, 24, 1440, 672, 112, 56); c.fill(); font(c, 27); c.fillStyle = soft; c.textBaseline = 'middle'; c.fillText('Source', 64, 1497); c.fillStyle = ink; c.textAlign = 'right'; c.fillText('github.com/Immortal-Protocols', 656, 1497); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.globalAlpha = 1; }
     return true; }
   if (scene === 'clear') { c.clearRect(0, 0, W, H); return true; }   // (round 203: the x-ray build: the screen gives way so the handset's inside is seen)
   if (scene !== 'compile') return false;
-  if (STUDIO && compileOS(c, k)) return true;
+  if (STUDIO) { if (!compileOS(c, k)) { c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H); } return true; }
   c.fillStyle = ground; c.fillRect(0, 0, W, H); if (STUDIO) studioBar(c, ground, ink, soft); c.textBaseline = 'alphabetic'; c.textAlign = 'center'; c.fillStyle = ink; font(c, 30); c.fillText('Build', 360, 150);
   const sec = Math.min(30, Math.round(30 * INOUT(clamp(k / 0.92)))), n = String(sec); font(c, 168, 300, STUDIO ? SROUND : FONT); const nw = c.measureText(n).width; c.fillText(n, 360, 372); c.textAlign = 'left'; c.fillStyle = soft; font(c, 28); c.fillText('s', 360 + nw / 2 + 12, 372);
   c.textAlign = 'center'; font(c, 26); c.fillText(k >= 0.999 ? 'Violet OS, built from its source' : 'building Violet OS from its source', 360, 432); c.textAlign = 'left';

@@ -568,3 +568,8 @@ html[data-design='studio'] .bx-say .key.tone svg { color: inherit; }
 html[data-design='studio'] .bx-say.on { animation: st-grow 640ms var(--st-ease) both; transform-origin: 50% 50%; }
 html[data-design='studio'] .bx-t.lock { animation: st-grow 640ms var(--st-ease) both; }
 @media (prefers-reduced-motion: reduce) { html[data-design='studio'] :is(.bx-say.on, .bx-t.lock) { animation: none; } }
+
+/* (round 240, the owner, his phone's picture of the stone: "this is the colour I liked, but with the fine film grain on it") the grain finer:
+   a speck of a pixel or two, denser, a little lighter on the whole */
+html[data-design='studio'][data-stground='stone'] body::after { opacity: calc(var(--n-stgr, .5) * 1.1); mix-blend-mode: multiply;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.35' numOctaves='2' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .3 0 0 0 0 .29 0 0 0 1.4 -.5'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E") 0 0 / 200px 200px; }
