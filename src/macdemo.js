@@ -86,8 +86,11 @@ export function macDemo(host = document.body) {
   // q: where the page is among the four stages (0 to 3, between them on the way); vis: how much of the window is in
   function update(q, vis, now = performance.now() / 1000) {
     const dt = last ? Math.min(0.05, now - last) : 0; last = now; if (vis < 0.002) { if (cur !== -1) views.forEach((v) => { v.style.visibility = 'hidden'; }); cur = -1; tl = 0; return; } tl += dt;   /* (a view's own visibility would show through the hidden window)*/
-    let u = tl % LOOP, i = 0; while (u >= SEQ[i][1]) { u -= SEQ[i][1]; i++; } const a = SEQ[i][0], nx = SEQ[(i + 1) % SEQ.length][0], fx = Math.max(0, Math.min(1, (u - (SEQ[i][1] - X)) / X)), f = fx * fx * (3 - 2 * fx);
-    if (a !== cur) { cur = a; t0 = now - u; el.dataset.step = String(a); views.forEach((v, k) => v.classList.toggle('cur', k === a)); }
+    // on a phone the three are cards side by side, swiped (round 213, the owner: "slidable windows of demos … the text up top"): the one in the middle plays
+    const phone = innerWidth <= 820; el.classList.toggle('mw-cards', phone);
+    let u = tl % LOOP, i = 0; while (u >= SEQ[i][1]) { u -= SEQ[i][1]; i++; } if (phone) { const m = el.querySelector('.mw-main'), w = m.clientWidth || 1; i = Math.max(0, Math.min(SEQ.length - 1, Math.round(m.scrollLeft / (w * 0.86 + 12)))); u = 0; }
+    const a = SEQ[i][0], nx = SEQ[(i + 1) % SEQ.length][0], fx = phone ? 0 : Math.max(0, Math.min(1, (u - (SEQ[i][1] - X)) / X)), f = fx * fx * (3 - 2 * fx);
+    if (a !== cur) { cur = a; t0 = now - (phone ? 0 : u); el.dataset.step = String(a); views.forEach((v, k) => v.classList.toggle('cur', k === a)); }
     const ts = now - t0;
     views.forEach((v, k) => { const e = k === a ? 1 - f : k === nx ? f : 0; v.style.opacity = e.toFixed(3); v.style.visibility = e > 0.002 ? 'visible' : 'hidden'; v.style.transform = `translate3d(0, ${((k === a ? -f : k === nx ? 1 - f : 0) * 14).toFixed(1)}px, 0)`; });
     for (const x of timed) { const own = x.dataset.v != null ? +x.dataset.v : +(x.closest('.mw-v')?.dataset.v ?? -1), on = own === cur ? ts >= +x.dataset.at : own < cur && x.dataset.v != null; x.classList.toggle('in', on); if (x.dataset.done) x.classList.toggle('done', own === cur && ts >= +x.dataset.done); }
@@ -95,9 +98,6 @@ export function macDemo(host = document.body) {
     if (cur === 2) { R2.set(ts < 5 ? 'think' : 'idle'); R2.step(dt); g2.clearRect(0, 0, 64, 64); R2.draw(g2, 32, 32, 64, '#0f0f0f', 1); const s = Math.max(0, Math.floor(ts - 1.4)); secs.textContent = ts < 5 ? `${s}s` : '4s'; el.classList.toggle('mw-built', ts >= 5);
       const m = Math.floor(Math.max(0, ts - 1) / 1.6) % MODELS.length; if (cycle.dataset.m !== String(m)) { cycle.dataset.m = String(m); cycle.style.setProperty('--m', m); } }
     el.classList.toggle('mw-landed', cur === 3 && ts >= 1.3);
-    // on a phone the window keeps a desktop's width and goes sideways so the step's part stands in the middle of the screen
-    if (innerWidth <= 820) { const v = views[cur], f = v && (v.querySelector('[data-focus-m]') || v.querySelector('[data-focus]')); if (f && (el.dataset.pan !== String(cur) || ts < 0.2)) { const wr = el.getBoundingClientRect(), fr = f.getBoundingClientRect(), sx = wr.width / el.offsetWidth || 1, mid = (fr.left - wr.left + fr.width / 2) / sx, tx = Math.max(innerWidth - el.offsetWidth - 10, Math.min(10, innerWidth / 2 - mid)); el.style.translate = `${tx.toFixed(0)}px 0`; el.dataset.pan = String(cur); } }
-    else if (el.style.translate) el.style.translate = '';
   }
   return { el, update, focus };
 }

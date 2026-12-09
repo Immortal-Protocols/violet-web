@@ -105,7 +105,7 @@ html body figure.st-macwin.mw .mw-chat small, html body figure.st-macwin.mw .mw-
 html body figure.st-macwin.mw .mw-mission p { font-size: 1.6cqw; line-height: 1.2; }
 /* on a desktop larger, beside the words; on a phone the window keeps a desktop's size and the view goes to what the step is about */
 @media (min-width: 821px) { .st-macwin.mw { left: 5vw; width: min(54vw, 920px); } }
-@media (max-width: 820px) { html body figure.st-macwin.mw { left: 0; right: auto; width: 760px; transition: translate 800ms cubic-bezier(0.23, 1, 0.32, 1) !important; border-radius: 10px; } }
+
 
 /* (sizes the site would otherwise set) the sidebar's apps and its foot */
 html body figure.st-macwin.mw .mw-side .mw-sub { font-size: 1.3cqw; white-space: nowrap; } html body figure.st-macwin.mw .mw-side .mw-sub kbd { font-size: 1cqw; line-height: 1.5; }
@@ -118,3 +118,24 @@ html body figure.st-macwin .mw-pairv .mw-steps { color: var(--so); } html body f
 /* (round 207) on the x-ray Mac's screen (src/macx.js sets its matrix3d each frame): the window's own box at the origin, drawn at 1000 wide */
 html body figure.st-macwin.mw.mx { left: 0 !important; right: auto !important; top: 0 !important; translate: none !important; width: 1000px !important; transform-origin: 0 0 !important; transition: none !important; box-shadow: none !important; border-radius: 0.5cqw; }
 .st-macx { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 1; pointer-events: none; visibility: hidden; }
+
+/* (round 213) on a phone: no window chrome; the views are cards side by side under the words, swiped, each the app's own page at a size that
+   reads (zoom 2.4 of the window's measure); the one in the middle plays */
+@media (max-width: 820px) {
+  html body figure.st-macwin.mw.mw-cards { left: 0 !important; right: 0 !important; top: calc(max(10px, env(safe-area-inset-top)) + 196px) !important; width: 100vw !important; height: min(60vh, 520px); aspect-ratio: auto; translate: none !important; transform: none !important;
+    background: none !important; box-shadow: none !important; border-radius: 0; overflow: visible; pointer-events: auto; grid-template-rows: 1fr; }
+  html body figure.st-macwin.mw-cards .mw-top, html body figure.st-macwin.mw-cards .mw-side { display: none; }
+  html body figure.st-macwin.mw-cards { grid-template-columns: minmax(0, 1fr); } html body figure.st-macwin.mw-cards .mw-body { display: block; height: 100%; min-width: 0; width: 100%; }
+  html body figure.st-macwin.mw-cards .mw-main { display: flex; gap: 12px; height: 100%; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; padding: 0 7vw; scrollbar-width: none; overscroll-behavior-x: contain; }
+  html body figure.st-macwin.mw-cards .mw-main::-webkit-scrollbar { display: none; }
+  html body figure.st-macwin.mw-cards .mw-v { position: relative; inset: auto; flex: 0 0 calc(86vw / 2.4); height: calc(min(60vh, 520px) / 2.4); zoom: 2.4; scroll-snap-align: center; opacity: 1 !important; visibility: visible !important; transform: none !important;
+    padding: 2.2cqw 2.2cqw 2cqw; border-radius: 1.2cqw; background: #ffffff; box-shadow: 0 0 0 0.16cqw #0f0f0f; overflow: hidden; }
+  html body figure.st-macwin.mw-cards .mw-v[data-v='1'] { display: none; }
+  html body figure.st-macwin.mw-cards .mw-v h3 { font-size: 2.6cqw; } html body figure.st-macwin.mw-cards .mw-ring { width: 11cqw; height: 11cqw; margin: 2cqw 0 1cqw; }
+  html body figure.st-macwin.mw-cards .mw-chips { flex-wrap: wrap; justify-content: center; } html body figure.st-macwin.mw-cards .mw-chips span:nth-child(3) { display: none; }
+  html body figure.st-macwin.mw-cards .mw-made { grid-template-columns: 1fr 1fr; } html body figure.st-macwin.mw-cards .mw-made > :nth-child(3) { display: none; }
+  html body figure.st-macwin.mw-cards .mw-phone { grid-template-columns: 1fr 1fr; } html body figure.st-macwin.mw-cards .mw-phone span:nth-child(n+5) { display: none; }
+  html body figure.st-macwin.mw-cards .mw-build { margin-left: 0; max-width: none; } html body figure.st-macwin.mw-cards .mw-reply, html body figure.st-macwin.mw-cards .mw-me { max-width: none; }
+  html body figure.st-macwin.mw-cards .mw-mission { grid-template-columns: auto 1fr auto; } html body figure.st-macwin.mw-cards .mw-mission kbd { display: none; }
+  html body figure.st-macwin.mw-cards .mw-v[data-v='2'] .mw-low { display: none; }
+}
