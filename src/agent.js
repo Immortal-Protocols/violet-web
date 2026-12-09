@@ -500,24 +500,27 @@ function mrow(c, y, [name, pic, pts], sel = 0) { box(c, 24, y, 672, 128, 12); c.
 // the Store: its list, what has arrived in it, and the sheet that takes the address
 // (round 203) the OS's Store (the owner's, capture-os.mjs, its rows 90 points apart from 254), your app coming in at the top as one of its rows:
 // its picture in the rough marker, its name, by you, and Open; the rows under it give way. The sheet that takes your GitHub is the OS's own.
-const SROW = { y: 508, h: 172, pitch: 180 };
+const SROW = { y: 230, h: 172, pitch: 180 };   /* (round 230: the Store mix's Games list, scrolled to its switch: the switch at 110, its rows from 230, 180 apart) */
 function osRow(c, y, k, t) { const a = clamp(k * 1.5), fillK = clamp((t - SH.mine - 0.3) / (SH.popped - SH.mine - 0.3)), busy = fillK < 1, since = t - SH.popped, pop = since > 0 && !STUDIO ? Math.sin(clamp(since / 0.5) * Math.PI) * 0.03 : 0;
   c.save(); c.globalAlpha = a; if (pop > 0) { c.translate(360, y + 86); c.scale(1 + pop, 1 + pop); c.translate(-360, -(y + 86)); }
   c.fillStyle = '#f0f0f0'; box(c, 24, y, 672, SROW.h, 38); c.fill(); if (busy && fillK > 0) { c.save(); box(c, 24, y, 672, SROW.h, 38); c.clip(); c.fillStyle = '#e0e0e0'; c.fillRect(24, y, 672 * (0.12 * OUT(fillK * 4) + 0.88 * INOUT(fillK)), SROW.h); c.restore(); }
-  drawIcon(c, APP, DOTS_ROWS, 'rough', 0, 118, y + 52, 68, '#0f0f0f', false); c.textBaseline = 'alphabetic'; c.fillStyle = '#0f0f0f'; font(c, 30); c.fillText(APP, 220, y + 78); c.fillStyle = '#5c5c5c'; font(c, 26); c.fillText(busy ? 'Adding …' : 'Games · by you', 220, y + 116);
+  drawIcon(c, APP, DOTS_ROWS, 'rough', 0, 70, y + 64, 52, '#0f0f0f', false); c.textBaseline = 'alphabetic'; c.fillStyle = '#0f0f0f'; font(c, 30); c.fillText(APP, 158, y + 76); c.fillStyle = '#7a7a7a'; font(c, 26); c.fillText(busy ? 'Adding …' : 'Games · by you', 158, y + 114);
   c.fillStyle = '#0f0f0f'; box(c, 548, y + 50, 116, 72, 36); c.fill(); c.fillStyle = '#ffffff'; font(c, 26); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('Open', 606, y + 87); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.restore(); }
 // the Store's tabs as the OS draws them (measured in its picture), with the one chosen given its white pill: 1 Games
 function storeTabs(c, on) { const X = [98, 228, 360, 491, 622], N = ['Top', 'Games', 'Tools', 'Media', 'All']; c.fillStyle = '#f0f0f0'; box(c, 24, 364, 672, 112, 56); c.fill();
   c.fillStyle = '#ffffff'; box(c, X[on] - 66, 372, 132, 96, 40); c.fill(); font(c, 28, 400, SFONT); c.textAlign = 'center'; c.textBaseline = 'alphabetic';
   N.forEach((n, i) => { c.fillStyle = i === on ? '#0f0f0f' : '#5f5f5f'; c.fillText(n, X[i], 430); }); c.textAlign = 'left'; }
-function storeOS(c, t) { const im = osPic('store'), sheet = osPic('store-add'); if (!ok(im)) return false; const PH = im.naturalHeight * (W / im.naturalWidth), keyAt = PH - 190, top = 500, foot = H - 190;
-  c.drawImage(im, 0, 0, W, top, 0, 0, W, top); c.fillStyle = '#ffffff'; c.fillRect(0, top, W, H - top); if (t > 0) storeTabs(c, 1);   /* (round 213: your game comes into the Games tab) */
-  const n = arrived(t), give = n > 0 ? SROW.pitch * sp(t - ARRIVE[0], 0.84, 0.42) : 0;
-  c.save(); c.beginPath(); c.rect(0, top, W, foot - top); c.clip();
-  if (t > 0) { [0, 2, 4, 6, 8].forEach((j, k) => { const y = SROW.y + k * SROW.pitch + give; if (y > foot) return; c.drawImage(im, 0, SROW.y + j * SROW.pitch - 4, W, SROW.pitch, 0, y - 4, W, SROW.pitch); c.fillStyle = '#f0f0f0'; c.fillRect(38, y + 26, 80, 120); }); }   /* (round 214, the owner: in the Games tab, so only games, and no places: the Top list's numbers painted out) */
-  else c.drawImage(im, 0, top, W, foot - top, 0, top + give, W, foot - top);
+function storeOS(c, t) { const mix = osPic('store-mix'), gm = osPic('store-mix-games'), sheet = osPic('store-add'); if (!ok(mix) || !ok(gm)) return false;
+  // (round 230, the owner and the OS's chat: the Store is the OS's "mix", as it is on the phone (VioletOS studio-final19): opened, it is that screen;
+  // in the share act it is scrolled to its switch with Games chosen, and your game comes in at the top of the Games list, the rows under it giving way
+  if (t <= 0) { c.drawImage(mix, 0, 0, W, H); return true; }
+  const top0 = 110, foot = 1338, n = arrived(t), give = n > 0 ? SROW.pitch * sp(t - ARRIVE[0], 0.84, 0.42) : 0;
+  c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H); c.drawImage(mix, 0, 0, W, 96, 0, 0, W, 96); c.drawImage(gm, 0, 0, W, 116, 0, top0, W, 116);
+  c.save(); c.beginPath(); c.rect(0, top0 + 116, W, foot - top0 - 116); c.clip();
+  c.drawImage(gm, 0, 116, W, foot - top0, 0, top0 + 116 + give, W, foot - top0);
   if (n > 0) osRow(c, SROW.y, clamp((t - ARRIVE[0]) / 0.16), t); c.restore();
-  c.drawImage(im, 0, keyAt, W, PH - keyAt, 0, foot, W, H - foot);
+  { const g = c.createLinearGradient(0, foot - 56, 0, foot); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, '#ffffff'); c.fillStyle = g; c.fillRect(0, foot - 56, W, 56); }
+  c.drawImage(gm, 0, foot, W, H - foot, 0, foot, W, H - foot);
   const up = OUT((t - SH.sheet) / 0.62) * (1 - INOUT((t - SH.shut) / 0.5)); if (up > 0.002 && ok(sheet)) { const cut = 1180; c.globalAlpha = up; c.drawImage(sheet, 0, 0, W, cut, 0, 0, W, cut); c.globalAlpha = 1; c.drawImage(sheet, 0, cut, W, H - cut, 0, cut + (1 - up) * (H - cut), W, H - cut);
     const shown = t < SH.type ? 0 : Math.min(REPO.length, Math.ceil(clamp((t - SH.type) / (SH.typed - SH.type)) * REPO.length)); if (shown > 0 && up > 0.98) { c.fillStyle = '#f0f0f0'; c.fillRect(48, 1316, 560, 46); c.fillStyle = '#0f0f0f'; font(c, 28); c.textBaseline = 'middle'; c.fillText(REPO.slice(0, shown), 52, 1340); c.textBaseline = 'alphabetic'; }
     const u = (t - SH.add) / 0.46, down = u > 0 && u < 1 ? Math.sin(Math.PI * Math.min(1, u)) : 0; if (down > 0) touchAt(c, 360, 1490, down); }
@@ -854,6 +857,20 @@ function promptsScreen(c) { const now = performance.now() / 1000, dt = prT < 0 ?
   font(c, 62, 300, FONT0); c.textBaseline = 'alphabetic'; const all = lines(c, text, 620); let i = 0;
   all.forEach((l, li) => { let lx = 360 - c.measureText(l).width / 2; for (const w of l.split(' ')) { const age = clamp(said - i); if (age > 0) { c.globalAlpha = OUT(age * 1.5) * (1 - out); c.fillStyle = NTEXT; c.fillText(w, lx, 900 + li * 62 * 1.16); }   /* (round 207: the words only fade, in and out: moving up and down they read as the handset wiggling) */ lx += c.measureText(w + ' ').width; i++; } });
   c.globalAlpha = 1; }
+// (round 230, the owner: "update the compile screen once the operating system chat designed it") the compile screen is the OS's own Settings ›
+// Updates (Faceplate, live as VioletOS studio-final19; research/round230/capture-os.mjs at the site's 720 wide): the picture at rest, each step's disc
+// in turn grey, turning while it is built, then ticked (a small pop), and at the foot the OS's busy card ("Updating") until the last tick, then its
+// black "Up to date"
+const UPD = { y: 632, pitch: 164, cx: 620, dy: 78, r: 36, foot: [24, 1328, 672, 144], fx: 112, fy: 1400 };
+function compileOS(c, k) { const im = osPic('updates'), bz = osPic('updates-busy'); if (!ok(im) || !ok(bz)) return false; c.drawImage(im, 0, 0, W, H);
+  const a0 = performance.now() / 160;
+  BUILD_STEPS.forEach(([, , at], j) => { const y = UPD.y + j * UPD.pitch, cy = y + UPD.dy, from = j ? BUILD_STEPS[j - 1][2] : 0, done = k >= at, on = !done && k >= from, R = UPD.r, sx = UPD.cx - R, sy = cy - R;
+    if (!done) { c.drawImage(bz, sx, UPD.y + 3 * UPD.pitch + UPD.dy - R, 2 * R, 2 * R, sx, sy, 2 * R, 2 * R);   /* the grey disc of a step still to come (the OS's last row while it builds) */
+      if (on) { c.fillStyle = '#f0f0f0'; c.beginPath(); c.arc(UPD.cx, cy, R - 2, 0, Math.PI * 2); c.fill(); c.strokeStyle = '#0f0f0f'; c.lineWidth = 3.5; c.lineCap = 'round'; c.beginPath(); c.arc(UPD.cx, cy, 19, a0, a0 + 4.4); c.stroke(); } }
+    else { const pop = Math.sin(Math.PI * clamp((k - at) / 0.07)) * 0.16; if (pop > 0.001) { c.fillStyle = '#f0f0f0'; c.fillRect(sx - 8, sy - 8, 2 * R + 16, 2 * R + 16); const s = 1 + pop; c.drawImage(im, sx, sy, 2 * R, 2 * R, UPD.cx - R * s, cy - R * s, 2 * R * s, 2 * R * s); } } });
+  const dn = OUT(clamp((k - 0.95) / 0.05)); if (dn < 1) { const [fx, fy, fw, fh] = UPD.foot; c.globalAlpha = 1 - dn; c.drawImage(bz, fx, fy, fw, fh, fx, fy, fw, fh); c.fillStyle = '#000'; c.beginPath(); c.arc(UPD.fx, UPD.fy, 30, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = '#ffffff'; c.lineWidth = 3.5; c.lineCap = 'round'; c.beginPath(); c.arc(UPD.fx, UPD.fy, 20, a0, a0 + 4.4); c.stroke(); c.globalAlpha = 1; }
+  return true; }
 function sceneScreen(c, scene, k, S) {
   if (scene === 'prompts') { if (!STUDIO) return false; promptsScreen(c); return true; }
   const ground = dk('G'), tile = dk('BOX'), soft = dk('INK2'), ink = dk('INK');
@@ -862,6 +879,7 @@ function sceneScreen(c, scene, k, S) {
     return true; }
   if (scene === 'clear') { c.clearRect(0, 0, W, H); return true; }   // (round 203: the x-ray build: the screen gives way so the handset's inside is seen)
   if (scene !== 'compile') return false;
+  if (STUDIO && compileOS(c, k)) return true;
   c.fillStyle = ground; c.fillRect(0, 0, W, H); if (STUDIO) studioBar(c, ground, ink, soft); c.textBaseline = 'alphabetic'; c.textAlign = 'center'; c.fillStyle = ink; font(c, 30); c.fillText('Build', 360, 150);
   const sec = Math.min(30, Math.round(30 * INOUT(clamp(k / 0.92)))), n = String(sec); font(c, 168, 300, STUDIO ? SROUND : FONT); const nw = c.measureText(n).width; c.fillText(n, 360, 372); c.textAlign = 'left'; c.fillStyle = soft; font(c, 28); c.fillText('s', 360 + nw / 2 + 12, 372);
   c.textAlign = 'center'; font(c, 26); c.fillText(k >= 0.999 ? 'Violet OS, built from its source' : 'building Violet OS from its source', 360, 432); c.textAlign = 'left';
