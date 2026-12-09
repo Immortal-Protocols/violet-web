@@ -24,6 +24,13 @@ export function drawArt(c, name, set, t, x, y, size, colour, moving = true) {
   const im = pic(set, name, f, i, colour) || pic(set, name, f, 0, colour); if (im) c.drawImage(im, x, y, size, size); return true;
 }
 
+// (violet-site round 206) the same, over a picture that already has the icon: the picture's own icon is painted out (cover) only once the
+// film's picture is ready, so nothing goes blank while it loads
+export function drawArtOver(c, name, set, t, x, y, size, colour, cover, pad = 10, moving = true) {
+  const f = artFilm(name, set); if (!f || !f.frames.length) return false;
+  const n = f.frames.length, per = n / (f.fps || 8), local = ((t % (per + 3)) + per + 3) % (per + 3), i = moving && n > 1 && local < per ? Math.min(n - 1, Math.floor(local * (f.fps || 8))) : 0;
+  const im = pic(set, name, f, i, colour) || pic(set, name, f, 0, colour); if (!im) return false; c.fillStyle = cover; c.fillRect(x - pad, y - pad, size + 2 * pad, size + 2 * pad); c.drawImage(im, x, y, size, size); return true;
+}
 // (round 184) any bitmap in a set (an application's own picture, the Dots game), through Faceplate's own drawing functions (artRows)
 const rowPics = new Map();
 export function drawArtRows(c, rows, set, x, y, size, colour) {

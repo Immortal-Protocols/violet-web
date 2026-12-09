@@ -361,6 +361,7 @@ const RAIDER = [
 const FEET = ['#.#.#', '.#.#.', '.#.#.'];
 const SHIP = ['..#..', '.###.', '#####', '##.##'];
 let ART = null; export function setRaidArt(f) { ART = f; }
+let BLAST = null; export function setRaidBlast(f) { BLAST = f; }   // (violet-site round 206: the ship's end drawn by the same hand as the ships, when one is set)
 const GREY = ['#f3f2ed', '#c9c7c1', '#a9a7a2'];
 const rnd = (k, n) => {
   const v = Math.sin(k * 127.1 + n * 311.7);
@@ -514,10 +515,10 @@ function draw(c, t, late, ink) {
     dot(c, bx, y - 15, 4.5, ink.hot);
   }
   if (late > 0 && late < 0.9) {
-    blast(c, x, late, A, ink);
+    if (!(BLAST && BLAST(c, x, SHIP_Y, late, A))) blast(c, x, late, A, ink);
   }
   // hit: pale for one step, then it is gone
-  if (late <= 0.07) {
+  if (late <= (BLAST ? 0 : 0.07)) {
     figure(c, SHIP, x, SHIP_Y, 12, 4.8,
       late > 0 ? ink.pale : ink.hot);
   }
