@@ -485,3 +485,14 @@ html[data-design='studio'][data-way='box'] .one-pts small { font-size: calc(17px
 html[data-design='studio'][data-way='box'] .one-pts span b::before { content: '+'; }
 html[data-design='studio'][data-way='box'] .bx-say.pts-room { padding-bottom: calc(118px * var(--n-stfs, 0.92)) !important; }
 @media (max-width: 820px) { html[data-design='studio'][data-way='box'] .one-pts span { font-size: 54px !important; } html[data-design='studio'][data-way='box'] .bx-say.pts-room { padding-bottom: 92px !important; } }
+
+/* ── round 223 ── ground "backdrop" (first): the grey seamless paper of the owner's photograph (taste/backdrop: measured), a cool, faintly
+   green grey lit from the upper left, #adb3a6 there, #9fa499 in the middle, #93968b at the right, #7a7e6e where it meets the floor at the lower
+   right; a soft unevenness in the paper and a fine grain (2–4 levels in the photograph) */
+html[data-design='studio'][data-stground='backdrop'] { --st-ground: #9fa499; }
+html[data-design='studio'][data-stground='backdrop'] body { background: radial-gradient(120% 90% at 14% 6%, #b0b6a9 0%, #a3a89c 34%, rgb(159 164 153 / 0) 62%), linear-gradient(158deg, #a9afa2 0%, #9fa499 40%, #959a8e 68%, #868b7d 88%, #7c8071 100%) fixed !important; }
+html[data-design='studio'][data-stground='backdrop'] body::before, html[data-design='studio'][data-stground='backdrop'] body::after { content: ''; position: fixed; z-index: 0; inset: 0; pointer-events: none; }
+html[data-design='studio'][data-stground='backdrop'] body::before { opacity: .22; mix-blend-mode: multiply;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='900'%3E%3Cfilter id='t'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.009 .012' numOctaves='3' seed='11'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .58 0 0 0 0 .52 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23t)'/%3E%3C/svg%3E") 0 0 / 900px 900px; }
+html[data-design='studio'][data-stground='backdrop'] body::after { opacity: calc(var(--n-stgr, .5) * .62); mix-blend-mode: multiply;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.95' numOctaves='2' seed='5' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .32 0 0 0 0 .34 0 0 0 0 .3 0 0 0 .36 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E") 0 0 / 220px 220px; }

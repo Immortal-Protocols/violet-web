@@ -129,3 +129,7 @@ html body figure.st-macwin[data-mode='framed'] .mw-cap { display: none; }
 html body figure.st-macwin[data-mode='framed'] .mw-v { border-radius: 1.2cqw; }
 html[data-stmac='framed'] .bx-say.mac-say { display: grid; }
 @media (max-width: 820px) { html[data-stmac='framed'] .bx-say.mac-say { display: none !important; } }
+/* (round 223) beside, the default: the window alone, the page's own box beside it (on a phone at the foot), no frame over the window, no line */
+html body figure.st-macwin[data-mode='beside'] .mw-cap { display: none; }
+html[data-stmac='beside'] .bx-say.mac-say { display: grid !important; }
+html body figure.st-macwin.mw-ph[data-mode='beside'] { top: calc(max(10px, env(safe-area-inset-top)) + 74px) !important; translate: none; }
