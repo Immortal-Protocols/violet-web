@@ -644,8 +644,7 @@ html[data-design='studio'] .bx-say .key.tone, html[data-design='studio'][data-wa
 @media (hover: hover) and (pointer: fine) { html[data-design='studio'] .bx-say .key.tone:hover { background: rgb(255 255 255 / .48) !important; } }
 /* (round 258) the equation only while its own box is shown: its sheet showed through over the kernel's box, which stands in the same place on a phone */
 html[data-design='studio'] .bx-say:not(.on) .bx-eq { display: none !important; }
-/* (round 261, the owner: "the box at the bottom slightly lighter, so you can see its words") a phone's boxes a little more white in their glass */
-@media (max-width: 820px) { html[data-design='studio'][data-way='box']:is([data-stbox='wire blur'], [data-stbox='wire'], [data-stbox='wire round']) .bx-say { background: rgb(246 245 241 / .3) !important; -webkit-backdrop-filter: blur(20px) saturate(1.1) !important; backdrop-filter: blur(20px) saturate(1.1) !important; } }
+/* (round 269, the owner: "the boxes on a phone look too different from the ground, ugly … do it like it was before, in tone": rounds 261, 263 and 264's whiter glass taken back) */
 
 /* (round 262, the owner: "bring back the lock for the new era in security and animate it closing") the lock after the headline, in Studio's ink: its
    shackle comes down into its body once the words are written (a mask in two layers, the shackle's moved: 0.55 s, the drawer's curve, after 0.25 s) */
@@ -656,8 +655,4 @@ html[data-design='studio'] .bx-say[data-badge='lock'].typed :is(h1, h2)::after {
 @media (prefers-reduced-motion: reduce) { html[data-design='studio'] .bx-say[data-badge='lock'].typed :is(h1, h2)::after { animation: none; } }
 /* (round 262, from round 250's "the name of the Mac companion not so small on a phone") the window's name in its title bar larger on a phone */
 html body figure.st-macwin.mw-ph .mw-bar > span { font-size: 2.1cqw; }
-/* (round 263, the owner: "when the app loads make the blur stronger and the box lighter so the words read easier") a phone's boxes: more blur, more white */
-@media (max-width: 820px) { html[data-design='studio'][data-way='box']:is([data-stbox='wire blur'], [data-stbox='wire'], [data-stbox='wire round']) .bx-say { background: rgb(246 245 241 / .45) !important; -webkit-backdrop-filter: blur(30px) saturate(1.1) !important; backdrop-filter: blur(30px) saturate(1.1) !important; } }
 
-/* (round 264, the owner: "lighter, so we can see the words better") a phone's boxes: still more blur and white */
-@media (max-width: 820px) { html[data-design='studio'][data-way='box']:is([data-stbox='wire blur'], [data-stbox='wire'], [data-stbox='wire round']) .bx-say { background: rgb(247 246 243 / .6) !important; -webkit-backdrop-filter: blur(36px) saturate(1.05) !important; backdrop-filter: blur(36px) saturate(1.05) !important; } }
