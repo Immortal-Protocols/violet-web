@@ -862,6 +862,7 @@ function promptsScreen(c) { const now = performance.now() / 1000, dt = prT < 0 ?
 // Updates (Faceplate, live as VioletOS studio-final19; research/round230/capture-os.mjs at the site's 720 wide): the picture at rest, each step's disc
 // in turn grey, turning while it is built, then ticked (a small pop), and at the foot the OS's busy card ("Updating") until the last tick, then its
 // black "Up to date"
+const UR = ring(90); let updT = -1;
 const UPD = { y: 632, pitch: 164, cx: 620, dy: 78, r: 36, foot: [24, 1328, 672, 144], fx: 112, fy: 1400 };
 function compileOS(c, k) { const im = osPic('updates'), bz = osPic('updates-busy'); if (!ok(im) || !ok(bz)) return false; c.drawImage(im, 0, 0, W, H);
   const a0 = performance.now() / 160;
@@ -870,7 +871,10 @@ function compileOS(c, k) { const im = osPic('updates'), bz = osPic('updates-busy
       if (on) { c.fillStyle = '#f0f0f0'; c.beginPath(); c.arc(UPD.cx, cy, R - 2, 0, Math.PI * 2); c.fill(); c.strokeStyle = '#0f0f0f'; c.lineWidth = 3.5; c.lineCap = 'round'; c.beginPath(); c.arc(UPD.cx, cy, 19, a0, a0 + 4.4); c.stroke(); } }
     else { const pop = Math.sin(Math.PI * clamp((k - at) / 0.07)) * 0.16; if (pop > 0.001) { c.fillStyle = '#f0f0f0'; c.fillRect(sx - 8, sy - 8, 2 * R + 16, 2 * R + 16); const s = 1 + pop; c.drawImage(im, sx, sy, 2 * R, 2 * R, UPD.cx - R * s, cy - R * s, 2 * R * s, 2 * R * s); } } });
   const dn = OUT(clamp((k - 0.95) / 0.05)); if (dn < 1) { const [fx, fy, fw, fh] = UPD.foot; c.globalAlpha = 1 - dn; c.drawImage(bz, fx, fy, fw, fh, fx, fy, fw, fh); c.fillStyle = '#000'; c.beginPath(); c.arc(UPD.fx, UPD.fy, 30, 0, Math.PI * 2); c.fill();
-    c.strokeStyle = '#ffffff'; c.lineWidth = 3.5; c.lineCap = 'round'; c.beginPath(); c.arc(UPD.fx, UPD.fy, 20, a0, a0 + 4.4); c.stroke(); c.globalAlpha = 1; }
+    // (round 233, the owner: "make the loading animation on this black thing our agent ring that loads … say: Violet is updating") the agent's
+    // ring, thinking (its comet going round), in place of the turning arc; one line in place of the card's two
+    { const now = performance.now() / 1000, dt2 = updT < 0 ? 0 : Math.min(0.05, now - updT); updT = now; UR.set('think'); UR.step(still ? 1 / 60 : dt2); c.save(); c.translate(UPD.fx, UPD.fy); c.scale(0.42, 0.42); for (let q = 0; q < 3; q++) UR.draw(c, 0, 0, 230, '#ffffff', 1 - dn); c.restore(); }   /* (drawn large and made small, three times over: at this size its fine dots were too faint) */
+    c.globalAlpha = 1 - dn; c.fillStyle = '#000'; c.fillRect(156, UPD.foot[1] + 10, 470, UPD.foot[3] - 20); c.fillStyle = '#ffffff'; font(c, 32); c.textBaseline = 'middle'; c.textAlign = 'left'; c.fillText('Violet is updating.', 172, UPD.fy + 1); c.textBaseline = 'alphabetic'; c.globalAlpha = 1; }
   return true; }
 function sceneScreen(c, scene, k, S) {
   if (scene === 'prompts') { if (!STUDIO) return false; promptsScreen(c); return true; }
