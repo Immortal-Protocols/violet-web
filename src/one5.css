@@ -642,3 +642,5 @@ html[data-design='studio'] .bar .key.buy, html[data-design='studio'] .bar .key.b
 html[data-design='studio'] .bx-say .hero-updates :is(input, output), html[data-design='studio']:is([data-stbox='wire blur'], [data-stbox='wire'], [data-stbox='wire round']) .bx-say .hero-updates :is(input, output) { background: rgb(255 255 255 / .3) !important; }
 html[data-design='studio'] .bx-say .key.tone, html[data-design='studio'][data-way='box'] .bx-say .key.tone { background: rgb(255 255 255 / .3) !important; }
 @media (hover: hover) and (pointer: fine) { html[data-design='studio'] .bx-say .key.tone:hover { background: rgb(255 255 255 / .48) !important; } }
+/* (round 258) the equation only while its own box is shown: its sheet showed through over the kernel's box, which stands in the same place on a phone */
+html[data-design='studio'] .bx-say:not(.on) .bx-eq { display: none !important; }
