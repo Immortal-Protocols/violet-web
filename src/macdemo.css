@@ -133,3 +133,35 @@ html[data-stmac='framed'] .bx-say.mac-say { display: grid; }
 html body figure.st-macwin[data-mode='beside'] .mw-cap { display: none; }
 html[data-stmac='beside'] .bx-say.mac-say { display: grid !important; }
 html body figure.st-macwin.mw-ph[data-mode='beside'] { top: calc(max(10px, env(safe-area-inset-top)) + 74px) !important; translate: none; }
+/* ── (round 224) square windows; the words on the page under (or over) them; kit: the kit page's slide-through on white ── */
+html body figure.st-macwin .mw-v { border-radius: 0 !important; }
+html body figure.st-macwin:is([data-mode='below'], [data-mode='above'], [data-mode='bare'], [data-mode='kit']) .mw-cap { display: none; }
+html body figure.st-macwin:is([data-mode='below'], [data-mode='above'], [data-mode='bare'], [data-mode='kit']) .mw-under { position: absolute; left: 50%; bottom: 0; width: min(56vw, 900px); translate: -50% 0; display: grid; grid-template-columns: 1fr auto; column-gap: 32px; align-items: start; pointer-events: auto; }
+html body figure.st-macwin[data-mode='above'] .mw-under { top: 0; bottom: auto; }
+html body figure.st-macwin[data-mode='above'] .mw-track { transition: none; }
+html body figure.st-macwin[data-mode='bare'] .mw-v { box-shadow: none; }
+html[data-stmac='kit'] .bx-say.mac-say, html[data-stmac='below'] .bx-say.mac-say, html[data-stmac='above'] .bx-say.mac-say, html[data-stmac='bare'] .bx-say.mac-say { display: none !important; }
+/* kit: white page, the cards in the kit page's own colours, the caption centred, the pill with its mark */
+html[data-stmac='kit'][data-macon='1'] body { background: #ffffff !important; transition: background-color 500ms ease; }
+html[data-stmac='kit'][data-macon='1'] body::before, html[data-stmac='kit'][data-macon='1'] body::after { opacity: 0 !important; transition: opacity 500ms ease; }
+html body figure.st-macwin[data-mode='kit'] .mw-card { border-radius: 14px; box-sizing: border-box; display: grid; place-items: center; }
+html body figure.st-macwin[data-mode='kit'] .mw-card:nth-child(1) { background: linear-gradient(165deg, #eceeef, #d3dade); }
+html body figure.st-macwin[data-mode='kit'] .mw-card:nth-child(2) { background: linear-gradient(165deg, #efeeeb, #dcd9d2); }
+html body figure.st-macwin[data-mode='kit'] .mw-card:nth-child(3) { background: linear-gradient(165deg, #e8eef2, #c9d8e2); }
+html body figure.st-macwin[data-mode='kit'] .mw-card:nth-child(4) { background: linear-gradient(165deg, #e9efe4, #cfdcc4); }
+html body figure.st-macwin[data-mode='kit'] .mw-v { box-shadow: 0 0 0 1px rgb(10 10 10 / .08); }
+html body figure.st-macwin[data-mode='kit'] .mw-under { width: min(62vw, 1040px); grid-template-columns: 1fr; justify-items: center; text-align: center; }
+html body figure.st-macwin[data-mode='kit'] .mw-utext { width: 100%; min-height: 84px; } html body figure.st-macwin[data-mode='kit'] .mw-ucap { left: 0; right: 0; }
+html body figure.st-macwin[data-mode='kit'] .mw-ucap h2 { font-size: clamp(28px, 2.7vw, 42px); font-weight: 300; letter-spacing: -0.03em; }
+html body figure.st-macwin[data-mode='kit'] .mw-ucap p { max-width: 27em; margin-inline: auto; color: rgba(10, 10, 10, 0.62); }
+html body figure.st-macwin[data-mode='kit'] .mw-ukey { order: 4; margin-top: 18px; border-radius: 999px; height: 44px; font: 400 15px/1 var(--st-sans, inherit); background: #0a0a0a; }
+html body figure.st-macwin[data-mode='kit'] .mw-rail { order: 3; justify-self: center; gap: 0; height: 52px; margin-top: 14px; padding: 0 6px; align-items: center; border-radius: 999px; background: #f1f1f1; box-shadow: none; }
+html body figure.st-macwin[data-mode='kit'] .mw-rail span { position: relative; z-index: 1; padding: 0 16px; line-height: 40px; font: 400 15px/40px var(--st-sans, inherit); color: rgba(10, 10, 10, 0.62); }
+html body figure.st-macwin[data-mode='kit'] .mw-rail span.on { color: #0a0a0a; }
+html body figure.st-macwin[data-mode='kit'] .mw-rail i { top: 6px; bottom: auto; height: 40px; border-radius: 999px; background: #e0e0e0; transform-origin: 0 50%; z-index: 0; }
+html body figure.st-macwin.mw-ph[data-mode='kit'] .mw-rail { max-width: 100%; overflow: hidden; } html body figure.st-macwin.mw-ph[data-mode='kit'] .mw-rail span { padding: 0 9px; font-size: 12.5px; }
+/* phone: under modes, one column */
+html body figure.st-macwin.mw-ph:is([data-mode='below'], [data-mode='above'], [data-mode='bare'], [data-mode='kit']) .mw-under { width: 86vw; grid-template-columns: 1fr; }
+html body figure.st-macwin.mw-ph:is([data-mode='below'], [data-mode='above'], [data-mode='bare']) .mw-rail { order: 3; } html body figure.st-macwin.mw-ph:is([data-mode='below'], [data-mode='above'], [data-mode='bare']) .mw-ukey { order: 4; margin-top: 16px; }
+html body figure.st-macwin.mw-ph:is([data-mode='below'], [data-mode='above'], [data-mode='bare'], [data-mode='kit']) { top: calc(max(10px, env(safe-area-inset-top)) + 76px) !important; translate: none; }
+html body figure.st-macwin[data-mode='kit']:not(.mw-ph) { top: calc(50% + 28px); }   /* (clear of the bar) */
