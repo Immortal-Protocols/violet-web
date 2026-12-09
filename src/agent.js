@@ -96,7 +96,7 @@ const GAME = (() => {
   const dots = []; MAZE.forEach((row, y) => [...row].forEach((ch, x) => { if (ch === '.') dots.push([x, y, eaten.get(id(x, y)) ?? 1e9]); }));
   return { path, dots, chasers: [chase([9, 17], 0, 3), chase([9, 1], 1, 4), chase([1, 17], 0, 6)] };
 })();
-const sp = (x, z, r) => { if (x <= 0) return 0; const w = 6.2832 / r; if (z >= 1) return 1 - Math.exp(-w * x) * (1 + w * x); const wd = w * Math.sqrt(1 - z * z); return 1 - Math.exp(-z * w * x) * (Math.cos(wd * x) + ((z * w) / wd) * Math.sin(wd * x)); };   // a spring as Apple sets one (damping, response in s): where it stands x s after it was let go
+const sp = (x, z, r) => { if (x <= 0) return 0; if (STUDIO) z = Math.max(z, 1);   /* (round 207, the owner: "weird bounces": in Studio nothing goes past where it lands) */ const w = 6.2832 / r; if (z >= 1) return 1 - Math.exp(-w * x) * (1 + w * x); const wd = w * Math.sqrt(1 - z * z); return 1 - Math.exp(-z * w * x) * (Math.cos(wd * x) + ((z * w) / wd) * Math.sin(wd * x)); };   // a spring as Apple sets one (damping, response in s): where it stands x s after it was let go
 const smooth = (x) => { x = clamp(x); return x * x * (3 - 2 * x); }, softer = (x) => { x = clamp(x); return x * x * x * (x * (6 * x - 15) + 10); };   // (softer: it starts and ends with no speed and no push)
 // where something is on its way at the moment s: at an even speed along it (it used to ease from square to square, which read as stop and go)
 const at = (list, s) => { const i = Math.max(0, Math.min(list.length - 2, Math.floor(s))), f = Math.min(1, Math.max(0, s - i)), a = list[i], b = list[i + 1]; return [lerp(a[0], b[0], f), lerp(a[1], b[1], f)]; };
@@ -498,7 +498,7 @@ function mrow(c, y, [name, pic, pts], sel = 0) { box(c, 24, y, 672, 128, 12); c.
 // (round 203) the OS's Store (the owner's, capture-os.mjs, its rows 90 points apart from 254), your app coming in at the top as one of its rows:
 // its picture in the rough marker, its name, by you, and Open; the rows under it give way. The sheet that takes your GitHub is the OS's own.
 const SROW = { y: 508, h: 172, pitch: 180 };
-function osRow(c, y, k, t) { const a = clamp(k * 1.5), fillK = clamp((t - SH.mine - 0.3) / (SH.popped - SH.mine - 0.3)), busy = fillK < 1, since = t - SH.popped, pop = since > 0 ? Math.sin(clamp(since / 0.5) * Math.PI) * 0.03 : 0;
+function osRow(c, y, k, t) { const a = clamp(k * 1.5), fillK = clamp((t - SH.mine - 0.3) / (SH.popped - SH.mine - 0.3)), busy = fillK < 1, since = t - SH.popped, pop = since > 0 && !STUDIO ? Math.sin(clamp(since / 0.5) * Math.PI) * 0.03 : 0;
   c.save(); c.globalAlpha = a; if (pop > 0) { c.translate(360, y + 86); c.scale(1 + pop, 1 + pop); c.translate(-360, -(y + 86)); }
   c.fillStyle = '#f0f0f0'; box(c, 24, y, 672, SROW.h, 38); c.fill(); if (busy && fillK > 0) { c.save(); box(c, 24, y, 672, SROW.h, 38); c.clip(); c.fillStyle = '#e0e0e0'; c.fillRect(24, y, 672 * (0.12 * OUT(fillK * 4) + 0.88 * INOUT(fillK)), SROW.h); c.restore(); }
   drawIcon(c, APP, DOTS_ROWS, 'rough', 0, 118, y + 52, 68, '#0f0f0f', false); c.textBaseline = 'alphabetic'; c.fillStyle = '#0f0f0f'; font(c, 30); c.fillText(APP, 220, y + 78); c.fillStyle = '#5c5c5c'; font(c, 26); c.fillText(busy ? 'Adding …' : 'Games · by you', 220, y + 116);
@@ -766,7 +766,7 @@ function boardOS(c, t) { const im = osPic('board'); if (!ok(im)) return false; c
   // 172 high, corners of 40, measured in the picture), so only the pills move over the page's white
   const pill = (j, y) => { c.save(); box(c, 16, y, 688, 172, 40); c.clip(); c.drawImage(im, 0, rowsY(j), W, 172, 0, y, W, 172); c.restore(); };
   others.forEach((j, n) => { const slot = n + clamp(n + 1 - at), y = rowsY(slot); pill(j, y); num(y, Math.round(slot) + 1, false); });
-  const my = rowsY(at), g = 1 + 0.03 * lift; c.save(); c.translate(360, my + 86); c.scale(g, g); c.translate(-360, -(my + 86)); pill(ME, my); num(my, Math.round(at) + 1, true); c.restore(); c.restore();
+  const my = rowsY(at), g = 1 + 0.012 * lift; c.save(); c.translate(360, my + 86); c.scale(g, g); c.translate(-360, -(my + 86)); pill(ME, my); num(my, Math.round(at) + 1, true); c.restore(); c.restore();
   c.drawImage(im, 0, PH - 168, W, 168, 0, foot, W, 168); return true; }
 function boardScreen(c, t) { if (STUDIO && boardOS(c, t)) return; askFaces(); const B = BOARD_T, cMain = c; c.fillStyle = dk('G'); c.fillRect(0, 0, W, H); if (ok(P.store)) c.drawImage(P.store, 0, 0, W, 96, 0, 0, W, 96);
   c.fillStyle = dk('INK'); c.textBaseline = 'alphabetic'; if (STUDIO) { c.textAlign = 'center'; font(c, 30); c.fillText('Leaderboard', 360, 150); font(c, 26); c.fillStyle = dk('INK2'); c.fillText('Everyone who builds Violet', 360, 206); } else { font(c, 62, 300); c.textAlign = 'left'; c.fillText('Leaderboard', 48, 168); font(c, 30); c.fillStyle = dk('INK2'); c.fillText('Everyone who builds Violet', 48, 222); } c.textAlign = 'left';
