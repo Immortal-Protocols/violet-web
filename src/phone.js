@@ -38,7 +38,7 @@ void main(){ float zz = (vL.z + .46) / .92; if (zz < uZ0 || zz > uZ1) discard;  
   float x = (vL.y - uBandY) / uBandT, band = exp(-x * x) * uBandAmt;
   float sel = uId < .5 ? 0. : (abs(uId - uSelA) < .5 ? 1. - uSelMix : 0.) + (abs(uId - uSelB) < .5 ? uSelMix : 0.); sel = max(sel, uChip * uChipSel);
   gl_FragColor = vec4(d * (1. + band * 1.6), d * band * 1.3, d * sel * 3., 0.); }`;
-const PF = `uniform sampler2D tD; uniform float uFace, uVeil, uAmt, uPalA, uPalB, uWipe, uDark, uGain, uSpotAmt, uRing, uRingAmt, uSelOn, uMelt, uFrost, uSlide; uniform vec2 uTexel, uSpot, uCtr; uniform vec3 uInk, uHot; varying vec2 vUv;
+const PF = `uniform sampler2D tD; uniform float uFace, uVeil, uAmt, uPalA, uPalB, uWipe, uDark, uGain, uSpotAmt, uRing, uRingAmt, uSelOn, uSelDark, uMelt, uFrost, uSlide; uniform vec2 uTexel, uSpot, uCtr; uniform vec3 uInk, uHot; varying vec2 vUv;
 vec3 ramp(float t, vec3 a, vec3 b, vec3 c, vec3 d, vec3 e){ t = clamp(t, 0., 1.) * 4.; return t < 1. ? mix(a, b, t) : t < 2. ? mix(b, c, t - 1.) : t < 3. ? mix(c, d, t - 2.) : mix(d, e, t - 3.); }
 vec3 pal(float i, float d, float hot){
   float h = smoothstep(.3, .85, hot);
@@ -61,13 +61,14 @@ void main(){ float mh = fract(sin(floor(vUv.x / (uTexel.x * 5.)) * 12.9898) * 43
   float front = -.06 + uWipe * 1.12, wv = 1. - smoothstep(front - .012, front + .012, 1. - vUv.y); vec3 c = mix(pal(uPalA, d, hot), pal(uPalB, d, hot), wv);
   c = mix(c, uHot, smoothstep(.0035, .0008, abs(1. - vUv.y - front)) * step(.03, d) * step(.001, uWipe) * step(uWipe, .999));  // the line the new colours come in behind, seen only on the handset
   vec3 lit = mix(uHot, vec3(1., .93, .74), smoothstep(.55, 1., sel));                                                             // the parts picked out: the accent, to white where they are dense
-  c = mix(c * (1. - .5 * uSelOn * (1. - sel)), lit, sel) + uHot * gl * .3;
+  c = mix(c * (1. - .5 * uSelOn * (1. - sel) * uSelDark), lit, sel) + uHot * gl * .3;   // (round 263: in the light x-ray what is not picked is faded, not darkened: uSelDark 0)
   float ring = smoothstep(2.2, .6, abs(rr - uRing)) * uRingAmt + smoothstep(1.6, .4, abs(rr - uRing * .62)) * uRingAmt * .35;
   c = mix(c, uHot, clamp(ring, 0., 1.));
   float a = mix(mix(clamp(d * 1.2 + hot * .3, 0., 1.), clamp(d * d * 1.7 + hot * .3, 0., 1.), uFace), mix(smoothstep(0., .08, d), clamp(d * d * 1.5, 0., 1.), uFace), uDark) * mix(1., uVeil, step(.002, t.a));   // with the screen on, the dark picture is clear where there is little in the way
   if (uFrost > .001) { vec2 q = (vUv - uCtr) / uTexel / 1000.; float s1 = q.x * .82 + q.y * .57 - uSlide * .42;                 // a light across the glass, with one hard edge; it slides as the handset turns
     float band = smoothstep(-.006, 0., s1) * smoothstep(.16, 0., s1) * .42 + smoothstep(-.005, 0., s1 + .3) * smoothstep(.05, 0., s1 + .3) * .22, rim = body * (1. - smoothstep(.08, .4, wide)) * .32;
     float gloss = clamp((band + rim) * body, 0., 1.) * uFrost; c = mix(c, vec3(1.), gloss); a = max(a * (1. - .25 * uFrost), max(gloss * .9, body * .09 * uFrost)); }
+  c = mix(c, vec3(1.), .45 * uSelOn * (1. - sel) * (1. - uSelDark));   // (round 263) light x-ray: the rest goes paler, the picked part keeps its colour
   gl_FragColor = vec4(c, max(max(a, sel), max(gl * .5, ring)) * uAmt * (1. - smoothstep(.22, .92, uMelt * (.86 + .34 * mh + .3 * mh2)))); }`;
 const ADD = { transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor };
 // what the defence catches, in turn: where on the handset, and what is said beside it
@@ -165,7 +166,7 @@ export function createPhone(canvas, { shadows = true, antialias = true } = {}) {
   const xray = []; I.group.traverse((o) => { if (!o.isMesh) return; const x = o.userData.x || {}; if (x.k === 0) return; o.userData.xm = dens(x); o.layers.enable(1); xray.push(o); });
   const shellScan = new THREE.Group(); { const m = new THREE.Mesh(P.bodyG, dens({ k: 1 })), b = new THREE.Mesh(P.backG, dens({ k: 0.5 })); b.position.z = -D / 2; shellScan.add(m, b); shellScan.traverse((o) => o.layers.set(1)); turn.add(shellScan); }
   const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false, samples: 4 });
-  const PU = { tD: { value: rt.texture }, uAmt: { value: 0 }, uFace: { value: 0 }, uVeil: { value: 1 }, uPalA: { value: 0 }, uPalB: { value: 0 }, uWipe: { value: 1 }, uDark: { value: 1 }, uGain: { value: 5 }, uMelt: { value: 0 }, uTexel: { value: new THREE.Vector2(1, 1) }, uInk: { value: new THREE.Color(0xf2f1ec) }, uHot: { value: new THREE.Color(0xff6200) }, uSpot: { value: new THREE.Vector2(0.5, 0.5) }, uSpotAmt: { value: 0 }, uRing: { value: 60 }, uRingAmt: { value: 0 }, uSelOn: { value: 0 }, uFrost: { value: 0 }, uSlide: { value: 0 }, uCtr: { value: new THREE.Vector2(0.5, 0.5) } };
+  const PU = { tD: { value: rt.texture }, uAmt: { value: 0 }, uSelDark: { value: 1 }, uFace: { value: 0 }, uVeil: { value: 1 }, uPalA: { value: 0 }, uPalB: { value: 0 }, uWipe: { value: 1 }, uDark: { value: 1 }, uGain: { value: 5 }, uMelt: { value: 0 }, uTexel: { value: new THREE.Vector2(1, 1) }, uInk: { value: new THREE.Color(0xf2f1ec) }, uHot: { value: new THREE.Color(0xff6200) }, uSpot: { value: new THREE.Vector2(0.5, 0.5) }, uSpotAmt: { value: 0 }, uRing: { value: 60 }, uRingAmt: { value: 0 }, uSelOn: { value: 0 }, uFrost: { value: 0 }, uSlide: { value: 0 }, uCtr: { value: new THREE.Vector2(0.5, 0.5) } };
   const post = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)), new THREE.ShaderMaterial({ uniforms: PU, vertexShader: 'varying vec2 vUv; void main(){ vUv = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: PF, transparent: true, depthTest: false, depthWrite: false, toneMapped: false }));
   post.frustumCulled = false; const postScene = new THREE.Scene(); postScene.add(post); const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const swap = (on) => { for (const o of xray) { if (on) { o.userData.lm = o.material; o.material = o.userData.xm; } else o.material = o.userData.lm; } };
@@ -315,7 +316,7 @@ export function createPhone(canvas, { shadows = true, antialias = true } = {}) {
       if (api.spot) { const q = project(api.spot[0], api.spot[1], api.spot[2]), ph = (t * 0.75) % 1, am = Math.max(0, Math.min(1, api.spot[3])); PU.uSpot.value.set(q.x / w, 1 - q.y / h); PU.uSpotAmt.value = am * 1.25; PU.uRing.value = (18 + 70 * ph) * DPR; PU.uRingAmt.value = am * (1 - ph) * (1 - ph); }
       Object.assign(alert, { on: s.alert > 0.5 && at < 4.6 && at > 0.25, phase: at < 1.9 ? 'seen' : held && at < 3.3 ? 'held' : 'done', i: ai, x: p.x, y: p.y });
       DG.uInv.value.copy(inv.copy(turn.matrixWorld).invert()); DG.uBandAmt.value = s.band; DG.uBandT.value = api.bandT || 0.42; DG.uBandY.value = api.bandY != null ? api.bandY : still ? 2 : Math.sin(t * 0.62) * (H / 2 + 0.7);   /* (bandY: a view may say where the band stands) */
-      const hl = Math.max(0, s.hl), ha = Math.floor(hl); DG.uSelA.value = ha; DG.uSelB.value = ha + 1; DG.uSelMix.value = sm(hl - ha); DG.uXr.value = s.xr; PU.uSelOn.value = Math.min(1, hl);
+      const hl = Math.max(0, s.hl), ha = Math.floor(hl); DG.uSelA.value = ha; DG.uSelB.value = ha + 1; DG.uSelMix.value = sm(hl - ha); DG.uXr.value = s.xr; PU.uSelOn.value = Math.min(1, hl); PU.uSelDark.value = api.selDark ?? 1;
       if (api.sel) { DG.uSelA.value = api.sel[0]; DG.uSelB.value = api.sel[1]; DG.uSelMix.value = sm(api.sel[2]); PU.uSelOn.value = api.sel[3] ?? 1; } { const ch = Math.max(0, Math.min(1, api.chip || 0)); DG.uChipSel.value = ch; PU.uSelOn.value = Math.max(PU.uSelOn.value, ch); }
       PU.uGain.value = 5 * (1 - 0.42 * Math.max(0, Math.min(1, api.soft || 0)));   // (api.soft: the drawing fainter, so one thing in it can be pointed at)
       PU.uMelt.value = Math.max(0, Math.min(1, api.melt || 0));
