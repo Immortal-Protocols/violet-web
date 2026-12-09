@@ -534,3 +534,6 @@ html[data-design='studio'][data-sttree='tree hill'] .bar .st-tree { width: 50px;
 .st-v-hill { overflow: visible !important; }
 html[data-design='studio'] .st-hill-fill { fill: #f4f3ee; opacity: 1; } html[data-design='studio'] .bar .st-hill path:not(.st-hill-fill) { opacity: 1; }
 html[data-design='studio'][data-sthead='bare'] .bar .st-hill-fill { fill: #f4f3ee; }
+
+/* ── round 231 ── (the owner: "remove the boxes around the text on the hover") the stage named at the right is its words alone, no pill, no line */
+html[data-design='studio'] .one-line[data-at='right'] .ln-hover { padding: 0 !important; margin-left: 0 !important; background: none !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; border: 0 !important; border-radius: 0 !important; }

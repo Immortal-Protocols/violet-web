@@ -412,7 +412,7 @@ function agentScreen(c, t, R) {
   const code = (top, high, size, lh) => { const cw = STUDIO ? OUT((t - T.plan) / 0.9) : OUT((t - T.write + 0.25) / 0.5); if (cw <= 0) return; c.globalAlpha = k * cw; const y0 = top + (1 - cw) * 40, PANEL = STUDIO ? '#f0f0f0' : '#1e1e1e'; c.fillStyle = PANEL; box(c, 40, y0, 640, high, STUDIO ? 38 : 14); c.fill(); c.save(); box(c, 40, y0, 640, high, 14); c.clip();
     /* the shooter's file is 530 lines and is written in the same four seconds: its first lines are seen as they are typed, then it runs (the lines paler the faster they go by, so it does not flicker), and it comes to rest on its last lines */
     const wu = clamp((t - T.write) / (T.wrote - T.write)), glide = 1 - (1 - wu ** 1.4) ** 3.4, fast = real ? clamp(9 * wu * (1 - wu) ** 2.2) * 0.8 : 0, pos = (real ? 0.08 * wu + 0.92 * glide : wu) * SUM[LIST.length];   /* (it gathers speed over its first third and takes the rest of its time to come to rest) */ let n = 0; while (n < LIST.length - 1 && pos >= SUM[n + 1]) n++; const part = clamp((pos - SUM[n]) / Math.max(1, LIST[n].length)), wrote = n + part, room = Math.floor((high - 70) / lh), slide = Math.max(0, wrote - room + 1) * lh, busy = t < T.wrote;
-    font(c, size, 400, MONO); c.textBaseline = 'alphabetic'; const ch = c.measureText('M').width, X = real ? 98 : 104, dim = 1 - 0.6 * fast;
+    font(c, size, 400, MONO); c.textBaseline = 'alphabetic'; const ch = c.measureText('M').width, X = STUDIO ? (real ? 136 : 130) : real ? 98 : 104, dim = 1 - 0.6 * fast;
     for (let i = Math.max(0, n - room - 3); i <= n; i++) { const y = y0 + 54 + i * lh - slide; if (y < y0 - 4 || y > y0 + high + lh) continue; const text = LIST[i]; c.globalAlpha = k * cw * (i === n ? 1 : dim); const shown = i === n && busy ? Math.ceil(text.length * part) : text.length;
       if (i === n && busy) { c.fillStyle = STUDIO ? 'rgba(0, 0, 0, 0.05)' : 'rgba(255, 255, 255, 0.05)'; c.fillRect(40, y - size - 5, 640, lh); }
       c.textAlign = 'right'; c.fillStyle = i === n && busy ? NTEXT2 : STUDIO ? '#b3b3ae' : '#55554f'; c.fillText(String(i + 1 + (real ? RAIDFROM : 0)), X - 22, y); c.textAlign = 'left';
@@ -421,6 +421,7 @@ function agentScreen(c, t, R) {
       if (i === n && busy) { c.fillStyle = STUDIO ? '#0f0f0f' : HOT; c.fillRect(X + shown * ch + 2, y - size + 2, ch * 0.8, size + 2); } }
     // the lines leave softly at the top, and come softly at the foot
     for (const [ya, yb] of [[y0, y0 + 46], [y0 + high, y0 + high - 46]]) { const g = c.createLinearGradient(0, ya, 0, yb); g.addColorStop(0, PANEL); g.addColorStop(1, STUDIO ? 'rgba(240, 240, 240, 0)' : 'rgba(30, 30, 30, 0)'); c.fillStyle = g; c.fillRect(40, Math.min(ya, yb), 640, 46); }
+    if (STUDIO) { const g = c.createLinearGradient(632, 0, 680, 0); g.addColorStop(0, 'rgba(240, 240, 240, 0)'); g.addColorStop(0.7, PANEL); c.fillStyle = g; c.fillRect(632, y0, 48, high); }   /* (round 231: and as much room at the right: a long line goes out softly 48 before the edge) */
     c.restore(); c.globalAlpha = k; };
   font(c, 30); c.fillStyle = NTEXT2; c.fillText(word, 126, 211); c.textAlign = 'right'; font(c, 26, 400, MONO); c.fillText(`${stamp(t)} s`, 672, 210); c.textAlign = 'left';
   if (R.view === 'code') {
