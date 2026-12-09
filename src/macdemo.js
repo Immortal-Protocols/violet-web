@@ -46,18 +46,25 @@ export function macDemo(host = document.body, caps = []) {
   const timed = [...el.querySelectorAll('[data-at]')];
   capEls.forEach((c, k) => { const w = caps[k]; if (!w) return; c.innerHTML = `<h2>${w.h}</h2>${w.p ? `<p>${w.p}</p>` : ''}${w.key ? `<a class="mw-key ${w.key[2] || ''}" href="${w.key[1]}"${/^https?:/.test(w.key[1]) ? ' target="_blank" rel="noopener"' : ''}>${w.key[0]}</a>` : ''}`; });
   let mode = 'stack', capH = 0;
+  // slides: the words under the windows, on the page; the four steps named in a rail, a line under the one in front, the key at the right
+  const LABS = ['The agent', 'Models', 'Missions', 'No phone needed'], under = document.createElement('div'); under.className = 'mw-under';
+  under.innerHTML = `<div class="mw-utext">${caps.map((w) => `<div class="mw-ucap"><h2>${w.h}</h2>${w.p ? `<p>${w.p}</p>` : ''}</div>`).join('')}</div><a class="mw-ukey" href="https://tellviolet.com/download/" target="_blank" rel="noopener">Download for Mac</a><div class="mw-rail">${caps.map((_, k) => `<span>${LABS[k] || ''}</span>`).join('')}<i></i></div>`;
+  el.append(under); const ucaps = [...under.querySelectorAll('.mw-ucap')], rail = [...under.querySelectorAll('.mw-rail span')], bar2 = under.querySelector('.mw-rail i');
   let cur = -1, t0 = 0, last = 0, W = 0, cw = 0, ch = 0, z = 1, phone = false;
-  const size = () => { const w = innerWidth; if (w === W) return; W = w; phone = w <= 820; cw = phone ? w * 0.86 : Math.min(w * 0.5, 820); ch = phone ? Math.min(innerHeight * 0.58, 520) : cw / 1.48; const unit = phone ? cw / 36 : cw / 86; z = unit / (w / 100);
+  const size = () => { const w = innerWidth; if (w === W) return; W = w; phone = w <= 820; cw = phone ? w * 0.86 : Math.min(w * 0.54, 880); ch = phone ? Math.min(innerHeight * 0.5, 460) : cw / 1.48; const unit = phone ? cw / 36 : cw / 86; z = unit / (w / 100);
     el.classList.toggle('mw-ph', phone); cards.forEach((c) => { c.style.zoom = String(z); c.style.width = `${cw / z}px`; c.style.height = `${ch / z}px`; }); wraps.forEach((w) => { w.style.width = `${cw}px`; }); capH = 0; };
   const focus = () => (cards[Math.max(0, cur)] || cards[0]).getBoundingClientRect();
   // q: where the page is among the windows (0 … 3, between them on the way); vis: how much of the section is in
   // q: where the page is among the windows (0 … 3, between them on the way); vis: how much of the section is in; m: 'stack' (the words on each window,
   // the row going from one to the next) or 'alternate' (one window at a time, at the left, then the right, the words beside it with the line)
   function update(q, vis, m = 'stack', now = performance.now() / 1000) {
-    const dt = last ? Math.min(0.05, now - last) : 0; last = now; if (vis < 0.002) { cur = -1; return; } size(); mode = phone ? 'stack' : m; el.dataset.mode = mode;
-    if (!capH && mode === 'stack') capH = Math.max(...capEls.map((c) => c.offsetHeight)); el.style.height = `${ch + (mode === 'stack' ? capH : 0)}px`;
-    if (mode === 'stack') { const gap = phone ? 14 : 48, mid = phone ? W / 2 : W / 2; track.style.transform = `translate3d(${(mid - cw / 2 - q * (cw + gap)).toFixed(1)}px, 0, 0)`; track.style.gap = `${gap}px`;
-      wraps.forEach((c, k) => { const d = Math.min(1, Math.abs(q - k)); c.style.opacity = (1 - 0.7 * d).toFixed(3); c.style.transform = ''; c.style.left = ''; }); }
+    const dt = last ? Math.min(0.05, now - last) : 0; last = now; if (vis < 0.002) { cur = -1; return; } size(); mode = phone ? (m === 'stack' ? 'stack' : 'slides') : m; el.dataset.mode = mode;
+    if (!capH && mode === 'stack') capH = Math.max(...capEls.map((c) => c.offsetHeight)); el.style.height = `${ch + (mode === 'stack' ? capH : mode === 'slides' ? under.offsetHeight + (phone ? 20 : 30) : 0)}px`;
+    if (mode === 'stack' || mode === 'slides') { const sl = mode === 'slides', gap = phone ? 14 : sl ? 36 : 48, mid = W / 2; track.style.transform = `translate3d(${(mid - cw / 2 - q * (cw + gap)).toFixed(1)}px, 0, 0)`; track.style.gap = `${gap}px`;
+      wraps.forEach((c, k) => { const d = Math.min(1, Math.abs(q - k)); c.style.opacity = (1 - (sl ? 0.66 : 0.7) * d).toFixed(3); c.style.transform = sl ? `scale(${(1 - 0.07 * d).toFixed(4)})` : ''; c.style.left = ''; });
+      if (sl) { ucaps.forEach((u, k) => { const a = Math.max(0, 1 - Math.abs(q - k) * 2.2), e = a * a * (3 - 2 * a); u.style.opacity = e.toFixed(3); u.style.transform = `translate3d(${((k - q) * 24).toFixed(1)}px, 0, 0)`; u.style.visibility = e > 0.01 ? 'visible' : 'hidden'; });
+        const j = Math.max(0, Math.min(rail.length - 1, Math.floor(q))), f = q - j, A = rail[j], B = rail[Math.min(rail.length - 1, j + 1)], x = A.offsetLeft + (B.offsetLeft - A.offsetLeft) * f, w = A.offsetWidth + (B.offsetWidth - A.offsetWidth) * f;
+        bar2.style.transform = `translate3d(${x.toFixed(1)}px, 0, 0) scaleX(${w.toFixed(1)})`; rail.forEach((r, k) => r.classList.toggle('on', Math.abs(q - k) < 0.5)); } }
     else { track.style.transform = 'none'; const H = innerHeight; wraps.forEach((c, k) => { const d = q - k, a = Math.max(0, 1 - Math.abs(d) * 1.25), e = a * a * (3 - 2 * a); c.style.left = `${k % 2 ? W - W * 0.05 - cw : W * 0.05}px`; c.style.opacity = e.toFixed(3); c.style.transform = `translate3d(0, ${(-d * H * 0.55).toFixed(1)}px, 0)`; }); }
     const a = Math.max(0, Math.min(cards.length - 1, Math.round(q))); if (a !== cur) { cur = a; t0 = now; cards.forEach((c, k) => c.classList.toggle('cur', k === a)); el.dataset.step = String(a); }
     const ts = now - t0;
