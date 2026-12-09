@@ -658,3 +658,6 @@ html[data-design='studio'] .bx-say[data-badge='lock'].typed :is(h1, h2)::after {
 html body figure.st-macwin.mw-ph .mw-bar > span { font-size: 2.1cqw; }
 /* (round 263, the owner: "when the app loads make the blur stronger and the box lighter so the words read easier") a phone's boxes: more blur, more white */
 @media (max-width: 820px) { html[data-design='studio'][data-way='box']:is([data-stbox='wire blur'], [data-stbox='wire'], [data-stbox='wire round']) .bx-say { background: rgb(246 245 241 / .45) !important; -webkit-backdrop-filter: blur(30px) saturate(1.1) !important; backdrop-filter: blur(30px) saturate(1.1) !important; } }
+
+/* (round 264, the owner: "lighter, so we can see the words better") a phone's boxes: still more blur and white */
+@media (max-width: 820px) { html[data-design='studio'][data-way='box']:is([data-stbox='wire blur'], [data-stbox='wire'], [data-stbox='wire round']) .bx-say { background: rgb(247 246 243 / .6) !important; -webkit-backdrop-filter: blur(36px) saturate(1.05) !important; backdrop-filter: blur(36px) saturate(1.05) !important; } }
