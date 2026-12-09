@@ -398,17 +398,6 @@ html[data-design='studio'][data-stbox='black'] .bx-say[data-get] .bx-get li { ba
 .st-macwin { z-index: 1; }   /* (round 205: under the page's frames and words, which mark the part of the app's screen; over the handset's canvas, which comes before it) */
 
 /* ── round 206 ─────────────────────────────────────────────────────────────────────────────────────────── */
-/* Built different (the first box) on a desktop: room as it had before; larger words, its two lines apart, the field without a frame */
-@media (min-width: 821px) {
-  html[data-design='studio'][data-way='box'] .bx-say[data-i='0'] { width: min(36vw, 470px); padding: 34px 36px 36px; gap: 0; }
-  html[data-design='studio'][data-way='box'] .bx-say[data-i='0'] h1 { font-size: 54px; line-height: 56px; }
-  html[data-design='studio'][data-way='box'] .bx-say[data-i='0'] p { margin-top: 16px; font-size: 17px; line-height: 26px; }
-  html[data-design='studio'][data-way='box'] .bx-say[data-i='0'] .hero-updates { margin-top: 28px; }
-}
-/* the field for updates: a plain light well, no black frame round it (the owner: "shouldn't have a black corner radius around it") */
-html[data-design='studio']:is([data-stbox='wire blur'], [data-stbox='wire'], [data-stbox='wire round']) .bx-say .hero-updates :is(input, output) { box-shadow: none; background: rgb(255 255 255 / .34); border-radius: 0; }
-html[data-design='studio'][data-stbox='black'] .bx-say .hero-updates :is(input, output) { box-shadow: none; background: rgb(255 255 255 / .1); border-radius: 4px; color: #fff; }
-html[data-design='studio'] .bx-say .hero-updates input:focus-visible { outline: 1.5px solid var(--st-box-ink); outline-offset: 0; }
 /* on a phone, "melt": Built different stands on the page itself, which melts into a blur under it, without a box */
 @media (max-width: 820px) {
   html[data-design='studio'][data-stintro='melt'][data-way='box'] .bx-say[data-i='0'] { background: none !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; isolation: isolate; padding-left: 6px; padding-right: 6px; }
@@ -437,3 +426,14 @@ html[data-design='studio'] .one-parts i[data-m='1'] { border: 1.5px solid var(--
 /* Mathematically verifiable: room round the drawn sum, the key under it */
 html[data-design='studio'][data-way='box'] .bx-say .bx-eq { margin: 12px 0 20px; }
 html[data-design='studio'][data-way='box'] .bx-say .bx-eq + .key, html[data-design='studio'][data-way='box'] .bx-say .key { margin-top: 14px; }
+
+/* ── round 210 ── the updates field as the page had it: a quiet grey well in the box (never white), no frame, no ring when it is tapped:
+   the block caret shows that it is listening. Built different keeps the box every other stage has (round 206's wider one is gone) */
+html[data-design='studio'] .bx-say .hero-updates { box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html[data-design='studio'] .bx-say .hero-updates:focus-within { box-shadow: none !important; }
+html[data-design='studio'] .bx-say .hero-updates :is(input, output), html[data-design='studio']:is([data-stbox='wire blur'], [data-stbox='wire'], [data-stbox='wire round']) .bx-say .hero-updates :is(input, output) { background: rgb(15 15 15 / .07) !important; box-shadow: none !important; border: 0 !important; border-radius: 0; outline: none !important; }
+html[data-design='studio'][data-stbox='black'] .bx-say .hero-updates :is(input, output) { background: rgb(255 255 255 / .08) !important; }
+html[data-design='studio'] .bx-say .hero-updates input:focus, html[data-design='studio'] .bx-say .hero-updates input:focus-visible { outline: none !important; box-shadow: none !important; }
+html[data-design='studio'][data-way='box'] .bx-say[data-i='0'] p { line-height: 23px; }
+/* (round 210, the owner: how the points go into Earn points "looks weird") in Studio no stream of squares: the count in the box counts up on its own */
+html[data-design='studio'] .one-pts i { display: none !important; }

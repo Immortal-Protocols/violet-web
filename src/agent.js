@@ -299,9 +299,12 @@ export function warmFeed() { if (typeof requestIdleCallback !== 'function') retu
 // so each is whole between the status line and the switch at the scroll its stage gives (0, 180, 390).
 const SMISS = [['Apps', 470, [['Focus Timer', 'Medium', 220, 'timer'], ['Converter', 'Small', 120, 'converter']]], ['OS', 900, [['Keyboard', 'Small', 140, 'keyboard'], ['Battery Monitor', 'Medium', 250, 'battery']]], ['Security', 1330, [['File Safety', 'Boss', 480, 'files'], ['App Sandbox', 'Medium', 300, 'sandbox']]]];
 export const STUDIO_BAR = 1440;
+// the large figure at the head of Missions and the leaderboard, as the OS sets it: the number in the thin rounded face, pt in grey, a line under it
+function pointsHead(c, dy, v, line) { c.fillStyle = '#ffffff'; c.fillRect(0, 236 + dy, W, 220); font(c, 128, 300, SROUND); c.textBaseline = 'alphabetic'; const n = v.toLocaleString('en-US'), nw = c.measureText(n).width, pw = c.measureText('pt').width, x0 = 360 - (nw + 14 + pw) / 2;
+  c.textAlign = 'left'; c.fillStyle = '#000000'; c.fillText(n, x0, 362 + dy); c.fillStyle = '#8e8e8e'; c.fillText('pt', x0 + nw + 14, 362 + dy); font(c, 28, 400, SFONT); c.textAlign = 'center'; c.fillStyle = '#7a7a7a'; c.fillText(line, 360, 422 + dy); c.textAlign = 'left'; }
 function missionsStudio(c, scroll) {
   { const im = osPic('missions'); if (ok(im)) { const PH = im.naturalHeight * (W / im.naturalWidth), bar = PH - 168, top = 72, foot = H - 168;   /* (round 203: the picture is the OS's own at 1240 points: lists, then its switch) */
-      c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H); c.save(); c.beginPath(); c.rect(0, top, W, foot - top); c.clip(); c.drawImage(im, 0, top + scroll, W, foot - top, 0, top, W, foot - top); c.restore();
+      c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H); c.save(); c.beginPath(); c.rect(0, top, W, foot - top); c.clip(); c.drawImage(im, 0, top + scroll, W, foot - top, 0, top, W, foot - top); pointsHead(c, -scroll, YOU0, 'your points, 30 more to pass @tovalind'); c.restore();   /* (round 210: your points as the leaderboard has them) */
       c.drawImage(im, 0, 0, W, top, 0, 0, W, top); c.drawImage(im, 0, bar, W, PH - bar, 0, foot, W, H - foot); return true; } }
   const ground = dk('G'), tile = dk('BOX'), soft = dk('INK2'), ink = dk('INK'), top = 72; c.fillStyle = ground; c.fillRect(0, 0, W, H);
   c.save(); c.beginPath(); c.rect(0, top, W, STUDIO_BAR - top); c.clip(); c.translate(0, -scroll); c.textBaseline = 'alphabetic';
@@ -402,7 +405,7 @@ function agentScreen(c, t, R) {
   const mid = R.talk === 'centre', RX = mid ? 360 : 160, RY = mid ? 610 : 628, RS = mid ? 300 : 250;
   const done = t >= T.built, fin = t - T.built; if (fin < 0.3) R.draw(c, lerp(RX, 74, go), lerp(RY, 200, go), lerp(RS, 96, go), NTEXT, 1 - OUT(fin / 0.3)); if (done) { c.globalAlpha = clamp(fin / 0.14); dot(c, 74, 200, 20 * (0.5 + 0.5 * spring(fin / 0.55, 0.2)), HOT); c.globalAlpha = 1; tick(c, 74, 200, OUT((fin - 0.14) / 0.36), NIGHT, 1.2); }
   // your words, as they are said: each one comes as it is spoken; then they are the request
-  { const ask = R.wish || ASK, words = ask.split(' ').length, n = t >= T.send ? words : R.wish ? Math.min(words, Math.floor(((t - T.say) / (T.said - T.say)) * words + 0.999)) : heard(t), px = lerp(mid ? 62 : 58, 46, go), x = lerp(50, 48, go), y = lerp(mid ? 900 : 872, 330, go); font(c, px, 300); c.textBaseline = 'alphabetic'; const all = lines(c, ask, 620); let i = 0;   /* (R.wish, round 94: another request than the run's own, for a mission that is started) */
+  { const ask = R.wish || ASK, words = ask.split(' ').length, n = t >= T.send ? words : R.wish ? Math.min(words, Math.floor(((t - T.say) / (T.said - T.say)) * words + 0.999)) : heard(t), px = lerp(mid ? 62 : 58, 46, go), x = lerp(50, 48, go), y = lerp(mid ? 900 : 872, 330, go); if (STUDIO) font(c, px * 0.78, 400, SMONO); else font(c, px, 300); c.textBaseline = 'alphabetic'; const all = lines(c, ask, 620); let i = 0;   /* (R.wish, round 94: another request than the run's own, for a mission that is started) */
     all.forEach((l, li) => { let lx = mid ? lerp(360 - c.measureText(l).width / 2, 48, go) : x; for (const w of l.split(' ')) { if (i < n) { const age = t >= T.send ? 1 : clamp(((t - T.say) / (T.said - T.say)) * words - i); c.globalAlpha = OUT(age * 1.5); c.fillStyle = NTEXT; c.fillText(w, lx, y + li * px * 1.16 + (1 - OUT(age * 1.5)) * 14); } lx += c.measureText(w + ' ').width; i++; } }); c.globalAlpha = 1; }
   if (k <= 0) return; c.globalAlpha = k;
   const word = t < T.plan ? 'thinking' : done ? 'built' : 'building', el = Math.min(t, T.built) - T.send, PL = PLAN[R.game] || PLAN.maze, real = R.game === 'raid', LIST = real ? RAIDCODE : CODE, SUM = real ? CUMR : CUM, PH = [['plan', PL[0], T.plan, T.write], ['write', PL[1], T.write, T.wrote], ['build', 'for the phone', T.wrote, T.built1], ['install', 'on Home', T.built1, T.built]];
@@ -556,13 +559,26 @@ function storeScreen(c, t) { if (STUDIO && storeOS(c, t)) return;
 }
 
 // the act on Home: the new tile is held, a menu opens at the finger, "Open source it" is chosen, the Store comes from the right
+// (round 210, the owner: the menu "is not the design language we created for the OS": no arrow, no icons) the OS's own long-hold menu (Faceplate
+// taste/studio-os, "Menu · a long hold on a tile"), its points doubled: a black plate, the tile's three sizes as pictures of the grid (Wide chosen,
+// as Dots stands on Home), then Rename, Open source, Edit Home, Take it off Home; Open source pressed, with what it brings
+function holdMenu(c, t, mk) { const MW = 536, MX = 360 - MW / 2, MY = 268, P = 12, SH2 = 134, RH = 104, rows = ['Rename', 'Open source', 'Edit Home', 'Take it off Home'], MH = P + SH2 + P + rows.length * RH + P, pressed = t >= SH.pick - 0.02 && t < SH.store + 0.4;
+  c.save(); c.globalAlpha = clamp(mk * 1.4); c.translate(360, MY); c.scale(0.94 + 0.06 * mk, 0.94 + 0.06 * mk); c.translate(-360, -MY);
+  c.fillStyle = '#000000'; box(c, MX, MY, MW, MH, 54); c.fill();
+  const bw = (MW - 2 * P - 8) / 3; [[2, 1, 'Small'], [2, 2, 'Square'], [4, 2, 'Wide']].forEach(([gw, gh, n], i) => { const x = MX + P + i * (bw + 4), y = MY + P, on = i === 2; c.fillStyle = on ? '#ffffff' : '#1c1c1c'; box(c, x, y, bw, SH2, 42); c.fill();
+    const ink = on ? '#000000' : 'rgba(255,255,255,0.62)', gx = x + bw / 2 - 41, gy = y + 28; for (let r = 0; r < 2; r++) for (let q = 0; q < 4; q++) { c.globalAlpha = clamp(mk * 1.4) * (q < gw && r < gh ? 1 : 0.25); c.fillStyle = ink; box(c, gx + q * 22, gy + r * 22, 16, 16, 4); c.fill(); }
+    c.globalAlpha = clamp(mk * 1.4); c.fillStyle = ink; font(c, 26); c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillText(n, x + bw / 2, y + 110); });
+  c.textAlign = 'left'; rows.forEach((n, i) => { const y = MY + P + SH2 + P + i * RH; if (i === 1 && pressed) { c.fillStyle = '#262626'; box(c, MX + P, y, MW - 2 * P, RH, 42); c.fill(); }
+    c.fillStyle = '#ffffff'; font(c, 30); c.textBaseline = 'middle'; c.fillText(n, MX + P + 40, y + RH / 2 + 1); if (i === 1) { c.textAlign = 'right'; c.fillStyle = 'rgba(255,255,255,0.62)'; font(c, 26); c.fillText('+300 pt', MX + MW - P - 36, y + RH / 2 + 1); c.textAlign = 'left'; } });
+  c.textBaseline = 'alphabetic'; c.restore(); c.globalAlpha = 1; touchAt(c, 360, MY + P + SH2 + P + RH * 1.5, Math.sin(clamp((t - SH.pick) / 0.34) * Math.PI)); }
 function share(c, t) {
   if (t < SH.touch - 0.2) return; const tx = 236, ty = 166, held = OUT((t - SH.touch) / 0.25) * (1 - OUT((t - SH.lift) / 0.3)), sk = OUT((t - SH.store) / 0.72);
   if (sk < 1) {
     if (held > 0) { touchAt(c, tx, ty, held);
       const ring = clamp((t - SH.touch) / (SH.menu - SH.touch)); if (ring < 1) { c.globalAlpha = 0.6 * held; c.strokeStyle = '#ffffff'; c.lineWidth = 4; c.lineCap = 'round'; c.beginPath(); c.arc(tx, ty, 58, -Math.PI / 2, -Math.PI / 2 + ring * Math.PI * 2); c.stroke(); c.globalAlpha = 1; } }
     const mk = OUT((t - SH.menu) / 0.42) * (1 - OUT((t - SH.store + 0.05) / 0.36));
-    if (mk > 0.003) { const MX = tx + 8, MY = ty + 8, MW = 436, IH = 88, items = [['Open', 'open'], ['Open source it', 'share'], ['Remove', null]], pressed = t >= SH.pick - 0.02 && t < SH.store + 0.4;
+    if (mk > 0.003 && STUDIO) { holdMenu(c, t, mk); }
+    else if (mk > 0.003) { const MX = tx + 8, MY = ty + 8, MW = 436, IH = 88, items = [['Open', 'open'], ['Open source it', 'share'], ['Remove', null]], pressed = t >= SH.pick - 0.02 && t < SH.store + 0.4;
       c.save(); c.translate(MX, MY); c.scale(0.9 + 0.1 * mk, 0.9 + 0.1 * mk); c.translate(-MX, -MY); c.globalAlpha = clamp(mk * 1.4); box(c, MX, MY, MW, IH * items.length, 12); c.fillStyle = DK.MENU; c.fill();
       if (pressed) { c.save(); box(c, MX, MY, MW, IH * items.length, 12); c.clip(); c.fillStyle = DK.MENUP; c.fillRect(MX, MY + IH, MW, IH); c.restore(); }
       font(c, fit(c, 'Remove', 100.5)); c.textBaseline = 'alphabetic';
@@ -756,18 +772,25 @@ function face(c, f, x, y, sz, letter, me) { if (f && ok(f.im)) { const key = `${
 const FAR = {};
 // (round 203) the OS's leaderboard (capture-os.mjs: 13 rows of 86 points, 90 apart from 272; you in the fourth row). You come in lower and
 // climb to that row as your points land: the rows are the picture's own, moved
-function boardOS(c, t) { const im = osPic('board'); if (!ok(im)) return false; const B = BOARD_T, PH = im.naturalHeight * (W / im.naturalWidth), top = 540, foot = H - 168, y0 = 544, P = 180, ME = 3, FROM = 4, TO = 2;   /* (round 205, the owner: "you at place 5, it brings you to place 3") */
-  const ux = clamp((t - B.scoop) / 1.5), up = ux * ux * ux * (ux * (6 * ux - 15) + 10), lift = Math.sin(Math.PI * ux), at = lerp(FROM, TO, up), rowsY = (j) => y0 + j * P;
-  if (!boardOS.tile) { try { const cv = document.createElement('canvas'); cv.width = 4; cv.height = 4; const g = cv.getContext('2d', { willReadFrequently: true }), pick = (y) => { g.drawImage(im, 40, y, 1, 1, 0, 0, 1, 1); const d = g.getImageData(0, 0, 1, 1).data; return `rgb(${d[0]},${d[1]},${d[2]})`; }; boardOS.tile = pick(rowsY(0) + 86); boardOS.me = pick(rowsY(ME) + 86); } catch { boardOS.tile = '#f0f0f0'; boardOS.me = '#e3e3e3'; } }
-  const num = (y, n, me) => { c.fillStyle = me ? boardOS.me : boardOS.tile; c.fillRect(40, y + 36, 80, 100); c.fillStyle = '#0f0f0f'; font(c, 48, 300, SFONT); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(n), 82, y + 88); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; };
+// (round 210, the owner: the numbers have to add up, and "it should say @you … the third place was Leanderlorenzo and was taken over by you") the OS's
+// leaderboard (its picture: the page, the pills, the faces), its words drawn here: you come in fifth at 4,380 pt, the points you earned land and
+// you pass @tovalind (4,410) and @Leanderlorenzo (4,620) to stand third at 4,680; the figure at the top always counts to the next one above you
+const BROWS = [['nskpaun', 26176, 0], ['wonderdawg', 8686, 1], ['Leanderlorenzo', 4620, 3], ['tovalind', 4410, 2], ['okonkwo-e', 3275, 4]], YOU0 = 4380, YOU1 = 4680;
+function boardOS(c, t) { const im = osPic('board'); if (!ok(im)) return false; const B = BOARD_T, PH = im.naturalHeight * (W / im.naturalWidth), top = 540, foot = H - 168, y0 = 544, P = 180, rowsY = (j) => y0 + j * P;
+  const e = softer(clamp((t - B.start) / (B.scoop + 1.5 - B.start))), pts = Math.round(lerp(YOU0, YOU1, e)), past = (v) => smooth(clamp((pts - v + 30) / 60)), at = 4 - past(4410) - past(4620), lift = Math.sin(Math.PI * clamp((4 - at) / 2));
+  const grey = '#f0f0f0', ink = '#000000';
   c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H); c.drawImage(im, 0, 0, W, top, 0, 0, W, top);
-  c.save(); c.beginPath(); c.rect(0, top, W, foot - top); c.clip(); const others = [0, 1, 2, 4, 5, 6, 7];
-  // (round 206, the owner: "you can see the white background moving and not the pills just moving") each row is cut out along its own pill (16 to 704,
-  // 172 high, corners of 40, measured in the picture), so only the pills move over the page's white
-  const pill = (j, y) => { c.save(); box(c, 16, y, 688, 172, 40); c.clip(); c.drawImage(im, 0, rowsY(j), W, 172, 0, y, W, 172); c.restore(); };
-  others.forEach((j, n) => { const slot = n + clamp(n + 1 - at), y = rowsY(slot); pill(j, y); num(y, Math.round(slot) + 1, false); });
-  const my = rowsY(at), g = 1 + 0.012 * lift; c.save(); c.translate(360, my + 86); c.scale(g, g); c.translate(-360, -(my + 86)); pill(ME, my); num(my, Math.round(at) + 1, true); c.restore(); c.restore();
-  c.drawImage(im, 0, PH - 168, W, 168, 0, foot, W, 168); return true; }
+  // the figure: the points still to come to pass the one above you
+  { const [nm, v] = pts < 4410 ? ['tovalind', 4410] : pts < 4620 ? ['Leanderlorenzo', 4620] : ['wonderdawg', 8686]; pointsHead(c, 0, v - pts, `points to pass @${nm}`); }
+  const row = (y, place, name, v, face, me) => { c.save(); box(c, 16, y, 688, 172, 40); c.clip(); c.fillStyle = me ? '#e6e6e6' : grey; c.fillRect(16, y, 688, 172);
+      if (face != null) { c.save(); c.beginPath(); c.arc(600, y + 86, 46, 0, Math.PI * 2); c.clip(); c.drawImage(im, 554, rowsY(face) + 40, 92, 92, 554, y + 40, 92, 92); c.restore(); } else { c.fillStyle = ink; c.beginPath(); c.arc(600, y + 86, 44, 0, Math.PI * 2); c.fill(); c.fillStyle = '#ffffff'; font(c, 34, 400, SFONT); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('Y', 600, y + 88); }
+      c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillStyle = ink; font(c, 64, 300, SFONT); c.fillText(String(place), 100, y + 110);
+      c.textAlign = 'left'; font(c, 27, 400, SFONT); c.fillText('@' + name, 205, y + 66); font(c, 46, 300, SFONT); const vs = v.toLocaleString('en-US'); c.fillText(vs, 205, y + 124); c.fillText('pt', 205 + c.measureText(vs).width + 10, y + 124); c.restore(); };
+  c.save(); c.beginPath(); c.rect(0, top, W, foot - top); c.clip();
+  BROWS.forEach(([nm, v, face], n) => { const slot = n + clamp(n + 1 - at), y = rowsY(slot); row(y, Math.round(slot) + 1, nm, v, face, false); });
+  for (let j = 5; j < 8; j++) { const y = rowsY(j + 1); c.drawImage(im, 0, rowsY(j), W, 172, 0, y, W, 172); c.fillStyle = grey; c.fillRect(40, y + 36, 110, 100); c.fillStyle = ink; font(c, 64, 300, SFONT); c.textAlign = 'center'; c.fillText(String(j + 2), 100, y + 110); c.textAlign = 'left'; }
+  { const my = rowsY(at), g = 1 + 0.012 * lift; c.save(); c.translate(360, my + 86); c.scale(g, g); c.translate(-360, -(my + 86)); row(my, Math.round(at) + 1, 'you', pts, null, true); c.restore(); }
+  c.restore(); c.drawImage(im, 0, PH - 168, W, 168, 0, foot, W, 168); return true; }
 function boardScreen(c, t) { if (STUDIO && boardOS(c, t)) return; askFaces(); const B = BOARD_T, cMain = c; c.fillStyle = dk('G'); c.fillRect(0, 0, W, H); if (ok(P.store)) c.drawImage(P.store, 0, 0, W, 96, 0, 0, W, 96);
   c.fillStyle = dk('INK'); c.textBaseline = 'alphabetic'; if (STUDIO) { c.textAlign = 'center'; font(c, 30); c.fillText('Leaderboard', 360, 150); font(c, 26); c.fillStyle = dk('INK2'); c.fillText('Everyone who builds Violet', 360, 206); } else { font(c, 62, 300); c.textAlign = 'left'; c.fillText('Leaderboard', 48, 168); font(c, 30); c.fillStyle = dk('INK2'); c.fillText('Everyone who builds Violet', 48, 222); } c.textAlign = 'left';
   let landed = 0, last = -9; for (let q = 0; q < B.n; q++) { const at = B.start + q * B.gap + B.fly, k = clamp((t - at) / 0.1); landed += k; if (k > 0) last = at; }
@@ -804,7 +827,7 @@ export function screenPlayer({ game = 'raid' } = {}) {
     { const nx = performance.now(), dtx = Math.min(0.1, (nx - (S.xAt || nx)) / 1000); S.xAt = nx; if (S.tWas != null && (Math.abs(t - S.tWas) > 1.6 || S.mWas !== (S.mission != null)) && S.board == null && !S.bk && typeof document !== 'undefined') { if (!S.xCv) S.xCv = document.createElement('canvas'); S.xCv.width = c.canvas.width; S.xCv.height = c.canvas.height; S.xCv.getContext('2d').drawImage(c.canvas, 0, 0); S.xf = 0; } S.tWas = t; S.mWas = S.mission != null; S.xDt = dtx; }   /* (mWas, round 123: to and from the missions screen it crossfades too) */
     c.save(); c.globalAlpha = 1; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; // (S.board 0…1, round 95: the leaderboard over the run; it comes and goes in a short fade of its own, whichever way the page is going)
     { const now = performance.now(), dtb = Math.min(0.1, (now - (S.bAt || now)) / 1000), on = S.board != null; S.bAt = now; if (on) S.bU = S.board; let k = S.bk || 0; k += ((on ? 1 : 0) - k) * (1 - Math.exp(-dtb * 4.6));   /* (round 98: a slower change) */ if (on && k > 0.985) k = 1; if (!on && k < 0.015) k = 0; S.bk = k;
-      if (k < 1) { let shown = false; if (S.scene) shown = sceneScreen(c, S.scene, S.sceneK || 0, S); else if (S.mission != null) { if (S.mS == null || still) { S.mS = S.mission; S.mV = 0; } else { const hh = Math.min(0.1, S.xDt || 0.016); S.mS += (S.mission - S.mS) * (1 - Math.exp(-8 * hh)); S.mV = 0; if (Math.abs(S.mission - S.mS) < 0.05) S.mS = S.mission; }   /* (round 132: as the team's page, a swipe to the stage's place) */   /* (round 124: the page sets the scroll as it goes; this only takes the edge off) */ shown = missionsScreen(c, S.mS); } else S.mS = null; if (!shown) run(c, t, S); } if (k >= 1) boardScreen(c, S.bU); else if (k > 0) { if (!S.bCv) { S.bCv = document.createElement('canvas'); S.bCv.width = W; S.bCv.height = H; } const bc = S.bCv.getContext('2d'); bc.save(); boardScreen(bc, S.bU); bc.restore(); c.globalAlpha = k; c.drawImage(S.bCv, 0, 0); c.globalAlpha = 1; } }
+      if (k < 1) { let shown = false; if (S.scene) shown = sceneScreen(c, S.scene, S.sceneK || 0, S); else if (S.mission != null) { if (S.mS == null || still) { S.mS = S.mission; S.mV = 0; } else { const hh = Math.min(0.1, S.xDt || 0.016); S.mS += (S.mission - S.mS) * (1 - Math.exp(-8 * hh)); S.mV = 0; if (Math.abs(S.mission - S.mS) < 0.05) S.mS = S.mission; }   /* (round 132: as the team's page, a swipe to the stage's place) */   /* (round 124: the page sets the scroll as it goes; this only takes the edge off) */ shown = missionsScreen(c, S.mS); } else S.mS = null; if (!shown) run(c, t, S); } if (k >= 1) boardScreen(c, S.bU); else if (k > 0) { if (!S.bCv) { S.bCv = document.createElement('canvas'); S.bCv.width = W; S.bCv.height = H; } const bc = S.bCv.getContext('2d'); bc.save(); boardScreen(bc, S.bU); bc.restore(); if (STUDIO) { const e = smooth(k); c.drawImage(S.bCv, (1 - e) * W, 0); } else { c.globalAlpha = k; c.drawImage(S.bCv, 0, 0); c.globalAlpha = 1; } } }   /* (round 210, the owner: the Store seen through the leaderboard as it fades: in Studio the leaderboard comes in whole from the right, over the Store) */
     c.restore(); if (S.xf != null && S.xf < 1) { S.xf += S.xDt / 0.55; c.save(); c.globalAlpha = 1 - smooth(clamp(S.xf)); c.drawImage(S.xCv, 0, 0, W, H); c.restore(); } };
   f.S = S; return f;   // (f.S.clear, round 93: the page says when the handset is seen through)
 }
@@ -816,12 +839,12 @@ export const RUNTIMES = { ...T, ...SH };
 const BUILD_STEPS = [['seL4 kernel', 'verified', 0.18], ['Violet OS', 'system and services', 0.5], ['Apps', '24 open source', 0.78], ['Image', 'signed for your phone', 1]];
 // (round 206, the owner: the order's screen is the agent's, "flipping through different prompts": strengthen the security, optimize the OS,
 // build the apps, one after another). The ring listens as each is said word by word, holds it, and it goes up and out for the next
-const PROMPTS = ['Strengthen the security', 'Optimize the OS', 'Build the apps'], PR = ring(90); let prT = -1;
+const SMONO = '"Space Mono", ui-monospace, "SF Mono", Menlo, monospace', PROMPTS = ['Strengthen the security', 'Optimize the OS', 'Make me a camera app'],   /* (round 210: the page's mono face, as the agent's words are set everywhere in Studio) */ PR = ring(90); let prT = -1;
 function promptsScreen(c) { const now = performance.now() / 1000, dt = prT < 0 ? 0 : Math.min(0.05, now - prT); prT = now; const per = 3.2, q = Math.floor(now / per) % PROMPTS.length, u = (now % per) / per, text = PROMPTS[q], words = text.split(' ');
   const said = clamp(u / 0.4) * words.length, out = smooth((u - 0.86) / 0.14); PR.set('listen'); PR.push(u < 0.42 ? 0.4 + 0.5 * Math.abs(Math.sin(now * 9.3) * Math.sin(now * 3.1)) : 0.12); PR.step(still ? 1 / 60 : dt);
   c.fillStyle = NIGHT; c.fillRect(0, 0, W, H); studioBar(c, NIGHT, NTEXT, NTEXT2); PR.draw(c, 360, 600, 380, NTEXT, 1); PR.draw(c, 360, 600, 380, NTEXT, 1);
-  font(c, 56, 400); c.textBaseline = 'alphabetic'; const all = lines(c, text, 620); let i = 0;
-  all.forEach((l, li) => { let lx = 360 - c.measureText(l).width / 2; for (const w of l.split(' ')) { const age = clamp(said - i); if (age > 0) { c.globalAlpha = OUT(age * 1.5) * (1 - out); c.fillStyle = NTEXT; c.fillText(w, lx, 960 + li * 66); }   /* (round 207: the words only fade, in and out: moving up and down they read as the handset wiggling) */ lx += c.measureText(w + ' ').width; i++; } });
+  font(c, 46, 400, SMONO); c.textBaseline = 'alphabetic'; const all = lines(c, text, 620); let i = 0;
+  all.forEach((l, li) => { let lx = 360 - c.measureText(l).width / 2; for (const w of l.split(' ')) { const age = clamp(said - i); if (age > 0) { c.globalAlpha = OUT(age * 1.5) * (1 - out); c.fillStyle = NTEXT; c.fillText(w, lx, 960 + li * 62); }   /* (round 207: the words only fade, in and out: moving up and down they read as the handset wiggling) */ lx += c.measureText(w + ' ').width; i++; } });
   c.globalAlpha = 1; }
 function sceneScreen(c, scene, k, S) {
   if (scene === 'prompts') { if (!STUDIO) return false; promptsScreen(c); return true; }

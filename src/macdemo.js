@@ -78,14 +78,18 @@ export function macDemo(host = document.body) {
   host.insertAdjacentHTML('beforeend', HTML); const el = host.lastElementChild, views = [...el.querySelectorAll('.mw-v')], R = ring(90), R2 = ring(60);
   const cv = el.querySelector('.mw-ring'), g = cv.getContext('2d'), cv2 = el.querySelector('.mw-ring2'), g2 = cv2.getContext('2d'), typed = el.querySelector('.mw-typed'), secs = el.querySelector('.mw-secs');
   const timed = [...el.querySelectorAll('[data-at]')], cycle = el.querySelector('.mw-cycle');
-  let cur = -1, t0 = 0, last = 0;
+  let cur = -1, t0 = 0, last = 0, tl = 0;
+  // (round 210, the owner: "the app inside of the window and a video that plays the demo of how it works … start with talking to the agent") the views
+  // play one after another on the window's own clock, as a film would: the question typed, the build, the app in Your apps; then again
+  const SEQ = [[0, 5.4], [2, 7.8], [3, 4.8]], X = 0.55, LOOP = SEQ.reduce((a, b) => a + b[1], 0);
   const focus = () => { const v = views[cur] || views[0], f = v && v.querySelector('[data-focus]'); return f ? f.getBoundingClientRect() : null; };
   // q: where the page is among the four stages (0 to 3, between them on the way); vis: how much of the window is in
   function update(q, vis, now = performance.now() / 1000) {
-    const dt = last ? Math.min(0.05, now - last) : 0; last = now; if (vis < 0.002) { if (cur !== -1) views.forEach((v) => { v.style.visibility = 'hidden'; }); cur = -1; return; }   /* (a view's own visibility would show through the hidden window)*/
-    const a = Math.max(0, Math.min(3, Math.round(q))); if (a !== cur) { cur = a; t0 = now; el.dataset.step = String(a); views.forEach((v, k) => v.classList.toggle('cur', k === a)); }
+    const dt = last ? Math.min(0.05, now - last) : 0; last = now; if (vis < 0.002) { if (cur !== -1) views.forEach((v) => { v.style.visibility = 'hidden'; }); cur = -1; tl = 0; return; } tl += dt;   /* (a view's own visibility would show through the hidden window)*/
+    let u = tl % LOOP, i = 0; while (u >= SEQ[i][1]) { u -= SEQ[i][1]; i++; } const a = SEQ[i][0], nx = SEQ[(i + 1) % SEQ.length][0], fx = Math.max(0, Math.min(1, (u - (SEQ[i][1] - X)) / X)), f = fx * fx * (3 - 2 * fx);
+    if (a !== cur) { cur = a; t0 = now - u; el.dataset.step = String(a); views.forEach((v, k) => v.classList.toggle('cur', k === a)); }
     const ts = now - t0;
-    views.forEach((v, k) => { const w = Math.max(0, Math.min(1, 1 - Math.abs(q - k) * 1.9)), e = w * w * (3 - 2 * w); v.style.opacity = e.toFixed(3); v.style.visibility = e > 0.002 ? 'visible' : 'hidden'; v.style.transform = `translate3d(0, ${((k - q) * 18).toFixed(1)}px, 0)`; });
+    views.forEach((v, k) => { const e = k === a ? 1 - f : k === nx ? f : 0; v.style.opacity = e.toFixed(3); v.style.visibility = e > 0.002 ? 'visible' : 'hidden'; v.style.transform = `translate3d(0, ${((k === a ? -f : k === nx ? 1 - f : 0) * 14).toFixed(1)}px, 0)`; });
     for (const x of timed) { const own = x.dataset.v != null ? +x.dataset.v : +(x.closest('.mw-v')?.dataset.v ?? -1), on = own === cur ? ts >= +x.dataset.at : own < cur && x.dataset.v != null; x.classList.toggle('in', on); if (x.dataset.done) x.classList.toggle('done', own === cur && ts >= +x.dataset.done); }
     if (cur === 0) { const n = Math.max(0, Math.min(ASK.length, Math.floor((ts - 0.7) * 24))); if (typed.textContent.length !== n) typed.textContent = ASK.slice(0, n); el.classList.toggle('mw-typing', n > 0); R.set(n > 0 && n < ASK.length ? 'listen' : 'idle'); R.push(n > 0 && n < ASK.length ? 0.3 + 0.4 * Math.abs(Math.sin(now * 8.1)) : 0); R.step(dt); g.clearRect(0, 0, 240, 240); R.draw(g, 120, 120, 230, '#0f0f0f', 1); R.draw(g, 120, 120, 230, '#0f0f0f', 0.6); }
     if (cur === 2) { R2.set(ts < 5 ? 'think' : 'idle'); R2.step(dt); g2.clearRect(0, 0, 64, 64); R2.draw(g2, 32, 32, 64, '#0f0f0f', 1); const s = Math.max(0, Math.floor(ts - 1.4)); secs.textContent = ts < 5 ? `${s}s` : '4s'; el.classList.toggle('mw-built', ts >= 5);
