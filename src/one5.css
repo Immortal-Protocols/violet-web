@@ -468,20 +468,20 @@ html[data-design='studio'] .st-v-exact .holiday-flake:nth-child(3n) { --size: 2p
 /* ── round 221 ── the face the page had before Studio (the owner: "use the other font … we used for the previous version"): Favorit, light, for
    what is large; Geist Mono for the words and the keys. And the words' size as a setting (#stfs) */
 html[data-design='studio'][data-stfont='site'] { --st-display: 'ABC Favorit Variable Unlicensed Trial', 'ABC Favorit', 'St Favorit', 'Space Grotesk Variable', system-ui, sans-serif; --st-sans: 'Geist Mono Variable', 'Geist Mono', ui-monospace, monospace; --st-hw: 300; --st-bw: 400; --st-kw: 400; --st-ht: -0.035em; }
-html[data-design='studio'][data-stfont='site'][data-way='box'] .bx-say p { font-size: calc(14px * var(--n-stfs, 1.12)); line-height: 1.55; letter-spacing: -0.01em; }
+html[data-design='studio'][data-stfont='site'][data-way='box'] .bx-say p { font-size: calc(14px * var(--n-stfs, 0.92)); line-height: 1.55; letter-spacing: -0.01em; }
 html[data-design='studio'][data-stfont='site'] :is(.bx-say .key, .bar .key.buy) { font-family: 'Geist Mono Variable', 'Geist Mono', ui-monospace, monospace; letter-spacing: -0.01em; }
 @media (min-width: 821px) {
-  html[data-design='studio'][data-way='box'] .bx-say { width: min(calc(30vw * var(--n-stfs, 1.12)), calc(380px * var(--n-stfs, 1.12))); padding: calc(24px * var(--n-stfs, 1.12)) calc(26px * var(--n-stfs, 1.12)) calc(26px * var(--n-stfs, 1.12)); }
-  html[data-design='studio'][data-way='box'] .bx-say :is(h1, h2) { font-size: calc(36px * var(--n-stfs, 1.12)); line-height: 1.08; }
-  html[data-design='studio']:not([data-stfont='site'])[data-way='box'] .bx-say p { font-size: calc(17px * var(--n-stfs, 1.12)); line-height: 1.47; }
+  html[data-design='studio'][data-way='box'] .bx-say { width: min(calc(30vw * var(--n-stfs, 0.92)), calc(380px * var(--n-stfs, 0.92))); padding: calc(24px * var(--n-stfs, 0.92)) calc(26px * var(--n-stfs, 0.92)) calc(26px * var(--n-stfs, 0.92)); }
+  html[data-design='studio'][data-way='box'] .bx-say :is(h1, h2) { font-size: calc(36px * var(--n-stfh, 0.82)); line-height: 1.08; }
+  html[data-design='studio']:not([data-stfont='site'])[data-way='box'] .bx-say p { font-size: calc(17px * var(--n-stfs, 0.92)); line-height: 1.47; }
   /* Built different, the first: a step larger than the rest */
-  html[data-design='studio'][data-way='box'] .bx-say[data-i='0'] { width: min(calc(34vw * var(--n-stfs, 1.12)), calc(430px * var(--n-stfs, 1.12))); }
-  html[data-design='studio'][data-way='box'] .bx-say[data-i='0'] h1 { font-size: calc(46px * var(--n-stfs, 1.12)); }
+  html[data-design='studio'][data-way='box'] .bx-say[data-i='0'] { width: min(calc(34vw * var(--n-stfs, 0.92)), calc(430px * var(--n-stfs, 0.92))); }
+  html[data-design='studio'][data-way='box'] .bx-say[data-i='0'] h1 { font-size: calc(46px * var(--n-stfh, 0.82)); }
 }
-@media (max-width: 820px) { html[data-design='studio'][data-way='box'] .bx-say :is(h1, h2) { font-size: calc(28px * var(--n-stfs, 1.12)); line-height: 1.1; } }
+@media (max-width: 820px) { html[data-design='studio'][data-way='box'] .bx-say :is(h1, h2) { font-size: calc(28px * max(var(--n-stfh, 0.82), 0.92)); line-height: 1.1; } }
 /* Earn points: the count larger, with what it is (the owner: "make that more visible") */
-html[data-design='studio'][data-way='box'] .one-pts span { font-size: calc(76px * var(--n-stfs, 1.12)) !important; letter-spacing: -0.04em; }
-html[data-design='studio'][data-way='box'] .one-pts small { font-size: calc(17px * var(--n-stfs, 1.12)); }
+html[data-design='studio'][data-way='box'] .one-pts span { font-size: calc(76px * var(--n-stfs, 0.92)) !important; letter-spacing: -0.04em; }
+html[data-design='studio'][data-way='box'] .one-pts small { font-size: calc(17px * var(--n-stfs, 0.92)); }
 html[data-design='studio'][data-way='box'] .one-pts span b::before { content: '+'; }
-html[data-design='studio'][data-way='box'] .bx-say.pts-room { padding-bottom: calc(118px * var(--n-stfs, 1.12)) !important; }
+html[data-design='studio'][data-way='box'] .bx-say.pts-room { padding-bottom: calc(118px * var(--n-stfs, 0.92)) !important; }
 @media (max-width: 820px) { html[data-design='studio'][data-way='box'] .one-pts span { font-size: 54px !important; } html[data-design='studio'][data-way='box'] .bx-say.pts-room { padding-bottom: 92px !important; } }
