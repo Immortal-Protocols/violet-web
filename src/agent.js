@@ -248,7 +248,7 @@ function home2(c, k, t, base, liquid, held = 0, under = null) {
   if (ok(base)) { c.drawImage(base, 0, 0, 720, 80, 0, 0, 720, 80); c.drawImage(base, 0, 80, 720, 1340, 0, 80 + shift, 720, 1340); c.drawImage(base, 0, 1420, 720, 180, 0, 1420, 720, 180); }
   // the liquid at the side key is the edge's, not Home's: Home's tiles move down under it and it stays where it is
   // (the picture's own, which would go down with the tiles, is painted out; the same one is drawn in its place)
-  if (liquid) { c.fillStyle = dk('G'); c.fillRect(697, 80, 23, 1340); c.scale(2, 2); bump(c, { out: 10.4, half: 24, shoulder: 27, cy: 298 }); c.scale(0.5, 0.5); c.fillStyle = '#000'; c.fill(); for (let i = -1; i <= 1; i++) dot(c, 2 * (360 - 10.4 * 0.56), 2 * (298 + i * 7), 2.7, HOT); }
+  if (liquid) { c.fillStyle = dk('G'); c.fillRect(697, 80, 23, 1340); c.scale(2, 2); bump(c, { out: 10.4, half: 24, shoulder: 27, cy: 298 }); c.scale(0.5, 0.5); c.fillStyle = '#000'; c.fill(); for (let i = -1; i <= 1; i++) dot(c, 2 * (360 - 10.4 * 0.56), 2 * (298 + i * 7), 2.7, STUDIO ? '#ffffff' : HOT); }
   if (under) under();   // (the app on its way into the tile is drawn here: over Home, under its own tile)
   const a = smooth((k - 0.62) / 0.34); if (a <= 0) return; const sc = (1 + 0.018 * Math.sin(Math.PI * clamp((t - T.close - 0.86) / 0.55))) * (1 - 0.045 * held), glow = clamp(1 - (t - T.close - 1.0) / 2.6); c.save(); c.translate(360, 162); c.scale(sc, sc); c.translate(-360, -162); c.globalAlpha = clamp(a * 1.6);
   if (STUDIO) { c.fillStyle = '#0f0f0f'; box(c, 24, 80, 672, 164, 38); c.fill(); if (glow > 0 || held > 0) { c.globalAlpha = clamp(a * 1.6) * Math.max(0.35 * smooth(glow), 0.3 * held); c.fillStyle = '#5c5c5c'; box(c, 24, 80, 672, 164, 38); c.fill(); c.globalAlpha = clamp(a * 1.6); }
@@ -344,7 +344,7 @@ function studioHome(name) {
   for (const [label, pic, x, y, w, h, big] of SHOME) { c.fillStyle = tile; box(c, x, y, w, h, 38); c.fill(); c.fillStyle = soft; c.textBaseline = 'alphabetic';
     if (big) { font(c, pic === 'missions' ? 34 : 28); c.fillText(label, x + 48, y + (pic === 'missions' ? 83 : 77)); drawGlyph(c, pic, x + 48, y + h - 64 - 96, 96, soft); }
     else { font(c, 28); c.textBaseline = 'middle'; c.fillText(label, x + 48, y + h / 2 + 2); c.textBaseline = 'alphabetic'; drawGlyph(c, pic, x + w - 48 - 64, y + h / 2 - 32, 64, soft); } }
-  if (name === 'side') { c.save(); c.scale(2, 2); bump(c, { out: 10.4, half: 24, shoulder: 27, cy: 298 }); c.restore(); c.fillStyle = '#000'; c.fill(); for (let i = -1; i <= 1; i++) dot(c, 2 * (360 - 10.4 * 0.56), 2 * (298 + i * 7), 2.7, HOT); }
+  if (name === 'side') { c.save(); c.scale(2, 2); bump(c, { out: 10.4, half: 24, shoulder: 27, cy: 298 }); c.restore(); c.fillStyle = '#000'; c.fill(); for (let i = -1; i <= 1; i++) dot(c, 2 * (360 - 10.4 * 0.56), 2 * (298 + i * 7), 2.7, STUDIO ? '#ffffff' : HOT); }
   return cv;
 }
 function drawnHome(name) {
@@ -360,7 +360,7 @@ function drawnHome(name) {
     const art = artSet(), artName = pic === 'globe' ? 'community' : pic === 'chess' ? 'arcade' : pic;   /* (round 181: the OS's own films where the set has one) */
     if (h > 200) { c.fillText(label, x + 32, y + 68); if (!(art && drawArt(c, artName, art, now + i * 0.41, x + 32, y + h - 32 - 96, 96, ink, !still))) drawRows(c, frame(pic, fi, st), x + 32, y + h - 32 - 96, 96, st); }
     else { c.textBaseline = 'middle'; c.fillText(label, x + 32, y + h / 2 + 2); c.textBaseline = 'alphabetic'; if (!(art && drawArt(c, artName, art, now + i * 0.41, x + w - 32 - 64, y + h / 2 - 32, 64, ink, !still))) drawRows(c, frame(pic, fi, st), x + w - 32 - 64, y + h / 2 - 32, 64, st); } });
-  if (name === 'side') { c.save(); c.scale(2, 2); bump(c, { out: 10.4, half: 24, shoulder: 27, cy: 298 }); c.restore(); c.fillStyle = '#000'; c.fill(); for (let i = -1; i <= 1; i++) dot(c, 2 * (360 - 10.4 * 0.56), 2 * (298 + i * 7), 2.7, HOT); }   // the liquid at the side key, as in the picture
+  if (name === 'side') { c.save(); c.scale(2, 2); bump(c, { out: 10.4, half: 24, shoulder: 27, cy: 298 }); c.restore(); c.fillStyle = '#000'; c.fill(); for (let i = -1; i <= 1; i++) dot(c, 2 * (360 - 10.4 * 0.56), 2 * (298 + i * 7), 2.7, STUDIO ? '#ffffff' : HOT); }   // the liquid at the side key, as in the picture
   return cv;
 }
 
@@ -644,12 +644,12 @@ function run(c, t, S) {
     if (talk) { if (p > 0) { box(c, lerp(24, 0, p), lerp(1432, 0, p), lerp(672, W, p), lerp(128, H, p), lerp(14, 66, p)); c.fillStyle = mixc(HOT, NIGHT, (p - 0.1) / 0.16); c.fill(); } }
     else { const s1 = spring((t - SIDE.p1) / 0.7, 0.26) * (1 - OUT((t - SIDE.p1 - 0.22) / 0.6)), s2 = spring((t - SIDE.p2) / 0.7, 0.26), swell = Math.max(0, Math.min(1.15, Math.max(s1, s2))), out = clear ? 26 * swell : 10.4 + 12 * swell;
       c.scale(2, 2); bump(c, { out: lerp(out, 374, p), half: lerp(24 + 3 * swell, 440, p), shoulder: 27 + 8 * swell + 130 * Math.sin(Math.PI * p), cy: lerp(298, 400, p) }); c.scale(0.5, 0.5); c.fillStyle = clear && S.wave && S.wave !== 'black' ? mixc(S.wave === 'accent' ? HOT : '#f4f3ee', NIGHT, smooth((p - 0.52) / 0.44)) : p > 0 ? mixc('#000000', NIGHT, p * 1.5) : '#000'; if (!clear || out > 0.6 || p > 0) c.fill();   /* (S.white, round 93: over the handset seen through the liquid is light, a white wave, and darkens into the agent's screen as it settles) */
-      if (p < 0.2 && (!clear || swell > 0.25)) { c.globalAlpha = 1 - p * 5; for (let i = -1; i <= 1; i++) dot(c, 2 * (360 - out * 0.56), 2 * (298 + i * 7), 2.7, HOT); c.globalAlpha = 1; } }
+      if (p < 0.2 && (!clear || swell > 0.25)) { c.globalAlpha = 1 - p * 5; for (let i = -1; i <= 1; i++) dot(c, 2 * (360 - out * 0.56), 2 * (298 + i * 7), 2.7, STUDIO ? '#ffffff' : HOT); c.globalAlpha = 1; } }
     // what is on the agent's screen is seen only near the end of the way, and comes a very little larger as it does
     const seen = OUT((p - 0.8) / 0.2); if (p > 0 && seen > 0) { c.clip(); const sc = 0.955 + 0.045 * seen; c.translate(360, 800); c.scale(sc, sc); c.translate(-360, -800); c.globalAlpha = seen; agentScreen(c, t, R); const sink = INOUT((t - T.app + 0.55) / 0.6); if (sink > 0) { c.globalAlpha = sink; c.fillStyle = NIGHT; c.fillRect(0, 0, W, H); } }
     c.restore(); c.globalAlpha = 1;
     // the dots in the upper corners, over whatever is under them
-    if ((!clear && !STUDIO) || p > 0.06) { c.save(); c.scale(2, 2); if (EDGEWAY === 'liquid' && !STUDIO) E.liquid(c, '#000'); else E.draw(c, p > 0.9 || clear ? NTEXT : INK, HOT); c.restore(); } }
+    if (!STUDIO && (!clear || p > 0.06)) { c.save(); c.scale(2, 2); if (EDGEWAY === 'liquid' && !STUDIO) E.liquid(c, '#000'); else E.draw(c, p > 0.9 || clear ? NTEXT : INK, HOT); c.restore(); } }
   if (app > 0 && close <= 0) { c.save(); const sc = 0.965 + 0.035 * app; c.translate(360, 800); c.scale(sc, sc); c.translate(-360, -800); c.globalAlpha = app; game(c, t - T.app, S.game); c.restore(); c.globalAlpha = 1; }
 
   // (with the screen left empty at the start, Home goes out softly before the round begins again)
