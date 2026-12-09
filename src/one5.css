@@ -635,3 +635,10 @@ html[data-design='studio'] .bar .key.buy, html[data-design='studio'] .bar .key.b
 /* (round 254, the owner, with his phone's picture of 8 Dec: "adjust the font size on mobile to be like this, where it is larger") the headlines on a
    phone a tenth larger (28.5px at the default size, 25.8 before) */
 @media (max-width: 820px) { html[data-design='studio'][data-way='box'] .bx-say :is(h1, h2) { font-size: calc(31px * max(var(--n-stfh, 0.82), 0.92)) !important; line-height: 1.08 !important; } }
+/* (round 257, the owner: "I can't see the equation any more, bring it back") on a phone too, inside its box under the headline, the box's width */
+@media (max-width: 820px) { html[data-design='studio'] .bx-say .bx-eq { display: block !important; width: min(100%, 250px); margin: 8px 0 10px; } }
+/* (round 257, the owner: "the Verify, Get updates etc. buttons can be slightly lighter, they are hard to see") the field and the keys in its tone a
+   light fill on the ground instead of a shade darker than it; the words in the box's ink */
+html[data-design='studio'] .bx-say .hero-updates :is(input, output), html[data-design='studio']:is([data-stbox='wire blur'], [data-stbox='wire'], [data-stbox='wire round']) .bx-say .hero-updates :is(input, output) { background: rgb(255 255 255 / .3) !important; }
+html[data-design='studio'] .bx-say .key.tone, html[data-design='studio'][data-way='box'] .bx-say .key.tone { background: rgb(255 255 255 / .3) !important; }
+@media (hover: hover) and (pointer: fine) { html[data-design='studio'] .bx-say .key.tone:hover { background: rgb(255 255 255 / .48) !important; } }
