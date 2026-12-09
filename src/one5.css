@@ -591,3 +591,8 @@ html[data-design='studio'] :is(.bx-say.on, .bx-t.lock) { animation: st-grow2 720
 @keyframes st-film { 0% { transform: translate(0, 0); } 12.5% { transform: translate(-37px, 21px); } 25% { transform: translate(18px, -44px); } 37.5% { transform: translate(-12px, -9px); } 50% { transform: translate(41px, 30px); } 62.5% { transform: translate(-29px, 47px); } 75% { transform: translate(7px, -27px); } 87.5% { transform: translate(-46px, -40px); } 100% { transform: translate(0, 0); } }
 html[data-design='studio']:is([data-stground='stone'], [data-stground='backdrop'], [data-stground='grain']) body::after { inset: -60px; animation: st-film 1s steps(1, end) infinite; will-change: transform; }
 @media (prefers-reduced-motion: reduce) { html[data-design='studio'] body::after { animation: none !important; } }
+
+/* (round 242, the owner: "this sub text is too small") the line under a headline two steps up: 19px on a desktop (17.5 at #stfs .92), 18 on a
+   phone (16.6) */
+html[data-design='studio'][data-way='box'] .bx-say p:not(.st-secs) { font-size: calc(19px * var(--n-stfs, 0.92)) !important; line-height: 1.45 !important; }
+@media (max-width: 820px) { html[data-design='studio'][data-way='box'] .bx-say p:not(.st-secs) { font-size: calc(18px * var(--n-stfs, 0.92)) !important; line-height: 1.42 !important; } }
