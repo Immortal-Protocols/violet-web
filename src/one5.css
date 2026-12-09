@@ -630,3 +630,5 @@ html[data-design='studio'] :is(.bx-say.on, .bx-t.lock) { animation-fill-mode: ba
   html[data-design='studio'][data-way='box'] .bx-say[data-at='top'] { top: calc(max(10px, env(safe-area-inset-top)) + 54px) !important; left: 12px !important; right: 12px !important; }
   html[data-design='studio'][data-sthead='bare'][data-way='box'] .bx-say[data-at='top'] { top: calc(env(safe-area-inset-top) + 56px) !important; }
 }
+/* (round 249) the top buy key takes Studio's colours at once as the page loads (it faded from the old accent, a pink flash) */
+html[data-design='studio'] .bar .key.buy, html[data-design='studio'] .bar .key.buy * { transition: none !important; }
