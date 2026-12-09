@@ -546,3 +546,14 @@ html[data-runbox] .one-box .bx-says { display: none !important; }
 html[data-runbox] .one-pts { display: none !important; }
 html[data-runbox] .bx-wire { display: none !important; }   /* (round 234: the frames alone, no line to the words) */
 html[data-runbox] .one-box { display: none !important; }   /* (round 236, the owner: no box round the phone or the window in the running text) */
+
+/* ── round 238 ── (the owner: "the background has no grain … make the current background editable with all the settings, grain etc.") the stone
+   ground's own settings: its lightness, its warmth, its texture and its grain (#stlum, #stwarm, #sttex, #stgr); the grain made to be seen */
+html[data-design='studio'][data-stground='stone'] { --st-ground: rgb(calc((185 + var(--n-stwarm, 0) * 4) * var(--n-stlum, 1)) calc(184 * var(--n-stlum, 1)) calc((179 - var(--n-stwarm, 0) * 4) * var(--n-stlum, 1))); }
+html[data-design='studio'][data-stground='stone'] body::before { opacity: var(--n-sttex, .34); }
+html[data-design='studio'][data-stground='stone'] body::after { opacity: calc(var(--n-stgr, .5) * 1.5); mix-blend-mode: multiply;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .28 0 0 0 0 .28 0 0 0 0 .27 0 0 0 1.25 -.42'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E") 0 0 / 260px 260px; }
+/* (round 238, the owner: "the sub text of the boxes is too small, the font size needs to be more readable") the words under the headline a
+   step up: 17px at the default size on a desktop (15.6 at #stfs .92), 16.5 on a phone (15.2) */
+html[data-design='studio'][data-stfont='site'][data-way='box'] .bx-say p { font-size: calc(17px * var(--n-stfs, 0.92)); line-height: 1.5; }
+@media (max-width: 820px) { html[data-design='studio'][data-stfont='site'][data-way='box'] .bx-say p { font-size: calc(16.5px * var(--n-stfs, 0.92)); line-height: 1.48; } }

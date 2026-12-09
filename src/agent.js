@@ -302,10 +302,17 @@ export const STUDIO_BAR = 1440;
 // the large figure at the head of Missions and the leaderboard, as the OS sets it: the number in the thin rounded face, pt in grey, a line under it
 function pointsHead(c, dy, v, line) { c.fillStyle = '#ffffff'; c.fillRect(0, 236 + dy, W, 220); font(c, 128, 300, SROUND); c.textBaseline = 'alphabetic'; const n = v.toLocaleString('en-US'), nw = c.measureText(n).width, pw = c.measureText('pt').width, x0 = 360 - (nw + 14 + pw) / 2;
   c.textAlign = 'left'; c.fillStyle = '#000000'; c.fillText(n, x0, 362 + dy); c.fillStyle = '#8e8e8e'; c.fillText('pt', x0 + nw + 14, 362 + dy); font(c, 28, 400, SFONT); c.textAlign = 'center'; c.fillStyle = '#7a7a7a'; c.fillText(line, 360, 422 + dy); c.textAlign = 'left'; }
+// (round 238, the owner: "the Missions / Leaderboard / Built switcher needs to be slightly more down so it has equal padding left, right and
+// bottom") the switch as the OS has it now (Faceplate os/apps/missions.js .ms-seg: 56 high, 12 in from the sides and the foot, 4 inside,
+// corner 23, its white thumb corner 19), drawn over the older picture's foot
+function osSeg(c, on) { const y = H - 24 - 112, x = 24, w = 672, cw = (w - 16) / 3; c.fillStyle = '#ffffff'; c.fillRect(0, H - 168, W, 168);
+  c.fillStyle = '#f0f0f0'; box(c, x, y, w, 112, 46); c.fill(); c.fillStyle = '#ffffff'; box(c, x + 8 + on * cw, y + 8, cw, 96, 38); c.fill();
+  font(c, 30, 400, SFONT); c.textAlign = 'center'; c.textBaseline = 'middle'; ['Missions', 'Leaderboard', 'Built'].forEach((n, k) => { c.fillStyle = k === on ? '#000000' : 'rgba(0, 0, 0, 0.56)'; c.fillText(n, x + 8 + cw * (k + 0.5), y + 57); });
+  c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillStyle = '#b5b5b5'; box(c, 312, H - 14, 96, 6, 3); c.fill(); }
 function missionsStudio(c, scroll) {
   { const im = osPic('missions'); if (ok(im)) { const PH = im.naturalHeight * (W / im.naturalWidth), bar = PH - 168, top = 72, foot = H - 168;   /* (round 203: the picture is the OS's own at 1240 points: lists, then its switch) */
       c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H); c.save(); c.beginPath(); c.rect(0, top, W, foot - top); c.clip(); c.drawImage(im, 0, top + scroll, W, foot - top, 0, top, W, foot - top); pointsHead(c, -scroll, YOU0, 'your points, 30 more to pass @tovalind'); c.restore();   /* (round 210: your points as the leaderboard has them) */
-      c.drawImage(im, 0, 0, W, top, 0, 0, W, top); c.drawImage(im, 0, bar, W, PH - bar, 0, foot, W, H - foot); return true; } }
+      c.drawImage(im, 0, 0, W, top, 0, 0, W, top); c.drawImage(im, 0, bar, W, PH - bar, 0, foot, W, H - foot); osSeg(c, 0); return true; } }
   const ground = dk('G'), tile = dk('BOX'), soft = dk('INK2'), ink = dk('INK'), top = 72; c.fillStyle = ground; c.fillRect(0, 0, W, H);
   c.save(); c.beginPath(); c.rect(0, top, W, STUDIO_BAR - top); c.clip(); c.translate(0, -scroll); c.textBaseline = 'alphabetic';
   c.textAlign = 'center'; c.fillStyle = ink; font(c, 30); c.fillText('Missions', 360, 150);
@@ -501,7 +508,7 @@ function mrow(c, y, [name, pic, pts], sel = 0) { box(c, 24, y, 672, 128, 12); c.
 // the Store: its list, what has arrived in it, and the sheet that takes the address
 // (round 203) the OS's Store (the owner's, capture-os.mjs, its rows 90 points apart from 254), your app coming in at the top as one of its rows:
 // its picture in the rough marker, its name, by you, and Open; the rows under it give way. The sheet that takes your GitHub is the OS's own.
-const SROW = { y: 230, h: 172, pitch: 180 };   /* (round 230: the Store mix's Games list, scrolled to its switch: the switch at 110, its rows from 230, 180 apart) */
+const SROW = { y: 300, h: 172, pitch: 180 };   /* (round 230: the Store mix's Games list, scrolled to its switch: the switch at 110, its rows from 230, 180 apart) */
 function osRow(c, y, k, t) { const a = clamp(k * 1.5), fillK = clamp((t - SH.mine - 0.3) / (SH.popped - SH.mine - 0.3)), busy = fillK < 1, since = t - SH.popped, pop = since > 0 && !STUDIO ? Math.sin(clamp(since / 0.5) * Math.PI) * 0.03 : 0;
   c.save(); c.globalAlpha = a; if (pop > 0) { c.translate(360, y + 86); c.scale(1 + pop, 1 + pop); c.translate(-360, -(y + 86)); }
   c.fillStyle = '#f0f0f0'; box(c, 24, y, 672, SROW.h, 38); c.fill(); if (busy && fillK > 0) { c.save(); box(c, 24, y, 672, SROW.h, 38); c.clip(); c.fillStyle = '#e0e0e0'; c.fillRect(24, y, 672 * (0.12 * OUT(fillK * 4) + 0.88 * INOUT(fillK)), SROW.h); c.restore(); }
@@ -511,21 +518,26 @@ function osRow(c, y, k, t) { const a = clamp(k * 1.5), fillK = clamp((t - SH.min
 function storeTabs(c, on) { const X = [98, 228, 360, 491, 622], N = ['Top', 'Games', 'Tools', 'Media', 'All']; c.fillStyle = '#f0f0f0'; box(c, 24, 364, 672, 112, 56); c.fill();
   c.fillStyle = '#ffffff'; box(c, X[on] - 66, 372, 132, 96, 40); c.fill(); font(c, 28, 400, SFONT); c.textAlign = 'center'; c.textBaseline = 'alphabetic';
   N.forEach((n, i) => { c.fillStyle = i === on ? '#0f0f0f' : '#5f5f5f'; c.fillText(n, X[i], 430); }); c.textAlign = 'left'; }
-function storeOS(c, t) { const mix = osPic('store-mix'), gm = osPic('store-mix-games'), sheet = osPic('store-add'); if (!ok(mix) || !ok(gm)) return false;
-  // (round 230, the owner and the OS's chat: the Store is the OS's "mix", as it is on the phone (VioletOS studio-final19): opened, it is that screen;
-  // in the share act it is scrolled to its switch with Games chosen, and your game comes in at the top of the Games list, the rows under it giving way
+function storeOS(c, t) { const mix = osPic('store-mix'), gm = osPic('store-mix-games'), long = osPic('store-mix-long'), sheet = osPic('store-add'); if (!ok(mix) || !ok(gm)) return false;
+  // (round 230, the owner and the OS's chat: the Store is the OS's "mix", as it is on the phone (VioletOS studio-final19): opened, it is that screen.
+  // (round 238, the owner: "refine the animation there") as Earn points begins the Store is seen from its top, then goes down to its switch
+  // (0.8 s, eased out), Games is chosen there (the list crossfades to the games, 0.4 s), and only then your game comes in at the top of the
+  // list, the rows under it giving way; the switch stands lower, so the note at the top has room
   if (t <= 0) { c.drawImage(mix, 0, 0, W, H); return true; }
-  const top0 = 110, foot = 1338, n = arrived(t), give = n > 0 ? SROW.pitch * sp(t - ARRIVE[0], 0.84, 0.42) : 0;
-  c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H); c.drawImage(mix, 0, 0, W, 96, 0, 0, W, 96); c.drawImage(gm, 0, 0, W, 116, 0, top0, W, 116);
-  c.save(); c.beginPath(); c.rect(0, top0 + 116, W, foot - top0 - 116); c.clip();
-  c.drawImage(gm, 0, 116, W, foot - top0, 0, top0 + 116 + give, W, foot - top0);
-  if (n > 0) osRow(c, SROW.y, clamp((t - ARRIVE[0]) / 0.16), t); c.restore();
+  const top0 = 180, foot = 1338, lead = STUDIO ? 1.0 : 0, tt = t - lead, n = arrived(tt), give = n > 0 ? SROW.pitch * sp(tt - ARRIVE[0], 0.84, 0.42) : 0;
+  const sc = STUDIO && ok(long) ? OUT(clamp((t - 35.62) / 0.8)) : 1, sw = STUDIO && ok(long) ? OUT(clamp((t - 36.3) / 0.4)) : 1, scroll = sc * (1316 - top0);
+  c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H);
+  c.save(); c.beginPath(); c.rect(0, 96, W, foot - 96); c.clip();
+  if (sw < 1) c.drawImage(long, 0, 0, W, Math.min(long.naturalHeight, 2000), 0, -scroll, W, Math.min(long.naturalHeight, 2000));   /* the All list as the Store is gone down */
+  if (sw > 0) { c.globalAlpha = sw; c.drawImage(gm, 0, 0, W, 116, 0, top0, W, 116); c.save(); c.beginPath(); c.rect(0, top0 + 116, W, foot - top0 - 116); c.clip(); c.fillStyle = '#ffffff'; c.fillRect(0, top0 + 116, W, foot); c.drawImage(gm, 0, 116, W, foot - top0, 0, top0 + 116 + give, W, foot - top0);
+    if (n > 0) osRow(c, SROW.y, clamp((tt - ARRIVE[0]) / 0.16), tt); c.restore(); c.globalAlpha = 1; }
+  c.restore(); c.drawImage(mix, 0, 0, W, 96, 0, 0, W, 96);
   { const g = c.createLinearGradient(0, foot - 56, 0, foot); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, '#ffffff'); c.fillStyle = g; c.fillRect(0, foot - 56, W, 56); }
   c.drawImage(gm, 0, foot, W, H - foot, 0, foot, W, H - foot);
   const up = OUT((t - SH.sheet) / 0.62) * (1 - INOUT((t - SH.shut) / 0.5)); if (up > 0.002 && ok(sheet)) { const cut = 1180; c.globalAlpha = up; c.drawImage(sheet, 0, 0, W, cut, 0, 0, W, cut); c.globalAlpha = 1; c.drawImage(sheet, 0, cut, W, H - cut, 0, cut + (1 - up) * (H - cut), W, H - cut);
     const shown = t < SH.type ? 0 : Math.min(REPO.length, Math.ceil(clamp((t - SH.type) / (SH.typed - SH.type)) * REPO.length)); if (shown > 0 && up > 0.98) { c.fillStyle = '#f0f0f0'; c.fillRect(48, 1316, 560, 46); c.fillStyle = '#0f0f0f'; font(c, 28); c.textBaseline = 'middle'; c.fillText(REPO.slice(0, shown), 52, 1340); c.textBaseline = 'alphabetic'; }
     const u = (t - SH.add) / 0.46, down = u > 0 && u < 1 ? Math.sin(Math.PI * Math.min(1, u)) : 0; if (down > 0) touchAt(c, 360, 1490, down); }
-  note(c, `${APP} is in the Store`, OUT((t - SH.popped - 0.15) / 0.5) * (1 - OUT((t - SH.others + 0.5) / 0.5)));
+  note(c, `${APP} is in the Store`, OUT((t - (STUDIO ? 1 : 0) - SH.popped - 0.15) / 0.5) * (1 - OUT((t - (STUDIO ? 1 : 0) - SH.others + 0.5) / 0.5)));
   return true; }
 // (round 191) the Store's picture, drawn in Studio (Faceplate studio-store): its name small in the middle, the search field, the rows of its list where
 // the picture's rows were (436 + 136 a row), each a tile with the app's picture, its name, who made it and the key Get; the switch is kinds()'s
@@ -573,15 +585,17 @@ function storeScreen(c, t) { if (STUDIO && storeOS(c, t)) return;
 // (round 210, the owner: the menu "is not the design language we created for the OS": no arrow, no icons) the OS's own long-hold menu (Faceplate
 // taste/studio-os, "Menu · a long hold on a tile"), its points doubled: a black plate, the tile's three sizes as pictures of the grid (Wide chosen,
 // as Dots stands on Home), then Rename, Open source, Edit Home, Take it off Home; Open source pressed, with what it brings
-function holdMenu(c, t, mk) { const MW = 536, MX = 360 - MW / 2, MY = 268, P = 12, SH2 = 134, RH = 104, rows = ['Rename', 'Open source', 'Edit Home', 'Take it off Home'], MH = P + SH2 + P + rows.length * RH + P, pressed = t >= SH.pick - 0.02 && t < SH.store + 0.4;
-  c.save(); c.globalAlpha = clamp(mk * 1.4); c.translate(360, MY); c.scale(0.94 + 0.06 * mk, 0.94 + 0.06 * mk); c.translate(-360, -MY);
-  c.fillStyle = '#000000'; box(c, MX, MY, MW, MH, 54); c.fill();
-  const bw = (MW - 2 * P - 8) / 3; [[2, 1, 'Small'], [2, 2, 'Square'], [4, 2, 'Wide']].forEach(([gw, gh, n], i) => { const x = MX + P + i * (bw + 4), y = MY + P, on = i === 2; c.fillStyle = on ? '#ffffff' : '#1c1c1c'; box(c, x, y, bw, SH2, 42); c.fill();
-    const ink = on ? '#000000' : 'rgba(255,255,255,0.62)', gx = x + bw / 2 - 41, gy = y + 28; for (let r = 0; r < 2; r++) for (let q = 0; q < 4; q++) { c.globalAlpha = clamp(mk * 1.4) * (q < gw && r < gh ? 1 : 0.25); c.fillStyle = ink; box(c, gx + q * 22, gy + r * 22, 16, 16, 4); c.fill(); }
-    c.globalAlpha = clamp(mk * 1.4); c.fillStyle = ink; font(c, 26); c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillText(n, x + bw / 2, y + 110); });
-  c.textAlign = 'left'; rows.forEach((n, i) => { const y = MY + P + SH2 + P + i * RH; if (i === 1 && pressed) { c.fillStyle = '#262626'; box(c, MX + P, y, MW - 2 * P, RH, 42); c.fill(); }
-    c.fillStyle = '#ffffff'; font(c, 30); c.textBaseline = 'middle'; c.fillText(n, MX + P + 40, y + RH / 2 + 1); if (i === 1) { c.textAlign = 'right'; c.fillStyle = 'rgba(255,255,255,0.62)'; font(c, 26); c.fillText('+300 pt', MX + MW - P - 36, y + RH / 2 + 1); c.textAlign = 'left'; } });
-  c.textBaseline = 'alphabetic'; c.restore(); c.globalAlpha = 1; touchAt(c, 360, MY + P + SH2 + P + RH * 1.5, Math.sin(clamp((t - SH.pick) / 0.34) * Math.PI)); }
+// (round 238, the owner: "not up to date with the OS's redesign … just Open source and Edit Home, that's it") the OS's hold menu (Faceplate
+// os/shell.js holdMenu, os.css .os-hold-*): black, 268 wide, 6 in, corner 27, rows 52 high with their mark at the right; no sizes on top
+const HOLDROWS = [['Open source', 'M9 18l-6-6 6-6M15 6l6 6-6 6'], ['Edit Home', 'M4 8h16M4 16h16']];
+function holdMenu(c, t, mk) { const MW = 536, MX = 360 - MW / 2, MY = 268, P = 12, RH = 104, MH = P + HOLDROWS.length * RH + P, pressed = t >= SH.pick - 0.02 && t < SH.store + 0.4;
+  c.save(); c.globalAlpha = clamp(mk * 1.4) * 0.14; c.fillStyle = '#000'; c.fillRect(0, 0, W, H); c.globalAlpha = clamp(mk * 1.4);
+  c.translate(360, MY); c.scale(0.92 + 0.08 * mk, 0.92 + 0.08 * mk); c.translate(-360, -MY);
+  c.fillStyle = '#000000'; box(c, MX, MY, MW, MH, 54); c.fill(); c.textAlign = 'left';
+  HOLDROWS.forEach(([n, d], i) => { const y = MY + P + i * RH; if (i === 0 && pressed) { c.fillStyle = '#262626'; box(c, MX + P, y, MW - 2 * P, RH, 42); c.fill(); }
+    c.fillStyle = '#ffffff'; font(c, 30); c.textBaseline = 'middle'; c.fillText(n, MX + P + 40, y + RH / 2 + 1);
+    c.save(); c.translate(MX + MW - P - 36 - 36, y + RH / 2 - 18); c.scale(1.5, 1.5); c.globalAlpha *= 0.8; c.strokeStyle = '#ffffff'; c.lineWidth = 1.6; c.lineCap = 'round'; c.lineJoin = 'round'; c.stroke(new Path2D(d)); c.restore(); });
+  c.textBaseline = 'alphabetic'; c.restore(); c.globalAlpha = 1; touchAt(c, 360, MY + P + RH / 2, Math.sin(clamp((t - SH.pick) / 0.34) * Math.PI)); }
 function share(c, t) {
   if (t < SH.touch - 0.2) return; const tx = 236, ty = 166, held = OUT((t - SH.touch) / 0.25) * (1 - OUT((t - SH.lift) / 0.3)), sk = OUT((t - SH.store) / 0.72);
   if (sk < 1) {
@@ -802,7 +816,7 @@ function boardOS(c, t) { const im = osPic('board'); if (!ok(im)) return false; c
   BROWS.forEach(([nm, v, face], n) => { const slot = n + clamp(n + 1 - at), y = rowsY(slot); row(y, Math.round(slot) + 1, nm, v, face, false); });
   for (let j = 5; j < 8; j++) { const y = rowsY(j + 1); c.drawImage(im, 0, rowsY(j), W, 172, 0, y, W, 172); c.fillStyle = grey; c.fillRect(40, y + 36, 110, 100); c.fillStyle = ink; font(c, 64, 300, SFONT); c.textAlign = 'center'; c.fillText(String(j + 2), 100, y + 110); c.textAlign = 'left'; }
   { const my = rowsY(at), g = 1 + 0.012 * lift; c.save(); c.translate(360, my + 86); c.scale(g, g); c.translate(-360, -(my + 86)); row(my, Math.round(at) + 1, 'you', pts, null, true); c.restore(); }
-  c.restore(); c.drawImage(im, 0, PH - 168, W, 168, 0, foot, W, 168); return true; }
+  c.restore(); c.drawImage(im, 0, PH - 168, W, 168, 0, foot, W, 168); osSeg(c, 1); return true; }
 function boardScreen(c, t) { if (STUDIO && boardOS(c, t)) return; askFaces(); const B = BOARD_T, cMain = c; c.fillStyle = dk('G'); c.fillRect(0, 0, W, H); if (ok(P.store)) c.drawImage(P.store, 0, 0, W, 96, 0, 0, W, 96);
   c.fillStyle = dk('INK'); c.textBaseline = 'alphabetic'; if (STUDIO) { c.textAlign = 'center'; font(c, 30); c.fillText('Leaderboard', 360, 150); font(c, 26); c.fillStyle = dk('INK2'); c.fillText('Everyone who builds Violet', 360, 206); } else { font(c, 62, 300); c.textAlign = 'left'; c.fillText('Leaderboard', 48, 168); font(c, 30); c.fillStyle = dk('INK2'); c.fillText('Everyone who builds Violet', 48, 222); } c.textAlign = 'left';
   let landed = 0, last = -9; for (let q = 0; q < B.n; q++) { const at = B.start + q * B.gap + B.fly, k = clamp((t - at) / 0.1); landed += k; if (k > 0) last = at; }
