@@ -656,3 +656,10 @@ html[data-design='studio'] .bx-say[data-badge='lock'].typed :is(h1, h2)::after {
 /* (round 262, from round 250's "the name of the Mac companion not so small on a phone") the window's name in its title bar larger on a phone */
 html body figure.st-macwin.mw-ph .mw-bar > span { font-size: 2.1cqw; }
 
+
+/* (round 270, the owner: "right now too much grain on mobile") on a phone the ground's grain at half (stone 0.55 → 0.28 at #stgr .5) and the film
+   grain over everything a little lighter (0.08 → 0.05); a desktop unchanged */
+@media (max-width: 820px) {
+  html[data-design='studio'][data-stground] body::after { opacity: calc(var(--n-stgr, .5) * .55) !important; }
+  html[data-design='studio']::after { opacity: calc(var(--n-stog, .08) * .6) !important; }
+}
