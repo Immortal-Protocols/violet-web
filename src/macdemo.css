@@ -123,3 +123,4 @@ html body figure.st-macwin.mw-ph .mw-ucap h2 { font-size: 28px; } html body figu
 html body figure.st-macwin.mw-ph .mw-rail { order: 3; gap: 16px; margin-top: 14px; overflow: hidden; } html body figure.st-macwin.mw-ph .mw-rail span { font-size: 10px; }
 html body figure.st-macwin.mw-ph .mw-ukey { order: 4; margin-top: 16px; height: 46px; }
 html body figure.st-macwin.mw-ph[data-mode='slides'] { top: calc(max(10px, env(safe-area-inset-top)) + 76px) !important; }
+html body figure.st-macwin.mw-ph .mw-chips span:nth-child(2) { display: none; }   /* (a phone's window has room for one) */

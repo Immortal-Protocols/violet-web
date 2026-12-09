@@ -59,7 +59,7 @@ export function macDemo(host = document.body, caps = []) {
   // q: where the page is among the windows (0 … 3, between them on the way); vis: how much of the section is in; m: 'stack' (the words on each window,
   // the row going from one to the next) or 'alternate' (one window at a time, at the left, then the right, the words beside it with the line)
   function update(q, vis, m = 'stack', now = performance.now() / 1000) {
-    const dt = last ? Math.min(0.05, now - last) : 0; last = now; if (vis < 0.002) { cur = -1; qs = null; return; } size(); const md = phone ? (m === 'stack' ? 'stack' : 'slides') : m;
+    const dt = last ? Math.min(0.05, now - last) : 0; last = now; if (vis < 0.002) { cur = -1; qs = null; return; } size(); const md = phone ? 'slides' : m;   /* (round 219: a phone always has the slides: the words on the window were hated there) */
     // (round 218, "not buttery smooth": the page's measures are read once, when the size or the way changes, never between writes in a frame)
     if (md !== mode || W !== measured) { mode = md; el.dataset.mode = mode; measured = W; capH = Math.max(...capEls.map((c) => c.offsetHeight)); const uh = under.offsetHeight; railX = rail.map((x) => x.offsetLeft); railW = rail.map((x) => x.offsetWidth);
       el.style.height = `${ch + (mode === 'stack' ? capH : mode === 'slides' ? uh + (phone ? 20 : 30) : 0)}px`; }
