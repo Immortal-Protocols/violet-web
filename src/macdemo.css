@@ -216,3 +216,29 @@ html body figure.st-macwin[data-mode='kit'] .mw-rail span.on { height: 40px; bor
 html body figure.st-macwin[data-mode='kit'] .mw-utext { min-height: 60px; }
 html body figure.st-macwin.mw-ph[data-mode='kit'] .mw-utext { min-height: 100px; }
 html body figure.st-macwin[data-mode='kit']:not(.mw-ph) { top: calc(50% + 40px); }
+
+/* ── round 229 ── the caption's lines closer and further from the pill; the pill's name in front widening softly as the step changes (its width
+   set from its name, eased); no pause; the key to download under the title, over the row */
+html body figure.st-macwin[data-mode='kit'] .mw-ucap { font: 400 18px/1.42 var(--st-display, system-ui); }
+html body figure.st-macwin[data-mode='kit'] .mw-ucap :is(h2, p) { line-height: inherit !important; font-size: inherit !important; }
+html body figure.st-macwin[data-mode='kit'] .mw-utext { min-height: 54px; margin-bottom: 26px; }
+html body figure.st-macwin.mw-ph[data-mode='kit'] .mw-ucap { font-size: 16px; } html body figure.st-macwin.mw-ph[data-mode='kit'] .mw-utext { min-height: 92px; margin-bottom: 18px; }
+html body figure.st-macwin[data-mode='kit'] .mw-under { grid-template-columns: auto; }
+html body figure.st-macwin[data-mode='kit'] .mw-rail { grid-column: 1; justify-self: center; cursor: default; }
+html body figure.st-macwin[data-mode='kit'] .mw-rail span { position: relative; display: grid; place-items: center; height: 40px; padding: 0 !important; border-radius: 999px; font-size: 0; cursor: pointer; transition: width 460ms cubic-bezier(0.32, 0.72, 0, 1), background-color 360ms ease; }
+html body figure.st-macwin[data-mode='kit'] .mw-rail span b { grid-area: 1 / 1; font: 400 15px/40px var(--st-display, system-ui); color: #000; white-space: nowrap; opacity: 0; transition: opacity 260ms ease; }
+html body figure.st-macwin[data-mode='kit'] .mw-rail span::before { grid-area: 1 / 1; transition: opacity 200ms ease; }
+html body figure.st-macwin[data-mode='kit'] .mw-rail span.on { width: auto; background: rgb(0 0 0 / .07); } html body figure.st-macwin[data-mode='kit'] .mw-rail span.on b { opacity: 1; transition-delay: 120ms; }
+html body figure.st-macwin[data-mode='kit'] .mw-rail span.on::before { display: block; opacity: 0; }
+@media (hover: hover) and (pointer: fine) { html body figure.st-macwin[data-mode='kit'] .mw-rail span:not(.on):hover { background: rgb(0 0 0 / .05); } }
+html body figure.st-macwin[data-mode='kit'] .mw-rail span:focus-visible { outline: 2px solid #000; outline-offset: 2px; }
+html body figure.st-macwin.mw-ph[data-mode='kit'] .mw-rail span b { font-size: 14px; }
+html body figure.st-macwin .mw-pause { display: none !important; }
+html body figure.st-macwin[data-mode='kit'] .mw-ukey.mw-ktop { position: absolute; left: 50%; translate: -50% 0; margin: 0; height: 40px; padding: 0 18px; font-size: 14px; pointer-events: auto; z-index: 2; }
+html body figure.st-macwin.mw-ph[data-mode='kit'] .mw-ukey.mw-ktop { height: 40px; width: auto; justify-self: auto; grid-column: auto; grid-row: auto; margin-top: 0; }
+html body figure.st-macwin[data-mode='kit'] .mw-track { pointer-events: auto; touch-action: pan-y; }
+html body figure.st-macwin[data-mode='kit'] .mw-under { grid-template-columns: 100%; justify-items: center; }
+html body figure.st-macwin[data-mode='kit'] .mw-utext { width: min(100%, 30em); }
+html body figure.st-macwin[data-mode='kit']:not(.mw-ph) { top: calc(50% + 34px); }
+html body figure.st-macwin[data-mode='kit'] .mw-rail span b { position: absolute; left: 50%; top: 0; translate: -50% 0; }
+html body figure.st-macwin[data-mode='kit'] .mw-utext { width: min(100%, 560px); } html body figure.st-macwin.mw-ph[data-mode='kit'] .mw-utext { width: 100%; }
