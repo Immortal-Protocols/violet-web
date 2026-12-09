@@ -584,7 +584,7 @@ html[data-design='studio'][data-sthead='bare'][data-way] .bar .key.buy b { heigh
    smooth ease-out (0.22, 1, 0.36, 1) over 720 ms, the blur and the size together to an explicit end, and the box keeps a zero blur after it,
    so nothing changes how it is drawn the moment the animation ends */
 @keyframes st-grow2 { from { opacity: 0; filter: blur(8px); scale: 0.95; } to { opacity: 1; filter: blur(0px); scale: 1; } }
-html[data-design='studio'] :is(.bx-say.on, .bx-t.lock) { animation: st-grow2 720ms cubic-bezier(0.22, 1, 0.36, 1) both; filter: blur(0px); will-change: opacity, filter, scale; }
+html[data-design='studio'] :is(.bx-say.on, .bx-t.lock) { animation: bx-grow 680ms var(--out) both; filter: blur(0px); will-change: opacity, filter, scale; }   /* (round 266, the owner: "bring back the soft grow code we had, it didn't scale in but scaled down": the first grow again, bx-grow of one2.css, from 1.07 down to its size out of a 6px blur, in place of st-grow2's 0.95 up) */
 @media (prefers-reduced-motion: reduce) { html[data-design='studio'] :is(.bx-say.on, .bx-t.lock) { animation: none; } }
 /* (round 241, the owner: "why is the film grain not moving?") the grain moves as film does: the layer a little larger than the window, set to
    a new place eight times a second (a transform, so the page is not painted again) */
@@ -622,9 +622,9 @@ html[data-design='studio'] :is(.bx-say.on, .bx-t.lock) { animation-fill-mode: ba
    OS, security feels laggy") the boxes keep one way of being drawn as they come and go (a zero blur on every box, not only on the one shown), and on a
    phone they grow in without the blur (opacity and size only: a blurred layer is costly on a phone and dropped frames) */
 @media (min-width: 821px) { html[data-design='studio'] :is(.bx-say, .bx-t) { filter: blur(0px); } }
-@keyframes st-grow-ph { from { opacity: 0; scale: 0.96; } to { opacity: 1; scale: 1; } }
+@keyframes st-grow-ph { from { opacity: 0; scale: 1.07; } }   /* (round 266: on a phone the same grow, down from 1.07, without the blur round 248 took out for the phone's frames) */
 @media (max-width: 820px) {
-  html[data-design='studio'] :is(.bx-say.on, .bx-t.lock) { animation: st-grow-ph 520ms cubic-bezier(0.22, 1, 0.36, 1) backwards !important; filter: none !important; will-change: opacity, transform; }
+  html[data-design='studio'] :is(.bx-say.on, .bx-t.lock) { animation: st-grow-ph 680ms var(--out) backwards !important; filter: none !important; will-change: opacity, transform; }
   html[data-design='studio'] .bx-say { filter: none !important; }
   /* (round 248, the owner: "the boxes on mobile at the top can move more up, then better spacing") the top box just under the bar's line */
   html[data-design='studio'][data-way='box'] .bx-say[data-at='top'] { top: calc(max(10px, env(safe-area-inset-top)) + 54px) !important; left: 12px !important; right: 12px !important; }
