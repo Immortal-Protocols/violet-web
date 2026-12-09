@@ -4,6 +4,7 @@
 // the middle plays on its own clock. Facts from the companion (companion/mac README): local models run with MLX on the Mac; ChatGPT, Claude, Codex;
 // without a phone it builds on the VioletOS emulator, which opens by itself beside the chat.
 import { ring } from './osagent.js';
+import { still } from './kit.js';
 import './macdemo.css';
 
 const I = {
@@ -45,7 +46,7 @@ export function macDemo(host = document.body, caps = []) {
   const cv = el.querySelector('.mw-ring'), g = cv.getContext('2d'), cv2 = el.querySelector('.mw-ring2'), g2 = cv2.getContext('2d'), typed = el.querySelector('.mw-typed'), secs = el.querySelector('.mw-secs'), cyc = el.querySelector('.mw-cyc'), mrows = [...el.querySelectorAll('.mw-mrow')];
   const timed = [...el.querySelectorAll('[data-at]')];
   capEls.forEach((c, k) => { const w = caps[k]; if (!w) return; c.innerHTML = `<h2>${w.h}</h2>${w.p ? `<p>${w.p}</p>` : ''}${w.key ? `<a class="mw-key ${w.key[2] || ''}" href="${w.key[1]}"${/^https?:/.test(w.key[1]) ? ' target="_blank" rel="noopener"' : ''}>${w.key[0]}</a>` : ''}`; });
-  let mode = 'stack', capH = 0;
+  let mode = '', capH = 0, measured = 0, railX = [], railW = [], qs = null, qv = 0;
   // slides: the words under the windows, on the page; the four steps named in a rail, a line under the one in front, the key at the right
   const LABS = ['The agent', 'Models', 'Missions', 'No phone needed'], under = document.createElement('div'); under.className = 'mw-under';
   under.innerHTML = `<div class="mw-utext">${caps.map((w) => `<div class="mw-ucap"><h2>${w.h}</h2>${w.p ? `<p>${w.p}</p>` : ''}</div>`).join('')}</div><a class="mw-ukey" href="https://tellviolet.com/download/" target="_blank" rel="noopener">Download for Mac</a><div class="mw-rail">${caps.map((_, k) => `<span>${LABS[k] || ''}</span>`).join('')}<i></i></div>`;
@@ -58,12 +59,16 @@ export function macDemo(host = document.body, caps = []) {
   // q: where the page is among the windows (0 … 3, between them on the way); vis: how much of the section is in; m: 'stack' (the words on each window,
   // the row going from one to the next) or 'alternate' (one window at a time, at the left, then the right, the words beside it with the line)
   function update(q, vis, m = 'stack', now = performance.now() / 1000) {
-    const dt = last ? Math.min(0.05, now - last) : 0; last = now; if (vis < 0.002) { cur = -1; return; } size(); mode = phone ? (m === 'stack' ? 'stack' : 'slides') : m; el.dataset.mode = mode;
-    if (!capH && mode === 'stack') capH = Math.max(...capEls.map((c) => c.offsetHeight)); el.style.height = `${ch + (mode === 'stack' ? capH : mode === 'slides' ? under.offsetHeight + (phone ? 20 : 30) : 0)}px`;
+    const dt = last ? Math.min(0.05, now - last) : 0; last = now; if (vis < 0.002) { cur = -1; qs = null; return; } size(); const md = phone ? (m === 'stack' ? 'stack' : 'slides') : m;
+    // (round 218, "not buttery smooth": the page's measures are read once, when the size or the way changes, never between writes in a frame)
+    if (md !== mode || W !== measured) { mode = md; el.dataset.mode = mode; measured = W; capH = Math.max(...capEls.map((c) => c.offsetHeight)); const uh = under.offsetHeight; railX = rail.map((x) => x.offsetLeft); railW = rail.map((x) => x.offsetWidth);
+      el.style.height = `${ch + (mode === 'stack' ? capH : mode === 'slides' ? uh + (phone ? 20 : 30) : 0)}px`; }
+    // and the row follows the page on a soft spring of its own (critically damped: no overshoot), so a step of the scroll becomes a glide
+    if (qs == null || still) { qs = q; qv = 0; } else { const w = 11, n = Math.max(1, Math.ceil(dt / 0.008)), h = dt / n; for (let k = 0; k < n; k++) { qv += (w * w * (q - qs) - 2 * w * qv) * h; qs += qv * h; } if (Math.abs(q - qs) < 0.0005 && Math.abs(qv) < 0.001) { qs = q; qv = 0; } } q = qs;
     if (mode === 'stack' || mode === 'slides') { const sl = mode === 'slides', gap = phone ? 14 : sl ? 36 : 48, mid = W / 2; track.style.transform = `translate3d(${(mid - cw / 2 - q * (cw + gap)).toFixed(1)}px, 0, 0)`; track.style.gap = `${gap}px`;
       wraps.forEach((c, k) => { const d = Math.min(1, Math.abs(q - k)); c.style.opacity = (1 - (sl ? 0.66 : 0.7) * d).toFixed(3); c.style.transform = sl ? `scale(${(1 - 0.07 * d).toFixed(4)})` : ''; c.style.left = ''; });
       if (sl) { ucaps.forEach((u, k) => { const a = Math.max(0, 1 - Math.abs(q - k) * 2.2), e = a * a * (3 - 2 * a); u.style.opacity = e.toFixed(3); u.style.transform = `translate3d(${((k - q) * 24).toFixed(1)}px, 0, 0)`; u.style.visibility = e > 0.01 ? 'visible' : 'hidden'; });
-        const j = Math.max(0, Math.min(rail.length - 1, Math.floor(q))), f = q - j, A = rail[j], B = rail[Math.min(rail.length - 1, j + 1)], x = A.offsetLeft + (B.offsetLeft - A.offsetLeft) * f, w = A.offsetWidth + (B.offsetWidth - A.offsetWidth) * f;
+        const j = Math.max(0, Math.min(rail.length - 1, Math.floor(q))), f = q - j, j2 = Math.min(rail.length - 1, j + 1), x = railX[j] + (railX[j2] - railX[j]) * f, w = railW[j] + (railW[j2] - railW[j]) * f;
         bar2.style.transform = `translate3d(${x.toFixed(1)}px, 0, 0) scaleX(${w.toFixed(1)})`; rail.forEach((r, k) => r.classList.toggle('on', Math.abs(q - k) < 0.5)); } }
     else { track.style.transform = 'none'; const H = innerHeight; wraps.forEach((c, k) => { const d = q - k, a = Math.max(0, 1 - Math.abs(d) * 1.25), e = a * a * (3 - 2 * a); c.style.left = `${k % 2 ? W - W * 0.05 - cw : W * 0.05}px`; c.style.opacity = e.toFixed(3); c.style.transform = `translate3d(0, ${(-d * H * 0.55).toFixed(1)}px, 0)`; }); }
     const a = Math.max(0, Math.min(cards.length - 1, Math.round(q))); if (a !== cur) { cur = a; t0 = now; cards.forEach((c, k) => c.classList.toggle('cur', k === a)); el.dataset.step = String(a); }
