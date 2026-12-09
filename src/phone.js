@@ -86,6 +86,7 @@ export function createPhone(canvas, { shadows = true, antialias = true } = {}) {
   const aniso = renderer.capabilities.getMaxAnisotropy();
   const scene = new THREE.Scene(); scene.environment = studio(renderer);
   const camera = new THREE.PerspectiveCamera(28, 1, 1, 200); camera.position.set(0, 0, 46);
+  let lastShift = 0;   // (round 232) the view moved sideways as a whole (camera view offset): what is drawn and project() move together
   // a studio that can be turned down to the two lamps behind the handset: what is left is the light along its edges
   const key = new THREE.DirectionalLight(0xfff6ec, 1.7), rimA = new THREE.DirectionalLight(0xfff0e4, 4.2), rimB = new THREE.DirectionalLight(0xdbe6ff, 4.4), fill = new THREE.HemisphereLight(0xffffff, 0x222222, 0.25);
   key.castShadow = shadows; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02; key.shadow.radius = 4;
@@ -234,7 +235,7 @@ export function createPhone(canvas, { shadows = true, antialias = true } = {}) {
     if (p > 0.001 && p < 0.999) { const a = lookNow && /^#[0-9a-f]{6}$/i.test(lookNow.accent || '') ? lookNow.accent : '#ff7828', n = parseInt(a.slice(1), 16), rgb = [n >> 16, (n >> 8) & 255, n & 255], g = c.createLinearGradient(0, y - 26, 0, y); g.addColorStop(0, `rgba(${rgb.join(',')},0)`); g.addColorStop(1, `rgba(${rgb.join(',')},0.3)`); c.fillStyle = g; c.fillRect(0, y - 26, TW, 26); c.fillStyle = `rgb(${rgb.map((v) => Math.round(v + (255 - v) * 0.45)).join(',')})`; c.fillRect(0, y - 1.5, TW, 2.5); } P.back.touch(); }
   function setDesign(i, { user = false } = {}) { design = ((i % cvs.length) + cvs.length) % cvs.length; if (user) auto = false; lasered = -1; paint(design); api.onDesign?.(design); }
   function addDesign(art) { const cv = document.createElement('canvas'); cv.width = TW; cv.height = TH; const c = cv.getContext('2d'); c.fillStyle = PLATE; c.fillRect(0, 0, TW, TH); c.drawImage(art, 0, 0, TW, TH); if (own < 0) own = cvs.push(cv) - 1; else cvs[own] = cv; return own; }
-  function resize(nw, nh, ratio = DPR) { w = nw; h = nh; renderer.setPixelRatio(ratio); renderer.setSize(nw, nh, false); camera.aspect = nw / nh; camera.updateProjectionMatrix(); const rw = Math.max(4, Math.round(nw * ratio)), rh = Math.max(4, Math.round(nh * ratio)); rt.setSize(rw, rh); PU.uTexel.value.set(1 / rw, 1 / rh); }
+  function resize(nw, nh, ratio = DPR) { w = nw; h = nh; renderer.setPixelRatio(ratio); renderer.setSize(nw, nh, false); camera.aspect = nw / nh; camera.updateProjectionMatrix(); lastShift = NaN; const rw = Math.max(4, Math.round(nw * ratio)), rh = Math.max(4, Math.round(nh * ratio)); rt.setSize(rw, rh); PU.uTexel.value.set(1 / rw, 1 / rh); }
   function pointer(nx, ny) { tx = nx; ty = ny; }
   let lookNow = null; const BONE = new THREE.Color('#f2f1ec'), orient = new THREE.Quaternion(), QT = new THREE.Quaternion(), VT = new THREE.Vector3(), AY = new THREE.Vector3(0, 1, 0), AX = new THREE.Vector3(1, 0, 0);
   // turned by hand: about the view's upright and its level, so a drag turns it the way the hand goes, whichever way it lies
@@ -246,6 +247,7 @@ export function createPhone(canvas, { shadows = true, antialias = true } = {}) {
 
   const v = new THREE.Vector3(), inv = new THREE.Matrix4();
   function frame(dt, { snap = false } = {}) {
+    { const sx = Math.round(api.shiftX || 0); if (sx !== lastShift) { lastShift = sx; if (sx) camera.setViewOffset(w, h, -sx, 0, w, h); else camera.clearViewOffset(); } }
     t += dt; if (intro < 1) intro = Math.min(1, intro + dt / 1.6);
     const k = snap ? 1 : 1 - Math.exp(-dt / 0.13), kp = 1 - Math.exp(-dt / 0.4), rise = 1 - Math.pow(1 - intro, 3);
     { const d = target.ry - s.ry; if (Math.abs(d) > 4.7) s.ry += Math.round(d / 6.2832) * 6.2832; }   // (a turn asked for that is a whole turn off is the same place: it is gone to the short way)

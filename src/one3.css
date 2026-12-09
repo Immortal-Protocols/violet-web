@@ -79,7 +79,7 @@ html[data-way='box'] .bx-say .key, html[data-way='box'] .bar .key.buy { height: 
 html[data-way='box'] .bar .key.buy { font-size: 14px; } html[data-way='box'] .bar .key.buy b { font-weight: 400; color: inherit; } html[data-way='box']:not([data-pfont='sans']) :is(.bx-say .key, .bar .key.buy) { font-family: var(--pf); }
 @media (hover: hover) and (pointer: fine) { html[data-way='box'] :is(.bx-say .key, .bar .key.buy):hover { background: var(--ink); color: var(--ground); } }
 /* the mark on the handset (boxmark): a whole box · its corners · its corners and a cross in its middle */
-.bx-t { color: var(--ink); } html[data-way='box'][data-og='light'] .bx-t { color: #ffffff; }
+.bx-t { color: var(--ink); } html[data-og='light']:is([data-way='box'], [data-runbox]) .bx-t { color: #ffffff; }
 .bx-t i, .bx-t u { position: absolute; display: none; }
 html:is([data-boxmark='corners'], [data-boxmark='cross']) .bx-t { border-color: transparent !important; }
 html:is([data-boxmark='corners'], [data-boxmark='cross']) .bx-t i { display: block; width: 13px; height: 13px; border: 0 solid currentColor; }

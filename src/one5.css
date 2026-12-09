@@ -98,16 +98,16 @@ html[data-design='studio'] .bx-say input::placeholder { color: var(--st-faint); 
    boxes") drawn in the box's own material: a 2px ring of its gradient (the corner its corner), its name on a small pill of the box, the line in
    its darkest tone; with wire, the square 1.5px black frame. No dot at the line's end, no veil. */
 html[data-design='studio'] .one-focus { display: none !important; }
-html[data-design='studio'][data-way='box'] .bx-t { display: block; border: 0 !important; border-radius: var(--st-box-r); color: var(--st-box-ink); mix-blend-mode: normal !important; background: none !important; }
-html[data-design='studio'][data-way='box'] .bx-t::before { content: ''; position: absolute; inset: 0; border-radius: inherit; padding: var(--st-fw); background: var(--st-frame);
+html[data-design='studio']:is([data-way='box'], [data-runbox]) .bx-t { display: block; border: 0 !important; border-radius: var(--st-box-r); color: var(--st-box-ink); mix-blend-mode: normal !important; background: none !important; }
+html[data-design='studio']:is([data-way='box'], [data-runbox]) .bx-t::before { content: ''; position: absolute; inset: 0; border-radius: inherit; padding: var(--st-fw); background: var(--st-frame);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); pointer-events: none; }
-html[data-design='studio'][data-way='box'] .bx-t :is(i, u) { display: none !important; }
-html[data-design='studio'][data-way='box'] .bx-t b { left: 0; bottom: calc(100% + 6px); padding: 3px 9px; border-radius: calc(var(--st-box-r) * .55); background: var(--st-pill); -webkit-backdrop-filter: var(--st-box-blur); backdrop-filter: var(--st-box-blur);
+html[data-design='studio']:is([data-way='box'], [data-runbox]) .bx-t :is(i, u) { display: none !important; }
+html[data-design='studio']:is([data-way='box'], [data-runbox]) .bx-t b { left: 0; bottom: calc(100% + 6px); padding: 3px 9px; border-radius: calc(var(--st-box-r) * .55); background: var(--st-pill); -webkit-backdrop-filter: var(--st-box-blur); backdrop-filter: var(--st-box-blur);
   font: var(--st-kw) 12px/16px var(--st-sans); letter-spacing: 0; color: var(--st-box-ink) !important; }
-html[data-design='studio'][data-stbox='wire'][data-way='box'] .bx-t b { padding: 0; left: -1.5px; font-size: 13px; }
-html[data-design='studio'][data-way='box'] .bx-wire { display: block; mix-blend-mode: normal; }
-html[data-design='studio'][data-way='box'] .bx-wire polyline { stroke: var(--st-wire); stroke-width: 1.5; stroke-linecap: butt; stroke-linejoin: miter; }
-html[data-design='studio'][data-way='box'] .bx-wire rect { display: none; }
+html[data-design='studio'][data-stbox='wire']:is([data-way='box'], [data-runbox]) .bx-t b { padding: 0; left: -1.5px; font-size: 13px; }
+html[data-design='studio']:is([data-way='box'], [data-runbox]) .bx-wire { display: block; mix-blend-mode: normal; }
+html[data-design='studio']:is([data-way='box'], [data-runbox]) .bx-wire polyline { stroke: var(--st-wire); stroke-width: 1.5; stroke-linecap: butt; stroke-linejoin: miter; }
+html[data-design='studio']:is([data-way='box'], [data-runbox]) .bx-wire rect { display: none; }
 
 /* the stages at the right (round 193, the owner: "only text on hover … satisfying to play with and functional"): the page's own navigation line
    (src/oneline.js) in Studio's ink: a tick a stage, the current one longer and black; as the pointer comes near the ticks reach out to it, most
@@ -245,8 +245,8 @@ html[data-design='studio']:is([data-stbox='wire blur'], [data-stbox='wire'])[dat
 html[data-design='studio'][data-stbox='wire round'][data-way='box'] .bx-say .key { border-radius: 14px; }
 html[data-design='studio']:is([data-stbox='studio'], [data-stbox='studio blur'])[data-way='box'] .bx-say .key { height: 52px; border-radius: 19px; }
 /* the frame's name: plain words over the wire frames, a small tile of the box over the Studio ones */
-html[data-design='studio']:is([data-stbox='wire blur'], [data-stbox='wire round'])[data-way='box'] .bx-t b { padding: 0; left: -1.5px; font-size: 13px; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
-html[data-design='studio'][data-stbox='wire round'][data-way='box'] .bx-t b { left: 12px; }
+html[data-design='studio']:is([data-stbox='wire blur'], [data-stbox='wire round']):is([data-way='box'], [data-runbox]) .bx-t b { padding: 0; left: -1.5px; font-size: 13px; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html[data-design='studio'][data-stbox='wire round']:is([data-way='box'], [data-runbox]) .bx-t b { left: 12px; }
 /* the update field, in every box: no square behind it; in the wire boxes a frame of its own, in the tiles Studio's white field */
 html[data-design='studio'] .bx-say .hero-updates { background: none !important; border-radius: 0; }
 html[data-design='studio'] .bx-say .hero-updates :is(input, output) { min-height: 48px; padding: 0 16px; border: 0; color: var(--st-box-ink); font: var(--st-bw) 16px/22px var(--st-sans); }
@@ -353,7 +353,7 @@ html[data-design='studio'] .bx-say .key .gh-mark { width: 20px; height: 20px; fl
   html[data-design='studio'][data-way='box']:is([data-stbox='wire blur'], [data-stbox='wire'], [data-stbox='wire round']) .bx-say { background: rgb(238 237 234 / .58) !important; -webkit-backdrop-filter: blur(22px) saturate(1.1) !important; backdrop-filter: blur(22px) saturate(1.1) !important; }
   html[data-design='studio'][data-stground='page'][data-stdark='dark'][data-way='box'] .bx-say { background: rgb(14 14 14 / .5) !important; }
   html[data-design='studio'][data-way='box'] .bx-say[data-at='top'] { top: calc(max(10px, env(safe-area-inset-top)) + 66px) !important; bottom: auto !important; left: 10px !important; right: 10px !important; }
-  html[data-design='studio'][data-way='box'] .bx-wire { display: block !important; }
+  html[data-design='studio']:is([data-way='box'], [data-runbox]) .bx-wire { display: block !important; }
   html[data-design='studio'][data-way='box'] .bx-say p.st-secs { font-size: 46px; line-height: 1; }
 }
 @media (prefers-reduced-motion: reduce) { html[data-design='studio'] .bx-say .st-secs.done b { animation: none; } }
@@ -386,12 +386,12 @@ html[data-mac='1'] .st-macwin { opacity: 1; translate: 0 -50%; }
 /* the boxes on a phone: glass, a clear blur of the page behind and only a breath of white (round 205: "not the white one") */
 @media (max-width: 820px) {
   html[data-design='studio'][data-way='box']:is([data-stbox='wire blur'], [data-stbox='wire'], [data-stbox='wire round']) .bx-say { background: rgb(255 255 255 / .1) !important; -webkit-backdrop-filter: blur(16px) saturate(1.15) !important; backdrop-filter: blur(16px) saturate(1.15) !important; }
-  html[data-design='studio'][data-way='box'] .bx-wire { display: none !important; }
+  html[data-design='studio']:is([data-way='box'], [data-runbox]) .bx-wire { display: none !important; }
 }
 /* black: the boxes in the top bar's black, blurred, white words, the key white (round 205: "a variant where the boxes are in the black of the top bar") */
 html[data-design='studio'][data-stbox='black'] { --st-box: rgba(12, 12, 12, 0.86); --st-box-edge: none; --st-box-blur: blur(14px); --st-box-r: 8px; --st-box-ink: #ffffff; --st-box-soft: rgb(255 255 255 / .62); --st-key: #ffffff; --st-on-key: #0f0f0f; --st-pill: rgba(12, 12, 12, 0.86); --st-frame: var(--st-ink); --st-wire: var(--st-ink); --st-fw: 1.5px; }
-html[data-design='studio'][data-stbox='black'][data-way='box'] .bx-t { border-radius: 0; }
-html[data-design='studio'][data-stbox='black'][data-way='box'] .bx-t b { padding: 3px 8px; border-radius: 4px; background: rgba(12, 12, 12, 0.86); color: #fff !important; }
+html[data-design='studio'][data-stbox='black']:is([data-way='box'], [data-runbox]) .bx-t { border-radius: 0; }
+html[data-design='studio'][data-stbox='black']:is([data-way='box'], [data-runbox]) .bx-t b { padding: 3px 8px; border-radius: 4px; background: rgba(12, 12, 12, 0.86); color: #fff !important; }
 html[data-design='studio'][data-stbox='black'][data-way='box'] .bx-say .key { border-radius: 4px; }
 html[data-design='studio'][data-stbox='black'] .bx-say[data-get] .bx-get li { background: rgb(255 255 255 / .08); } html[data-design='studio'][data-stbox='black'] .bx-say[data-get] .bx-get li * { color: #fff; }
 @media (max-width: 820px) { html[data-design='studio'][data-stbox='black'][data-way='box'] .bx-say { background: rgba(12, 12, 12, 0.86) !important; -webkit-backdrop-filter: blur(14px) !important; backdrop-filter: blur(14px) !important; box-shadow: none !important; } }
@@ -537,3 +537,26 @@ html[data-design='studio'][data-sthead='bare'] .bar .st-hill-fill { fill: #f4f3e
 
 /* ── round 231 ── (the owner: "remove the boxes around the text on the hover") the stage named at the right is its words alone, no pill, no line */
 html[data-design='studio'] .one-line[data-at='right'] .ln-hover { padding: 0 !important; margin-left: 0 !important; background: none !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; border: 0 !important; border-radius: 0 !important; }
+
+/* ── round 232 ── the running text in Studio (runbox): the page goes as the box way does (a stage a screen and a half, a turn of the wheel a
+   stage), the handset moves and is marked as there; the stage's words stand at the left, in the middle of the window, a sentence a line, the
+   box's key under them as the box has it; the frame and its line join the part to the words */
+html[data-runbox] .one-box { position: fixed; z-index: 3; inset: 0; display: block; pointer-events: none; }
+html[data-runbox] .one-box .bx-says { display: none !important; }
+html[data-runbox] .one-ch { height: calc(var(--n-pace, 1.4) * 100vh); padding: 0 !important; scroll-snap-align: start; }
+html[data-runbox] .one-ch[style*='--long'] { height: calc(var(--n-pace, 1.4) * var(--long) * 100vh); }
+html[data-runbox] .one-ch:first-child { padding-top: 0 !important; }
+html[data-runbox] .one-run { position: sticky; top: 50vh; translate: 0 -50%; width: fit-content !important; max-width: min(38vw, 720px); margin-left: calc(var(--m) + clamp(0px, 3.4vw, 56px)); font-size: calc(clamp(26px, 2.5vw, 42px) * var(--n-rsz, 1)) !important; line-height: 1.2; letter-spacing: -0.02em; text-wrap: pretty; }
+html[data-runbox] .one-run .rl { display: block; }
+html[data-runbox] .one-run .rs { display: block; margin-top: 0.55em; font-size: 0.52em; line-height: 1.45; letter-spacing: 0; }
+html[data-runbox] .one-run .rs .w { opacity: 0.15; } html[data-runbox] .one-run .rs .w.lit { opacity: 0.62; }
+html[data-runbox] .one-run .rk { display: block; margin-top: 22px; font-size: 16px; }
+html[data-runbox] .one-run .rk .key { display: inline-flex; align-items: center; justify-content: center; gap: 0.55em; height: 44px; min-width: 200px; margin: 0; padding: 0 22px; vertical-align: 0; border: 0; border-radius: 0; box-shadow: inset 0 0 0 1.5px var(--st-ink); background: #f2f1ec; color: var(--st-ink); font: var(--st-kw) 14px/1 var(--st-sans); letter-spacing: -0.01em; text-decoration: none; opacity: 0; transition: opacity 360ms var(--st-ease), background-color 160ms ease, color 160ms ease; }
+html[data-runbox] .one-run .rk .key.hot { background: var(--st-ink); color: #f2f1ec; }
+html[data-runbox] .one-run .rk .key.lit { opacity: 1; pointer-events: auto; }
+@media (hover: hover) and (pointer: fine) { html[data-runbox] .one-run .rk .key:hover { background: var(--st-ink); color: #f2f1ec; } html[data-runbox] .one-run .rk .key.hot:hover { background: #2a2a2a; } }
+html[data-runbox] .one-run .rk .key:focus-visible { outline: 2px solid var(--st-ink); outline-offset: 3px; }
+html[data-runbox] .one-run .rk .key svg { width: 1.05em; height: 1.05em; }
+html[data-runbox] .one-run canvas.w { width: 0.6em; height: 0.6em; }
+html[data-runbox] .one-ch[id^='ch-mac'] .one-run { visibility: hidden; }   /* (the Mac app's section has its own title and words) */
+html[data-runbox] .one-pts { display: none !important; }
