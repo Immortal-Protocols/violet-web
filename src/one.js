@@ -909,7 +909,7 @@ h.onFrame = (time, dt) => {
   // both ends (no speed at the start or the end) and then follows on a soft spring of its own, so a step of the scroll is a glide
   if (TELL && macWin) { const mi = MACI[0], mj = MACI[1], dm = pos < mi ? mi - pos : pos > mj ? pos - mj : 0, mkRaw = clamp(1 - dm * 1.1), q = clamp(pos, mi, mj) - mi, st = Math.round(q);
       { const goal = mkRaw * mkRaw * mkRaw * (mkRaw * (mkRaw * 6 - 15) + 10); if (still || macK.s == null) { macK.s = goal; macK.v = 0; } else { const w = 7.5, n = Math.max(1, Math.ceil(dt / 0.008)), hh = dt / n; for (let k = 0; k < n; k++) { macK.v += (w * w * (goal - macK.s) - 2 * w * macK.v) * hh; macK.s += macK.v * hh; } } }
-      const mk = clamp(macK.s); if (macWhite) { const wv = STMAC === 'kit' && !narrow ? mk : 0; macWhite.style.opacity = wv.toFixed(3); macWhite.style.visibility = wv > 0.002 ? 'visible' : 'hidden'; }
+      const mk = clamp(macK.s); if (macWhite) { const wv = STMAC === 'kit' ? mk : 0; macWhite.style.opacity = wv.toFixed(3); macWhite.style.visibility = wv > 0.002 ? 'visible' : 'hidden'; }
       if (macXApi) macXApi.update(q, mk, narrow); else { macWin.style.opacity = mk.toFixed(3); macWin.style.visibility = mk > 0.002 ? 'visible' : 'hidden'; macWin.style.transform = `translate3d(0, ${((1 - mk) * (narrow ? innerHeight * 0.32 : 48)).toFixed(1)}px, 0) scale(${(narrow ? 1 : 0.94 + 0.06 * mk).toFixed(4)})`;   /* (round 216: on a phone the windows come up from below as the handset goes, so it is seen where the page goes) */ }   /* (round 207: the window stands on the x-ray Mac's screen) */
       P.a = (P.a ?? 1) * (1 - mk); if (macWin.dataset.step !== String(st)) macWin.dataset.step = String(st);
       if (macDemoApi) macDemoApi.update(q, mk, STMAC); }
