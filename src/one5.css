@@ -545,3 +545,4 @@ html[data-runbox] .one-box { position: fixed; z-index: 3; inset: 0; display: blo
 html[data-runbox] .one-box .bx-says { display: none !important; }
 html[data-runbox] .one-pts { display: none !important; }
 html[data-runbox] .bx-wire { display: none !important; }   /* (round 234: the frames alone, no line to the words) */
+html[data-runbox] .one-box { display: none !important; }   /* (round 236, the owner: no box round the phone or the window in the running text) */
