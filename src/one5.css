@@ -441,24 +441,47 @@ html[data-design='studio'] .one-pts i { display: none !important; }
 /* ── round 220 ── the top bar: no ⋮ (the owner: "remove the 3 dots"); a small tree in the snow beside the buy key */
 html[data-design='studio'] .bar :is(.st-menu, .st-list) { display: none !important; }
 .st-tree { display: none; }
-html[data-design='studio']:not([data-sttree='off']) .bar .st-tree { display: block; position: relative; flex: none; width: 44px; height: 28px; margin-right: 8px; overflow: hidden; pointer-events: none; color: #ffffff; }
-html[data-design='studio'] .bar .st-tree > span { position: absolute; inset: 0; display: none; }
-html[data-design='studio'][data-sttree='marker'] .bar .st-tree-m, html[data-design='studio'][data-sttree='exact'] .bar .st-tree-x { display: block; }
-/* marker: three boil frames shown in turn (8 a second), the pine bending from its root, flakes as drawn circles */
-.st-boil { position: absolute; inset: 0; opacity: 0; animation: st-boil 375ms steps(1) infinite; animation-delay: calc(var(--b) * -125ms); }
-.st-boil svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.st-pine { transform-box: view-box; transform-origin: 112px 95px; animation: st-wind 3.4s ease-in-out infinite alternate; }
-@keyframes st-boil { 0% { opacity: 1; } 33.33% { opacity: 0; } 100% { opacity: 0; } }
-@keyframes st-wind { from { rotate: -2.4deg; } to { rotate: 2deg; } }
-.st-flake { position: absolute; top: -4px; left: var(--x); width: 3px; height: 3px; border-radius: 50%; box-shadow: inset 0 0 0 1.1px #ffffff; opacity: 0; animation: st-snow var(--fall) linear var(--phase) infinite; }
-.st-flake:nth-child(3n) { --sway: -2.5px; } .st-flake:nth-child(3n+1) { width: 2.4px; height: 2.4px; --sway: 1.8px; }
-@keyframes st-snow { 0% { transform: translate(0, 0); opacity: 0; } 20% { transform: translate(var(--sway, 2.5px), 6px); opacity: .85; } 48% { transform: translate(0, 15px); } 76% { transform: translate(var(--sway, 2.5px), 23px); opacity: .85; } 100% { transform: translate(0, 30px); opacity: 0; } }
-/* exact: as tellviolet.com draws it (its CSS, as it stands on 9 December) */
-html[data-design='studio'] .st-tree-x .buy-holiday-tree { display: block; position: absolute; right: 0; top: 0; width: 49px; height: 28px; overflow: hidden; }
-html[data-design='studio'] .st-tree-x .buy-holiday-tree::before { content: ""; position: absolute; inset: 3px 3px 5px 26px; z-index: 1; background: repeating-linear-gradient(165deg, rgb(154, 181, 166) 0px, rgb(154, 181, 166) 1px, rgb(56, 79, 73) 2px, rgb(56, 79, 73) 4px); clip-path: polygon(50% 0px, 75% 32%, 65% 32%, 88% 57%, 76% 57%, 100% 85%, 58% 85%, 58% 100%, 42% 100%, 42% 85%, 0px 85%, 24% 57%, 12% 57%, 35% 32%, 25% 32%); }
-html[data-design='studio'] .st-tree-x .holiday-mound { position: absolute; left: 0; bottom: 0; width: 49px; height: 9px; background: linear-gradient(rgb(236, 244, 246), rgb(200, 218, 223)); clip-path: path("M 0 8 C 7 7.8 13 6.8 20 5.4 C 26 4.3 28 1 34 1 C 41 0.8 44 4.5 49 8 C 36 8.9 12 8.8 0 8 Z"); }
-html[data-design='studio'] .st-tree-x .holiday-flake { position: absolute; top: -3px; z-index: 2; left: var(--x); width: var(--size, 1.5px); height: var(--size, 1.5px); border-radius: 50%; background: rgb(244, 250, 255); animation: holiday-snow var(--fall) linear var(--phase) infinite; }
-html[data-design='studio'] .st-tree-x .holiday-flake:nth-child(3n) { --size: 2px; --sway: -2.5px; --alpha: 0.8; } html[data-design='studio'] .st-tree-x .holiday-flake:nth-child(3n+1) { --size: 1px; --sway: 1.8px; --alpha: 0.55; }
+html[data-design='studio']:not([data-sttree='off']) .bar .st-tree { display: block; position: relative; flex: none; height: 30px; margin-right: 10px; pointer-events: none; color: #ffffff; }
+html[data-design='studio'] .bar .st-v { position: absolute; inset: 0; display: none; overflow: hidden; }
+html[data-design='studio'][data-sttree='tree snow'] .bar .st-tree { width: 46px; } html[data-design='studio'][data-sttree='tree snow'] .st-v-snow { display: block; }
+html[data-design='studio'][data-sttree='tree'] .bar .st-tree { width: 32px; } html[data-design='studio'][data-sttree='tree'] .st-v-tree { display: block; }
+html[data-design='studio'][data-sttree='tile'] .bar .st-tree { width: 40px; height: 40px; } html[data-design='studio'][data-sttree='tile'] .st-v-tile { display: block; border-radius: 11px; background: #f0f0f0; color: #0f0f0f; }
+html[data-design='studio'][data-sttree='exact'] .bar .st-tree { width: 49px; height: 28px; } html[data-design='studio'][data-sttree='exact'] .st-v-exact { display: block; }
+/* the tree: its ten frames of the wind, 8 a second, one shown at a time */
+.st-tf { position: absolute; } .st-tf svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; opacity: 0; animation: st-tf 1.25s steps(1) infinite; animation-delay: calc(var(--k) * -125ms); }
+@keyframes st-tf { 0% { opacity: 1; } 10% { opacity: 0; } 100% { opacity: 0; } }
+.st-v-snow .st-tf { right: 1px; bottom: 2px; width: 27px; height: 27px; } .st-v-tree .st-tf { left: 2px; top: 1px; width: 28px; height: 28px; } .st-v-tile .st-tf { left: 6px; top: 6px; width: 28px; height: 28px; }
+.st-mound { position: absolute; left: 0; bottom: 0; width: 100%; height: 30px; overflow: visible; }
+/* the flakes: little stars of the same marker, turning as they fall */
+.st-fl { position: absolute; top: -6px; left: var(--x); width: 6px; height: 6px; overflow: visible; opacity: 0; animation: st-flake var(--fall) linear var(--phase) infinite; }
+.st-v-tile .st-fl { width: 5px; height: 5px; }
+@keyframes st-flake { 0% { transform: translate(0, 0) rotate(0deg); opacity: 0; } 18% { opacity: .95; } 50% { transform: translate(2px, 16px) rotate(calc(var(--spin) * 90deg)); } 82% { opacity: .9; } 100% { transform: translate(-1px, 34px) rotate(calc(var(--spin) * 180deg)); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .st-tf svg, .st-fl, .st-v-exact .holiday-flake { animation: none !important; } .st-tf svg[style*='--k:0'] { opacity: 1; } .st-fl { top: 30%; opacity: .8; } }
+/* exact: the team's own, its CSS as it stands */
+html[data-design='studio'] .st-v-exact .buy-holiday-tree { display: block; position: absolute; right: 0; top: 0; width: 49px; height: 28px; overflow: hidden; }
+html[data-design='studio'] .st-v-exact .buy-holiday-tree::before { content: ""; position: absolute; inset: 3px 3px 5px 26px; z-index: 1; background: repeating-linear-gradient(165deg, rgb(154, 181, 166) 0px, rgb(154, 181, 166) 1px, rgb(56, 79, 73) 2px, rgb(56, 79, 73) 4px); clip-path: polygon(50% 0px, 75% 32%, 65% 32%, 88% 57%, 76% 57%, 100% 85%, 58% 85%, 58% 100%, 42% 100%, 42% 85%, 0px 85%, 24% 57%, 12% 57%, 35% 32%, 25% 32%); }
+html[data-design='studio'] .st-v-exact .holiday-mound { position: absolute; left: 0; bottom: 0; width: 49px; height: 9px; background: linear-gradient(rgb(236, 244, 246), rgb(200, 218, 223)); clip-path: path("M 0 8 C 7 7.8 13 6.8 20 5.4 C 26 4.3 28 1 34 1 C 41 0.8 44 4.5 49 8 C 36 8.9 12 8.8 0 8 Z"); }
+html[data-design='studio'] .st-v-exact .holiday-flake { position: absolute; top: -3px; z-index: 2; left: var(--x); width: var(--size, 1.5px); height: var(--size, 1.5px); border-radius: 50%; background: rgb(244, 250, 255); animation: holiday-snow var(--fall) linear var(--phase) infinite; }
+html[data-design='studio'] .st-v-exact .holiday-flake:nth-child(3n) { --size: 2px; --sway: -2.5px; --alpha: 0.8; } html[data-design='studio'] .st-v-exact .holiday-flake:nth-child(3n+1) { --size: 1px; --sway: 1.8px; --alpha: 0.55; }
 @keyframes holiday-snow { 0% { transform: translate(0px, 0px); opacity: 0; } 20% { transform: translate(var(--sway, 2.5px), 6px); opacity: var(--alpha, 0.7); } 48% { transform: translate(0px, 15px); } 76% { transform: translate(var(--sway, 2.5px), 23px); opacity: var(--alpha, 0.7); } 100% { transform: translate(0px, 31px); opacity: 0; } }
-html[data-design='studio'][data-sttree='exact'] .bar .st-tree { width: 49px; }
-@media (prefers-reduced-motion: reduce) { .st-boil, .st-pine, .st-flake, .st-tree-x .holiday-flake { animation: none !important; } .st-boil[style*='--b:1'] { opacity: 1; } .st-flake { top: var(--x); opacity: .7; } }
+
+/* ── round 221 ── the face the page had before Studio (the owner: "use the other font … we used for the previous version"): Favorit, light, for
+   what is large; Geist Mono for the words and the keys. And the words' size as a setting (#stfs) */
+html[data-design='studio'][data-stfont='site'] { --st-display: 'ABC Favorit Variable Unlicensed Trial', 'ABC Favorit', 'St Favorit', 'Space Grotesk Variable', system-ui, sans-serif; --st-sans: 'Geist Mono Variable', 'Geist Mono', ui-monospace, monospace; --st-hw: 300; --st-bw: 400; --st-kw: 400; --st-ht: -0.035em; }
+html[data-design='studio'][data-stfont='site'][data-way='box'] .bx-say p { font-size: calc(14px * var(--n-stfs, 1.12)); line-height: 1.55; letter-spacing: -0.01em; }
+html[data-design='studio'][data-stfont='site'] :is(.bx-say .key, .bar .key.buy) { font-family: 'Geist Mono Variable', 'Geist Mono', ui-monospace, monospace; letter-spacing: -0.01em; }
+@media (min-width: 821px) {
+  html[data-design='studio'][data-way='box'] .bx-say { width: min(calc(30vw * var(--n-stfs, 1.12)), calc(380px * var(--n-stfs, 1.12))); padding: calc(24px * var(--n-stfs, 1.12)) calc(26px * var(--n-stfs, 1.12)) calc(26px * var(--n-stfs, 1.12)); }
+  html[data-design='studio'][data-way='box'] .bx-say :is(h1, h2) { font-size: calc(36px * var(--n-stfs, 1.12)); line-height: 1.08; }
+  html[data-design='studio']:not([data-stfont='site'])[data-way='box'] .bx-say p { font-size: calc(17px * var(--n-stfs, 1.12)); line-height: 1.47; }
+  /* Built different, the first: a step larger than the rest */
+  html[data-design='studio'][data-way='box'] .bx-say[data-i='0'] { width: min(calc(34vw * var(--n-stfs, 1.12)), calc(430px * var(--n-stfs, 1.12))); }
+  html[data-design='studio'][data-way='box'] .bx-say[data-i='0'] h1 { font-size: calc(46px * var(--n-stfs, 1.12)); }
+}
+@media (max-width: 820px) { html[data-design='studio'][data-way='box'] .bx-say :is(h1, h2) { font-size: calc(28px * var(--n-stfs, 1.12)); line-height: 1.1; } }
+/* Earn points: the count larger, with what it is (the owner: "make that more visible") */
+html[data-design='studio'][data-way='box'] .one-pts span { font-size: calc(76px * var(--n-stfs, 1.12)) !important; letter-spacing: -0.04em; }
+html[data-design='studio'][data-way='box'] .one-pts small { font-size: calc(17px * var(--n-stfs, 1.12)); }
+html[data-design='studio'][data-way='box'] .one-pts span b::before { content: '+'; }
+html[data-design='studio'][data-way='box'] .bx-say.pts-room { padding-bottom: calc(118px * var(--n-stfs, 1.12)) !important; }
+@media (max-width: 820px) { html[data-design='studio'][data-way='box'] .one-pts span { font-size: 54px !important; } html[data-design='studio'][data-way='box'] .bx-say.pts-room { padding-bottom: 92px !important; } }

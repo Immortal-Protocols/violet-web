@@ -850,9 +850,9 @@ const BUILD_STEPS = [['seL4 kernel', 'verified', 0.18], ['Violet OS', 'system an
 const SMONO = '"Space Mono", ui-monospace, "SF Mono", Menlo, monospace', PROMPTS = ['Strengthen the security', 'Optimize the OS', 'Make me a camera app'],   /* (round 210: the page's mono face, as the agent's words are set everywhere in Studio) */ PR = ring(90); let prT = -1;
 function promptsScreen(c) { const now = performance.now() / 1000, dt = prT < 0 ? 0 : Math.min(0.05, now - prT); prT = now; const per = 3.2, q = Math.floor(now / per) % PROMPTS.length, u = (now % per) / per, text = PROMPTS[q], words = text.split(' ');
   const said = clamp(u / 0.4) * words.length, out = smooth((u - 0.86) / 0.14); PR.set('listen'); PR.push(u < 0.42 ? 0.4 + 0.5 * Math.abs(Math.sin(now * 9.3) * Math.sin(now * 3.1)) : 0.12); PR.step(still ? 1 / 60 : dt);
-  c.fillStyle = NIGHT; c.fillRect(0, 0, W, H); studioBar(c, NIGHT, NTEXT, NTEXT2); PR.draw(c, 360, 600, 380, NTEXT, 1); PR.draw(c, 360, 600, 380, NTEXT, 1);
-  font(c, 58, 300, SROUND); c.textBaseline = 'alphabetic'; const all = lines(c, text, 620); let i = 0;
-  all.forEach((l, li) => { let lx = 360 - c.measureText(l).width / 2; for (const w of l.split(' ')) { const age = clamp(said - i); if (age > 0) { c.globalAlpha = OUT(age * 1.5) * (1 - out); c.fillStyle = NTEXT; c.fillText(w, lx, 960 + li * 68); }   /* (round 207: the words only fade, in and out: moving up and down they read as the handset wiggling) */ lx += c.measureText(w + ' ').width; i++; } });
+  c.fillStyle = NIGHT; c.fillRect(0, 0, W, H); studioBar(c, NIGHT, NTEXT, NTEXT2); PR.draw(c, 360, 610, 300, NTEXT, 1);   /* (round 221: as the agent's screen sets its ring and the words said to it, "Build me a game": the same place, size and face) */
+  font(c, 62, 300, STUDIO ? SROUND : FONT); c.textBaseline = 'alphabetic'; const all = lines(c, text, 620); let i = 0;
+  all.forEach((l, li) => { let lx = 360 - c.measureText(l).width / 2; for (const w of l.split(' ')) { const age = clamp(said - i); if (age > 0) { c.globalAlpha = OUT(age * 1.5) * (1 - out); c.fillStyle = NTEXT; c.fillText(w, lx, 900 + li * 62 * 1.16); }   /* (round 207: the words only fade, in and out: moving up and down they read as the handset wiggling) */ lx += c.measureText(w + ' ').width; i++; } });
   c.globalAlpha = 1; }
 function sceneScreen(c, scene, k, S) {
   if (scene === 'prompts') { if (!STUDIO) return false; promptsScreen(c); return true; }
