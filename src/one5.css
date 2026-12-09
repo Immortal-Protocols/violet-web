@@ -614,3 +614,6 @@ html[data-design='studio']::after { content: ''; position: fixed; inset: -60px; 
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.25' numOctaves='2' seed='23' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E") 0 0 / 200px 200px;
   animation: st-film 1s steps(1, end) infinite; will-change: transform; }
 @media (prefers-reduced-motion: reduce) { html[data-design='studio']::after { animation: none; } }
+/* (round 247, the owner: "you should not see the frame through the melt on the phone's opening") the grow-in holds only its start (backwards):
+   once played, the frame and the box are what their own rules say again (the opening's frame hidden by --open, a box's own fading) */
+html[data-design='studio'] :is(.bx-say.on, .bx-t.lock) { animation-fill-mode: backwards !important; }
