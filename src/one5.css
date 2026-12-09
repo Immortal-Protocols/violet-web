@@ -596,3 +596,7 @@ html[data-design='studio']:is([data-stground='stone'], [data-stground='backdrop'
    phone (16.6) */
 html[data-design='studio'][data-way='box'] .bx-say p:not(.st-secs) { font-size: calc(19px * var(--n-stfs, 0.92)) !important; line-height: 1.45 !important; }
 @media (max-width: 820px) { html[data-design='studio'][data-way='box'] .bx-say p:not(.st-secs) { font-size: calc(18px * var(--n-stfs, 0.92)) !important; line-height: 1.42 !important; } }
+/* (round 243, the owner: "the buy button's typography still not white") whatever ground, box and face are chosen, the black key's words white */
+html[data-design='studio'] .bx-say .key.hot:not(.tone), html[data-design='studio'][data-way] .bx-say .key.hot:not(.tone) { background: #0f0f0f !important; color: #f2f1ec !important; }
+html[data-design='studio'] .bx-say .key.hot:not(.tone) * { color: inherit !important; }
+@media (hover: hover) and (pointer: fine) { html[data-design='studio'] .bx-say .key.hot:not(.tone):hover { background: #2a2a2a !important; color: #ffffff !important; } }
