@@ -67,8 +67,8 @@ export function macDemo(host = document.body, caps = []) {
   // section leaves the backdrop for the kit page's white and its slide-through: each window on a card of its own soft colour, the words under it, the pill)
   const UNDER = ['slides', 'below', 'above', 'bare', 'kit'];
   const size = (md) => { const w = innerWidth; if (w === W && md === sized) return; W = w; sized = md; phone = w <= 820; const kit = md === 'kit';
-    cw = phone ? w * 0.86 : Math.min(w * (kit ? 0.59 : 0.56), kit ? 900 : 900, (innerHeight - (kit ? 400 : 330)) / (kit ? 0.69 : 0.68)); const pad = kit ? cw * (phone ? 0.045 : 0.06) : 0, wi = cw - 2 * pad;
-    const wh = phone ? Math.min(innerHeight * (kit ? 0.4 : 0.48), kit ? 380 : 440) : kit ? cw * 0.69 - 2 * pad : wi / 1.48; ch = wh + 2 * pad; const unit = phone ? wi / 36 : wi / 86; z = unit / (w / 100);
+    cw = phone ? w * 0.94 : Math.min(w * (kit ? 0.59 : 0.56), kit ? 900 : 900, (innerHeight - (kit ? 400 : 330)) / (kit ? 0.69 : 0.68)); const pad = kit ? cw * (phone ? 0.03 : 0.06) : 0, wi = cw - 2 * pad;
+    const unit = phone ? wi / 64 : wi / 86, wh = phone ? unit * (86 / 1.48) : kit ? cw * 0.69 - 2 * pad : wi / 1.48; ch = wh + 2 * pad;   /* (round 250, the owner: "make the demos the real Mac demos we also have on desktop, not so small, not cut off") on a phone the desktop's window, whole and as tall as there (58 units), laid out a little narrower (70 units of 86) so its words are larger */ z = unit / (w / 100);
     el.classList.toggle('mw-ph', phone); cards.forEach((c) => { c.style.zoom = String(z); c.style.width = `${wi / z}px`; c.style.height = `${wh / z}px`; }); wraps.forEach((x) => { x.style.width = `${cw}px`; x.style.height = kit ? `${ch}px` : ''; x.style.padding = kit ? `${pad.toFixed(1)}px` : ''; }); capH = 0; measured = 0; };
   const focus = () => { const c = cards[Math.max(0, cur)] || cards[0], f = mode === 'framed' ? c.querySelector('[data-focus]') : null; return (f || c).getBoundingClientRect(); };
   // q: where the page is among the windows (0 … 3, between them on the way); vis: how much of the section is in
