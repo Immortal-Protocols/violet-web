@@ -251,12 +251,13 @@ function scanAndMount() {
       '<p class="vhw-error" role="alert" hidden></p>' +
       `<a class="vhw-card" href="${CARD_URL}">Pay by card</a>`;
     buy.replaceWith(wrapper);
-    // Defer Stripe.js download/iframe mount until after hero double-tap finishes (or first scroll) so hero stays 60fps
+    // Defer Stripe.js download/iframe mount well past hero -> section 1 transition so initial scroll stays 60fps
     let mounted = false;
+    const mountAt = () => Math.max(2400, window.innerHeight * 3);
     const mountOnce = () => { if (mounted) return; mounted = true; removeEventListener('scroll', onScroll); mountStripeInto(wrapper); };
-    const onScroll = () => { if (window.scrollY > 80) mountOnce(); };
-    if (window.scrollY > 80) mountOnce();
-    else { addEventListener('scroll', onScroll, { passive: true }); setTimeout(mountOnce, 2800); }
+    const onScroll = () => { if (window.scrollY > mountAt()) mountOnce(); };
+    if (window.scrollY > mountAt()) mountOnce();
+    else { addEventListener('scroll', onScroll, { passive: true }); setTimeout(mountOnce, 6500); }
   }
 }
 

@@ -360,8 +360,9 @@ export function createPhone(canvas, { shadows = true, antialias = true, preloadM
     // around it for its glow; more when a ring goes out from a point on it). So it is only worked out there: the handset's own
     // box on the page, with a margin. The picture is the same; the card has a fifth of the work. (Not while the handset is taken
     // apart, its lid lifted, cut in slices or melting: its parts are then elsewhere.)
-    if (scanning) { renderer.autoClear = false; const tight = s.ex < 0.004 && !partsMoved && s.lift < 0.004 && s.sl < 0.004 && PU.uMelt.value < 0.001;
-      if (tight) { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let i = 0; i < 8; i++) { const q = project((i & 1 ? 1 : -1) * (W / 2 + 0.2), (i & 2 ? 1 : -1) * (H / 2 + 0.2), (i & 4 ? 1 : -1) * (D / 2 + 0.6)); if (q.x < x0) x0 = q.x; if (q.x > x1) x1 = q.x; if (q.y < y0) y0 = q.y; if (q.y > y1) y1 = q.y; }
+    if (scanning) { renderer.autoClear = false; const tight = s.sl < 0.004 && PU.uMelt.value < 0.001;
+      if (tight) { const exZ = (partsMoved ? (api.apartDepth || 7.5) * (api.apartStyle === 'wide' ? 1.35 : 1) + 1.2 : 0) + (s.ex > 0.004 ? s.ex * 4.5 : 0) + (s.lift > 0.004 ? 2.5 : 0), exXY = partsMoved ? 1.12 : 1;
+        let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let i = 0; i < 8; i++) { const q = project((i & 1 ? 1 : -1) * ((W / 2 + 0.2) * exXY), (i & 2 ? 1 : -1) * ((H / 2 + 0.2) * exXY), (i & 4 ? 1 : -1) * (D / 2 + 0.6 + exZ)); if (q.x < x0) x0 = q.x; if (q.x > x1) x1 = q.x; if (q.y < y0) y0 = q.y; if (q.y > y1) y1 = q.y; }
         const pad = 24 + (PU.uFrost.value > 0 ? 34 : 0) + (PU.uRingAmt.value > 0.001 || PU.uSpotAmt.value > 0.001 ? PU.uRing.value / DPR + 110 : 0); x0 = Math.max(0, Math.floor(x0 - pad)); y0 = Math.max(0, Math.floor(y0 - pad)); x1 = Math.min(w, Math.ceil(x1 + pad)); y1 = Math.min(h, Math.ceil(y1 + pad));
         if (x1 > x0 && y1 > y0 && Number.isFinite(x0 + y0 + x1 + y1)) { renderer.setScissor(x0, h - y1, x1 - x0, y1 - y0); renderer.setScissorTest(true); renderer.render(postScene, postCam); renderer.setScissorTest(false); } }
       else renderer.render(postScene, postCam);
