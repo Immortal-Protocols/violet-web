@@ -18,15 +18,17 @@ function injectStyle() {
 .violet-home-wallet .vhw-price { font: 600 15px/1.2 var(--mono, ui-monospace, Menlo, monospace); font-variant-numeric: tabular-nums; }
 .violet-home-wallet .vhw-price span { font-size: 12px; font-weight: 400; opacity: .72; }
 .violet-home-wallet .vhw-slot { position: relative; min-height: 0; width: 100%; }
-.violet-home-wallet .vhw-slot.has-ph { min-height: 44px; }
+.violet-home-wallet .vhw-slot.has-ph-1 { min-height: 44px; }
+.violet-home-wallet .vhw-slot.has-ph-2 { min-height: 96px; }
 .violet-home-wallet .vhw-slot[hidden] { display: none !important; }
 .violet-home-wallet .vhw-ece { position: relative; z-index: 1; opacity: 1; visibility: visible; width: 100%; }
-.violet-home-wallet .vhw-ph { position: absolute; inset: 0; z-index: 2; display: grid; grid-template-columns: 1fr; height: 44px; transition: opacity .22s ease; }
+.violet-home-wallet .vhw-ph { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; gap: 8px; transition: opacity .22s ease; }
 .violet-home-wallet .vhw-ph.vhw-ph-hold { pointer-events: none; }
 .violet-home-wallet .vhw-ph.vhw-ph-hold .vhw-ph-btn { animation: none; opacity: 1; }
 .violet-home-wallet .vhw-ph.vhw-ph-done { opacity: 0; pointer-events: none; }
 .violet-home-wallet .vhw-ph-btn { appearance: none; border: 0; margin: 0; padding: 0 12px; height: 44px; width: 100%; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; font: 500 17px/1 -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, sans-serif; letter-spacing: -0.015em; cursor: pointer; touch-action: manipulation; animation: vhw-pulse 1.5s ease-in-out infinite; }
 .violet-home-wallet .vhw-ph-apple { background: #000000; color: #ffffff; }
+.violet-home-wallet .vhw-ph-link { background: #00d66f; color: #011e0f; font-size: 15px; }
 .violet-home-wallet .vhw-ph-apple .vhw-ap-mark { display: inline-flex; align-items: center; gap: 1px; font-weight: 500; }
 .violet-home-wallet .vhw-ph-btn svg { flex: none; display: block; transform: translateY(-1px); }
 @supports (-webkit-appearance: -apple-pay-button) {
@@ -112,7 +114,7 @@ async function mountStripeInto(wrapper) {
       requestAnimationFrame(() => requestAnimationFrame(() => {
         if (!ph.isConnected) return;
         let done = false;
-        const finish = () => { if (done) return; done = true; ph.remove(); };
+        const finish = () => { if (done) return; done = true; ph.remove(); slot.classList.remove('has-ph-1', 'has-ph-2'); };
         ph.addEventListener('transitionend', finish, { once: true });
         ph.classList.add('vhw-ph-done');
         setTimeout(finish, 280);
@@ -139,9 +141,9 @@ async function mountStripeInto(wrapper) {
       buttonHeight: 44,
       buttonTheme: { applePay: 'black', googlePay: 'black' },
       buttonType: { applePay: 'buy', googlePay: 'buy' },
-      layout: { maxColumns: 1, maxRows: 1, overflow: 'auto' },
+      layout: { maxColumns: 1, maxRows: 2, overflow: 'auto' },
       shippingRates: [{ id: 'ground', displayName: 'USPS Ground Advantage', amount: 0 }],
-      paymentMethods: { applePay: 'always', googlePay: 'never', link: 'never' },
+      paymentMethods: { applePay: 'always', googlePay: 'auto', link: 'auto' },
     });
 
     let walletQuote = null;
@@ -151,7 +153,7 @@ async function mountStripeInto(wrapper) {
       if (readyDone) return;
       readyDone = true;
       clearPlaceholder(true);
-      slot.classList.remove('has-ph');
+      slot.classList.remove('has-ph-1', 'has-ph-2');
       slot.hidden = true;
     }, 8000);
 
@@ -161,7 +163,7 @@ async function mountStripeInto(wrapper) {
       const any = availablePaymentMethods && Object.values(availablePaymentMethods).some(Boolean);
       if (!any) {
         clearPlaceholder(true);
-        slot.classList.remove('has-ph');
+        slot.classList.remove('has-ph-1', 'has-ph-2');
         slot.hidden = true;
         return;
       }
@@ -172,7 +174,7 @@ async function mountStripeInto(wrapper) {
       readyDone = true;
       clearTimeout(readyTimer);
       clearPlaceholder(true);
-      slot.classList.remove('has-ph');
+      slot.classList.remove('has-ph-1', 'has-ph-2');
       slot.hidden = true;
     });
     wallet.on('click', (event) => {
@@ -297,6 +299,7 @@ async function mountStripeInto(wrapper) {
 }
 
 const APPLE_PAY_SVG = '<svg width="14" height="17" viewBox="0 0 17 20" aria-hidden="true"><path fill="currentColor" d="M14.1 10.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.8-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9C3.5 4.8 1.9 5.8 1 7.4c-1.9 3.2-.5 8 1.3 10.6.9 1.3 1.9 2.7 3.3 2.6 1.3-.1 1.8-.8 3.4-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.2-2.6 1-1.5 1.4-2.9 1.4-3-.1 0-2.9-1.1-2.9-4.4zM11.5 3c.7-.9 1.2-2 1.1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.3-.6 3-1.5z"/></svg>';
+const LINK_ARROW_SVG = '<svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9.5" fill="currentColor"/><path d="M8.3 6.2 12.6 10l-4.3 3.8" fill="none" stroke="#00d66f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 function supportsApplePayHint() {
   try {
@@ -310,10 +313,14 @@ function supportsApplePayHint() {
   return false;
 }
 
-function placeholderHtml() {
+function placeholderHtml(canApplePay) {
   const nativeBtn = typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('-webkit-appearance', '-apple-pay-button');
-  const inner = nativeBtn ? '' : `<span>Buy with</span><span class="vhw-ap-mark">${APPLE_PAY_SVG}<span>Pay</span></span>`;
-  return `<div class="vhw-ph" aria-busy="true" aria-label="Loading Apple Pay"><button type="button" class="vhw-ph-btn vhw-ph-apple" tabindex="-1" aria-label="Buy with Apple Pay">${inner}</button></div>`;
+  const appleInner = nativeBtn ? '' : `<span>Buy with</span><span class="vhw-ap-mark">${APPLE_PAY_SVG}<span>Pay</span></span>`;
+  const appleBtn = canApplePay
+    ? `<button type="button" class="vhw-ph-btn vhw-ph-apple" tabindex="-1" aria-label="Buy with Apple Pay">${appleInner}</button>`
+    : '';
+  const linkBtn = `<button type="button" class="vhw-ph-btn vhw-ph-link" tabindex="-1" aria-label="Pay with Link"><span>Pay with</span>${LINK_ARROW_SVG}<span style="font-weight:700;letter-spacing:-0.02em">link</span></button>`;
+  return `<div class="vhw-ph" aria-busy="true" aria-label="Loading express checkout">${appleBtn}${linkBtn}</div>`;
 }
 
 function scanAndMount() {
@@ -330,7 +337,7 @@ function scanAndMount() {
     wrapper.className = 'violet-home-wallet';
     wrapper.innerHTML =
       '<div class="vhw-price">$99 <span>+ shipping</span></div>' +
-      `<div class="vhw-slot${canApplePay ? ' has-ph' : ''}"><div class="vhw-ece"></div>${canApplePay ? placeholderHtml() : ''}</div>` +
+      `<div class="vhw-slot ${canApplePay ? 'has-ph-2' : 'has-ph-1'}"><div class="vhw-ece"></div>${placeholderHtml(canApplePay)}</div>` +
       '<p class="vhw-error" role="alert" hidden></p>' +
       `<a class="vhw-card" href="${CARD_URL}">Pay by card</a>`;
     buy.replaceWith(wrapper);
