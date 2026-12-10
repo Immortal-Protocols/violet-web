@@ -197,7 +197,7 @@ const GHMARK = '<svg class="gh-mark" viewBox="0 0 16 16" aria-hidden="true"><pat
 const OS_EXP = true;
 const CH_TELL = (() => { const by = (id, more = {}) => ({ ...CH_NEW.find((c) => c.id === id), ...more }); return [
   by('phone', { scene: 'prompts' }),   /* (round 222, the owner: the first screen, under Built different, is the agent's) */
-  by('math', { h: 'A new standard for mobile security and development.', p: 'Built by you, secured by math.', badge: 'lock', t: [0.3, 0.3], mtop: 1 }),
+  by('math', { h: 'A new standard in mobile security and development.', p: 'Built by you, secured by math.', badge: 'lock', t: [0.3, 0.3], mtop: 1 }),
   by('kernel', { h: 'A military-grade kernel.', t: [0.3, 0.3], mtop: 1 }),
   by('proof', { h: 'Mathematically verifiable.', p: 'Open apps can’t reach protected data.', bp: 'Open apps can’t reach protected data.', t: [0.3, 0.3], mtop: 1, sel: 4 }),   /* (round 207: the kernel lit in the accent again) */
   { id: 'compile', nav: 'compiles in seconds', h: OS_EXP ? 'Build faster.' : 'The first mobile OS that compiles in seconds.', p: OS_EXP ? 'VioletOS compiles in seconds.' : '', ...(OS_EXP ? { bp: 'VioletOS compiles in seconds.' } : {}), t: [0, 3.4], rate: 1, wait: 2.2, cam: COMPV === 'x-ray' ? { s: 1.02, ry: -0.42, rx: 0.06, scan: 1, xr: 0.72 } : { s: 1.16, y: 0.2, ry: -0.3, rx: 0.05 }, scene: 'compile', mtop: 1 },
