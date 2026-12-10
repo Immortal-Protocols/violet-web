@@ -17,8 +17,18 @@ function injectStyle() {
 .violet-home-wallet { width: 100%; align-self: stretch; display: grid; gap: 8px; margin-top: 8px; color: inherit; text-align: center; pointer-events: auto; }
 .violet-home-wallet .vhw-price { font: 600 15px/1.2 var(--mono, ui-monospace, Menlo, monospace); font-variant-numeric: tabular-nums; }
 .violet-home-wallet .vhw-price span { font-size: 12px; font-weight: 400; opacity: .72; }
-.violet-home-wallet .vhw-slot { min-height: 44px; width: 100%; }
+.violet-home-wallet .vhw-slot { position: relative; min-height: 44px; width: 100%; }
 .violet-home-wallet .vhw-slot[hidden] { display: none !important; }
+.violet-home-wallet .vhw-ece { width: 100%; min-height: 44px; }
+.violet-home-wallet .vhw-ph { position: absolute; inset: 0; z-index: 2; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; height: 44px; transition: opacity .18s ease; }
+.violet-home-wallet .vhw-ph[data-single="1"] { grid-template-columns: 1fr; }
+.violet-home-wallet .vhw-ph.vhw-ph-done { opacity: 0; pointer-events: none; }
+.violet-home-wallet .vhw-ph-btn { appearance: none; border: 0; margin: 0; padding: 0 12px; height: 44px; width: 100%; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font: 600 15px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; letter-spacing: -0.01em; cursor: pointer; touch-action: manipulation; animation: vhw-pulse 1.5s ease-in-out infinite; }
+.violet-home-wallet .vhw-ph-apple { background: #000000; color: #ffffff; }
+.violet-home-wallet .vhw-ph-link { background: #00d66f; color: #011e0f; }
+.violet-home-wallet .vhw-ph-btn svg { flex: none; display: block; }
+@keyframes vhw-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .76; } }
+@media (prefers-reduced-motion: reduce) { .violet-home-wallet .vhw-ph-btn { animation: none; } }
 .violet-home-wallet .vhw-error { margin: 0; font-size: 12px; line-height: 1.35; color: inherit; opacity: .9; }
 .violet-home-wallet .vhw-error[hidden] { display: none !important; }
 .violet-home-wallet .vhw-card { display: inline-flex; align-items: center; justify-content: center; margin: 0 auto; min-height: 28px; padding: 2px 10px; color: inherit; font: 400 13px/1.2 var(--mono, ui-monospace, Menlo, monospace); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; touch-action: manipulation; }
@@ -79,9 +89,18 @@ function getConfig() {
 
 async function mountStripeInto(wrapper) {
   const slot = wrapper.querySelector('.vhw-slot');
+  const ece = wrapper.querySelector('.vhw-ece') || slot;
+  const ph = wrapper.querySelector('.vhw-ph');
   const priceEl = wrapper.querySelector('.vhw-price');
   const errEl = wrapper.querySelector('.vhw-error');
   const showError = (msg) => { errEl.textContent = msg; errEl.hidden = !msg; };
+  const clearPlaceholder = () => {
+    if (!ph || ph.dataset.cleared) return;
+    ph.dataset.cleared = '1';
+    ph.setAttribute('aria-busy', 'false');
+    ph.classList.add('vhw-ph-done');
+    setTimeout(() => ph.remove(), 220);
+  };
 
   try {
     const [{ publishableKey, deviceAmount }, StripeFn] = await Promise.all([getConfig(), loadStripeScript()]);
@@ -112,6 +131,7 @@ async function mountStripeInto(wrapper) {
 
     wallet.on('ready', ({ availablePaymentMethods }) => {
       const any = availablePaymentMethods && Object.values(availablePaymentMethods).some(Boolean);
+      clearPlaceholder();
       slot.hidden = !any;
     });
     wallet.on('click', (event) => {
@@ -227,11 +247,34 @@ async function mountStripeInto(wrapper) {
       }
     });
 
-    wallet.mount(slot);
+    wallet.mount(ece);
   } catch {
     // Keep "Pay by card" fully usable even if Stripe or /config fails to load
+    clearPlaceholder();
     slot.hidden = true;
   }
+}
+
+const APPLE_PAY_SVG = '<svg width="14" height="17" viewBox="0 0 17 20" aria-hidden="true"><path fill="currentColor" d="M14.1 10.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.8-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9C3.5 4.8 1.9 5.8 1 7.4c-1.9 3.2-.5 8 1.3 10.6.9 1.3 1.9 2.7 3.3 2.6 1.3-.1 1.8-.8 3.4-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.2-2.6 1-1.5 1.4-2.9 1.4-3-.1 0-2.9-1.1-2.9-4.4zM11.5 3c.7-.9 1.2-2 1.1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.3-.6 3-1.5z"/></svg>';
+const LINK_ARROW_SVG = '<svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9.5" fill="currentColor"/><path d="M8.3 6.2 12.6 10l-4.3 3.8" fill="none" stroke="#00d66f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+function supportsApplePayHint() {
+  try {
+    if (typeof window.ApplePaySession !== 'undefined') return true;
+    const ua = navigator.userAgent || '';
+    if (/iP(hone|ad|od)/i.test(ua)) return true;
+    if (/Macintosh/i.test(ua) && /Safari/i.test(ua) && !/Chrome|Chromium|Edg|OPR|Firefox/i.test(ua)) return true;
+  } catch { /* ignore */ }
+  return false;
+}
+
+function placeholderHtml() {
+  const apple = supportsApplePayHint();
+  const appleBtn = apple
+    ? `<button type="button" class="vhw-ph-btn vhw-ph-apple" tabindex="-1">${APPLE_PAY_SVG}<span>Pay</span></button>`
+    : '';
+  const linkBtn = `<button type="button" class="vhw-ph-btn vhw-ph-link" tabindex="-1">${apple ? '' : '<span style="font-weight:500">Pay with</span>'}${LINK_ARROW_SVG}<span style="font-weight:700;letter-spacing:-0.02em">link</span></button>`;
+  return `<div class="vhw-ph"${apple ? '' : ' data-single="1"'} aria-busy="true" aria-label="Loading express checkout">${appleBtn}${linkBtn}</div>`;
 }
 
 function scanAndMount() {
@@ -247,7 +290,7 @@ function scanAndMount() {
     wrapper.className = 'violet-home-wallet';
     wrapper.innerHTML =
       '<div class="vhw-price">$99 <span>+ shipping</span></div>' +
-      '<div class="vhw-slot"></div>' +
+      `<div class="vhw-slot"><div class="vhw-ece"></div>${placeholderHtml()}</div>` +
       '<p class="vhw-error" role="alert" hidden></p>' +
       `<a class="vhw-card" href="${CARD_URL}">Pay by card</a>`;
     buy.replaceWith(wrapper);
@@ -255,6 +298,8 @@ function scanAndMount() {
     let mounted = false, settleTimer = 0;
     const nearOrder = () => document.documentElement.dataset.ch === 'order' || window.scrollY > window.innerHeight * 12.4;
     const mountOnce = () => { if (mounted) return; mounted = true; clearTimeout(settleTimer); removeEventListener('scroll', onScroll); mountStripeInto(wrapper); };
+    const phEl = wrapper.querySelector('.vhw-ph');
+    if (phEl) phEl.addEventListener('click', mountOnce, { once: true });
     const onScroll = () => {
       if (!nearOrder()) return;
       clearTimeout(settleTimer);
