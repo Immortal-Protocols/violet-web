@@ -10,7 +10,8 @@ export const POSE = { x: 0, y: 0, z: 0, s: 1, rx: 0, ry: 0, rz: 0, glass: 0, lif
 export function handset(canvas, { fix = null, maxPixels = 0, antialias = true, maxRatio = 2, minRatio = 1.4, preloadMedia = true } = {}) {
   const phone = createPhone(canvas, { shadows: false, antialias, preloadMedia }), play = screenPlayer({ preloadMedia }); phone.skipIntro();
   const api = { phone, pose: { a: 0 }, t: 0, onFrame: null, onDraw: null, look: null, idle: false, isIdle: null };
-  onLook((L) => { const Lk = fix ? fix(L) : L; api.look = Lk; phone.setMode(Lk); setAccent(Lk.accent, Lk.ground); const stu = !!osTheme()?.studio || L.layouts.design === 'studio'; phone.osTheme(stu ? null : osTheme()); setThemed(!!osTheme() && !stu); setStudio(stu); phone.light = L.layouts.light || 'studio'; phone.frost = L.layouts.xray === 'glass' ? 1 : 0; });
+  let restDrawn = false;
+  onLook((L) => { restDrawn = false; const Lk = fix ? fix(L) : L; api.look = Lk; phone.setMode(Lk); setAccent(Lk.accent, Lk.ground); const stu = !!osTheme()?.studio || L.layouts.design === 'studio'; phone.osTheme(stu ? null : osTheme()); setThemed(!!osTheme() && !stu); setStudio(stu); phone.light = L.layouts.light || 'studio'; phone.frost = L.layouts.xray === 'glass' ? 1 : 0; });
   let sized = '', less = 1, sharp = false, lastIdleDraw = 0; const top = Math.min(window.devicePixelRatio || 1, maxRatio), ratioFor = (w, h) => (maxPixels ? Math.max(Math.min(top, minRatio), Math.min(top, Math.sqrt((maxPixels * (sharp ? 1.3 : 1)) / (w * h)) * less)) : top);
   const size = () => { const w = canvas.clientWidth, h = canvas.clientHeight, key = `${w}x${h}x${less}x${sharp}`; if (w && h && key !== sized) { sized = key; phone.resize(w, h, ratioFor(w, h)); api.ratio = ratioFor(w, h); } };
   api.sharp = (v) => { sharp = !!v; };
@@ -20,10 +21,16 @@ export function handset(canvas, { fix = null, maxPixels = 0, antialias = true, m
     if (api.idle || document.hidden || window.__violetWalletOpen) return;
     const idleMode = api.placed && api.isIdle ? api.isIdle() : false;
     if (idleMode === 'pause') return;
-    if (idleMode === 'slow' || idleMode === 'rest') {
-      const now = performance.now(), gap = idleMode === 'rest' ? 250 : 80;
-      if (now - lastIdleDraw < gap) return;
-      lastIdleDraw = now;
+    if (idleMode === 'rest') {
+      if (restDrawn && !(play.needsRedraw && play.needsRedraw(api.t))) return;
+      restDrawn = true;
+    } else {
+      restDrawn = false;
+      if (idleMode === 'slow') {
+        const now = performance.now();
+        if (now - lastIdleDraw < 100) return;
+        lastIdleDraw = now;
+      }
     }
     size();
     if (api.onFrame) api.onFrame(time, dt);
