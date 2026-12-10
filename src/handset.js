@@ -10,7 +10,7 @@ export const POSE = { x: 0, y: 0, z: 0, s: 1, rx: 0, ry: 0, rz: 0, glass: 0, lif
 export function handset(canvas, { fix = null, maxPixels = 0, antialias = true, maxRatio = 2, minRatio = 1.4, preloadMedia = true } = {}) {
   const phone = createPhone(canvas, { shadows: false, antialias, preloadMedia }), play = screenPlayer({ preloadMedia }); phone.skipIntro();
   const api = { phone, pose: { a: 0 }, t: 0, onFrame: null, onDraw: null, look: null, idle: false, isIdle: null };
-  let restDrawn = false;
+  let restDrawn = false, wasScreenVis = true;
   onAsset(() => { restDrawn = false; wake(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { restDrawn = false; wake(); } });
   onLook((L) => { restDrawn = false; const Lk = fix ? fix(L) : L; api.look = Lk; phone.setMode(Lk); setAccent(Lk.accent, Lk.ground); const stu = !!osTheme()?.studio || L.layouts.design === 'studio'; phone.osTheme(stu ? null : osTheme()); setThemed(!!osTheme() && !stu); setStudio(stu); phone.light = L.layouts.light || 'studio'; phone.frost = L.layouts.xray === 'glass' ? 1 : 0; wake(); });
@@ -43,9 +43,18 @@ export function handset(canvas, { fix = null, maxPixels = 0, antialias = true, m
     phone.rawScreen(true); phone.glare = 0.1; api.fr = (api.fr || 0) + 1;
     const xfLive = play.S && play.S.xf != null && play.S.xf < 1;
     const cutDue = play.isCut && play.isCut(api.t);
-    const screenDue = api.fr === 1 || cutDue || idleMode === 'rest' || (window.innerWidth < 821 ? api.fr % 2 === 1 : (xfLive || dt > 0.012 || api.fr % 2));
-    if (screenDue && phone.screenVisible !== false && (!play.needsRedraw || play.needsRedraw(api.t, idleMode === 'rest'))) phone.redrawScreen();
+    const becomingVis = !wasScreenVis && (phone.screenVisible !== false || (api.pose.face || 0) > 0.004 || (phone.solid || 0) > 0.004);
+    if (becomingVis && play.S) play.S.skipXf = true;
+    const canDrawScreen = phone.screenVisible !== false || becomingVis;
+    const screenDue = api.fr === 1 || cutDue || becomingVis || idleMode === 'rest' || (window.innerWidth < 821 ? api.fr % 2 === 1 : (xfLive || dt > 0.012 || api.fr % 2));
+    if (screenDue && canDrawScreen && (!play.needsRedraw || play.needsRedraw(api.t, idleMode === 'rest'))) phone.redrawScreen();
     phone.frame(dt);
+    const nowVis = phone.screenVisible !== false;
+    if (!wasScreenVis && nowVis) {
+      if (play.S) play.S.skipXf = true;
+      if (play.needsRedraw && play.needsRedraw(api.t, false)) { restDrawn = false; wake(); }
+    }
+    wasScreenVis = nowVis;
     api.onDraw?.();
     if (idleMode === 'slow') return 'slow';
     if (idleMode === 'rest') {

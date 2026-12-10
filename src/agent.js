@@ -511,18 +511,7 @@ function missionsStudio(c, scroll) {
         } }
       c.restore();
       c.drawImage(im, 0, 0, W, top, 0, 0, W, top); c.drawImage(im, 0, bar, W, PH - bar, 0, foot, W, H - foot); osSeg(c, 0); return true; } }
-  const ground = dk('G'), tile = dk('BOX'), soft = dk('INK2'), ink = dk('INK'), top = 72; c.fillStyle = ground; c.fillRect(0, 0, W, H);
-  c.save(); c.beginPath(); c.rect(0, top, W, STUDIO_BAR - top); c.clip(); c.translate(0, -scroll); c.textBaseline = 'alphabetic';
-  c.textAlign = 'center'; c.fillStyle = ink; font(c, 30); c.fillText('Missions', 360, 150);
-  font(c, 150, 300, SROUND); const n = '630', nw = c.measureText(n).width, pw = c.measureText('pt').width; c.textAlign = 'left'; c.fillText(n, 360 - (nw + pw) / 2, 352); c.fillStyle = soft; c.fillText('pt', 360 - (nw + pw) / 2 + nw, 352);   /* (round 202: the figure and its unit one size, the unit soft, as the OS sets it now) */
-  c.textAlign = 'center'; font(c, 26); c.fillText('your points, 351 more to pass @kalto-n', 360, 410);
-  for (const [kind, y0, rows] of SMISS) { c.textAlign = 'left'; c.fillStyle = soft; font(c, 27); c.fillText(kind, 48, y0 + 40); c.textAlign = 'right'; c.fillStyle = ink; c.fillText('See all', 672, y0 + 40); c.textAlign = 'left';
-    rows.forEach(([name, size, pts, pic], j) => { const y = y0 + 70 + j * 168; c.fillStyle = tile; box(c, 24, y, 672, 162, 46); c.fill();   /* (round 202: the name, then the points and the size under it; the picture at the right) */
-      c.fillStyle = ink; font(c, 29); c.fillText(name, 64, y + 72); c.fillStyle = soft; font(c, 26); c.fillText(`+${pts} pt · ${size}`, 64, y + 112); drawGlyph(c, pic, 616, y + 59, 44, ink); }); }
-  c.restore(); studioBar(c, ground, ink, soft);
-  // the switch at the foot: one tile, the place you are on a step lighter (the ground's colour) inside it
-  c.fillStyle = ground; c.fillRect(0, STUDIO_BAR, W, H - STUDIO_BAR); c.fillStyle = tile; box(c, 24, 1460, 672, 100, 50); c.fill(); c.fillStyle = ground; box(c, 32, 1468, 216, 84, 42); c.fill();
-  font(c, 27); c.textAlign = 'center'; c.textBaseline = 'middle'; [['Missions', 140, ink], ['Leaderboard', 360, soft], ['Built', 580, soft]].forEach(([w, x, col]) => { c.fillStyle = col; c.fillText(w, x, 1511); }); c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+  c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H);
   return true; }
 function missionsScreen(c, scroll) { if (STUDIO) return missionsStudio(c, scroll); const cv = feedDark(); if (!cv) return false; const top = 184, bot = 1572;
   c.drawImage(cv, 0, 0, W, top, 0, 0, W, top); if (ok(P.store)) c.drawImage(P.store, 0, 0, W, 72, 0, 0, W, 72);   /* (the status line of the page's own screens) */
@@ -1056,6 +1045,11 @@ function boardScreen(c, t) { if (STUDIO) { if (!boardOS(c, t)) { c.fillStyle = '
 export function screenPlayer({ game = 'raid', preloadMedia = true } = {}) {
   const S = { start: 'side', E: edge(33), R: ring(90) }; S.R.view = 'list'; S.R.bars = { h: Array.from({ length: WAVE }, (_, i) => (i < 5 ? 0 : 0.5 + 0.45 * Math.sin(i * 1.7) * Math.sin(i * 0.6))), l: 0.34, acc: 0 }; S.R.talk = 'centre'; S.game = game; S.R.game = game;
   let lastSig = '', lastHomeAt = 0;
+  const sigOf = (t) => {
+    const mS = S.mS == null ? '' : S.mS.toFixed(1);
+    const bKey = S.board == null ? '' : STUDIO ? clamp((S.board - (BOARD_T.start + 0.3)) / 2.6).toFixed(4) : S.board.toFixed(3);
+    return `${t.toFixed(4)}|${S.scene || ''}|${(S.sceneK || 0).toFixed(3)}|${S.mission ?? ''}|${mS}|${bKey}|${(S.bk || 0).toFixed(3)}|${S.clear ? 1 : 0}|${S.wave || ''}|${S.R.wish || ''}|${assetVer}|${STUDIO ? 1 : 0}|${THEMED ? 1 : 0}|${HOMEDARK ? 1 : 0}|${HOT}|${NEG ? 1 : 0}|${EDGEWAY}|${BOARDKEY ? 1 : 0}|${fontsVer}|${iconStyle()}`;
+  };
   const snapCrossfade = (c) => {
     if (!S.xCv) S.xCv = document.createElement('canvas');
     if (S.xCv.width !== c.canvas.width || S.xCv.height !== c.canvas.height) { S.xCv.width = c.canvas.width; S.xCv.height = c.canvas.height; }
@@ -1063,12 +1057,14 @@ export function screenPlayer({ game = 'raid', preloadMedia = true } = {}) {
     S.xf = 0;
   };
   const f = (c, t) => { S.E.set(t < T.send ? 'listening' : 'thinking'); S.R.set(t < T.say ? 'idle' : t < T.send ? 'listen' : 'think'); S.E.push(0, 0.4); S.R.push(0.4); S.E.step(0.016); S.R.step(0.016);
+    const skipXf = !!S.skipXf;
+    if (skipXf) { S.skipXf = false; S.xf = 1; }
     // (round 99) a cut in what the screen shows (its time leaping) is let go softly: what was there stays over the new for half a second
-    { const nx = performance.now(), dtx = Math.min(0.1, (nx - (S.xAt || nx)) / 1000); S.xAt = nx; const curSc = S.scene || ''; const liveGameToClose = S.tWas != null && S.tWas >= T.app && S.tWas < T.close - 0.05 && t >= T.close && t < T.close + 1.5 && S.mission == null && !S.mWas && !curSc && !S.sWas && S.board == null && !S.bk; if (liveGameToClose) { S.gameOff = S.tWas - t; } else if (t < T.close || t >= T.close + 1.05 || curSc || S.mission != null || S.board != null) { S.gameOff = 0; } if (!liveGameToClose && S.tWas != null && S.hasFrame && (STUDIO || nx - (S.drawnAt || 0) < 200) && (Math.abs(t - S.tWas) > 1.6 || S.mWas !== (S.mission != null) || (S.sWas != null && S.sWas !== curSc)) && S.board == null && !S.bk && typeof document !== 'undefined') { snapCrossfade(c); } S.tWas = t; S.mWas = S.mission != null; S.sWas = curSc; S.xDt = dtx; }   /* (mWas, round 123: to and from the missions screen it crossfades too) */
+    { const nx = performance.now(), dtx = Math.min(0.1, (nx - (S.xAt || nx)) / 1000); S.xAt = nx; const curSc = S.scene || ''; const liveGameToClose = S.tWas != null && S.tWas >= T.app && S.tWas < T.close - 0.05 && t >= T.close && t < T.close + 1.5 && S.mission == null && !S.mWas && !curSc && !S.sWas && S.board == null && !S.bk; if (liveGameToClose) { S.gameOff = S.tWas - t; } else if (t < T.close || t >= T.close + 1.05 || curSc || S.mission != null || S.board != null) { S.gameOff = 0; } if (!skipXf && !liveGameToClose && S.tWas != null && S.hasFrame && (STUDIO || nx - (S.drawnAt || 0) < 200) && (Math.abs(t - S.tWas) > 1.6 || S.mWas !== (S.mission != null) || (S.sWas != null && S.sWas !== curSc)) && S.board == null && !S.bk && typeof document !== 'undefined') { snapCrossfade(c); } S.tWas = t; S.mWas = S.mission != null; S.sWas = curSc; S.xDt = dtx; }   /* (mWas, round 123: to and from the missions screen it crossfades too) */
     c.save(); c.globalAlpha = 1; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; // (S.board 0…1, round 95: the leaderboard over the run; it comes and goes in a short fade of its own, whichever way the page is going)
-    { const now = performance.now(), dtb = Math.min(0.1, (now - (S.bAt || now)) / 1000), on = S.board != null; S.bAt = now; if (on) S.bU = S.board; let k = S.bk || 0; k += ((on ? 1 : 0) - k) * (1 - Math.exp(-dtb * 4.6)); if (STUDIO) { if (S.bWas != null && S.bWas !== on && S.hasFrame && typeof document !== 'undefined') { snapCrossfade(c); }   /* (round 264: from the last finished picture on c.canvas, not a blank canvas) */ S.bWas = on; k = on ? 1 : 0; }   /* (round 213, the owner: the leaderboard comes as the other screens do: the old one let go over half a second, no wipe, no long fade) */   /* (round 98: a slower change) */ if (on && k > 0.985) k = 1; if (!on && k < 0.015) k = 0; S.bk = k;
+    { const now = performance.now(), dtb = Math.min(0.1, (now - (S.bAt || now)) / 1000), on = S.board != null; S.bAt = now; if (on) S.bU = S.board; let k = S.bk || 0; k += ((on ? 1 : 0) - k) * (1 - Math.exp(-dtb * 4.6)); if (STUDIO) { if (!skipXf && S.bWas != null && S.bWas !== on && S.hasFrame && typeof document !== 'undefined') { snapCrossfade(c); }   /* (round 264: from the last finished picture on c.canvas, not a blank canvas) */ S.bWas = on; k = on ? 1 : 0; }   /* (round 213, the owner: the leaderboard comes as the other screens do: the old one let go over half a second, no wipe, no long fade) */   /* (round 98: a slower change) */ if (on && k > 0.985) k = 1; if (!on && k < 0.015) k = 0; S.bk = k;
       if (k < 1) { let shown = false; if (S.scene) shown = sceneScreen(c, S.scene, S.sceneK || 0, S); else if (S.mission != null) { if (S.mS == null || still) { S.mS = S.mission; S.mV = 0; } else { const hh = Math.min(0.1, S.xDt || 0.016); S.mS += (S.mission - S.mS) * (1 - Math.exp(-8 * hh)); S.mV = 0; if (Math.abs(S.mission - S.mS) < 0.05) S.mS = S.mission; }   /* (round 132: as the team's page, a swipe to the stage's place) */   /* (round 124: the page sets the scroll as it goes; this only takes the edge off) */ shown = missionsScreen(c, S.mS); } else S.mS = null; if (!shown) run(c, t, S); } if (k >= 1) boardScreen(c, S.bU); else if (k > 0) { if (!S.bCv) { S.bCv = document.createElement('canvas'); S.bCv.width = W; S.bCv.height = H; } const bc = S.bCv.getContext('2d'); bc.save(); boardScreen(bc, S.bU); bc.restore(); if (STUDIO) { const e = smooth(k); c.drawImage(S.bCv, (1 - e) * W, 0); } else { c.globalAlpha = k; c.drawImage(S.bCv, 0, 0); c.globalAlpha = 1; } } }   /* (round 210, the owner: the Store seen through the leaderboard as it fades: in Studio the leaderboard comes in whole from the right, over the Store) */
-    c.restore(); if (S.xf != null && S.xf < 1) { S.xf += Math.min(0.034, S.xDt) / 0.62; c.save(); c.globalAlpha = 1 - smooth(clamp(S.xf)); c.drawImage(S.xCv, 0, 0, W, H); c.restore(); } S.drawnAt = performance.now(); S.hasFrame = true; };
+    c.restore(); if (S.xf != null && S.xf < 1) { S.xf += Math.min(0.034, S.xDt) / 0.62; c.save(); c.globalAlpha = 1 - smooth(clamp(S.xf)); c.drawImage(S.xCv, 0, 0, W, H); c.restore(); } const doneAt = performance.now(); S.drawnAt = doneAt; if (S.board == null && S.mission == null && !S.scene && t < 0.6) lastHomeAt = doneAt; lastSig = sigOf(t); S.hasFrame = true; };
   f.isCut = (t) => {
     if (!S.hasFrame) return false;
     const curSc = S.scene || '';
@@ -1078,11 +1074,7 @@ export function screenPlayer({ game = 'raid', preloadMedia = true } = {}) {
     return false;
   };
   f.needsRedraw = (t, resting = false) => {
-    const now = performance.now();
-    const mS = S.mS == null ? '' : S.mS.toFixed(1);
-    const bKey = S.board == null ? '' : STUDIO ? clamp((S.board - (BOARD_T.start + 0.3)) / 2.6).toFixed(4) : S.board.toFixed(3);
-    const sig = `${t.toFixed(4)}|${S.scene || ''}|${(S.sceneK || 0).toFixed(3)}|${S.mission ?? ''}|${mS}|${bKey}|${(S.bk || 0).toFixed(3)}|${S.clear ? 1 : 0}|${S.wave || ''}|${S.R.wish || ''}|${assetVer}|${STUDIO ? 1 : 0}|${THEMED ? 1 : 0}|${HOMEDARK ? 1 : 0}|${HOT}|${NEG ? 1 : 0}|${EDGEWAY}|${BOARDKEY ? 1 : 0}|${fontsVer}|${iconStyle()}`;
-    if (sig !== lastSig) { lastSig = sig; return true; }
+    if (sigOf(t) !== lastSig) return true;
     if (S.xf != null && S.xf < 1) return true;
     if ((S.bk || 0) > 0 && S.bk < 1) return true;
     if (S.scene === 'prompts') return !resting;
@@ -1090,7 +1082,7 @@ export function screenPlayer({ game = 'raid', preloadMedia = true } = {}) {
     if (S.mission != null && S.mS != null && Math.abs(S.mission - S.mS) >= 0.05) return true;
     if (S.board == null && S.mission == null && !S.scene) {
       if (t >= 2.3 && t < 15.6) return true;
-      if (!resting && t < 0.6 && !S.clear && !still && (STUDIO || moves(iconStyle()) || artSet()) && now - lastHomeAt > 95) { lastHomeAt = now; return true; }
+      if (!resting && t < 0.6 && !S.clear && !still && (STUDIO || moves(iconStyle()) || artSet()) && performance.now() - lastHomeAt > 95) return true;
     }
     return false;
   };
