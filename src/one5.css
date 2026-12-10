@@ -418,9 +418,10 @@ html[data-design='studio'] .one-parts i[data-m='1'] { border: 1.5px solid var(--
 /* the lines under the words a size up (the owner: "the subtext has too little font size") */
 @media (min-width: 821px) { html[data-design='studio'][data-way='box'] .bx-say p { font-size: 17px; line-height: 25px; } }
 @media (max-width: 820px) { html[data-design='studio'][data-way='box'] .bx-say p { font-size: 16px; line-height: 22px; } }
-/* Mathematically verifiable: room round the drawn sum, the key under it */
-html[data-design='studio'][data-way='box'] .bx-say .bx-eq { margin: 18px 0 8px; }
-html[data-design='studio'][data-way='box'] .bx-say:has(.bx-eq) p:not(.st-secs) { font-style: italic; margin-top: -6px; }
+/* A kernel of proof: Mathematically verifiable centered close above the equation, italic subtext below, Verify key under it */
+html[data-design='studio'][data-way='box'] .bx-say .bx-eq-top { text-align: center; font-style: normal !important; margin: 10px 0 -10px !important; }
+html[data-design='studio'][data-way='box'] .bx-say .bx-eq { margin: 12px 0 6px; }
+html[data-design='studio'][data-way='box'] .bx-say:has(.bx-eq) p:not(.st-secs):not(.bx-eq-top) { font-style: italic; text-align: center; margin-top: -6px; }
 html[data-design='studio'][data-way='box'] .bx-say .bx-eq + .key, html[data-design='studio'][data-way='box'] .bx-say .key { margin-top: 14px; }
 
 /* ── round 210 ── the updates field as the page had it: a quiet grey well in the box (never white), no frame, no ring when it is tapped:
