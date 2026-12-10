@@ -251,13 +251,13 @@ function scanAndMount() {
       '<p class="vhw-error" role="alert" hidden></p>' +
       `<a class="vhw-card" href="${CARD_URL}">Pay by card</a>`;
     buy.replaceWith(wrapper);
-    // Defer Stripe.js download/iframe mount well past hero -> section 1 transition so initial scroll stays 60fps
+    // Defer Stripe.js download/iframe mount until near the Order section (chapter 10+) so early/mid animations (Hero, Builds faster) stay 60fps
     let mounted = false;
-    const mountAt = () => Math.max(2400, window.innerHeight * 3);
+    const mountAt = () => Math.max(6000, window.innerHeight * 10);
     const mountOnce = () => { if (mounted) return; mounted = true; removeEventListener('scroll', onScroll); mountStripeInto(wrapper); };
     const onScroll = () => { if (window.scrollY > mountAt()) mountOnce(); };
     if (window.scrollY > mountAt()) mountOnce();
-    else { addEventListener('scroll', onScroll, { passive: true }); setTimeout(mountOnce, 6500); }
+    else { addEventListener('scroll', onScroll, { passive: true }); }
   }
 }
 
