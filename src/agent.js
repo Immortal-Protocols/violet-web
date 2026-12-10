@@ -799,7 +799,7 @@ function share(c, t) {
       items.forEach(([name, g], i) => { const y = MY + i * IH; if (g && GLYPHS[g]) dots16(c, GLYPHS[g], MX + 52 - 15.3, y + 44 - 15.3, 3.4, 1.35, DK.MENUINK); else dot(c, MX + 52, y + 44, 6, STUDIO ? DK.MENUINK : DK.FAULT); c.fillStyle = DK.MENUINK; c.fillText(name, MX + 98, y + 55); if (name === 'Open source it') { c.save(); font(c, 25); c.textAlign = 'right'; c.fillStyle = MINE || STUDIO ? DK.MENUINK : HOT; c.fillText('+300 pt', MX + MW - 22, y + 54);   /* (MINE: in the menu's ink, read in every look) */ c.restore(); } });
       c.restore(); c.globalAlpha = 1; touchAt(c, MX + 250, MY + IH * 1.5, Math.sin(clamp((t - SH.pick) / 0.34) * Math.PI)); }
   }
-  if (sk > 0) { c.globalAlpha = 0.4 * sk; c.fillStyle = '#000'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; c.save(); c.translate((1 - sk) * W, 0); storeScreen(c, t); c.restore(); }
+  if (sk > 0) { c.globalAlpha = 0.4 * sk; c.fillStyle = '#000'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; c.save(); c.translate((1 - sk) * W, 0); storeScreen(c, STUDIO && t >= SH.store && t < 39 ? t + 6.2 : t); c.restore(); }
 }
 // what stands beside the handset during the share act (when it is told in steps)
 const SHARE = [
@@ -845,11 +845,11 @@ const scLate = (t) => (t < SH.store + 0.1 ? 5 : t < SH.sheet - 0.2 ? 6 : t < SH.
 // 27 long) and is drawn here from the first moment, so that nothing changes shape when it begins to move. A press makes it
 // swell on a spring and come back; after the second it stays out and, as ONE outline, grows into the whole screen.
 function run(c, t, S) {
-  const { start, E, R } = S, talk = start === 'talk', open0 = talk ? TALK.open : SIDE.open, p = opened((t - open0) * (talk ? 400 : 430)), app = smooth((t - T.app) / 1.0), close = smooth((t - T.close) / 0.95), isOs = true, ts = isOs && t >= T.close && t < 29.2 ? t + 3.5 : t, held = OUT((ts - SH.touch) / 0.25) * (1 - OUT((ts - SH.lift) / 0.3));
+  const { start, E, R } = S, talk = start === 'talk', open0 = talk ? TALK.open : SIDE.open, p = opened((t - open0) * (talk ? 400 : 430)), app = smooth((t - T.app) / 1.0), close = smooth((t - T.close) / 0.95), isOs = true, ts = isOs && t >= T.close && t < 34.5 ? t + 3.5 : t, held = OUT((ts - SH.touch) / 0.25) * (1 - OUT((ts - SH.lift) / 0.3));
   // the app goes into its tile as one shape: the whole screen draws together to the tile's place, the game going pale in it as it becomes the tile
   const morph = close > 0 && close < 1 ? () => { const k = close, rx = 24 * k, ry = 80 * k, rw = W - 48 * k, rh = lerp(H, 164, k), rr = 12 + 40 * Math.sin(Math.PI * Math.min(1, k * 1.3));
     c.save(); box(c, rx, ry, rw, rh, STUDIO ? lerp(66, 38, k) : rr); c.clip(); c.fillStyle = STUDIO ? '#0f0f0f' : dk('BOX'); c.fillRect(rx, ry, rw, rh); c.globalAlpha = 1 - smooth((k - 0.4) / 0.42); c.translate(rx, ry); c.scale(rw / W, rw / W); game(c, t - T.app, S.game); c.restore(); c.globalAlpha = 1; } : null;
-  if (close > 0) { if (t < SH.store + 0.9) home2(c, clamp((t - T.close) / 0.95), t, P.dark, !talk, held, morph); }
+  if (close > 0) { if (ts < SH.store + 0.9) home2(c, clamp((t - T.close) / 0.95), t, P.dark, !talk, held, morph); }
   // S.clear: the handset is seen through when the key is pressed. Then no Home is drawn (the screen is left empty, so the
   // handset's inside shows), nothing stands at the edge before the press, and the agent's screen comes out of that edge and
   // over the whole handset
