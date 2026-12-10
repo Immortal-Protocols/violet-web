@@ -19,9 +19,11 @@ function injectStyle() {
 .violet-home-wallet .vhw-price span { font-size: 12px; font-weight: 400; opacity: .72; }
 .violet-home-wallet .vhw-slot { position: relative; min-height: 44px; width: 100%; }
 .violet-home-wallet .vhw-slot[hidden] { display: none !important; }
-.violet-home-wallet .vhw-ece { width: 100%; min-height: 44px; }
-.violet-home-wallet .vhw-ph { position: absolute; inset: 0; z-index: 2; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; height: 44px; transition: opacity .18s ease; }
+.violet-home-wallet .vhw-ece { position: relative; z-index: 1; opacity: 1; visibility: visible; width: 100%; min-height: 44px; }
+.violet-home-wallet .vhw-ph { position: absolute; inset: 0; z-index: 2; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; height: 44px; transition: opacity .22s ease; }
 .violet-home-wallet .vhw-ph[data-single="1"] { grid-template-columns: 1fr; }
+.violet-home-wallet .vhw-ph.vhw-ph-hold { pointer-events: none; }
+.violet-home-wallet .vhw-ph.vhw-ph-hold .vhw-ph-btn { animation: none; opacity: 1; }
 .violet-home-wallet .vhw-ph.vhw-ph-done { opacity: 0; pointer-events: none; }
 .violet-home-wallet .vhw-ph-btn { appearance: none; border: 0; margin: 0; padding: 0 12px; height: 44px; width: 100%; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font: 600 15px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; letter-spacing: -0.01em; cursor: pointer; touch-action: manipulation; animation: vhw-pulse 1.5s ease-in-out infinite; }
 .violet-home-wallet .vhw-ph-apple { background: #000000; color: #ffffff; }
@@ -94,12 +96,24 @@ async function mountStripeInto(wrapper) {
   const priceEl = wrapper.querySelector('.vhw-price');
   const errEl = wrapper.querySelector('.vhw-error');
   const showError = (msg) => { errEl.textContent = msg; errEl.hidden = !msg; };
-  const clearPlaceholder = () => {
+  const clearPlaceholder = (immediate = false) => {
     if (!ph || ph.dataset.cleared) return;
     ph.dataset.cleared = '1';
     ph.setAttribute('aria-busy', 'false');
-    ph.classList.add('vhw-ph-done');
-    setTimeout(() => ph.remove(), 220);
+    ph.style.pointerEvents = 'none';
+    ph.classList.add('vhw-ph-hold');
+    if (immediate) { ph.remove(); return; }
+    // Stripe's `ready` event fires 200-400ms before the cross-origin iframe paints its buttons; hold solid underneath until painted, then crossfade cleanly.
+    setTimeout(() => {
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (!ph.isConnected) return;
+        let done = false;
+        const finish = () => { if (done) return; done = true; ph.remove(); };
+        ph.addEventListener('transitionend', finish, { once: true });
+        ph.classList.add('vhw-ph-done');
+        setTimeout(finish, 280);
+      }));
+    }, 420);
   };
 
   try {
@@ -131,8 +145,13 @@ async function mountStripeInto(wrapper) {
 
     wallet.on('ready', ({ availablePaymentMethods }) => {
       const any = availablePaymentMethods && Object.values(availablePaymentMethods).some(Boolean);
-      clearPlaceholder();
-      slot.hidden = !any;
+      if (!any) {
+        clearPlaceholder(true);
+        slot.hidden = true;
+        return;
+      }
+      slot.hidden = false;
+      clearPlaceholder(false);
     });
     wallet.on('click', (event) => {
       walletQuote = null;
@@ -250,7 +269,7 @@ async function mountStripeInto(wrapper) {
     wallet.mount(ece);
   } catch {
     // Keep "Pay by card" fully usable even if Stripe or /config fails to load
-    clearPlaceholder();
+    clearPlaceholder(true);
     slot.hidden = true;
   }
 }
