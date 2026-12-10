@@ -13,12 +13,43 @@ export const REPO = 'https://github.com/Immortal-Protocols/VioletOS';
 export const OUT = 'cubic-bezier(0.2, 0, 0, 1)';
 
 // one loop for everything that moves: fn(t seconds, dt seconds). Returns a function that stops it.
-const loops = new Set(); let last = performance.now(), T = 0;
+// Callbacks may return 'sleep' (0Hz until wake()) or 'slow' (~10Hz timer instead of 60Hz rAF).
+const loops = new Set(); let last = performance.now(), T = 0, rafId = 0, slowTimer = 0, sleeping = true, inTick = false, wakeReq = false;
 // (round 189, the owner: "on the phone it is kind of unsmooth right now") on a phone everything that moves is drawn 60 times a second, not 120:
 // a phone's 120 Hz screen gave the page half the time for each frame and it missed many; a steady 60 reads smoother. ?hz=120 lets it run free
 const HZ = (() => { try { const v = new URLSearchParams(location.search).get('hz'); return v === '120' ? 0 : v === '60' ? 60 : innerWidth < 821 ? 60 : 0; } catch { return 0; } })();
-(function tick(now) { requestAnimationFrame(tick); if (HZ && now - last < 1000 / HZ - 3) return; const dt = Math.min(0.05, (now - last) / 1000); last = now; T += dt; for (const fn of loops) fn(T, dt); })(last);
-export function frame(fn) { loops.add(fn); return () => loops.delete(fn); }
+function tick(now) {
+  rafId = 0;
+  if (slowTimer) { clearTimeout(slowTimer); slowTimer = 0; }
+  if (!loops.size) { sleeping = true; return; }
+  if (HZ && now - last < 1000 / HZ - 3) { rafId = requestAnimationFrame(tick); return; }
+  const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now; T += dt;
+  inTick = true; wakeReq = false;
+  let anyActive = false, anySlow = false;
+  for (const fn of loops) {
+    const r = fn(T, dt);
+    if (r === 'slow') anySlow = true;
+    else if (r !== 'sleep') anyActive = true;
+  }
+  inTick = false;
+  if (!loops.size) { sleeping = true; return; }
+  if (anyActive || wakeReq) {
+    sleeping = false;
+    if (!rafId) rafId = requestAnimationFrame(tick);
+  } else if (anySlow) {
+    sleeping = false;
+    if (!slowTimer && !rafId) slowTimer = setTimeout(() => { slowTimer = 0; if (!rafId && loops.size) rafId = requestAnimationFrame(tick); }, 85);
+  } else {
+    sleeping = true;
+  }
+}
+export function wake() {
+  if (inTick) { wakeReq = true; return; }
+  if (slowTimer) { clearTimeout(slowTimer); slowTimer = 0; }
+  if (sleeping) { sleeping = false; last = performance.now(); }
+  if (!rafId && loops.size) rafId = requestAnimationFrame(tick);
+}
+export function frame(fn) { loops.add(fn); wake(); return () => { loops.delete(fn); }; }
 
 // is it on screen: seen(el) → () => true | false
 export function seen(el, margin = '80px') { let on = false; new IntersectionObserver(([e]) => { on = e.isIntersecting; }, { rootMargin: margin }).observe(el); return () => on; }

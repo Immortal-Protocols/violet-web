@@ -71,22 +71,26 @@ export function edge(radius = 33, width = 360) {
   };
 }
 
-const TAU = Math.PI * 2, seeded = (a) => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+const TAU = Math.PI * 2, HALF_PI = Math.PI * 0.5, INV_PI = 1 / Math.PI, seeded = (a) => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 export function ring(points = 90) {
   let level = 0, eased = 0, mode = 'idle', spin = 0, acc = 0, t = 0; const HN = 40, hist = new Float32Array(HN); let head = 0;
   const past = (u) => hist[(head - 1 - Math.min(HN - 1, Math.max(0, Math.round(u * (HN - 1)))) + 2 * HN) % HN], rnd = seeded(points * 7 + 3), D = [];
   for (let i = 0; i < points * 3.4; i++) { const stray = rnd() < 0.2, o = stray ? (rnd() < 0.72 ? 1 : -0.7) * (0.07 + rnd() ** 2 * 0.3) : (rnd() + rnd() + rnd() - 1.5) * 0.085;
-    D.push({ a: rnd() * TAU, o, s: 0.55 + rnd() ** 2 * 1.3, v: (0.35 + rnd() * 0.9) * (rnd() < 0.85 ? 1 : -0.5), ph: rnd() * TAU, k: 0.35 + rnd() * 0.9, faint: stray ? 0.55 : 1 }); }
+    D.push({ a: rnd() * TAU, o, s: 0.55 + rnd() ** 2 * 1.3, v: (0.35 + rnd() * 0.9) * (rnd() < 0.85 ? 1 : -0.5), ph: rnd() * TAU, k: 0.35 + rnd() * 0.9, faint: stray ? 0.55 : 1, fall: 1 - Math.min(0.6, Math.abs(o) * 1.6) }); }
   return {
     /** idle · listen · think · speak */
     set(m) { mode = m; }, push(l) { level = Math.max(0, Math.min(1, l)); },
     step(dt) { t += dt; eased += (level - eased) * (1 - Math.exp(-dt * (level > eased ? 20 : 6))); acc += dt; while (acc > 1 / 60) { hist[head] = eased; head = (head + 1) % HN; acc -= 1 / 60; } spin += dt * (mode === 'think' ? 2.2 : mode === 'idle' ? 0.2 : 0.45 + eased * 1.2); },
     /** in a square of `size` about (cx, cy) */
-    draw(g, cx, cy, size, colour, alpha = 1, dotScale = 1) { const think = mode === 'think', R = size * 0.33 * (1 + 0.08 * eased), px = Math.max(0.5, size / 170) * dotScale, comet = t * 4.2; g.fillStyle = colour;
-      for (const d of D) { const a = d.a + spin * d.v * 0.5, c = Math.cos(a), s = Math.sin(a); let from = Math.atan2(c, -s); from = Math.abs(from) / Math.PI; const L = think ? 0 : past(from);
-        let near = 0; if (think) { let dd = (((a - comet) % TAU) + TAU) % TAU; if (dd > Math.PI) dd = TAU - dd; near = Math.exp(-dd * dd * 1.6); }
-        const breath = 0.014 * Math.sin(t * 1.3 + d.ph), r = R * (1 + d.o * (1 + 2.4 * L * d.k + 0.5 * eased + 0.8 * near) + 0.18 * L + breath), sz = px * d.s * (0.8 + 0.9 * L + 0.7 * near);
-        g.globalAlpha = alpha * Math.min(1, (think ? 0.3 + 0.7 * near : 0.55 + 0.45 * L + (mode === 'idle' ? -0.1 : 0)) * d.faint * (1 - Math.min(0.6, Math.abs(d.o) * 1.6))); g.fillRect(cx + c * r - sz / 2, cy + s * r - sz / 2, sz, sz); }
+    draw(g, cx, cy, size, colour, alpha = 1, dotScale = 1) { if (alpha < 0.01) return; const think = mode === 'think', idleOff = mode === 'idle' ? -0.1 : 0, R = size * 0.33 * (1 + 0.08 * eased), px = Math.max(0.5, size / 170) * dotScale, comet = t * 4.2, spinHalf = spin * 0.5, t13 = t * 1.3; g.fillStyle = colour;
+      for (let i = 0; i < D.length; i++) { const d = D[i], a = d.a + spinHalf * d.v;
+        let L = 0, near = 0;
+        if (think) { let dd = (((a - comet) % TAU) + TAU) % TAU; if (dd > Math.PI) dd = TAU - dd; near = Math.exp(-dd * dd * 1.6); }
+        else { let u = (((a + HALF_PI) % TAU) + TAU) % TAU; if (u > Math.PI) u = TAU - u; L = past(u * INV_PI); }
+        const ga = alpha * Math.min(1, (think ? 0.3 + 0.7 * near : 0.55 + 0.45 * L + idleOff) * d.faint * d.fall);
+        if (ga < 0.01) continue;
+        const c = Math.cos(a), s = Math.sin(a), breath = 0.014 * Math.sin(t13 + d.ph), r = R * (1 + d.o * (1 + 2.4 * L * d.k + 0.5 * eased + 0.8 * near) + 0.18 * L + breath), sz = px * d.s * (0.8 + 0.9 * L + 0.7 * near);
+        g.globalAlpha = ga; g.fillRect(cx + c * r - sz * 0.5, cy + s * r - sz * 0.5, sz, sz); }
       g.globalAlpha = 1; },
   };
 }

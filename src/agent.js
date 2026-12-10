@@ -24,8 +24,10 @@ import RAID_SRC from './raid.js?raw';
 const W = 720, H = 1600; let NIGHT = '#141414', NTEXT = '#f3f2ed', NTEXT2 = '#9b9b98'; const FONT0 = '"Space Grotesk Variable", system-ui, sans-serif', MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
 const SCREEN_FILES = { side: 'home-agent-liquid', talk: 'home-agent-talk', talkL: 'home-agent-talk-listening', agent: 'agent-app-talking', dark: 'home-liquid-dark', store: 'store-all-dark', storeAdd: 'store-all-add-dark' };
 const IM = {};
+const assetListeners = new Set();
+export function onAsset(fn) { assetListeners.add(fn); return () => assetListeners.delete(fn); }
 let assetVer = 0;
-const bumpAsset = () => { assetVer++; };
+const bumpAsset = () => { assetVer++; for (const fn of assetListeners) fn(); };
 const scheduleSlice = typeof requestIdleCallback === 'function'
   ? (fn) => requestIdleCallback(fn)
   : (fn) => setTimeout(() => fn({ timeRemaining: () => 5 }), 0);
@@ -468,7 +470,7 @@ function missionsStudio(c, scroll) {
           c.save(); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillStyle = '#0f0f0f';
           c.font = '300 68px "Space Grotesk Variable", "Space Grotesk", system-ui, sans-serif';
           if ('letterSpacing' in c) c.letterSpacing = '-2.4px';
-          c.fillText('Missions', 40, 152 - scroll); c.restore();
+          c.fillText('Missions', 34, 147 - scroll); c.restore();
           c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillStyle = '#8e8e93'; font(c, 27, 400, SFONT); c.fillText('Leaderboard', 76, 224 - scroll);
           BROWS.slice(0, 3).forEach(([nm, v, face], idx) => { const y = 244 - scroll + idx * 104, h = 96; c.save(); box(c, 24, y, 672, h, 28); c.clip(); c.fillStyle = '#f0f0f0'; c.fillRect(24, y, 672, h);
             if (ok(bim) && face != null) { c.save(); c.beginPath(); c.arc(632, y + h / 2, 30, 0, Math.PI * 2); c.clip(); c.drawImage(bim, 554, 544 + face * 180 + 40, 92, 92, 602, y + h / 2 - 30, 60, 60); c.restore(); }
@@ -615,12 +617,12 @@ function agentScreen(c, t, R) {
   const code = (top, high, size, lh) => { const cw = STUDIO ? OUT((t - T.plan) / 0.9) : OUT((t - T.write + 0.25) / 0.5); if (cw <= 0) return; c.globalAlpha = k * cw; const y0 = top + (1 - cw) * 40, PANEL = STUDIO ? '#f0f0f0' : '#1e1e1e'; c.fillStyle = PANEL; box(c, 40, y0, 640, high, STUDIO ? 38 : 14); c.fill(); c.save(); box(c, 40, y0, 640, high, 14); c.clip();
     /* the shooter's file is 530 lines and is written in the same four seconds: its first lines are seen as they are typed, then it runs (the lines paler the faster they go by, so it does not flicker), and it comes to rest on its last lines */
     const wu = clamp((t - T.write) / (T.wrote - T.write)), glide = 1 - (1 - wu ** 1.4) ** 3.4, fast = real ? clamp(9 * wu * (1 - wu) ** 2.2) * 0.8 : 0, pos = (real ? 0.08 * wu + 0.92 * glide : wu) * SUM[LIST.length];   /* (it gathers speed over its first third and takes the rest of its time to come to rest) */ let n = 0; while (n < LIST.length - 1 && pos >= SUM[n + 1]) n++; const part = clamp((pos - SUM[n]) / Math.max(1, LIST[n].length)), wrote = n + part, room = Math.floor((high - 70) / lh), slide = Math.max(0, wrote - room + 1) * lh, busy = t < T.wrote;
-    font(c, size, 400, MONO); c.textBaseline = 'alphabetic'; const ch = c.measureText('M').width, X = STUDIO ? (real ? 136 : 130) : real ? 98 : 104, dim = 1 - 0.6 * fast;
+    font(c, size, STUDIO ? 500 : 400, MONO); c.textBaseline = 'alphabetic'; const ch = c.measureText('M').width, X = STUDIO ? (real ? 124 : 130) : real ? 98 : 104, dim = 1 - 0.6 * fast;
     for (let i = Math.max(0, n - room - 3); i <= n; i++) { const y = y0 + 54 + i * lh - slide; if (y < y0 - 4 || y > y0 + high + lh) continue; const text = LIST[i]; c.globalAlpha = k * cw * (i === n ? 1 : dim); const shown = i === n && busy ? Math.ceil(text.length * part) : text.length;
       if (i === n && busy) { c.fillStyle = STUDIO ? 'rgba(0, 0, 0, 0.05)' : 'rgba(255, 255, 255, 0.05)'; c.fillRect(40, y - size - 5, 640, lh); }
-      c.textAlign = 'right'; c.fillStyle = i === n && busy ? NTEXT2 : STUDIO ? '#b3b3ae' : '#55554f'; c.fillText(String(i + 1 + (real ? RAIDFROM : 0)), X - 22, y); c.textAlign = 'left';
+      c.textAlign = 'right'; c.fillStyle = i === n && busy ? NTEXT2 : STUDIO ? '#8a8a85' : '#55554f'; c.fillText(String(i + 1 + (real ? RAIDFROM : 0)), X - 22, y); c.textAlign = 'left';
       let at = 0; const put = (s, colour) => { const from = at; at += s.length; if (from >= shown || !s.trim()) return; c.fillStyle = colour; c.fillText(s.slice(0, shown - from), X + from * ch, y); };
-      TOK.lastIndex = 0; let m, last = 0; while ((m = TOK.exec(text))) { if (m.index > last) put(text.slice(last, m.index), STUDIO ? '#3c3c3c' : '#c4c3be'); put(m[0], m[1] ? (STUDIO ? '#9a9a96' : '#74736e') : m[2] ? (STUDIO ? '#5c5c5c' : '#e9e2d2') : m[3] || m[4] ? (STUDIO ? '#0f0f0f' : KEYW) : NTEXT); last = m.index + m[0].length; if (!m[0].length) TOK.lastIndex++; } if (last < text.length) put(text.slice(last), STUDIO ? '#3c3c3c' : '#c4c3be');
+      TOK.lastIndex = 0; let m, last = 0; while ((m = TOK.exec(text))) { if (m.index > last) put(text.slice(last, m.index), STUDIO ? '#1a1a1a' : '#c4c3be'); put(m[0], m[1] ? (STUDIO ? '#6e6e6a' : '#74736e') : m[2] ? (STUDIO ? '#3a3a3a' : '#e9e2d2') : m[3] || m[4] ? (STUDIO ? '#000000' : KEYW) : NTEXT); last = m.index + m[0].length; if (!m[0].length) TOK.lastIndex++; } if (last < text.length) put(text.slice(last), STUDIO ? '#1a1a1a' : '#c4c3be');
       if (i === n && busy) { c.fillStyle = STUDIO ? '#0f0f0f' : HOT; c.fillRect(X + shown * ch + 2, y - size + 2, ch * 0.8, size + 2); } }
     // the lines leave softly at the top, and come softly at the foot
     for (const [ya, yb] of [[y0, y0 + 46], [y0 + high, y0 + high - 46]]) { const g = c.createLinearGradient(0, ya, 0, yb); g.addColorStop(0, PANEL); g.addColorStop(1, STUDIO ? 'rgba(240, 240, 240, 0)' : 'rgba(30, 30, 30, 0)'); c.fillStyle = g; c.fillRect(40, Math.min(ya, yb), 640, 46); }
@@ -631,14 +633,14 @@ function agentScreen(c, t, R) {
     // the other arrangement: the four parts of the work as one line of four pieces, and the code large under it
     PH.forEach(([name, , a, b], i) => { const x = 48 + i * 158, w = 150, on = OUT((t - T.send - i * 0.07) / 0.5), part = clamp((t - a) / (b - a)); c.globalAlpha = k * on; c.fillStyle = '#2e2e2e'; box(c, x, 430, w, 8, 4); c.fill(); if (part > 0) { c.fillStyle = t >= b ? NTEXT : HOT; box(c, x, 430, w * part, 8, 4); c.fill(); }
       font(c, 24); c.fillStyle = t >= a ? NTEXT : NTEXT2; c.fillText(name, x, 474); });
-    c.globalAlpha = k; if (real) code(520, 1010, 17, 27); else code(520, 1010, 21, 35);
+    c.globalAlpha = k; if (real) code(520, 1010, STUDIO ? 19 : 17, STUDIO ? 30 : 27); else code(520, 1010, 21, 35);
   } else {
     PH.forEach(([name, what, a, b], i) => { const y = 470 + i * 60, on = OUT((t - a) / 0.4); if (on <= 0) return; c.globalAlpha = k * on; const dy = (1 - on) * 16;
       { const fin = t - b, shut = OUT(fin / 0.3), A = k * on, gone = OUT((fin - 0.14) / 0.22);
         if (gone < 1) { c.globalAlpha = A * (1 - gone); c.strokeStyle = NTEXT2; c.lineWidth = 3.5; c.lineCap = 'round'; c.beginPath(); c.arc(62, y + dy, 11, t * 7, t * 7 + 4.4 + (Math.PI * 2 - 4.4) * shut); c.stroke(); }
         if (fin > 0) { c.globalAlpha = A * clamp(fin / 0.18); dot(c, 62, y + dy, 13 * (0.6 + 0.4 * spring(fin / 0.5, 0.18)), NTEXT); c.globalAlpha = A; tick(c, 62, y + dy, OUT((fin - 0.12) / 0.34), NIGHT, 0.8); } c.globalAlpha = A; }
       font(c, 30); c.fillStyle = NTEXT; c.fillText(name, 96, y + 10 + dy); font(c, 25); c.fillStyle = NTEXT2; c.textAlign = 'right'; c.fillText(what, 672, y + 9 + dy); c.textAlign = 'left'; });
-    c.globalAlpha = k; if (real) code(716, 820, 17, 27); else code(716, 820, 20, 33);
+    c.globalAlpha = k; if (real) code(716, 820, STUDIO ? 19 : 17, STUDIO ? 30 : 27); else code(716, 820, 20, 33);
   }
   c.globalAlpha = 1;
 }
@@ -659,7 +661,7 @@ const ARRIVE = (() => { const out = [SH.mine]; let at = SH.others; for (const ga
 export const FEED = [{ name: APP, by: 'you', icon: null, mine: true }, ...OTHERS.slice(0, 6).map(([name, by, icon]) => ({ name, by, icon: DOTS[icon] || null }))];
 const arrived = (t) => { let n = 0; for (const a of ARRIVE) if (t >= a) n++; return n; };
 // a letter size that makes a text as wide as it is in the reference picture (so what is drawn here stands where the system sets it)
-let fontsVer = 0; if (typeof document !== 'undefined' && document.fonts) { document.fonts.ready.then(() => { fontsVer++; }); document.fonts.addEventListener?.('loadingdone', () => { fontsVer++; }); }
+let fontsVer = 0; if (typeof document !== 'undefined' && document.fonts) { document.fonts.ready.then(() => { fontsVer++; bumpAsset(); }); document.fonts.addEventListener?.('loadingdone', () => { fontsVer++; bumpAsset(); }); }
 const fitted = new Map(), fit = (c, text, width, weight = 400) => { const k = `${text}|${width}|${weight}|${fontsVer}|${FONT}`; let v = fitted.get(k); if (!v) { c.font = `${weight} 100px ${FONT}`; v = (width / c.measureText(text).width) * 100; fitted.set(k, v); } return v; };
 const dots16 = (c, rows, x, y, pitch, r, colour) => { const st = iconStyle(); if (st !== 'dots') { c.fillStyle = colour; const n = rows.length; drawRows(c, styled(rows, st), x, y, pitch * n, st === 'cells' ? 'cells' : 'bold'); return; }   /* (round 75: blocks) */ c.fillStyle = colour; c.beginPath(); rows.forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] === '#') { c.moveTo(x + (i + 0.5) * pitch + r, y + (j + 0.5) * pitch); c.arc(x + (i + 0.5) * pitch, y + (j + 0.5) * pitch, r, 0, 7); } }); c.fill(); };
 const touchAt = (c, x, y, k, r = 44) => { if (k <= 0.003) return; c.globalAlpha = 0.2 * k; dot(c, x, y, r * (0.86 + 0.14 * k), '#ffffff'); c.globalAlpha = 1; };
@@ -863,7 +865,7 @@ function run(c, t, S) {
   const { start, E, R } = S, talk = start === 'talk', open0 = talk ? TALK.open : SIDE.open, p = opened((t - open0) * (talk ? 400 : 430)), app = smooth((t - T.app) / 1.0), close = smooth((t - T.close) / 0.95), isOs = true, ts = isOs && t >= T.close && t < 34.5 ? t + 3.5 : t, held = OUT((ts - SH.touch) / 0.25) * (1 - OUT((ts - SH.lift) / 0.3));
   // the app goes into its tile as one shape: the whole screen draws together to the tile's place, the game going pale in it as it becomes the tile
   const morph = close > 0 && close < 1 ? () => { const k = close, rx = 24 * k, ry = 80 * k, rw = W - 48 * k, rh = lerp(H, 164, k), rr = 12 + 40 * Math.sin(Math.PI * Math.min(1, k * 1.3));
-    c.save(); box(c, rx, ry, rw, rh, STUDIO ? lerp(66, 38, k) : rr); c.clip(); c.fillStyle = STUDIO ? '#f0f0f0' : dk('BOX'); c.fillRect(rx, ry, rw, rh); c.globalAlpha = 1 - smooth((k - 0.4) / 0.42); c.translate(rx, ry); c.scale(rw / W, rw / W); game(c, t - T.app, S.game); c.restore(); c.globalAlpha = 1; } : null;
+    c.save(); box(c, rx, ry, rw, rh, STUDIO ? lerp(66, 38, k) : rr); c.clip(); c.fillStyle = STUDIO ? '#f0f0f0' : dk('BOX'); c.fillRect(rx, ry, rw, rh); c.globalAlpha = 1 - smooth((k - 0.4) / 0.42); c.translate(rx, ry); c.scale(rw / W, rw / W); game(c, t + (S.gameOff || 0) - T.app, S.game); c.restore(); c.globalAlpha = 1; } : null;
   if (close > 0) { const osDone = STUDIO && isOs ? smooth(clamp((ts - SH.pick - 0.12) / 0.42)) : 0; if ((STUDIO && t < 34.5) || ts < SH.store + 0.9) home2(c, clamp((t - T.close) / 0.95), t, P.dark, !talk, held, morph, osDone); }
   // S.clear: the handset is seen through when the key is pressed. Then no Home is drawn (the screen is left empty, so the
   // handset's inside shows), nothing stands at the edge before the press, and the agent's screen comes out of that edge and
@@ -879,7 +881,7 @@ function run(c, t, S) {
     c.restore(); c.globalAlpha = 1;
     // the dots in the upper corners, over whatever is under them
     if (!STUDIO && (!clear || p > 0.06)) { c.save(); c.scale(2, 2); if (EDGEWAY === 'liquid' && !STUDIO) E.liquid(c, '#000'); else E.draw(c, p > 0.9 || clear ? NTEXT : INK, HOT); c.restore(); } }
-  if (app > 0 && close <= 0) { c.save(); const sc = 0.965 + 0.035 * app; c.translate(360, 800); c.scale(sc, sc); c.translate(-360, -800); c.globalAlpha = app; game(c, t - T.app, S.game); c.restore(); c.globalAlpha = 1; }
+  if (app > 0 && close <= 0) { c.save(); const sc = 0.965 + 0.035 * app; c.translate(360, 800); c.scale(sc, sc); c.translate(-360, -800); c.globalAlpha = app; game(c, t + (S.gameOff || 0) - T.app, S.game); c.restore(); c.globalAlpha = 1; }
 
   // (with the screen left empty at the start, Home goes out softly before the round begins again)
   if (close > 0) { if (!isOs) note(c, `${APP} is on Home`, OUT((t - T.home) / 0.5) * (1 - OUT((t - SH.t0 + 0.3) / 0.5))); share(c, ts);
@@ -1054,26 +1056,41 @@ function boardScreen(c, t) { if (STUDIO) { if (!boardOS(c, t)) { c.fillStyle = '
 export function screenPlayer({ game = 'raid', preloadMedia = true } = {}) {
   const S = { start: 'side', E: edge(33), R: ring(90) }; S.R.view = 'list'; S.R.bars = { h: Array.from({ length: WAVE }, (_, i) => (i < 5 ? 0 : 0.5 + 0.45 * Math.sin(i * 1.7) * Math.sin(i * 0.6))), l: 0.34, acc: 0 }; S.R.talk = 'centre'; S.game = game; S.R.game = game;
   let lastSig = '', lastHomeAt = 0;
+  const snapCrossfade = (c) => {
+    if (!S.xCv) S.xCv = document.createElement('canvas');
+    if (S.xCv.width !== c.canvas.width || S.xCv.height !== c.canvas.height) { S.xCv.width = c.canvas.width; S.xCv.height = c.canvas.height; }
+    const xg = S.xCv.getContext('2d'); xg.clearRect(0, 0, S.xCv.width, S.xCv.height); xg.drawImage(c.canvas, 0, 0);
+    S.xf = 0;
+  };
   const f = (c, t) => { S.E.set(t < T.send ? 'listening' : 'thinking'); S.R.set(t < T.say ? 'idle' : t < T.send ? 'listen' : 'think'); S.E.push(0, 0.4); S.R.push(0.4); S.E.step(0.016); S.R.step(0.016);
     // (round 99) a cut in what the screen shows (its time leaping) is let go softly: what was there stays over the new for half a second
-    { const nx = performance.now(), dtx = Math.min(0.1, (nx - (S.xAt || nx)) / 1000); S.xAt = nx; const curSc = S.scene || ''; if (S.tWas != null && ((STUDIO && S.pv) || nx - (S.drawnAt || 0) < 200) && (Math.abs(t - S.tWas) > 1.6 || S.mWas !== (S.mission != null) || (S.sWas != null && S.sWas !== curSc)) && S.board == null && !S.bk && typeof document !== 'undefined') {   /* (round 264: only from a picture this player drew a moment ago; in Studio S.pv always holds the last finished picture even after idle rest) */ if (STUDIO && S.pv) { const q = S.xCv; S.xCv = S.pv; S.pv = q || null; } else { if (!S.xCv) S.xCv = document.createElement('canvas'); S.xCv.width = c.canvas.width; S.xCv.height = c.canvas.height; S.xCv.getContext('2d').drawImage(c.canvas, 0, 0); } S.xf = 0; } S.tWas = t; S.mWas = S.mission != null; S.sWas = curSc; S.xDt = dtx; }   /* (mWas, round 123: to and from the missions screen it crossfades too) */
+    { const nx = performance.now(), dtx = Math.min(0.1, (nx - (S.xAt || nx)) / 1000); S.xAt = nx; const curSc = S.scene || ''; const liveGameToClose = S.tWas != null && S.tWas >= T.app && S.tWas < T.close - 0.05 && t >= T.close && t < T.close + 1.5 && S.mission == null && !S.mWas && !curSc && !S.sWas && S.board == null && !S.bk; if (liveGameToClose) { S.gameOff = S.tWas - t; } else if (t < T.close || t >= T.close + 1.05 || curSc || S.mission != null || S.board != null) { S.gameOff = 0; } if (!liveGameToClose && S.tWas != null && S.hasFrame && (STUDIO || nx - (S.drawnAt || 0) < 200) && (Math.abs(t - S.tWas) > 1.6 || S.mWas !== (S.mission != null) || (S.sWas != null && S.sWas !== curSc)) && S.board == null && !S.bk && typeof document !== 'undefined') { snapCrossfade(c); } S.tWas = t; S.mWas = S.mission != null; S.sWas = curSc; S.xDt = dtx; }   /* (mWas, round 123: to and from the missions screen it crossfades too) */
     c.save(); c.globalAlpha = 1; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; // (S.board 0…1, round 95: the leaderboard over the run; it comes and goes in a short fade of its own, whichever way the page is going)
-    { const now = performance.now(), dtb = Math.min(0.1, (now - (S.bAt || now)) / 1000), on = S.board != null; S.bAt = now; if (on) S.bU = S.board; let k = S.bk || 0; k += ((on ? 1 : 0) - k) * (1 - Math.exp(-dtb * 4.6)); if (STUDIO) { if (S.bWas != null && S.bWas !== on && typeof document !== 'undefined') { if (S.pv) { const q = S.xCv; S.xCv = S.pv; S.pv = q || null; } else { if (!S.xCv) S.xCv = document.createElement('canvas'); S.xCv.width = c.canvas.width; S.xCv.height = c.canvas.height; S.xCv.getContext('2d').drawImage(c.canvas, 0, 0); } S.xf = 0; }   /* (round 264: from the last finished picture, not the blank canvas: the leaderboard came out of black) */ S.bWas = on; k = on ? 1 : 0; }   /* (round 213, the owner: the leaderboard comes as the other screens do: the old one let go over half a second, no wipe, no long fade) */   /* (round 98: a slower change) */ if (on && k > 0.985) k = 1; if (!on && k < 0.015) k = 0; S.bk = k;
+    { const now = performance.now(), dtb = Math.min(0.1, (now - (S.bAt || now)) / 1000), on = S.board != null; S.bAt = now; if (on) S.bU = S.board; let k = S.bk || 0; k += ((on ? 1 : 0) - k) * (1 - Math.exp(-dtb * 4.6)); if (STUDIO) { if (S.bWas != null && S.bWas !== on && S.hasFrame && typeof document !== 'undefined') { snapCrossfade(c); }   /* (round 264: from the last finished picture on c.canvas, not a blank canvas) */ S.bWas = on; k = on ? 1 : 0; }   /* (round 213, the owner: the leaderboard comes as the other screens do: the old one let go over half a second, no wipe, no long fade) */   /* (round 98: a slower change) */ if (on && k > 0.985) k = 1; if (!on && k < 0.015) k = 0; S.bk = k;
       if (k < 1) { let shown = false; if (S.scene) shown = sceneScreen(c, S.scene, S.sceneK || 0, S); else if (S.mission != null) { if (S.mS == null || still) { S.mS = S.mission; S.mV = 0; } else { const hh = Math.min(0.1, S.xDt || 0.016); S.mS += (S.mission - S.mS) * (1 - Math.exp(-8 * hh)); S.mV = 0; if (Math.abs(S.mission - S.mS) < 0.05) S.mS = S.mission; }   /* (round 132: as the team's page, a swipe to the stage's place) */   /* (round 124: the page sets the scroll as it goes; this only takes the edge off) */ shown = missionsScreen(c, S.mS); } else S.mS = null; if (!shown) run(c, t, S); } if (k >= 1) boardScreen(c, S.bU); else if (k > 0) { if (!S.bCv) { S.bCv = document.createElement('canvas'); S.bCv.width = W; S.bCv.height = H; } const bc = S.bCv.getContext('2d'); bc.save(); boardScreen(bc, S.bU); bc.restore(); if (STUDIO) { const e = smooth(k); c.drawImage(S.bCv, (1 - e) * W, 0); } else { c.globalAlpha = k; c.drawImage(S.bCv, 0, 0); c.globalAlpha = 1; } } }   /* (round 210, the owner: the Store seen through the leaderboard as it fades: in Studio the leaderboard comes in whole from the right, over the Store) */
-    c.restore(); if (S.xf != null && S.xf < 1) { S.xf += Math.min(0.034, S.xDt) / 0.62; c.save(); c.globalAlpha = 1 - smooth(clamp(S.xf)); c.drawImage(S.xCv, 0, 0, W, H); c.restore(); } S.drawnAt = performance.now(); if (STUDIO && typeof document !== 'undefined') { if (!S.pv) S.pv = document.createElement('canvas'); if (S.pv.width !== c.canvas.width || S.pv.height !== c.canvas.height) { S.pv.width = c.canvas.width; S.pv.height = c.canvas.height; } S.pv.getContext('2d').drawImage(c.canvas, 0, 0); } };
-  f.needsRedraw = (t) => {
+    c.restore(); if (S.xf != null && S.xf < 1) { S.xf += Math.min(0.034, S.xDt) / 0.62; c.save(); c.globalAlpha = 1 - smooth(clamp(S.xf)); c.drawImage(S.xCv, 0, 0, W, H); c.restore(); } S.drawnAt = performance.now(); S.hasFrame = true; };
+  f.isCut = (t) => {
+    if (!S.hasFrame) return false;
+    const curSc = S.scene || '';
+    const liveGameToClose = S.tWas != null && S.tWas >= T.app && S.tWas < T.close - 0.05 && t >= T.close && t < T.close + 1.5 && S.mission == null && !S.mWas && !curSc && !S.sWas && S.board == null && !S.bk;
+    if (!liveGameToClose && S.tWas != null && (Math.abs(t - S.tWas) > 1.6 || S.mWas !== (S.mission != null) || (S.sWas != null && S.sWas !== curSc)) && S.board == null && !S.bk) return true;
+    if (STUDIO && S.bWas != null && S.bWas !== (S.board != null)) return true;
+    return false;
+  };
+  f.needsRedraw = (t, resting = false) => {
     const now = performance.now();
     const mS = S.mS == null ? '' : S.mS.toFixed(1);
-    const sig = `${t.toFixed(4)}|${S.scene || ''}|${(S.sceneK || 0).toFixed(3)}|${S.mission ?? ''}|${mS}|${S.board == null ? '' : S.board.toFixed(3)}|${(S.bk || 0).toFixed(3)}|${S.clear ? 1 : 0}|${S.wave || ''}|${S.R.wish || ''}|${assetVer}|${STUDIO ? 1 : 0}|${THEMED ? 1 : 0}|${HOMEDARK ? 1 : 0}|${HOT}|${NEG ? 1 : 0}|${EDGEWAY}|${BOARDKEY ? 1 : 0}|${fontsVer}|${iconStyle()}`;
+    const bKey = S.board == null ? '' : STUDIO ? clamp((S.board - (BOARD_T.start + 0.3)) / 2.6).toFixed(4) : S.board.toFixed(3);
+    const sig = `${t.toFixed(4)}|${S.scene || ''}|${(S.sceneK || 0).toFixed(3)}|${S.mission ?? ''}|${mS}|${bKey}|${(S.bk || 0).toFixed(3)}|${S.clear ? 1 : 0}|${S.wave || ''}|${S.R.wish || ''}|${assetVer}|${STUDIO ? 1 : 0}|${THEMED ? 1 : 0}|${HOMEDARK ? 1 : 0}|${HOT}|${NEG ? 1 : 0}|${EDGEWAY}|${BOARDKEY ? 1 : 0}|${fontsVer}|${iconStyle()}`;
     if (sig !== lastSig) { lastSig = sig; return true; }
     if (S.xf != null && S.xf < 1) return true;
     if ((S.bk || 0) > 0 && S.bk < 1) return true;
-    if (S.scene === 'prompts') return true;
+    if (S.scene === 'prompts') return !resting;
     if (S.scene === 'compile' && (S.sceneK || 0) < 0.999) return true;
     if (S.mission != null && S.mS != null && Math.abs(S.mission - S.mS) >= 0.05) return true;
     if (S.board == null && S.mission == null && !S.scene) {
       if (t >= 2.3 && t < 15.6) return true;
-      if (t < 0.6 && !S.clear && !still && (STUDIO || moves(iconStyle()) || artSet()) && now - lastHomeAt > 95) { lastHomeAt = now; return true; }
+      if (!resting && t < 0.6 && !S.clear && !still && (STUDIO || moves(iconStyle()) || artSet()) && now - lastHomeAt > 95) { lastHomeAt = now; return true; }
     }
     return false;
   };

@@ -3,6 +3,7 @@
 // moulded surface: the camera's island rises out of it at the corner and carries two rings (camera above, lamp below).
 // The drawing on the back covers all of it, the island too. Lengths are centimetres; the face looks along +z.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export const W = 7.5, H = 16.4, D = 0.83, R = 1.02, B = 0.24;
 export const FW = W - 2 * B, FH = H - 2 * B;                               // the flat of the front and back
@@ -170,9 +171,12 @@ export function buildPhone({ anisotropy = 8 } = {}) {
   const bodyG = new THREE.ExtrudeGeometry(rr(FW, FH, R - B), { depth: D - 2 * B, bevelEnabled: true, bevelThickness: B, bevelSize: B, bevelSegments: 6, curveSegments: 20 }); bodyG.translate(0, 0, -(D - 2 * B) / 2);
   const body = mesh(bodyG, std({ color: 0x1a1a1d, metalness: 0.55, roughness: 0.36, normalMap: grain, normalScale: new THREE.Vector2(0.1, 0.1) }, THREE.MeshStandardMaterial, shell));
   const dark = std({ color: 0x020202, metalness: 0, roughness: 0.9 }), keyM = std({ color: 0x232327, metalness: 0.7, roughness: 0.28 });
-  const slot = (w, h, x, y, top) => { const o = mesh(new THREE.ShapeGeometry(rr(w, h, h / 2), 8), dark, frame, false); o.rotation.x = top ? -Math.PI / 2 : Math.PI / 2; o.position.set(x, (top ? 1 : -1) * (H / 2 + 0.002), 0); return o; };
+  const slotGeos = [];
+  const slot = (w, h, x, y, top) => { const g = new THREE.ShapeGeometry(rr(w, h, h / 2), 8); g.rotateX(top ? -Math.PI / 2 : Math.PI / 2); g.translate(x, (top ? 1 : -1) * (H / 2 + 0.002), 0); slotGeos.push(g); };
   slot(0.9, 0.3, 0, 0); for (let i = 0; i < 3; i++) slot(0.42, 0.12, 1.55 + i * 0.52, 0); slot(0.09, 0.09, -1.5, 0);       // USB-C, speaker, microphone
   slot(0.4, 0.4, -1.85, 0, true); slot(0.08, 0.08, 1.7, 0, true);                                                       // headphone socket, second microphone
+  mesh(mergeGeometries(slotGeos, false), dark, frame, false);
+  for (const g of slotGeos) g.dispose();
   const keys = {};   // the two keys on the right edge: a scene can press them (move them a little along x)
   { const k = (len, y, out) => { const g = new THREE.ExtrudeGeometry(rr(0.2, len, 0.1), { depth: out, bevelEnabled: true, bevelThickness: 0.015, bevelSize: 0.015, bevelSegments: 3 }); const o = mesh(g, keyM); o.rotation.y = Math.PI / 2; o.position.set(W / 2 - 0.012, y, 0); return o; };
     keys.volume = k(2.15, 3.55, 0.045); keys.power = k(1.2, 1.25, 0.02);
@@ -189,11 +193,11 @@ export function buildPhone({ anisotropy = 8 } = {}) {
   const toneOne = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); toneOne.needsUpdate = true;   // (until the phone has looked: a light picture)
   const scrU = { uScrInk: { value: new THREE.Color(0x0b0b0b) }, uScrPaper: { value: new THREE.Color(0xe4e4e4) }, uTone: { value: toneOne }, uScrAcc: { value: new THREE.Color(0xff6200) }, uScrOn: { value: 0 }, uShade: { value: 0 }, uPoolY: { value: 0.7 }, uThG: { value: new THREE.Color(0) }, uThB: { value: new THREE.Color(0) }, uThI: { value: new THREE.Color(0xffffff) }, uThI2: { value: new THREE.Color(0xffffff) }, uThS: { value: 0 }, uThOn: { value: 0 }, uSoft: { value: SCREEN.soft ? 1 : 0 } };
   scrM.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, scrU); sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform vec3 uScrInk, uScrPaper, uScrAcc, uThG, uThB, uThI, uThI2; uniform float uScrOn, uShade, uPoolY, uThOn, uSoft, uThS; uniform sampler2D uTone;\nvoid main() {').replace('#include <map_fragment>', `#include <map_fragment>
-    { vec3 c0 = diffuseColor.rgb; float l = dot(c0, vec3(.3, .59, .11)), sat = max(c0.r, max(c0.g, c0.b)) - min(c0.r, min(c0.g, c0.b));
+    if (uScrOn > .5) { vec3 c0 = diffuseColor.rgb; float l = dot(c0, vec3(.3, .59, .11)), sat = max(c0.r, max(c0.g, c0.b)) - min(c0.r, min(c0.g, c0.b));
       float lt = step(.5, texture2D(uTone, vec2(.5)).r);                                    // a light picture (1) or a dark one (0): the phone keeps that in a texture of one point
       vec3 t = mix(mix(uScrPaper, uScrInk, lt), mix(uScrInk, uScrPaper, lt), smoothstep(.015, .74, l)); if (uThOn > .5) t = mix(mix(uThG, uThB, smoothstep(.014, .034, l)), mix(uThI2, uThI, mix(1., smoothstep(.56, .78, l), uThS)), mix(smoothstep(.05, .3, l), clamp((pow(l, .4545) - .3) / .5, 0., 1.), uSoft));   /* (uSoft, round 98: ink by how much of the point the letter covers, so a letter keeps its weight and its edge stays soft; the hard step made half-covered points full ink) */   /* (round 80: what is lighter than a widget is ink, whole: the widgets' colour is not in the text and the pictures) */   // (round 76) a grade of the screen's own: the dark screens' ground, their widgets (a step lighter in the picture), their ink
       t = mix(t, uScrAcc, mix(smoothstep(.16, .4, sat), smoothstep(.06, .72, sat), uSoft)); diffuseColor.rgb = mix(c0, t, uScrOn); }
-    { float d = abs(vMapUv.y - uPoolY); diffuseColor.rgb *= mix(1., .08, smoothstep(.2, .74, d) * uShade); }`); };   // (round 75: the pool of light)
+    if (uShade > .001) { float d = abs(vMapUv.y - uPoolY); diffuseColor.rgb *= mix(1., .08, smoothstep(.2, .74, d) * uShade); }`); };   // (round 75: the pool of light)
   let seenN = 0, lookNow = null, rawOn = false, themeNow = null;
   const lookUp = () => { if (!lookNow) return; const L = lookNow, g = new THREE.Color(L.ground), ink = new THREE.Color(L.v.ink), paper = g.clone().convertLinearToSRGB().lerp((L.dark ? ink.clone() : new THREE.Color('#ffffff')).convertLinearToSRGB(), L.dark ? 0.1 : 0.45).convertSRGBToLinear();
     scrU.uScrAcc.value.set(L.accent); scrU.uScrOn.value = rawOn && !themeNow ? 0 : 1; scrU.uScrPaper.value.copy(paper); scrU.uScrInk.value.copy(ink); scrU.uThOn.value = themeNow ? 1 : 0; if (themeNow) { scrU.uThG.value.set(themeNow.paper); scrU.uThB.value.set(themeNow.box || themeNow.paper); scrU.uThI.value.set(themeNow.ink); scrU.uThI2.value.set(themeNow.ink2 || themeNow.ink); scrU.uThS.value = themeNow.ink2 ? 1 : 0;   /* (round 191: a second, soft ink: what the dark picture draws in its grey ink) */ scrU.uScrInk.value.set(themeNow.paper); scrU.uScrPaper.value.set(themeNow.ink);   /* (the system's screens here are dark pictures: what is dark in them takes the grade's ground, what is light its ink) */ scrU.uScrAcc.value.set(themeNow.acc); } };   /* (round 75: a grade of the screen's own: ground, ink, accent) */

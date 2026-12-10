@@ -359,6 +359,7 @@ const RAIDER = [
   ['.###.', '#####', '#.#.#', '#.#.#'],
 ];
 const FEET = ['#.#.#', '.#.#.', '.#.#.'];
+const RAIDER_ALT = RAIDER.map((r, i) => [r[0], r[1], r[2], FEET[i]]);
 const SHIP = ['..#..', '.###.', '#####', '##.##'];
 let ART = null; export function setRaidArt(f) { ART = f; }
 let BLAST = null; export function setRaidBlast(f) { BLAST = f; }   // (violet-site round 206: the ship's end drawn by the same hand as the ships, when one is set)
@@ -438,9 +439,8 @@ function raider(c, i, t, A, ink) {
       Math.min(1, p[2]);
   }
   const step = Math.floor(t * 3.4) % 2;
-  const foot = step || p[2] > 0.5
-    ? RAIDER[row][3] : FEET[row];
-  const rows = RAIDER[row].slice(0, 3).concat(foot);
+  const rows = step || p[2] > 0.5
+    ? RAIDER[row] : RAIDER_ALT[row];
   // it swells a little as it lands
   const land = (t - arrive[i]) / 0.22;
   const big = land > 0 && land < 1
@@ -482,9 +482,14 @@ function draw(c, t, late, ink) {
   const x = ship[Math.min(ship.length - 1, tick)];
   let score = 0;
   // far dots that drift down
+  c.fillStyle = '#34332f';
+  c.beginPath();
   for (const [sx, sy, v, r] of STARS) {
-    dot(c, sx, (sy + v * t) % H, r, '#34332f');
+    const y = (sy + v * t) % H;
+    c.moveTo(sx + r, y);
+    c.arc(sx, y, r, 0, 7);
   }
+  c.fill();
   for (let i = 0; i < N; i++) {
     score += raider(c, i, t, A, ink);
   }
