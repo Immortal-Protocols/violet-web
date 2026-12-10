@@ -62,11 +62,12 @@ void main(){ float mh = fract(sin(floor(vUv.x / (uTexel.x * 5.)) * 12.9898) * 43
     wide = 1. - exp(-fw / 20. * uGain); body = smoothstep(.012, .1, wide); d = mix(d, max(1. - exp(-fb / 20. * uGain * .5), clamp(t.a, 0., 1.)), uFrost); }
   float gl = 0.; for (int i = 0; i < 8; i++) { float a = float(i) * .7854; gl += texture2D(tD, uv + vec2(cos(a), sin(a)) * uTexel * 9.).b; } gl = 1. - exp(-gl * .125 * uGain);
   float front = -.06 + uWipe * 1.12, wv = 1. - smoothstep(front - .012, front + .012, 1. - vUv.y); vec3 c = mix(pal(uPalA, d, hot), pal(uPalB, d, hot), wv);
-  c = mix(c, uHot, smoothstep(.0035, .0008, abs(1. - vUv.y - front)) * step(.03, d) * step(.001, uWipe) * step(uWipe, .999));  // the line the new colours come in behind, seen only on the handset
-  vec3 lit = mix(uHot, vec3(1., .62, .22), smoothstep(.75, 1., sel) * .25);                                                        // the parts picked out: vivid saturated accent orange
-  c = mix(c * (1. - .5 * max(uSelOn, uDimAll) * (1. - sel) * uSelDark), lit, sel) + uHot * gl * .3;   // (round 263: in the light x-ray what is not picked is faded, not darkened: uSelDark 0)
+  vec3 hotC = pow(max(uHot, vec3(0.)), vec3(1. / 2.2));
+  c = mix(c, hotC, smoothstep(.0035, .0008, abs(1. - vUv.y - front)) * step(.03, d) * step(.001, uWipe) * step(uWipe, .999));  // the line the new colours come in behind, seen only on the handset
+  vec3 lit = hotC;                                                                                                                 // exact sRGB match to the Studio #ff6200 lock orange
+  c = mix(c * (1. - .5 * max(uSelOn, uDimAll) * (1. - sel) * uSelDark), lit, sel) + hotC * gl * .25;   // (round 263: in the light x-ray what is not picked is faded, not darkened: uSelDark 0)
   float ring = smoothstep(2.2, .6, abs(rr - uRing)) * uRingAmt + smoothstep(1.6, .4, abs(rr - uRing * .62)) * uRingAmt * .35;
-  c = mix(c, uHot, clamp(ring, 0., 1.));
+  c = mix(c, hotC, clamp(ring, 0., 1.));
   float a = mix(mix(clamp(d * 1.2 + hot * .3, 0., 1.), clamp(d * d * 1.7 + hot * .3, 0., 1.), uFace), mix(smoothstep(0., .08, d), clamp(d * d * 1.5, 0., 1.), uFace), uDark) * mix(1., uVeil, step(.002, t.a));   // with the screen on, the dark picture is clear where there is little in the way
   if (uFrost > .001) { vec2 q = (vUv - uCtr) / uTexel / 1000.; float s1 = q.x * .82 + q.y * .57 - uSlide * .42;                 // a light across the glass, with one hard edge; it slides as the handset turns
     float band = smoothstep(-.006, 0., s1) * smoothstep(.16, 0., s1) * .42 + smoothstep(-.005, 0., s1 + .3) * smoothstep(.05, 0., s1 + .3) * .22, rim = body * (1. - smoothstep(.08, .4, wide)) * .32;
