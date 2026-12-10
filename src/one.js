@@ -859,7 +859,7 @@ const CHAPTER_ASSETS = {
   write: { os: ['agent'], screens: ['agent'] },
   build: {},
   home: { os: ['home'], screens: ['dark'] },
-  share: { os: ['home', 'store-mix', 'store-mix-games', 'store-mix-long', 'store-add'], screens: ['dark', 'store', 'storeAdd'] },
+  share: { os: ['home'], screens: ['dark'] },
   points: { os: ['store-mix', 'store-mix-games', 'store-mix-long', 'store-add'], screens: ['store', 'storeAdd'] },
   rank: { os: ['board'], faces: true, mac: true },
   order: { screens: ['side'], mac: true },

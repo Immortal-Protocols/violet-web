@@ -251,12 +251,16 @@ function scanAndMount() {
       '<p class="vhw-error" role="alert" hidden></p>' +
       `<a class="vhw-card" href="${CARD_URL}">Pay by card</a>`;
     buy.replaceWith(wrapper);
-    // Defer Stripe.js download/iframe mount until near the Order section (chapter 10+) so early/mid animations (Hero, Builds faster) stay 60fps
-    let mounted = false;
-    const mountAt = () => Math.max(6000, window.innerHeight * 10);
-    const mountOnce = () => { if (mounted) return; mounted = true; removeEventListener('scroll', onScroll); mountStripeInto(wrapper); };
-    const onScroll = () => { if (window.scrollY > mountAt()) mountOnce(); };
-    if (window.scrollY > mountAt()) mountOnce();
+    // Defer Stripe.js download/iframe mount until the user actually settles on the Order chapter (ch === 'order') so no scroll transition ever stalls
+    let mounted = false, settleTimer = 0;
+    const nearOrder = () => document.documentElement.dataset.ch === 'order' || window.scrollY > window.innerHeight * 12.4;
+    const mountOnce = () => { if (mounted) return; mounted = true; clearTimeout(settleTimer); removeEventListener('scroll', onScroll); mountStripeInto(wrapper); };
+    const onScroll = () => {
+      if (!nearOrder()) return;
+      clearTimeout(settleTimer);
+      settleTimer = setTimeout(mountOnce, 220);
+    };
+    if (nearOrder()) mountOnce();
     else { addEventListener('scroll', onScroll, { passive: true }); }
   }
 }
