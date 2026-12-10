@@ -39,7 +39,7 @@ void main(){
   float o = fbm(p * 2.6 + 3.1) * .62 + abs(B - C) * .3 + length(u) * .1;
   float w = smoothstep(o - .05, o + .05, m * 1.32 - .12), fr = w * (1. - w) * 4.;
   vec2 fl = vec2(vn(p * 9. + uT * .2) - .5, vn(p * 9. + 31. - uT * .2) - .5) * .018 * fr;
-  if (fr > .01) { B = (1. - exp(-head(hu + fl) * 5.4)) * out2; C = 1. - exp(-chip(cu + fl) * 5.); }
+  if (fr > .01) { B = (1. - exp(-head(hu + fl) * 5.4)) * out2; C = (1. - exp(-chip(cu + fl) * 5.)); }
   float I = mix(B, C, w);
   I *= mix(1., .82 + .36 * vn(p * 5. + uT * .6), fr * .6);
   // what is active in it: in the head, slow places in the tissue; in the chip, its core
@@ -88,14 +88,24 @@ function chipSheet() {
   const t = new THREE.CanvasTexture(cv); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.colorSpace = THREE.NoColorSpace; return t;
 }
 
-export function createSlices() {
-  const head = new THREE.TextureLoader().load('/scan/head.jpg', () => { U.uReady.value = 1; }); head.generateMipmaps = false; head.minFilter = head.magFilter = THREE.LinearFilter; head.colorSpace = THREE.NoColorSpace;
-  const U = { tHead: { value: head }, tChip: { value: chipSheet() }, uLevel: { value: 20 }, uMelt: { value: 0 }, uChip: { value: 0 }, uAmt: { value: 0 }, uT: { value: 0 }, uReady: { value: 0 } };
+export function createSlices(preload = true) {
+  const U = { tHead: { value: null }, tChip: { value: null }, uLevel: { value: 20 }, uMelt: { value: 0 }, uChip: { value: 0 }, uAmt: { value: 0 }, uT: { value: 0 }, uReady: { value: 0 } };
+  const load = () => {
+    if (U.tHead.value) return;
+    const head = new THREE.TextureLoader().load('/scan/head.jpg', () => { U.uReady.value = 1; });
+    head.generateMipmaps = false;
+    head.minFilter = head.magFilter = THREE.LinearFilter;
+    head.colorSpace = THREE.NoColorSpace;
+    U.tHead.value = head;
+    U.tChip.value = chipSheet();
+  };
+  if (preload) load();
   const m = new THREE.ShaderMaterial({ uniforms: U, vertexShader: SV, fragmentShader: SF, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor });
   const group = new THREE.Mesh(new THREE.PlaneGeometry(SIDE, SIDE), m); group.layers.set(1); group.visible = false;
   // level 0 … 1 through the head; when the page is at rest the cut drifts a little by itself, so the picture is alive
   return { group, get ready() { return U.uReady.value > 0; }, set({ level, melt, chip, amt, t, still }) {
     group.visible = amt > 0.004; if (!group.visible) return;
+    load();
     U.uLevel.value = (level + (still ? 0 : 0.016 * Math.sin(t * 0.5) * (1 - melt))) * (LEVELS - 1); U.uMelt.value = melt; U.uChip.value = chip; U.uAmt.value = amt; U.uT.value = t;
   } };
 }

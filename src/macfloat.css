@@ -1,0 +1,81 @@
+/* (round 268) Violet Agent's one window, floating in the page's stone space (src/macfloat.js). The app's own Studio look: white ground, one grey
+   (#f0f0f0), black ink, SF type, the headline in Space Grotesk Light as the app bundles it. Sizes are in cqw of the window, so the same window is
+   laid out at its real size on a desktop and on a phone (never scaled by a transform: its words stay sharp). Only .mf-fly moves. */
+.mf { position: fixed; inset: 0; z-index: 1; margin: 0; pointer-events: none; opacity: 0; visibility: hidden; overflow: hidden; contain: layout style; }
+.mf-fly { position: absolute; left: 0; top: 0; transform-style: preserve-3d; will-change: transform; backface-visibility: hidden; }
+/* the depth under it: a soft shade that stands behind the window in the same space, so it parts from the window as the window turns */
+.mf-shadow { will-change: transform; position: absolute; left: 4%; right: 4%; top: 9%; bottom: -3%; border-radius: 28px; background: rgb(20 18 14 / .30); box-shadow: 0 0 70px 34px rgb(20 18 14 / .30); transform: translate3d(0, 34px, -90px); opacity: .62; }
+.mf-ph .mf-shadow { box-shadow: 0 0 44px 22px rgb(20 18 14 / .30); transform: translate3d(0, 22px, -60px); }
+.mf-win { will-change: transform; position: absolute; inset: 0; display: flex; overflow: hidden; container-type: inline-size; border-radius: 12px; background: #ffffff; box-shadow: 0 0 0 1px rgb(0 0 0 / .22), 0 1px 0 1px rgb(255 255 255 / .5) inset;
+  --g: #ffffff; --t: #f0f0f0; --ts: #e4e4e2; --i: #0f0f0f; --so: #6b6b6b; --fa: #9a9a96; --e: cubic-bezier(0.23, 1, 0.32, 1); --u: 1cqw;
+  color: var(--i); font: 400 12px/1.4 -apple-system, "SF Pro Text", system-ui, "Inter Variable", Inter, sans-serif; letter-spacing: -0.003em; -webkit-font-smoothing: antialiased; }
+.mf-win > * { font-size: calc(1.42 * var(--u)); }   /* (cqw is the window's width only inside it: the size is set on its panes, not on the window) */
+.mf-ph .mf-win { --u: 1.7cqw; border-radius: 10px; }
+.mf-win * { box-sizing: border-box; margin: 0; }
+.mf-win :is(p, h3, h6, small, b, em, span, u, s) { letter-spacing: inherit; text-transform: none; font-family: inherit; text-decoration: none; max-width: none; font-style: normal; }
+.mf-i { width: calc(1.75 * var(--u)); height: calc(1.75 * var(--u)); flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+/* left: the sidebar */
+.mf-side { flex: none; width: 21cqw; display: flex; flex-direction: column; gap: calc(0.25 * var(--u)); padding: 0 calc(1.1 * var(--u)) calc(1.2 * var(--u)); background: var(--t); box-shadow: inset -1px 0 0 rgb(0 0 0 / .06); overflow: hidden; }
+.mf-ph .mf-side { width: 21cqw; }
+.mf-lights { flex: none; display: flex; align-items: center; gap: calc(0.72 * var(--u)); height: calc(5.6 * var(--u)); padding-left: calc(0.5 * var(--u)); }
+.mf-lights i { width: calc(1.2 * var(--u)); height: calc(1.2 * var(--u)); border-radius: 50%; background: #ff5f57; box-shadow: inset 0 0 0 0.5px rgb(0 0 0 / .14); } .mf-lights i:nth-child(2) { background: #febc2e; } .mf-lights i:nth-child(3) { background: #28c840; }
+.mf-lights span { margin-left: auto; display: grid; place-items: center; width: calc(2.9 * var(--u)); height: calc(2.9 * var(--u)); border-radius: 50%; background: rgb(0 0 0 / .055); color: var(--so); }
+.mf-row { display: flex; align-items: center; gap: calc(1 * var(--u)); height: calc(3.7 * var(--u)); padding: 0 calc(1 * var(--u)); border-radius: calc(1 * var(--u)); font-weight: 450; white-space: nowrap; } .mf-row.on { background: var(--ts); }
+.mf-row span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; } .mf-row em { color: var(--fa); font-size: calc(1.25 * var(--u)); font-variant-numeric: tabular-nums; }
+.mf-side h6 { margin: calc(1.5 * var(--u)) calc(1 * var(--u)) calc(0.3 * var(--u)); font-size: calc(1.22 * var(--u)); font-weight: 500; color: var(--so); }
+.mf-chat { padding: calc(0.55 * var(--u)) calc(1 * var(--u)); line-height: 1.3; } .mf-chat span { display: flex; align-items: center; gap: calc(0.55 * var(--u)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .mf-chat span .mf-i { width: calc(1.3 * var(--u)); height: calc(1.3 * var(--u)); color: var(--so); }
+.mf-chat small { display: block; font-size: calc(1.16 * var(--u)); color: var(--fa); }
+
+/* centre: the new chat */
+.mf-main { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--g); }
+.mf-top { flex: none; position: relative; display: flex; align-items: center; justify-content: flex-end; gap: calc(0.7 * var(--u)); height: calc(5.6 * var(--u)); padding: 0 calc(1.3 * var(--u)); }
+.mf-seg { position: absolute; left: 50%; translate: -50% 0; display: flex; padding: calc(0.3 * var(--u)); border-radius: 99px; background: var(--t); font-weight: 400; font-size: calc(1.3 * var(--u)); white-space: nowrap; }
+.mf-seg :is(u, s) { padding: calc(0.5 * var(--u)) calc(1.3 * var(--u)); border-radius: 99px; color: var(--so); } .mf-seg u { background: var(--g); color: var(--i); box-shadow: 0 0.5px 1.5px rgb(0 0 0 / .12); }
+.mf-rk { display: grid; place-items: center; width: calc(2.9 * var(--u)); height: calc(2.9 * var(--u)); border-radius: 50%; background: rgb(0 0 0 / .055); color: var(--so); flex: none; } .mf-rk .mf-i { width: calc(1.5 * var(--u)); height: calc(1.5 * var(--u)); stroke-width: 2; }
+.mf-ph .mf-top .mf-rk { display: none; }
+.mf-c { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(1.5 * var(--u)); padding: 0 calc(3 * var(--u)) calc(5 * var(--u)); }
+.mf-ph .mf-c { padding: 0 calc(1.3 * var(--u)) calc(3 * var(--u)); gap: calc(1.3 * var(--u)); }
+.mf-ring { width: calc(12 * var(--u)); height: calc(12 * var(--u)); flex: none; transform: translateZ(0); }   /* (a layer of its own: the ring is drawn again and again, the window is not) */
+.mf-c h3 { font-family: 'Space Grotesk Variable', 'Space Grotesk', -apple-system, system-ui, sans-serif; font-weight: 300; font-size: calc(3.5 * var(--u)); line-height: 1.1; letter-spacing: -0.01em; text-align: center; white-space: nowrap; margin-bottom: calc(0.6 * var(--u)); }
+.mf-ph .mf-c h3 { font-size: calc(2.05 * var(--u)); }
+.mf-comp { width: 100%; max-width: calc(52 * var(--u)); padding: calc(1.2 * var(--u)) calc(1.1 * var(--u)) calc(1 * var(--u)); border-radius: calc(2.2 * var(--u)); background: var(--g); box-shadow: 0 0 0 1px rgb(0 0 0 / .07), 0 calc(0.5 * var(--u)) calc(1.8 * var(--u)) rgb(0 0 0 / .08); }
+.mf-ask { position: relative; display: flex; align-items: center; height: calc(2.2 * var(--u)); padding: 0 calc(0.5 * var(--u)); white-space: nowrap; overflow: hidden; }
+.mf-hint { color: var(--fa); } .mf-typing .mf-hint { display: none; }
+.mf-caret { display: none; width: 1px; height: 1.15em; margin-left: 1px; background: var(--i); animation: mf-blink 1s steps(1) infinite; } .mf-typing .mf-caret { display: block; }
+@keyframes mf-blink { 50% { opacity: 0; } }
+.mf-tools { display: flex; align-items: center; gap: calc(0.7 * var(--u)); margin-top: calc(1.1 * var(--u)); }
+.mf-plus { display: grid; place-items: center; width: calc(2.8 * var(--u)); height: calc(2.8 * var(--u)); border-radius: 50%; background: var(--t); color: var(--so); } .mf-plus .mf-i { width: calc(1.5 * var(--u)); height: calc(1.5 * var(--u)); }
+.mf-model { margin-left: auto; display: flex; align-items: center; gap: calc(0.3 * var(--u)); height: calc(2.8 * var(--u)); padding: 0 calc(0.8 * var(--u)) 0 calc(1.2 * var(--u)); border-radius: 99px; background: var(--t); font-size: calc(1.3 * var(--u)); overflow: hidden; }
+.mf-model .mf-i { width: calc(1.3 * var(--u)); height: calc(1.3 * var(--u)); color: var(--so); }
+.mf-cyc { display: flex; flex-direction: column; align-self: flex-start; transition: transform 520ms var(--e); will-change: transform; } .mf-cyc span { display: flex; align-items: center; height: calc(2.8 * var(--u)); white-space: nowrap; }
+.mf-mic { color: var(--so); width: calc(1.7 * var(--u)); height: calc(1.7 * var(--u)); margin: 0 calc(0.2 * var(--u)); }
+.mf-send { display: grid; place-items: center; width: calc(2.8 * var(--u)); height: calc(2.8 * var(--u)); border-radius: 50%; background: var(--i); flex: none; }
+.mf-wave { display: flex; align-items: center; gap: calc(0.14 * var(--u)); } .mf-wave i { width: calc(0.13 * var(--u)); min-width: 1px; height: calc(var(--h) * 0.105 * var(--u)); border-radius: 1px; background: #fff; }
+.mf-chips { display: flex; gap: calc(0.7 * var(--u)); flex-wrap: nowrap; }
+.mf-chips span { display: flex; align-items: center; gap: calc(0.6 * var(--u)); height: calc(3 * var(--u)); padding: 0 calc(1.2 * var(--u)); border-radius: 99px; background: var(--t); font-size: calc(1.3 * var(--u)); white-space: nowrap; } .mf-chips .mf-i { width: calc(1.4 * var(--u)); height: calc(1.4 * var(--u)); } .mf-chips em { color: var(--fa); }
+.mf-ph .mf-chips span:nth-child(2) { display: none; }
+
+/* right: the VioletOS emulator, docked */
+.mf-emu { flex: none; width: 27cqw; display: flex; flex-direction: column; padding: 0 calc(1.4 * var(--u)) calc(1.4 * var(--u)); background: var(--g); box-shadow: inset 1px 0 0 rgb(0 0 0 / .07); }
+.mf-ph .mf-emu { width: 35cqw; }
+.mf-eh { flex: none; display: flex; align-items: center; gap: calc(0.7 * var(--u)); height: calc(5.6 * var(--u)); } .mf-eh p { flex: 1; min-width: 0; font-size: calc(1.3 * var(--u)); font-weight: 500; line-height: 1.2; }
+.mf-eh small { display: block; font-size: calc(1.1 * var(--u)); font-weight: 400; color: var(--so); white-space: nowrap; }
+.mf-dev { flex: 1; min-height: 0; display: grid; place-items: center; container-type: size; }
+.mf-scr { position: relative; height: min(100cqh, 100cqw / 0.462); aspect-ratio: 0.462; border-radius: 13% / 5.85%; background: #0f0f0f; box-shadow: 0 calc(0.6 * var(--u)) calc(1.6 * var(--u)) rgb(0 0 0 / .16); }
+.mf-os { position: absolute; left: 3%; top: 1.4%; width: 94%; height: 97.2%; border-radius: 11.6% / 5.2%; overflow: hidden; background: #fff; }
+.mf-os img { position: absolute; display: block; } .mf-os .mf-home { inset: 0; width: 100%; height: 100%; object-fit: fill; }
+.mf-os .mf-tile { left: 50.556%; top: 90%; width: 46.111%; height: 9.5%; object-fit: fill; opacity: 0; transform: scale(0.6); transition: opacity 260ms var(--e), transform 560ms cubic-bezier(0.34, 1.5, 0.64, 1); }
+.mf-built .mf-os .mf-tile { opacity: 1; transform: none; }
+.mf-pb { flex: none; display: grid; gap: calc(0.6 * var(--u)); padding-top: calc(1 * var(--u)); }
+.mf-pb p { display: flex; align-items: baseline; gap: calc(0.8 * var(--u)); font-size: calc(1.2 * var(--u)); white-space: nowrap; } .mf-pb small { margin-left: auto; font-size: calc(1.1 * var(--u)); color: var(--so); }
+.mf-prog { display: block; height: calc(0.34 * var(--u)); min-height: 2px; border-radius: 99px; background: var(--t); overflow: hidden; } .mf-prog b { display: block; height: 100%; border-radius: 99px; background: var(--i); transform: scaleX(0); transform-origin: 0 50%; opacity: 0; transition: opacity 300ms ease; }
+.mf-building .mf-prog b, .mf-built .mf-prog b { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .mf-os .mf-tile, .mf-cyc { transition: none; } .mf-caret { animation: none; } }
+
+/* the page's own frame and line stay off over the window (it is not a part of the handset); the Apple mark on the key that downloads the app */
+html[data-macon='1'] :is(.bx-wire, .bx-t) { opacity: 0 !important; transition: opacity 200ms ease; }
+.ap-mark { width: 0.95em; height: 1.1em; margin-right: 0.55em; vertical-align: -0.16em; flex: none; }
+.bx-say .key .ap-mark { margin-right: 0.6em; }
+/* on a phone the page's left edge cuts the sidebar: its words are cut with it, never shortened with dots */
+.mf-ph .mf-row span, .mf-ph .mf-chat span { text-overflow: clip; } .mf-chat small { white-space: nowrap; overflow: hidden; }

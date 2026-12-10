@@ -136,33 +136,63 @@ function batteryPicture() {
 }
 function flexPicture() { const [cv, c] = canvas(96, 512); c.fillStyle = '#2a2622'; c.fillRect(0, 0, 96, 512); c.strokeStyle = '#6a5a44'; c.lineWidth = 2; for (let i = 0; i < 12; i++) { c.beginPath(); c.moveTo(10 + i * 7, 0); c.lineTo(10 + i * 7, 512); c.stroke(); } return cv; }
 
+// Fast direct copper density map for X-ray scan mode: skips the 1980×1365 lit albedo + shadowBlur + getImageData pass
+// when only X-ray density is needed on cold boot. Visually matches boardDensity() at a fraction of the CPU time.
+function fastBoardDensity(wcm, hcm, seed, pads, bigs) {
+  const ppc = 110, w = Math.round(wcm * ppc), h = Math.round(hcm * ppc), [cv, c] = canvas(w, h), rnd = rand(seed), s = ppc / PPC;
+  c.fillStyle = '#000'; c.fillRect(0, 0, w, h);
+  c.lineCap = 'round'; c.lineJoin = 'round';
+  // copper trace bundles + wandering traces
+  for (let b = 0; b < Math.round(wcm * hcm * 1.4); b++) {
+    let x = rnd() * w, y = rnd() * h, n = 2 + Math.floor(rnd() * 6), dx = rnd() > 0.5 ? 1 : -1;
+    const pts = [[x, y]];
+    for (let st = 0; st < 2 + Math.floor(rnd() * 3); st++) { const len = 18 + rnd() * 90; if (st % 2 === 0) x += dx * len; else { x += dx * len * 0.5; y += (rnd() > 0.5 ? 1 : -1) * len * 0.5; } pts.push([x, y]); }
+    c.lineWidth = 1.2;
+    for (let k = 0; k < n; k++) { c.strokeStyle = k % 3 === 0 ? 'rgba(255,255,255,0.42)' : 'rgba(255,255,255,0.2)'; c.beginPath(); pts.forEach(([px, py], i) => (i ? c.lineTo(px, py + k * 2.4) : c.moveTo(px, py + k * 2.4))); c.stroke(); }
+  }
+  c.strokeStyle = 'rgba(255,255,255,0.22)'; c.lineWidth = 1;
+  for (let i = 0; i < Math.round(wcm * hcm * 7); i++) {
+    let x = rnd() * w, y = rnd() * h, dir = Math.floor(rnd() * 8); c.beginPath(); c.moveTo(x, y);
+    for (let st = 0; st < 2 + Math.floor(rnd() * 3); st++) { const len = 8 + rnd() * 44, a = (dir * Math.PI) / 4; x += Math.round(Math.cos(a)) * len; y += Math.round(Math.sin(a)) * len; c.lineTo(x, y); dir = (dir + (rnd() > 0.5 ? 1 : 7)) % 8; }
+    c.stroke();
+  }
+  c.fillStyle = 'rgba(255,255,255,0.68)';
+  for (let i = 0; i < pads.length; i++) { const p = pads[i]; c.fillRect((p.x - p.w / 2) * s, (p.y - p.h / 2) * s, Math.max(1.5, p.w * s), Math.max(1.5, p.h * s)); }
+  c.strokeStyle = 'rgba(255,255,255,0.45)'; c.lineWidth = 1.2;
+  for (let i = 0; i < bigs.length; i++) { const b = bigs[i]; c.strokeRect((b.x - b.w / 2) * s, (b.y - b.h / 2) * s, b.w * s, b.h * s); }
+  c.strokeStyle = 'rgba(255,255,255,0.3)'; c.lineWidth = 2.5; c.strokeRect(3, 3, w - 6, h - 6);
+  return cv;
+}
+
 // Returns the group, its five assemblies (so a scene can take the handset apart), the materials, and what the stage
 // reaches for: the processor, its can's lid, its die, and the two things that travel through the board's copper.
-export function buildInside({ anisotropy = 8 } = {}) {
-  const group = new THREE.Group(), mats = [], rnd = rand(21), A = {};
+export function buildInside({ anisotropy = 8, lazyLit = false } = {}) {
+  const group = new THREE.Group(), mats = [], rnd = rand(21), A = {}, litTasks = [];
+  let litReady = !lazyLit, dieReady = !lazyLit;
   for (const n of ['frame', 'battery', 'pcb', 'board', 'lids', 'low', 'cams']) { A[n] = new THREE.Group(); A[n].name = n; group.add(A[n]); }
   let cur = A.frame, lay = L.none;                                      // the assembly and the layer of what is being added
   const M = (o, Cls = THREE.MeshStandardMaterial) => { const m = new Cls({ polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, ...o }); mats.push(m); return m; };
   const mark = (o, id, xk, xmap) => { o.userData.x = { id, k: xk, map: xmap }; return o; };
   const add = (g, m, x, y, z, { rz = 0, cast = true, parent = cur, id = lay, xk = 1, xmap = null } = {}) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.rotation.z = rz; o.castShadow = cast; o.receiveShadow = true; parent.add(o); return mark(o, id, xk, xmap); };
-  const rb = (w, h, d, r = 0.04) => new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2.01, h / 2.01, d / 2.01));
-  const cyl = (r, h, s = 32, r2 = r) => { const g = new THREE.CylinderGeometry(r2, r, h, s); g.rotateX(Math.PI / 2); return g; };
+  const rb = (w, h, d, r = 0.04) => new RoundedBoxGeometry(w, h, d, 2, Math.min(r, w / 2.01, h / 2.01, d / 2.01));
+  const cyl = (r, h, s = 24, r2 = r) => { const g = new THREE.CylinderGeometry(r2, r, h, s); g.rotateX(Math.PI / 2); return g; };
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v3 = new THREE.Vector3(), s3 = new THREE.Vector3();
   const many = (g, m, items, { cast = false, parent = cur, id = lay, xk = 1.6 } = {}) => { const im = new THREE.InstancedMesh(g, m, items.length); items.forEach((it, i) => { e.set(it.rx || 0, it.ry || 0, it.rz || 0); im.setMatrixAt(i, m4.compose(v3.set(it.x, it.y, it.z), q.setFromEuler(e), s3.set(it.sx || 1, it.sy || 1, it.sz || 1))); }); im.castShadow = cast; im.receiveShadow = true; parent.add(im); return mark(im, id, xk, null); };
   const xt = (cv) => { const t = new THREE.CanvasTexture(cv); t.anisotropy = anisotropy; return t; };
 
-  const brushed = (() => { const [cv, c] = canvas(256, 256), r = rand(4); c.fillStyle = '#8080ff'; c.fillRect(0, 0, 256, 256); for (let i = 0; i < 700; i++) { c.fillStyle = `rgba(${r() > 0.5 ? 170 : 90},128,255,0.22)`; c.fillRect(0, r() * 256, 256, 1); } const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })();
+  const brushed = lazyLit ? null : (() => { const [cv, c] = canvas(128, 128), r = rand(4); c.fillStyle = '#8080ff'; c.fillRect(0, 0, 128, 128); for (let i = 0; i < 350; i++) { c.fillStyle = `rgba(${r() > 0.5 ? 170 : 90},128,255,0.22)`; c.fillRect(0, r() * 128, 128, 1); } const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })();
   const mCan = M({ color: 0xb1b4b7, metalness: 1, roughness: 0.3, normalMap: brushed, normalScale: new THREE.Vector2(0.25, 0.25) }), mSteel = M({ color: 0xcfd1d3, metalness: 1, roughness: 0.2 }), mFrame = M({ color: 0x2e3034, metalness: 0.85, roughness: 0.46, normalMap: brushed, normalScale: new THREE.Vector2(0.35, 0.35) }), mFrame2 = M({ color: 0x474a4f, metalness: 0.9, roughness: 0.38 });
   const mPlastic = M({ color: 0x141517, metalness: 0.05, roughness: 0.55 }), mGold = M({ color: 0xc9a85c, metalness: 1, roughness: 0.26 }), mRubber = M({ color: 0x121213, metalness: 0, roughness: 0.92 }), mCopper = M({ color: 0xb8733a, metalness: 1, roughness: 0.34, normalMap: brushed, normalScale: new THREE.Vector2(0.5, 0.5) });
   const mKapton = M({ color: 0xa8691a, metalness: 0.25, roughness: 0.22, clearcoat: 0.6 }, THREE.MeshPhysicalMaterial), mGraphite = M({ color: 0x1b1c1f, metalness: 0.45, roughness: 0.5 });
   const mLens = M({ color: 0x05060a, metalness: 0.3, roughness: 0.03, clearcoat: 1, iridescence: 1, iridescenceIOR: 1.6 }, THREE.MeshPhysicalMaterial), mLed = M({ color: 0xe2cc5e, emissive: 0x5a4a0c, roughness: 0.5 }), mWhite = M({ color: 0xdedcd5, roughness: 0.6 });
-  const mFlex = M({ map: tex(flexPicture(), anisotropy), metalness: 0.35, roughness: 0.36 }), mParts = M({ vertexColors: true, metalness: 0.4, roughness: 0.42 });
-  const chipX = xt(chipDensity()), chipM = (lines, die) => M({ map: tex(chipPicture(lines, die), anisotropy), metalness: 0.15, roughness: 0.44 });
+  const mFlex = M({ map: lazyLit ? null : tex(flexPicture(), anisotropy), metalness: 0.35, roughness: 0.36 }), mParts = M({ vertexColors: true, metalness: 0.4, roughness: 0.42 });
+  if (lazyLit) litTasks.push(() => { mFlex.map = tex(flexPicture(), anisotropy); mFlex.needsUpdate = true; });
+  const chipX = xt(chipDensity()), chipM = (lines, die) => { const m = M({ color: 0x232426, map: lazyLit ? null : tex(chipPicture(lines, die), anisotropy), metalness: 0.15, roughness: 0.44 }); if (lazyLit) litTasks.push(() => { m.color.set(0xffffff); m.map = tex(chipPicture(lines, die), anisotropy); m.needsUpdate = true; }); return m; };
 
   // ── frame: the wall round everything, the plate behind, the battery's bay, ribs, bosses for screws
-  { const ring = rr(W - 0.04, H - 0.04, R - 0.02); ring.holes.push(rr(W - 0.52, H - 0.52, R - 0.26)); const g = new THREE.ExtrudeGeometry(ring, { depth: 0.6, bevelEnabled: false, curveSegments: 24 }); g.translate(0, 0, -0.3); add(g, mFrame2, 0, 0, 0.02); }
+  { const ring = rr(W - 0.04, H - 0.04, R - 0.02); ring.holes.push(rr(W - 0.52, H - 0.52, R - 0.26)); const g = new THREE.ExtrudeGeometry(ring, { depth: 0.6, bevelEnabled: false, curveSegments: 24 }); g.translate(0, 0, -0.3); add(g, mFrame2, 0, 0, 0.02, { id: 5, xk: 1.0 }); }
   add(new THREE.ExtrudeGeometry(rr(W - 0.5, H - 0.5, R - 0.25), { depth: 0.05, bevelEnabled: false, curveSegments: 20 }), mFrame, 0, 0, 0.17, { cast: false });
-  { const g = flat(W - 0.5, H - 0.5, R - 0.25); g.rotateY(Math.PI); add(g, M({ color: 0xffffff, map: tex(platePicture(), anisotropy), metalness: 0.8, roughness: 0.42, normalMap: brushed, normalScale: new THREE.Vector2(0.3, 0.3) }), 0, 0, 0.168, { cast: false, xk: 0 }); }
+  { const g = flat(W - 0.5, H - 0.5, R - 0.25); g.rotateY(Math.PI); const pm = M({ color: lazyLit ? 0x2a2c30 : 0xffffff, map: lazyLit ? null : tex(platePicture(), anisotropy), metalness: 0.8, roughness: 0.42, normalMap: brushed, normalScale: new THREE.Vector2(0.3, 0.3) }); if (lazyLit) litTasks.push(() => { pm.color.set(0xffffff); pm.map = tex(platePicture(), anisotropy); pm.needsUpdate = true; }); add(g, pm, 0, 0, 0.168, { cast: false, xk: 0 }); }
   for (const [x, y, w, h] of [[0.15, 2.78, 5.9, 0.07], [0.15, -5.92, 5.9, 0.07], [-2.72, -1.55, 0.07, 8.8], [3.02, -1.55, 0.07, 8.8]]) add(new THREE.BoxGeometry(w, h, 0.3), mFrame2, x, y, 0.03);
   for (let i = 0; i < 9; i++) add(new THREE.BoxGeometry(0.05, 0.5, 0.2), mFrame2, -3.1 + i * 0.78, -FH / 2 + 2.02, 0.07);
   // a sheet of graphite and a strip of copper on the plate, to carry the heat away
@@ -171,7 +201,7 @@ export function buildInside({ anisotropy = 8 } = {}) {
   // ── battery: the cell, its label, the pull tab, its little board and cable
   cur = A.battery;
   add(rb(5.5, 8.5, 0.44, 0.13), M({ color: 0x1a1b1e, metalness: 0.6, roughness: 0.3, normalMap: brushed, normalScale: new THREE.Vector2(0.18, 0.18) }), 0.15, -1.55, -0.06, { xk: 0.7, xmap: xt(batteryDensity()) });
-  { const lab = add(new THREE.PlaneGeometry(4.7, 7.2), M({ map: tex(batteryPicture(), anisotropy), metalness: 0.25, roughness: 0.36 }), 0.15, -1.7, -0.283, { cast: false, xk: 0 }); lab.rotation.y = Math.PI; }
+  { const bm = M({ color: lazyLit ? 0x242527 : 0xffffff, map: lazyLit ? null : tex(batteryPicture(), anisotropy), metalness: 0.25, roughness: 0.36 }); if (lazyLit) litTasks.push(() => { bm.color.set(0xffffff); bm.map = tex(batteryPicture(), anisotropy); bm.needsUpdate = true; }); const lab = add(new THREE.PlaneGeometry(4.7, 7.2), bm, 0.15, -1.7, -0.283, { cast: false, xk: 0 }); lab.rotation.y = Math.PI; }
   // (round 70) the rules, on the can's upper half, facing the back: a plane that the lit handset does not show and the scan does, and only when a view asks (etch.visible)
   const [rulesCv, rulesDraw] = rulesDensity(), rulesTex = xt(rulesCv), etch = add(new THREE.PlaneGeometry(4.9, 2.66), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }), 0.15, 0.9, -0.292, { cast: false, id: 4, xk: 1.7, xmap: rulesTex });   /* (id 4: the kernel's layer, so the rules light with the kernel's chip) */ etch.rotation.y = Math.PI; etch.visible = false;
   if (typeof document !== 'undefined' && document.fonts) document.fonts.ready.then(() => { rulesDraw(); rulesTex.needsUpdate = true; });
@@ -205,7 +235,7 @@ export function buildInside({ anisotropy = 8 } = {}) {
   // shield cans: a frame of walls and a lid; the one over the processor has a lid that lifts
   const can = (x, v, w, h, ht = 0.15, seed = 1) => { for (const [dx, dv, ww, hh] of [[0, h / 2, w, 0.03], [0, -h / 2, w, 0.03], [w / 2, 0, 0.03, h], [-w / 2, 0, 0.03, h]]) { add(new THREE.BoxGeometry(ww, hh, ht), mCan, x + dx, BY + v + dv, PCBZ - ht / 2, { xk: 2 }); block(x + dx, v + dv, ww + 0.06, hh + 0.06); pad(x + dx, v + dv, ww + 0.05, hh + 0.05); }
     const g = rb(w + 0.04, h + 0.04, 0.02, 0.008), uv = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < p.count; i++) uv.setXY(i, 0.5 - p.getX(i) / (w + 0.04), 0.5 + p.getY(i) / (h + 0.04));
-    return add(g, M({ color: 0xffffff, map: tex(lidPicture(seed), anisotropy), metalness: 1, roughness: 0.3, normalMap: brushed, normalScale: new THREE.Vector2(0.3, 0.3), transparent: true }), x, BY + v, PCBZ - ht - 0.008, { xk: 0.5, parent: A.lids }); };
+    const lm = M({ color: 0xffffff, map: lazyLit ? null : tex(lidPicture(seed), anisotropy), metalness: 1, roughness: 0.3, normalMap: brushed, normalScale: new THREE.Vector2(0.3, 0.3), transparent: true }); if (lazyLit) litTasks.push(() => { lm.map = tex(lidPicture(seed), anisotropy); lm.needsUpdate = true; }); return add(g, lm, x, BY + v, PCBZ - ht - 0.008, { xk: 0.5, parent: A.lids }); };
   const lid = can(SOC.x + 0.5, 0.72, 2.6, 2.25, 0.15, 3); can(-1.72, -1.22, 2.75, 1.3, 0.15, 8); can(0.48, -1.22, 1.0, 1.3, 0.15, 13);
   // sockets with gold pins along the lower edge; two of them carry a cable under a steel stiffener
   const pins = []; for (const [x, n, cable] of [[-1.9, 16, 1], [0.1, 22, 0], [2.2, 18, 1]]) { const Ln = n * 0.045 + 0.16, v = -2.1; block(x, v, Ln + 0.1, 0.34); add(new THREE.BoxGeometry(Ln, 0.26, 0.07), mPlastic, x, BY + v, PCBZ - 0.035);
@@ -215,7 +245,7 @@ export function buildInside({ anisotropy = 8 } = {}) {
   // the small parts in rows beside what they serve: capacitors (tan, silver ends), resistors (black), coils (grey blocks)
   const small = (body, w = 0.062, h = 0.05, d = 0.042) => { const a = new THREE.BoxGeometry(w, h, d), b = new THREE.BoxGeometry(w * 0.32, h * 1.04, d * 1.05), c = b.clone(); b.translate(-w * 0.66, 0, 0); c.translate(w * 0.66, 0, 0); const col = (g, hex) => { const k = new THREE.Color(hex), n = g.attributes.position.count, arr = new Float32Array(n * 3); for (let i = 0; i < n; i++) arr.set([k.r, k.g, k.b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(arr, 3)); }; col(a, body); col(b, 0xc4c7c9); col(c, 0xc4c7c9); return mergeGeometries([a, b, c]); };
   const caps = [], ress = [], coils = [], tants = [];
-  for (let t = 0; t < 9000 && caps.length + ress.length < 1250; t++) {
+  for (let t = 0; t < (lazyLit ? 2800 : 9000) && caps.length + ress.length < (lazyLit ? 720 : 1250); t++) {
     const x = -BW / 2 + rnd() * BW, v = BV0 + rnd() * BH, horiz = rnd() > 0.5, n = 1 + Math.floor(rnd() * rnd() * 8), pitch = 0.078, list = rnd() > 0.42 ? caps : ress;
     const w = horiz ? 0.13 : n * pitch, h = horiz ? n * pitch : 0.13; if (!free(x, v, w + 0.04, h + 0.04)) continue; block(x, v, w + 0.03, h + 0.03);
     for (let i = 0; i < n; i++) { const ox = horiz ? 0 : (i - (n - 1) / 2) * pitch, ov = horiz ? (i - (n - 1) / 2) * pitch : 0; list.push({ x: x + ox, y: BY + v + ov, z: PCBZ - 0.021, rz: horiz ? 0 : Math.PI / 2 }); for (const s of [-1, 1]) pad(x + ox + (horiz ? s * 0.045 : 0), v + ov + (horiz ? 0 : s * 0.045), horiz ? 0.036 : 0.06, horiz ? 0.06 : 0.036); }
@@ -234,8 +264,8 @@ export function buildInside({ anisotropy = 8 } = {}) {
   { const sh = new THREE.Shape(); sh.moveTo(-BW / 2, BV0); sh.lineTo(BW / 2, BV0); sh.lineTo(BW / 2, BV0 + BH); sh.lineTo(-BW / 2, BV0 + BH); sh.closePath();
     const hole = new THREE.Path(); hole.moveTo(IX - 0.8, CV - 0.8); hole.lineTo(IX - 0.8, CV + 0.8); hole.lineTo(IX + 0.8, CV + 0.8); hole.lineTo(IX + 0.8, CV - 0.8); hole.closePath(); sh.holes.push(hole);
     const g = new THREE.ExtrudeGeometry(sh, { depth: 0.08, bevelEnabled: false }), p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, (BW / 2 - p.getX(i)) / BW, (p.getY(i) - BV0) / BH);
-    const pic = boardPicture(BW, BH, 5, pads, bigs, labels); boardX = xt(boardDensity(pic, 51));
-    add(g, pulsing(M({ map: tex(pic, anisotropy), bumpMap: boardX, bumpScale: 1.4, metalness: 0.5, roughness: 0.38 })), 0, BY, PCBZ, { cast: false, xk: 0.5, xmap: boardX, parent: A.pcb }); }
+    if (lazyLit) { boardX = xt(fastBoardDensity(BW, BH, 5, pads, bigs)); const bm = pulsing(M({ color: 0x0c1116, bumpMap: boardX, bumpScale: 1.4, metalness: 0.5, roughness: 0.38 })); litTasks.push(() => { const pic = boardPicture(BW, BH, 5, pads, bigs, labels); bm.color.set(0xffffff); bm.map = tex(pic, anisotropy); bm.needsUpdate = true; }); add(g, bm, 0, BY, PCBZ, { cast: false, xk: 0.5, xmap: boardX, parent: A.pcb }); }
+    else { const pic = boardPicture(BW, BH, 5, pads, bigs, labels); boardX = xt(boardDensity(pic, 51)); add(g, pulsing(M({ map: tex(pic, anisotropy), bumpMap: boardX, bumpScale: 1.4, metalness: 0.5, roughness: 0.38 })), 0, BY, PCBZ, { cast: false, xk: 0.5, xmap: boardX, parent: A.pcb }); } }
   // tape, as there always is: amber over a joint, a copper patch over the power chips
   add(rb(1.3, 0.5, 0.006, 0.002), mKapton, 2.3, BY + 1.35, PCBZ - 0.11, { cast: false, rz: 0.06 }); add(rb(0.9, 0.9, 0.006, 0.002), mCopper, 0.48, BY - 1.22, PCBZ - 0.181, { cast: false });
 
@@ -262,7 +292,9 @@ export function buildInside({ anisotropy = 8 } = {}) {
 
   // ── lower board: USB-C in its steel shell, the speaker's box, the motor, two microphones
   cur = A.low;
-  { const sw = 6.3, sh2 = 1.5, sy = -FH / 2 + 1.1, pd = [], bg = []; const g = new THREE.BoxGeometry(sw, sh2, 0.08), pic = boardPicture(sw, sh2, 9, pd, bg), dx = xt(boardDensity(pic, 77)); add(g, pulsing(M({ map: tex(pic, anisotropy), bumpMap: dx, bumpScale: 1.4, metalness: 0.5, roughness: 0.38 })), 0, sy, PCBZ + 0.04, { cast: false, xk: 0.5, xmap: dx, parent: A.pcb });
+  { const sw = 6.3, sh2 = 1.5, sy = -FH / 2 + 1.1, pd = [], bg = []; const g = new THREE.BoxGeometry(sw, sh2, 0.08);
+    if (lazyLit) { const dx = xt(fastBoardDensity(sw, sh2, 9, pd, bg)); const lbm = pulsing(M({ color: 0x0c1116, bumpMap: dx, bumpScale: 1.4, metalness: 0.5, roughness: 0.38 })); litTasks.push(() => { const pic = boardPicture(sw, sh2, 9, pd, bg); lbm.color.set(0xffffff); lbm.map = tex(pic, anisotropy); lbm.needsUpdate = true; }); add(g, lbm, 0, sy, PCBZ + 0.04, { cast: false, xk: 0.5, xmap: dx, parent: A.pcb }); }
+    else { const pic = boardPicture(sw, sh2, 9, pd, bg), dx = xt(boardDensity(pic, 77)); add(g, pulsing(M({ map: tex(pic, anisotropy), bumpMap: dx, bumpScale: 1.4, metalness: 0.5, roughness: 0.38 })), 0, sy, PCBZ + 0.04, { cast: false, xk: 0.5, xmap: dx, parent: A.pcb }); }
     lay = L.touch;
     add(rb(0.95, 0.8, 0.32, 0.12), mSteel, 0, -FH / 2 + 0.52, -0.03, { xk: 2 }); add(rb(0.74, 0.1, 0.2, 0.04), mPlastic, 0, -FH / 2 + 0.14, -0.03); many(new THREE.BoxGeometry(0.022, 0.3, 0.014), mGold, Array.from({ length: 12 }, (_, i) => ({ x: -0.3 + i * 0.055, y: -FH / 2 + 0.5, z: -0.03 })), { xk: 3 });
     add(rb(2.1, 1.3, 0.36, 0.09), mPlastic, -2.0, sy + 0.02, -0.12); add(rb(1.3, 0.8, 0.012, 0.004), mCan, -2.0, sy + 0.02, -0.305, { cast: false }); add(rb(1.9, 1.1, 0.02, 0.008), mRubber, -2.0, sy + 0.02, -0.298, { cast: false });
@@ -282,6 +314,9 @@ export function buildInside({ anisotropy = 8 } = {}) {
     many(cyl(0.17, 0.2, 24), mFrame2, pos.map(([x, y]) => ({ x, y, z: 0 })), { xk: 2 }); many(cyl(0.05, 0.34, 10), mSteel, pos.map(([x, y]) => ({ x, y, z: 0.02 })), { xk: 4 }); }
 
   // ── the die under the processor's mark
-  const die = new THREE.Mesh(new THREE.PlaneGeometry(1.16, 1.16), new THREE.MeshBasicMaterial({ map: tex(diePicture(), anisotropy), transparent: true, opacity: 0, depthWrite: false, toneMapped: false })); die.rotation.y = Math.PI; die.position.set(SOC.x, SOC.y, SOC.z - 0.047); A.board.add(die);
-  return { group, A, mats, soc, lid, die, pulse, etch };
+  const dieMat = new THREE.MeshBasicMaterial({ map: lazyLit ? null : tex(diePicture(), anisotropy), transparent: true, opacity: 0, depthWrite: false, toneMapped: false });
+  const die = new THREE.Mesh(new THREE.PlaneGeometry(1.16, 1.16), dieMat); die.rotation.y = Math.PI; die.position.set(SOC.x, SOC.y, SOC.z - 0.047); A.board.add(die);
+  const ensureDie = () => { if (dieReady) return; dieReady = true; dieMat.map = tex(diePicture(), anisotropy); dieMat.needsUpdate = true; };
+  const ensureLit = () => { if (litReady) return; litReady = true; ensureDie(); for (const fn of litTasks) fn(); litTasks.length = 0; };
+  return { group, A, mats, soc, lid, die, pulse, etch, ensureLit, ensureDie };
 }

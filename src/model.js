@@ -33,7 +33,7 @@ export function islandH(x, y) {
   return ISL.h * smooth(-d / ISL.slope) * smooth(edge / 0.34);
 }
 // the back as one surface: a grid drawn in to the rounded outline, raised where the island is
-function backGeometry(nx = 110, ny = 250) {
+function backGeometry(nx = 48, ny = 108) {
   const hw = FW / 2, hh = FH / 2, r = R - B, pos = new Float32Array((nx + 1) * (ny + 1) * 3), uv = new Float32Array((nx + 1) * (ny + 1) * 2), idx = [];
   for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
     let x = -hw + (FW * i) / nx, y = -hh + (FH * j) / ny; const ax = Math.abs(x), ay = Math.abs(y), cx = hw - r, cy = hh - r;
@@ -144,7 +144,7 @@ export function studio(renderer) {
 
 // fine grain for the moulded plastic: a normal map of small soft pits
 function grainMap() {
-  const n = 256, c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d'), im = x.createImageData(n, n), r = rand(99), h = new Float32Array(n * n).map(() => r());
+  const n = 128, c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d'), im = x.createImageData(n, n), r = rand(99), h = new Float32Array(n * n).map(() => r());
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = h[j * n + ((i + 1) % n)] - h[j * n + ((i + n - 1) % n)], b = h[((j + 1) % n) * n + i] - h[((j + n - 1) % n) * n + i], k = (j * n + i) * 4; im.data[k] = 128 + a * 46; im.data[k + 1] = 128 + b * 46; im.data[k + 2] = 255; im.data[k + 3] = 255; }
   x.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(26, 58); return t;
 }
@@ -167,7 +167,7 @@ export function buildPhone({ anisotropy = 8 } = {}) {
   const grain = grainMap();
 
   // frame: the moulded body with its keys and openings
-  const bodyG = new THREE.ExtrudeGeometry(rr(FW, FH, R - B), { depth: D - 2 * B, bevelEnabled: true, bevelThickness: B, bevelSize: B, bevelSegments: 12, curveSegments: 32 }); bodyG.translate(0, 0, -(D - 2 * B) / 2);
+  const bodyG = new THREE.ExtrudeGeometry(rr(FW, FH, R - B), { depth: D - 2 * B, bevelEnabled: true, bevelThickness: B, bevelSize: B, bevelSegments: 6, curveSegments: 20 }); bodyG.translate(0, 0, -(D - 2 * B) / 2);
   const body = mesh(bodyG, std({ color: 0x1a1a1d, metalness: 0.55, roughness: 0.36, normalMap: grain, normalScale: new THREE.Vector2(0.1, 0.1) }, THREE.MeshStandardMaterial, shell));
   const dark = std({ color: 0x020202, metalness: 0, roughness: 0.9 }), keyM = std({ color: 0x232327, metalness: 0.7, roughness: 0.28 });
   const slot = (w, h, x, y, top) => { const o = mesh(new THREE.ShapeGeometry(rr(w, h, h / 2), 8), dark, frame, false); o.rotation.x = top ? -Math.PI / 2 : Math.PI / 2; o.position.set(x, (top ? 1 : -1) * (H / 2 + 0.002), 0); return o; };

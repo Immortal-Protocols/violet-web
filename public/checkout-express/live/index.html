@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="same-origin">
+  <meta name="theme-color" content="#b9b8b3">
+  <title>Violet checkout</title>
+  <link rel="preconnect" href="https://js.stripe.com">
+  <link rel="preload" href="/checkout-express/fonts/geist-mono.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/checkout-express/checkout.css">
+  <script defer src="https://js.stripe.com/endive/stripe.js"></script>
+  <script type="module" src="/checkout-express/checkout.js"></script>
+</head>
+<body>
+  <header class="bar">
+    <a class="mark" href="/" aria-label="Violet, back to the site">violet</a>
+    <span class="secure"><svg class="lock" viewBox="0 0 12 14" aria-hidden="true"><path d="M3 6V4a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="1" y="6" width="10" height="8" fill="currentColor"/></svg>secure checkout</span>
+  </header>
+
+  <main class="co">
+    <aside class="sum" aria-label="Your order">
+      <figure class="sum-pic">
+        <figcaption>Violet phone</figcaption>
+        <div class="sum-frame"><img src="/shots/front.webp" alt="The Violet phone, showing its Home screen" width="1400" height="1750" decoding="async"></div>
+      </figure>
+      <div class="sum-box">
+        <div class="sum-item">
+          <span class="thumb"><img src="/shots/front.webp" alt="" width="1400" height="1750" decoding="async"></span>
+          <p>Violet phone<small>Estimated delivery by Christmas</small></p>
+          <span data-item-price>$99.00</span>
+        </div>
+        <dl class="rows">
+          <div class="item"><dt>Violet phone</dt><dd data-item-price>$99.00</dd></div>
+          <div><dt>Shipping</dt><dd class="wait" data-shipping>from your address</dd></div>
+          <div class="total"><dt>Total</dt><dd data-total>$99.00</dd></div>
+        </dl>
+      </div>
+      <ul class="offer">
+        <li>Estimated delivery by Christmas</li>
+        <li>30-day return policy</li>
+        <li>No subscription, no account</li>
+        <li>Wi-Fi, prepaid SIM, or reverse tether to your phone</li>
+      </ul>
+    </aside>
+
+    <section class="pay" aria-label="Payment">
+      <h1>Make it yours.</h1>
+      <div class="wallet-slot">
+        <div class="skel" aria-hidden="true"></div>
+        <div id="wallets"></div>
+        <p class="wallet-none" id="wallet-none" hidden>Apple Pay and Google Pay aren’t set up in this browser. Pay by card below.</p>
+      </div>
+      <p class="or">or pay with card</p>
+
+      <noscript><p class="alert">This page needs JavaScript to take payment. <a href="/checkout/">Use the simple checkout instead</a></p></noscript>
+
+      <form id="card-form" novalidate>
+        <fieldset>
+          <legend>Contact</legend>
+          <div class="grid">
+            <label class="f"><span>Email for your receipt</span>
+              <input name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="254" required></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Ship to</legend>
+          <div class="grid">
+            <label class="f"><span>Full name</span>
+              <input name="name" autocomplete="shipping name" maxlength="100" required></label>
+            <label class="f"><span>Street address</span>
+              <input name="line1" autocomplete="shipping address-line1" maxlength="100" required></label>
+            <label class="f"><span>Apartment, suite <i>(optional)</i></span>
+              <input name="line2" autocomplete="shipping address-line2" maxlength="100"></label>
+            <label class="f c2 city"><span>City</span>
+              <input name="city" autocomplete="shipping address-level2" maxlength="100" required></label>
+            <label class="f c2"><span>State</span>
+              <select name="state" autocomplete="shipping address-level1" required><option value="">Select</option></select></label>
+            <label class="f c2 zip"><span>ZIP code</span>
+              <input name="zip" inputmode="numeric" autocomplete="shipping postal-code" pattern="[0-9]{5}(-[0-9]{4})?" maxlength="10" required></label>
+          </div>
+          <p class="ship" id="ship" role="status"><span>USPS Ground Advantage</span><span data-ship-note>From your address</span></p>
+        </fieldset>
+        <fieldset>
+          <legend>Payment</legend>
+          <div id="payment"><div class="skel" aria-hidden="true"></div></div>
+        </fieldset>
+        <p class="alert" id="form-error" role="alert" hidden></p>
+        <button class="key" id="pay" type="submit" disabled><span data-pay-label>Pay $99.00 + shipping</span></button>
+        <p class="trust"><svg class="lock" viewBox="0 0 12 14" aria-hidden="true"><path d="M3 6V4a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="1" y="6" width="10" height="8" fill="currentColor"/></svg>Encrypted by Stripe. Violet never sees your card.</p>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

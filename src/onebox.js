@@ -31,9 +31,9 @@ export const PARTS = {
 const GLYPHS = 'abcdefghkmnopqrstuvwxyz0123456789/_';
 
 export function boxWay(host, CH, phone) {
-  host.innerHTML = `<svg class="bx-wire" aria-hidden="true" style="opacity: 0"><polyline fill="none"/><rect width="5" height="5"/></svg><div class="bx-t" aria-hidden="true"><b></b><i></i><i></i><i></i><i></i><u></u></div><div class="bx-says">${CH.map((c, i) => `<div class="bx-say"${c.bp != null ? ' data-sub="1"' : ''} data-i="${i}" data-side="${c.say[0] < 0.5 ? 'l' : 'r'}" style="--fx:${c.say[0]};--fy:${c.say[1]}"><${i ? 'h2' : 'h1'} aria-label="${c.bh || c.h}"></${i ? 'h2' : 'h1'}><p>${c.bp ?? c.p}</p>${c.key ? `<a class="key ${c.key[2] || ''}" href="${c.key[1]}">${c.key[0]}</a>` : ''}</div>`).join('')}</div>`;
-  const tEl = $('.bx-t', host), name = $('b', tEl), wire = $('.bx-wire polyline', host), dot = $('.bx-wire rect', host), says = $$('.bx-say', host), heads = says.map((s) => s.querySelector('h1, h2'));
-  let off = null, gt = 0, snap = 0, out = -1, came = 9, partAt = -1, jKey = -1, jT = 9, jWas = null, jOff = [0, 0, 0, 0], on = -1, part = '', r = null, typed = 0, shown = '', sayRect = null, fine = null, fineN = 0, age = 0, born = 0, label = '', at = '', by = null, tick = 0, tail = '', gd = 0, gb = 0, lk = -1, tr = 0, sayN = 0, place = '';
+  host.innerHTML = `<svg class="bx-wire" aria-hidden="true" style="opacity: 0"><polyline fill="none"/><rect width="5" height="5"/></svg><div class="bx-t" aria-hidden="true"><b></b><i></i><i></i><i></i><i></i><u></u></div><span class="bx-kernel-tag" aria-hidden="true" hidden>seL4</span><div class="bx-says">${CH.map((c, i) => `<div class="bx-say"${c.bp != null ? ' data-sub="1"' : ''} data-i="${i}" data-side="${c.say[0] < 0.5 ? 'l' : 'r'}" style="--fx:${c.say[0]};--fy:${c.say[1]}"><${i ? 'h2' : 'h1'} aria-label="${c.bh || c.h}"></${i ? 'h2' : 'h1'}><p>${c.bp ?? c.p}</p>${c.key ? `<a class="key ${c.key[2] || ''}" href="${c.key[1]}">${c.key[0]}</a>` : ''}</div>`).join('')}</div>`;
+  const tEl = $('.bx-t', host), name = $('b', tEl), kernelTag = $('.bx-kernel-tag', host), wire = $('.bx-wire polyline', host), dot = $('.bx-wire rect', host), says = $$('.bx-say', host), heads = says.map((s) => s.querySelector('h1, h2'));
+  let off = null, gt = 0, snap = 0, out = -1, came = 9, partAt = -1, jKey = -1, jT = 9, jWas = null, jOff = [0, 0, 0, 0], on = -1, part = '', r = null, typed = 0, shown = '', sayRect = null, fine = null, studioSettled = false, age = 0, born = 0, label = '', at = '', by = null, tick = 0, tail = '', gd = 0, gb = 0, lk = -1, tr = 0, place = '';
   const rectOf = (p) => { if (p === 'mac') { const fr = window.__macRect && window.__macRect(); if (fr && fr.width) return [fr.left - 6, fr.top - 6, fr.right + 6, fr.bottom + 6]; const e = document.querySelector('.st-macwin .st-win-shots'); if (e) { const q = e.getBoundingClientRect(), F = (window.__macFocus || [])[+(e.parentNode.dataset.step || 0)] || [0, 0, 1, 1], w = q.width, h = q.height; if (w) return [q.left + F[0] * w - 6, q.top + F[1] * h - 6, q.left + F[2] * w + 6, q.top + F[3] * h + 6]; } }   /* (round 205: in the Mac app's window, the part of its screen the stage is about) */
     const [x0, y0, x1, y1, z] = PARTS[p] || PARTS.all, zs = p === 'all' ? [-D / 2, D / 2] : [z]; let a = 1e9, b = 1e9, c = -1e9, d = -1e9;
     for (const zz of zs) for (const [x, y] of [[x0, y0], [x1, y0], [x0, y1], [x1, y1]]) { const q = phone.project(x, y, zz); a = Math.min(a, q.x); b = Math.min(b, q.y); c = Math.max(c, q.x); d = Math.max(d, q.y); } return [a - 7, b - 7, c + 7, d + 7]; };
@@ -42,7 +42,7 @@ export function boxWay(host, CH, phone) {
     // o.type how they come · o.line the joining line · o.cps letters a second)
     frame(i, dt, want, wantName, o) {
       if (o.at !== at || (o.place || '') !== place) { at = o.at; place = o.place || ''; on = -1; by = null; says.forEach((s) => { s.style.translate = ''; s.style.transform = ''; s.style.removeProperty('width'); s.style.removeProperty('max-width'); delete s.dataset.fw; }); }
-      age += dt; born += dt; if (on === -1 && i === 0 && document.documentElement.dataset.design === 'studio') born = Math.max(born, 2);   /* (round 221: the opening's line is there at once) */ if (i !== on) { on = i; jKey = -1; lk = -1; typed = 0; shown = ''; by = null; sayRect = null; fine = null; age = 0;
+      age += dt; born += dt; if (on === -1 && i === 0 && document.documentElement.dataset.design === 'studio') born = Math.max(born, 2);   /* (round 221: the opening's line is there at once) */ if (i !== on) { on = i; jKey = -1; lk = -1; typed = 0; shown = ''; by = null; sayRect = null; fine = null; studioSettled = false; age = 0;
         says.forEach((s, k) => { const d = i - k, past = at === 'log' && k < i; s.classList.toggle('on', k === i); s.dataset.d = d >= 0 && d < 4 ? d : ''; s.classList.toggle('typed', past); heads[k].textContent = past ? CH[k].bh || CH[k].h : ''; }); }
       // (round 116, a choice, "go: appear") on a new stage that is about another part the mark leaves softly where it was and appears on the new part;
       // otherwise, and always with "glide", the same mark goes there
@@ -70,7 +70,7 @@ export function boxWay(host, CH, phone) {
       // (round 124) a way with a swing: the box goes out to the side on its way, most half way (the scoop up to the side key)
       if (off && gb && left > 0) { const ox = (off[0] + off[2]) / 2, oy = (off[1] + off[3]) / 2, dd = Math.hypot(ox, oy) || 1, sw = gb * 0.24 * dd * Math.sin(Math.PI * (1 - left)), f = oy > 0 ? 1 : -1, px = (oy / dd) * f, py = (-ox / dd) * f; r = r.map((v, j) => v + (j % 2 ? py : px) * sw); }
       tEl.style.translate = `${r[0].toFixed(1)}px ${r[1].toFixed(1)}px`; tEl.style.width = `${Math.max(8, r[2] - r[0]).toFixed(1)}px`; tEl.style.height = `${Math.max(8, r[3] - r[1]).toFixed(1)}px`;
-      { const vis = still ? 1 : o.vis ?? 1; if (vis < 0.999) { tEl.style.filter = `blur(${((1 - vis) * 10).toFixed(2)}px) opacity(${vis.toFixed(3)})`; tEl.style.scale = (0.94 + 0.06 * vis).toFixed(4); } else if (tEl.style.filter) { tEl.style.filter = ''; tEl.style.scale = ''; } }   /* (round 165: the frame comes in growing out of a blur, o.vis 0 … 1) */
+      { const vis = o.vis === 0 ? 0 : still ? 1 : o.vis ?? 1; tEl.style.visibility = vis <= 0.001 ? 'hidden' : ''; if (vis < 0.999) { tEl.style.filter = `blur(${((1 - vis) * 10).toFixed(2)}px) opacity(${vis.toFixed(3)})`; tEl.style.scale = (0.94 + 0.06 * vis).toFixed(4); } else if (tEl.style.filter) { tEl.style.filter = ''; tEl.style.scale = ''; } }   /* (round 165: the frame comes in growing out of a blur, o.vis 0 … 1) */
       // the words by the mark: at the side of it that the stage's words are on, going with it
       if (at === 'by') { const el = says[i], w = el.offsetWidth, hh = el.offsetHeight, right = CH[i].say[0] >= 0.5, x = clamp(right ? r[2] + 30 : r[0] - 30 - w, 16, innerWidth - w - 16), y = clamp(r[1], 84, Math.max(84, innerHeight - hh - 70));
         by = by ? [by[0] + (x - by[0]) * k, by[1] + (y - by[1]) * k] : [x, y]; el.style.translate = `${by[0].toFixed(1)}px ${by[1].toFixed(1)}px`; sayRect = [by[0], by[1], by[0] + w, by[1] + hh]; }
@@ -86,22 +86,43 @@ export function boxWay(host, CH, phone) {
         y = pl === 'above' || pl === 'tag' ? clamp(r[1] - hh + 1 >= 64 ? r[1] - hh + 1 : r[3] - 1, 64, Math.max(64, lim - hh)) : pl === 'over' ? clamp(r[1] + 10, 64, Math.max(64, lim - hh)) : big ? lim - hh : clamp(r[3] + 10 + hh <= lim ? r[3] + 10 : r[1] - hh - 10, 64, Math.max(64, lim - hh)), k2 = 1 - Math.exp(-dt * 7);
         by = by && pl !== 'tag' && pl !== 'above' ? [by[0] + (x - by[0]) * k2, by[1] + (y - by[1]) * k2] : [x, y];   /* (round 179: above sticks to the frame too, it does not follow it on its own) */   /* (tag, round 145: on the frame exactly) */ el.style.transform = `translate3d(${by[0].toFixed(1)}px, ${by[1].toFixed(1)}px, 0)`; sayRect = [by[0], by[1], by[0] + w, by[1] + hh]; }
       // the joining line: from the mark to the words' box. Straight, corner to corner; or out of the mark's side, across, and into the box
-      if (o.line === 'off') return;
+      const labelLine = o.line === 'label';
+      tEl.classList.toggle('bx-t-callout', labelLine);
+      wire.parentNode.classList.toggle('bx-wire-callout', labelLine);
+      kernelTag.hidden = !labelLine;
+      if (labelLine) {
+        const origin = host.getBoundingClientRect();
+        const headline = says[i].getBoundingClientRect();
+        const headlineBottom = headline.bottom - origin.top;
+        const phoneTop = rectOf('all')[1];
+        const gap = phoneTop - headlineBottom;
+        const width = kernelTag.offsetWidth, height = kernelTag.offsetHeight;
+        const targetX = (r[0] + r[2]) / 2;
+        const x = clamp(targetX + (targetX < origin.width / 2 ? 1 : -1) * 105,
+          width / 2 + 12, origin.width - width / 2 - 12);
+        const y = headlineBottom + gap * 0.44;
+        kernelTag.style.left = `${x}px`;
+        kernelTag.style.top = `${y}px`;
+        const fits = gap >= height + 8;
+        kernelTag.style.visibility = fits ? '' : 'hidden';
+        if (!fits) { wire.parentNode.style.opacity = 0; return; }
+        sayRect = [x - width / 2, y - height / 2, x + width / 2, y + height / 2];
+      }
+      if (o.line === 'off') { wire.parentNode.style.opacity = 0; return; }
       // (the words' box where it is laid out, not where its entrance has it at this moment: the line met a box that was still coming in)
-      if (at !== 'by' && (!sayRect || typed < full.length || ++sayN % 8 === 0)) { const el = o.sayEl || says[i];   /* (round 144: the words' box measured while it is being written, then every eighth frame) */ let x = 0, y = 0, n = el; while (n && n !== host) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; } sayRect = el.offsetWidth ? [x, y, x + el.offsetWidth, y + el.offsetHeight] : null;
-        // (round 111) the parts of a point that the layout's whole numbers leave out, read from the box itself once its entrance is over
-        if (sayRect && age > 0.95 && (!fine || ++fineN > 40)) { fineN = 0; const q = el.getBoundingClientRect(), hq = host.getBoundingClientRect(), f = [q.left - hq.left - sayRect[0], q.top - hq.top - sayRect[1], q.right - hq.left - sayRect[2], q.bottom - hq.top - sayRect[3]]; fine = f.every((v) => Math.abs(v) < 1.5) ? f : null; }
+      if (!labelLine && at !== 'by' && (!sayRect || typed < full.length || (age > 0.95 && !fine))) { const el = o.sayEl || says[i];   /* cached per chapter/resize instead of forcing layout every 8th frame */ let x = 0, y = 0, n = el; while (n && n !== host) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; } sayRect = el.offsetWidth ? [x, y, x + el.offsetWidth, y + el.offsetHeight] : null;
+        if (sayRect && age > 0.95 && !fine) { const q = el.getBoundingClientRect(), hq = host.getBoundingClientRect(), f = [q.left - hq.left - sayRect[0], q.top - hq.top - sayRect[1], q.right - hq.left - sayRect[2], q.bottom - hq.top - sayRect[3]]; fine = f.every((v) => Math.abs(v) < 1.5) ? f : [0, 0, 0, 0]; }
         if (sayRect && fine) sayRect = sayRect.map((v, j) => v + fine[j]); }
-      if (sayRect && (o.sayEl || says[i]) && document.documentElement.dataset.design === 'studio') { const q = (o.sayEl || says[i]).getBoundingClientRect(), hq = host.getBoundingClientRect(); if (q.width > 4) sayRect = [q.left - hq.left, q.top - hq.top, q.right - hq.left, q.bottom - hq.top]; }   /* (round 221, the owner: "the line is sometimes not perfectly connected to the box": in Studio its end is on the box as it is drawn, also while it comes in) */
+      if (!labelLine && sayRect && (o.sayEl || says[i]) && document.documentElement.dataset.design === 'studio' && (age < 0.78 || !studioSettled)) { const q = (o.sayEl || says[i]).getBoundingClientRect(), hq = host.getBoundingClientRect(); if (q.width > 4) { sayRect = [q.left - hq.left, q.top - hq.top, q.right - hq.left, q.bottom - hq.top]; if (age >= 0.78) studioSettled = true; } }   /* (round 221 + perf: track during entrance animation, cache once settled without corrupting subpixel fine delta) */
       if (sayRect) { const hm = lk >= 0, sx = (sayRect[0] + sayRect[2]) / 2 > (r[0] + r[2]) / 2 + (hm ? (lk & 1 ? -36 : 36) : 0),   /* (round 129, the owner: "it should not hastily jump around … it should not swing": a side is left only past a margin) */ sy = (sayRect[1] + sayRect[3]) / 2 > (r[1] + r[3]) / 2, bx = sx ? sayRect[0] + 0.5 : sayRect[2] - 0.5; let ax = sx ? r[2] - 0.5 : r[0] + 0.5, ay, pts;
         if (o.line === 'elbow') { ay = (r[1] + r[3]) / 2; const yb = clamp(sayRect[1] + 22, sayRect[1], sayRect[3]), xm = (ax + bx) / 2; pts = `${ax.toFixed(1)},${ay.toFixed(1)} ${xm.toFixed(1)},${ay.toFixed(1)} ${xm.toFixed(1)},${yb.toFixed(1)} ${bx.toFixed(1)},${yb.toFixed(1)}`; }
-        else { const below = sayRect[1] > r[3] + (hm ? (lk & 2 ? -24 : 24) : 0), above = sayRect[3] < r[1] - (hm ? (lk & 4 ? -24 : 24) : 0); const clear = sx ? sayRect[0] > r[2] + (hm ? (lk & 8 ? -12 : 12) : 0) : sayRect[2] < r[0] - (hm ? (lk & 8 ? -12 : 12) : 0);   /* (round 160: a box clear beside the frame is joined from the frame's top corner, low or not) */
+        else { const below = sayRect[1] > r[3] + (hm ? (lk & 2 ? -24 : 24) : 0), above = labelLine || sayRect[3] < r[1] - (hm ? (lk & 4 ? -24 : 24) : 0); const clear = sx ? sayRect[0] > r[2] + (hm ? (lk & 8 ? -12 : 12) : 0) : sayRect[2] < r[0] - (hm ? (lk & 8 ? -12 : 12) : 0);   /* (round 160: a box clear beside the frame is joined from the frame's top corner, low or not) */
           lk = (sx ? 1 : 0) + (below ? 2 : 0) + (above ? 4 : 0) + (clear ? 8 : 0); ay = below && !clear ? r[3] - 0.5 : r[1] + 0.5; let yb = above ? sayRect[3] - 0.5 : sayRect[1] + 0.5, bx2 = bx;
           // (round 116, a choice, "line's ends: glide") when the corners the line joins change, as they do while the window is resized, its ends go to the new corners
           if (o.join === 'glide' && !still) { const key = (sx ? 1 : 0) + (below ? 2 : 0) + (above ? 4 : 0) + (clear ? 8 : 0); if (jKey >= 0 && key !== jKey && jWas) { jOff = [jWas[0] - ax, jWas[1] - ay, jWas[2] - bx2, jWas[3] - yb]; jT = 0; } jKey = key; jT += dt; const je = jT < 0.9 ? 1 - ease5(jT / 0.9) : 0;   /* (round 129: eased at both ends, no quick start) */    /* (round 131, the owner: "I don't like the gliding on the right side box at all": the line's ends are always on their corners) */   /* (round 130, the owner: "the line on the window is not fixed on the corner": the frame's end is always on its corner; the box's end glides) */ jWas = [ax, ay, bx2, yb]; }
           pts = `${ax.toFixed(1)},${ay.toFixed(1)} ${bx2.toFixed(1)},${yb.toFixed(1)}`; }
         wire.setAttribute('points', pts); dot.setAttribute('x', (ax - 2.5).toFixed(1)); dot.setAttribute('y', (ay - 2.5).toFixed(1)); wire.parentNode.style.opacity = (says[i].classList.contains('typed') || (i === 0 && document.documentElement.dataset.design === 'studio') ? 1 : 0.4) * clamp((born - 0.75) / 0.5) * wo * (still ? 1 : o.vis ?? 1);   /* (born: the line comes after its boxes have come) */ }
     },
-    resize() { sayRect = null; fine = null; snap = 0.3; off = null; }, reset() { on = -1; r = null; off = null; at = ''; born = 0; }, rect() { return r; },   // (rect: where the mark is now, for the phone's focus box)
+    resize() { sayRect = null; fine = null; studioSettled = false; snap = 0.3; off = null; }, reset() { on = -1; r = null; off = null; at = ''; born = 0; studioSettled = false; }, rect() { return r; },   // (rect: where the mark is now, for the phone's focus box)
   };
 }

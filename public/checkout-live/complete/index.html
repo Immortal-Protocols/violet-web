@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="same-origin">
+  <meta name="theme-color" content="#b9b8b3">
+  <title>Your Violet order</title>
+  <link rel="preload" href="/checkout-express/fonts/geist-mono.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/checkout-express/checkout.css">
+  <script type="module" src="/checkout-express/confirm.js"></script>
+</head>
+<body data-page="complete">
+  <header class="bar">
+    <a class="mark" href="/" aria-label="Violet, back to the site">violet</a>
+  </header>
+  <main class="done" id="done">
+    <div class="main">
+      <div class="intro">
+        <p class="badge" id="badge"><i></i><span>Thank you</span></p>
+        <h1 id="title">Thanks for choosing Violet.</h1>
+        <p class="lead" id="lead">If your payment went through, your receipt from Stripe is in your inbox.</p>
+      </div>
+      <div class="next">
+        <section class="step mac-card">
+          <div class="cm-stage" id="cm-stage" aria-label="Violet Agent on Mac preview">
+            <div class="cm-fly" id="cm-fly">
+              <div class="cm-shadow" aria-hidden="true"></div>
+              <div class="cm-win">
+                <aside class="cm-side">
+                  <div class="cm-lights"><i></i><i></i><i></i></div>
+                  <p class="cm-row on"><span>New chat</span></p>
+                  <p class="cm-row"><span>Missions</span></p>
+                  <p class="cm-row"><span>Your apps</span><em>2</em></p>
+                  <h6>Chats</h6>
+                  <p class="cm-chat"><span>A camera app</span><small>Mission · now</small></p>
+                  <p class="cm-chat"><span>Moon lander</span><small>yesterday</small></p>
+                  <p class="cm-chat"><span>Messages app</span><small>6 days ago</small></p>
+                </aside>
+                <section class="cm-main">
+                  <div class="cm-top"><b class="cm-seg"><u>Agent</u><s>Violet phone</s></b></div>
+                  <div class="cm-c">
+                    <canvas class="cm-ring" id="cm-ring" width="180" height="180" aria-hidden="true"></canvas>
+                    <h3>What should we build?</h3>
+                    <div class="cm-comp">
+                      <p class="cm-ask">Build a camera app</p>
+                      <div class="cm-tools">
+                        <span class="cm-plus">+</span>
+                        <span class="cm-model">ChatGPT ▾</span>
+                        <span class="cm-send" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+                      </div>
+                    </div>
+                    <div class="cm-chips"><span>A camera app <em>450 pt</em></span></div>
+                  </div>
+                </section>
+                <aside class="cm-emu">
+                  <div class="cm-eh"><p>Phone<small>VioletOS emulator · live</small></p></div>
+                  <div class="cm-dev"><div class="cm-scr"><div class="cm-os"><img src="/screens/os/home-build.png" alt="" decoding="async"></div></div></div>
+                  <div class="cm-pb"><p><span>Home</span><small>Ready</small></p><i class="cm-prog"><b></b></i></div>
+                </aside>
+              </div>
+            </div>
+          </div>
+          <h2>Get started now.</h2>
+          <p>Build apps on the VioletOS emulator while your phone ships — they’ll be ready the moment it arrives.</p>
+          <div class="mac-actions">
+            <button type="button" class="key mac-share" id="mac-share" hidden>Send link to my Mac</button>
+            <a class="key mac-dl" id="mac-dl" href="https://tellviolet.com/download/"><svg class="ap-mark" viewBox="0 0 17 20" fill="currentColor" aria-hidden="true"><path d="M13.6 10.6c0-2.1 1.7-3.1 1.8-3.2-1-1.4-2.5-1.6-3-1.6-1.3-.1-2.5.8-3.1.8-.6 0-1.6-.7-2.7-.7-1.4 0-2.7.8-3.4 2-1.5 2.5-.4 6.2 1 8.2.7 1 1.5 2.1 2.6 2 1 0 1.4-.7 2.7-.7 1.3 0 1.6.7 2.7.7 1.1 0 1.8-1 2.5-2 .8-1.1 1.1-2.2 1.1-2.3 0-.1-2.2-.8-2.2-3.2zM11.6 4.4c.6-.7 1-1.7.9-2.7-.8 0-1.9.6-2.5 1.3-.5.6-1 1.6-.9 2.6 1 .1 1.9-.5 2.5-1.2z"/></svg>Download for Mac</a>
+          </div>
+        </section>
+      </div>
+      <div class="quiet-notes">
+        <p id="receipt-note">Your receipt is sent by email.</p>
+        <p>Shipping and first-week emails follow; every one has a link to change your email preferences.</p>
+        <p>Questions about your order? <a href="mailto:hello@tellviolet.com">hello@tellviolet.com</a></p>
+      </div>
+    </div>
+    <aside class="receipt" id="receipt" aria-label="Order summary" hidden>
+      <h2>Order reference</h2>
+      <p class="ref" id="ref"></p>
+      <dl class="rows">
+        <div><dt>Violet phone</dt><dd id="item-price">$99.00</dd></div>
+        <div><dt id="ship-name">USPS Ground Advantage</dt><dd id="ship-paid"></dd></div>
+        <div class="total"><dt>Total paid</dt><dd id="paid"></dd></div>
+      </dl>
+      <address id="ship-to"></address>
+      <p class="eta">Estimated delivery by Christmas</p>
+    </aside>
+  </main>
+</body>
+</html>

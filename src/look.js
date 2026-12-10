@@ -140,11 +140,24 @@ export const OSTHEMES = {
 // (round 80) six more, made here: light in an oval and dark all round (the owner: "more oval, or more all around, not a linear gradient"), after the
 // greys of the TV and the bag. [where the oval's middle is (x, y in %), its colour, the colour all round, how far the oval reaches]
 const OVALS = { oval: [50, 46, '#c6c7cb', '#3d3e42', 0.78], ovaldark: [50, 48, '#7b7c80', '#0d0d0f', 0.82], spot: [50, 40, '#d6d6d9', '#202022', 0.52], high: [50, 10, '#cdcfd2', '#27282b', 0.95], low: [50, 86, '#b9bbbf', '#18191c', 0.9], well: [50, 50, '#17181b', '#989a9e', 0.8] };
-if (typeof document !== 'undefined') for (const [name, [cx, cy, a, b, reach]] of Object.entries(OVALS)) { const n = 32, cv = document.createElement('canvas'); cv.width = cv.height = n; const c = cv.getContext('2d'), g = c.createRadialGradient(n * cx / 100, n * cy / 100, 0, n * cx / 100, n * cy / 100, n * reach * 0.9);
-  const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), A = hex(a), B = hex(b), at = (t) => `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(',')})`;
-  for (let k = 0; k <= 8; k++) { const u = k / 8; g.addColorStop(u, at(u * u * (3 - 2 * u))); } c.fillStyle = g; c.fillRect(0, 0, n, n);
-  const d = c.getImageData(0, 0, n, n).data; let sum = 0; for (let i = 0; i < d.length; i += 4) sum += 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2];
-  BACKDROPS[name] = { src: cv.toDataURL('image/png'), w: n, h: n, lum: sum / (n * n) / 255 }; }
+for (const name of Object.keys(OVALS)) {
+  if (!BACKDROPS[name]) {
+    let built = null;
+    const ensure = () => {
+      if (built) return built;
+      const [cx, cy, a, b, reach] = OVALS[name];
+      const n = 32, cv = document.createElement('canvas'); cv.width = cv.height = n;
+      const c = cv.getContext('2d'), g = c.createRadialGradient(n * cx / 100, n * cy / 100, 0, n * cx / 100, n * cy / 100, n * reach * 0.9);
+      const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), A = hex(a), B = hex(b), at = (t) => `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(',')})`;
+      for (let k = 0; k <= 8; k++) { const u = k / 8; g.addColorStop(u, at(u * u * (3 - 2 * u))); }
+      c.fillStyle = g; c.fillRect(0, 0, n, n);
+      const d = c.getImageData(0, 0, n, n).data; let sum = 0; for (let i = 0; i < d.length; i += 4) sum += 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2];
+      built = { src: cv.toDataURL('image/png'), w: n, h: n, lum: sum / (n * n) / 255 };
+      return built;
+    };
+    BACKDROPS[name] = { get src() { return ensure().src; }, w: 32, h: 32, get lum() { return ensure().lum; } };
+  }
+}
 export const STUDIOS = ['off', ...Object.keys(BACKDROPS)]; registerLayouts('studio', STUDIOS); state.studioGrain = num('studioGrain', 24, 0, 70);
 state.studioDark = num('studioDark', 0, 0, 90); state.studioOval = num('studioOval', 0, 0, 100); state.studioTex = num('studioTex', 0, 0, 100);   // darker · darker toward the edges · coarser grain
 const studioLight = (S) => !!BACKDROPS[S.studio] && BACKDROPS[S.studio].lum * (1 - S.studioDark / 100) * (1 - S.studioOval / 400) > 0.5;

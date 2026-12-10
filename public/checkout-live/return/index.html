@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="same-origin">
+  <meta name="theme-color" content="#b9b8b3">
+  <title>Violet checkout</title>
+  <link rel="preload" href="/checkout-express/fonts/geist-mono.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/checkout-express/checkout.css">
+  <script type="module" src="/checkout-express/confirm.js"></script>
+</head>
+<body data-page="return">
+  <header class="bar">
+    <a class="mark" href="/" aria-label="Violet, back to the site">violet</a>
+  </header>
+  <main class="done solo">
+    <div class="main">
+      <section class="intro" id="state-checking">
+        <p class="badge live"><i></i><span>Checking your payment</span></p>
+        <h1>One moment.</h1>
+        <p class="lead">We’re confirming your payment with Stripe.</p>
+      </section>
+      <section class="intro" id="state-processing" hidden>
+        <p class="badge live"><i></i><span>Payment processing</span></p>
+        <h1>Almost there.</h1>
+        <p class="lead">Your bank is still confirming the payment. That can take a minute. You can leave this page: Stripe emails your receipt as soon as it clears, and you won’t be charged twice.</p>
+        <div class="actions"><a class="key quiet" href="/">Back to Violet</a></div>
+      </section>
+      <section class="intro" id="state-failed" hidden>
+        <p class="badge"><i></i><span>Not charged</span></p>
+        <h1>That payment didn’t go through.</h1>
+        <p class="lead" id="failed-why">You haven’t been charged. Your details are saved in this tab, so you can try again with the same or another card.</p>
+        <div class="actions"><a class="key" id="retry" href="/checkout-express/live/">Try again</a><a class="key quiet" href="/">Back to Violet</a></div>
+      </section>
+      <section class="intro" id="state-unknown" hidden>
+        <p class="badge"><i></i><span>Payment not confirmed</span></p>
+        <h1>We couldn’t confirm a payment here.</h1>
+        <p class="lead">If you finished paying, your receipt from Stripe is in your inbox and your order is safe. If you didn’t, nothing was charged and you can pick up where you left off.</p>
+        <div class="actions"><a class="key" href="/checkout-express/live/">Return to checkout</a><a class="key quiet" href="/">Back to Violet</a></div>
+      </section>
+      <div class="quiet-notes">
+        <p>Questions about an order? <a href="mailto:hello@tellviolet.com">hello@tellviolet.com</a></p>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

@@ -24,7 +24,6 @@
 // The handset's pose is read off the page's place, with every step between two stages, so it goes with the page and never jumps.
 import { BUILD, MATH, ORDER, SECURITY } from './content.js';
 import { $, $$, clamp, smooth, lerp, still, css, frame } from './kit.js';
-import { ground } from './ground.js';
 import { onLook, lookPanel, registerLayouts, layoutKeys, setLook, MODES, lookNums, osTheme } from './look.js';
 import { BACKDROPS } from './backdrops.js';
 import { BACKS } from './patterns.js';
@@ -42,15 +41,14 @@ import { field, TONES, FIELDS, RD } from './field.js';
 import { boxWay, PARTS } from './onebox.js';
 import { navLine } from './oneline.js';
 import { SOC } from './inside.js';
-import { macDemo } from './macdemo.js';
+import { macFloat } from './macfloat.js';
 import { artMarkerSeed } from './fp/src/icons/art.js';
 import { treeFrames } from './fp/src/icons/tree.js';
-import { FEED, BOARD_T, setMineTint, setScreenNeg, setHomeDark, setBoardKey, warmFeed, setEdgeWay, STORE_T } from './agent.js';
+import { FEED, BOARD_T, setMineTint, setScreenNeg, setHomeDark, setBoardKey, warmFeed, setEdgeWay, STORE_T, preloadOsPics, preloadScreens, preloadFaces } from './agent.js';
 
 // (round 104) the page's default: every setting as it was kept with "save all as the default" (src/one.default.json, written by the dev server;
 // in a browser a default kept there comes first). What a visitor has not chosen takes its value from it
 import DEF0 from './one.default.json';
-import SHIP from './one.presets.json';   // (round 107) presets that come with the page: in dev, the presets kept in this browser are written there
 let openW = 0, nvKey = '';   // (round 114) how much of the opening is on, 1 at the page's head
 let KEPT = DEF0 || {}; try { const own = JSON.parse(localStorage.getItem('violet-one-default') || 'null'); if (own && own.lay) KEPT = own; } catch { /* private window */ }
 const R = (k, list) => registerLayouts(k, list, KEPT.lay ? KEPT.lay[k] : undefined);
@@ -114,7 +112,7 @@ const T = 6.2832;
   const keep = () => { try { localStorage.setItem('violet-one-setoff', off ? '1' : '0'); } catch { /* private window */ } };
   // (round 190, the owner: "make them a bit more intuitive to use") on a phone one tap on the dot opens the settings themselves (not only their key),
   // a second tap, or closing the settings, puts everything away again: the dot alone. On a wide window the dot shows and hides the keys as before
-  dot.addEventListener('click', () => { const box = document.getElementById('one-set'), key = box && box.querySelector('.one-set-key'), open = box && !box.classList.contains('shut'), phone = innerWidth < 821;
+  dot.addEventListener('click', () => { ensureSettingsUI(); const box = document.getElementById('one-set'), key = box && box.querySelector('.one-set-key'), open = box && !box.classList.contains('shut'), phone = innerWidth < 821;
     if (off) { off = false; put(false); keep(); if (phone && key && !open) key.click(); } else { if (phone && key && open) key.click(); off = true; put(true); keep(); } html.removeAttribute('data-dothint'); });
   addEventListener('violet-setoff', () => { if (!off) { off = true; put(true); keep(); } });
   // the first time on a phone a word says what the dot is, for a few seconds
@@ -128,22 +126,21 @@ const viewLink = (S, clean) => { const q = new URLSearchParams(); for (const [k,
 // as it is now, in a link (with fresh=1, so the browser that opens it shows exactly this, whatever it kept); copied where the browser allows it
 addEventListener('click', async (e) => { const b = e.target instanceof Element && e.target.closest('[data-sharelink]'); if (!b) return; const box = b.closest('.one-share'), out = box.querySelector('.one-share-url'), say = box.querySelector('.one-share-say'), q = new URLSearchParams();
   const url = viewLink({ lay, num, look: lookNums() }, b.dataset.sharelink === 'clean'); void q; out.value = url; out.focus(); out.select(); let ok = false; try { await navigator.clipboard.writeText(url); ok = true; } catch { /* not on a plain http address */ } say.textContent = ok ? 'copied' : 'copy it from the field'; });
-// (round 169, the owner: "remove the beginning auto scroll … on mobile where it switches from the hero page to the missions instantly") on a phone the
-// chapters snap one swipe each; from the opening to the missions the page now goes with the finger instead (no snap while it is above the missions)
-{ const html = document.documentElement, upd = () => { const m = document.getElementById('ch-missions'); if (!m || innerWidth >= 821 || lay.mfirst === 'snap') { delete html.dataset.snapfree; return; } const top = m.getBoundingClientRect().top + scrollY; if (scrollY < top - 2) html.dataset.snapfree = '1'; else delete html.dataset.snapfree; };
-  addEventListener('scroll', upd, { passive: true }); addEventListener('resize', upd); addEventListener('load', upd); setTimeout(upd, 300); }
 // (round 166, the owner: the phone page "with all settings") ?tabs=all shows every tab of the settings on a phone as well, and is kept in this browser; ?tabs=phone goes back
 { const q = new URLSearchParams(location.search).get('tabs'); try { if (q === 'all') localStorage.setItem('violet-one-alltabs', '1'); else if (q === 'phone') localStorage.removeItem('violet-one-alltabs'); if (q === 'all' || localStorage.getItem('violet-one-alltabs') === '1') document.documentElement.dataset.alltabs = '1'; } catch { if (q === 'all') document.documentElement.dataset.alltabs = '1'; } }
 // (round 260) a story kept from an older visit (the team's page, before "tell" was the default) gives way to the default once, so a visitor sees today's page
 { try { const q = new URLSearchParams(location.search); if (!q.has('story') && localStorage.getItem('violet-one-story260') !== '1') { localStorage.setItem('violet-one-story260', '1'); const L0 = JSON.parse(localStorage.getItem('violet-look-10') || '{}'); const want = (KEPT.lay && KEPT.lay.story) || 'tell'; if (L0.story && L0.story !== want) { L0.story = want; localStorage.setItem('violet-look-10', JSON.stringify(L0)); setLook({ story: want }); } } } catch { /* private window */ } }
 const STORY = (() => { const q = new URLSearchParams(location.search).get('story'); if (q === 'new' || q === 'previous' || q === 'tell') return q; try { const s = JSON.parse(localStorage.getItem('violet-look-10') || '{}'); if (s.story === 'new' || s.story === 'previous' || s.story === 'tell') return s.story; } catch { /* private window */ } return (KEPT.lay && KEPT.lay.story) || 'new'; })();
-const STMAC = (() => { const ok = (v) => (v === 'beside' ? 'beside' : 'kit'); const q = new URLSearchParams(location.search).get('stmac'); if (q) return ok(q); try { return ok(JSON.parse(localStorage.getItem('violet-look-10') || '{}').stmac); } catch { return 'kit'; } })();   // (round 227, the owner: "I said I hate this, why do you keep showing me that": only the kit (truffle) and beside are left; anything else stored or linked becomes the kit)
+const STMAC = 'beside';   // (round 268: the Mac app is one floating window, the page's own box beside it (on a phone under it); the kit's slide-through is gone)
 const COMPV = (() => { const q = new URLSearchParams(location.search).get('compileview'); if (q) return q; try { return JSON.parse(localStorage.getItem('violet-look-10') || '{}').compileview || 'screen'; } catch { return 'screen'; } })();
-const TELL = STORY === 'tell', NEW = STORY === 'new' || TELL, PRICE = NEW ? 99 : ORDER.price, BUYKEY = NEW ? ['buy · $99', '/#order', 'hot'] : ['order · $199', '/#order', 'hot'];
+const TELL = STORY === 'tell', NEW = STORY === 'new' || TELL, PRICE = NEW ? 99 : ORDER.price, BUYKEY = NEW ? ['buy · $99', '/checkout-express/live/', 'hot'] : ['order · $199', '/#order', 'hot'];
+// (round 169) on a phone, disable opening snap ONLY when #ch-missions is chapter 1 (story === 'new'), never in CH_TELL where #ch-missions is chapter 6
+{ const html = document.documentElement, upd = () => { const m = !TELL && STORY === 'new' ? document.getElementById('ch-missions') : null; if (!m || innerWidth >= 821 || lay.mfirst === 'snap') { delete html.dataset.snapfree; return; } const top = m.getBoundingClientRect().top + scrollY; if (scrollY < top - 2) html.dataset.snapfree = '1'; else delete html.dataset.snapfree; };
+  addEventListener('scroll', upd, { passive: true }); addEventListener('resize', upd); addEventListener('load', upd); setTimeout(upd, 300); }
 // (round 124, the owner: "as we go through missions a slight tilt to the phone, smoothly; once it is locked on apps it goes through apps, OS, security
 // and just smoothly scrolls down … the OS more in the centre") lock: one place for the three lists, a little turned; the screen point six tenths down
 // at the window's middle, so the OS list is there and the other two near it. The screen's scroll goes with the page between them
-const MCAM = { intro: { s: 1.52, y: -1.5, ry: 0.04 }, lock: { s: 1.14, y: 1.45, ry: 0.2, rx: 0.08 }, apps: { s: 1.8, y: 0, ry: 0.1, rx: 0.04 }, os: { s: 1.8, y: 4.0, ry: 0.1, rx: 0.04 }, security: { s: 1.8, y: 8.3, ry: 0.1, rx: 0.04 } };   /* (round 128, the owner: "zoomed in like this … more like there": apps, os, security near as on the team's page, with a slight turn) */
+const MCAM = { intro: { s: 2.05, y: -1.5, ry: 0.04 }, lock: { s: 1.14, y: 1.45, ry: 0.2, rx: 0.08 }, apps: { s: 2.05, y: 0, ry: 0.1, rx: 0.04 }, os: { s: 2.05, y: 4.0, ry: 0.1, rx: 0.04 }, security: { s: 2.05, y: 8.3, ry: 0.1, rx: 0.04 } };   /* (round 128, the owner: "zoomed in like this … more like there": apps, os, security near as on the team's page, with a slight turn) */
 const CH_PREV = [
   { id: 'phone', nav: 'the phone', h: 'Built different.', p: 'The open-source phone your agent builds.', key: ['order · $199', '/#order', 'hot'], t: [0, 0.5], cam: { s: 0.98, ry: 0.42, rx: 0.03 } },
   { id: 'ask', nav: 'any app', h: 'Any app you want.', p: 'Press the side key twice and say it.', long: 1.15, need: 7.7, t: [0.6, 8.6], cam: { s: 1.26, y: 1.2, ry: 0.3 }, ico: 'messages', side: true },
@@ -167,18 +164,18 @@ const CH_PREV = [
 ];
 // the team's story and words (round 123); the run's times are theirs too
 const CH_NEW = [
-  { id: 'phone', nav: 'the phone', h: 'Built different.', bp: 'Crowdsourced<br>Mathematically secured', p: 'The open-source phone your agent builds.', updates: 1, t: [0, 0.5], cam: { s: 0.98, ry: 0.42, rx: 0.03 } },
+  { id: 'phone', nav: 'the phone', h: 'Built different.', bp: 'Crowdsourced<br>Mathematically secured', p: 'The open-source phone your agent builds.', updates: 1, t: [0, 0.5], cam: { s: 0.98, ry: -0.42, rx: 0.03 } },
   // (sx: the handset's place beside the words' box, for this stage; lock: it stands as the stage says, whatever part the frame is on; gl: how the frame
   // comes to this stage's part, [seconds, how much it swings out on its way], eased at both ends)
   { id: 'missions', nav: 'join the mission', h: 'We’re building Violet together.', p: 'Join the mission.', bp: 'Join the mission.', t: [0, 0], cam: MCAM.intro, o: 0, mission: 0, fr: 2.4, slowIn: 0.6 },   /* (round 149, fr: "it takes long for the window around the missions to find it": the frame runs there 2.4 times as fast) */
   { id: 'missions-apps', nav: 'make the apps', h: 'Make the apps.', p: 'Make something people can use on Violet.', t: [0, 0], cam: MCAM.apps, o: 0, mission: 0, lock: 1 },
   { id: 'missions-os', nav: 'improve the OS', h: 'Improve the OS.', p: 'Make Violet work better, from the keyboard to battery tools.', t: [0, 0], cam: MCAM.os, o: 0, mission: 180, lock: 1 },
   { id: 'missions-security', nav: 'harden the security', h: 'Harden the security.', p: 'Help verify that Violet keeps apps and their data isolated.', key: ['all missions', '/missions/', 'hot tone'], t: [0, 0], cam: MCAM.security, o: 0, mission: 390, lock: 1 },
-  { id: 'ask', nav: 'tell Violet', h: 'Tell Violet.', p: 'Press the side key twice and say it.', long: 1.15, slowIn: 0.75, need: 7.7, t: [0.6, 9.4], rate: 1.14, cam: { s: 1.26, y: 1.2, ry: 0.3 }, ico: 'messages', side: true, marks: [[0, 'agent', 'Agent', 0], [8.7, 'code', 'Code']] },   /* (round 128, the owner: "after the agent ring is moving up it should switch to the code, also when you don't scroll": the stage plays on into the writing; the next stage takes its clock from here) */   /* (round 124: "smoothly scoop up the window to the double tap") */
+  { id: 'ask', nav: 'tell Violet', h: 'Tell Violet.', p: 'Press the side key twice and say it.', long: 1.15, slowIn: 0.75, need: 7.7, t: [0.6, 9.4], rate: 1.14, cam: { s: 1.26, y: 1.2, ry: 0.3 }, ico: 'messages', side: true, marks: [[0, 'agent', 'Violet', 0], [8.7, 'code', 'Code']] },   /* (round 128, the owner: "after the agent ring is moving up it should switch to the code, also when you don't scroll": the stage plays on into the writing; the next stage takes its clock from here) */   /* (round 124: "smoothly scoop up the window to the double tap") */
   // (round 124: "from the agent … the square window should just smoothly expand and move towards the code": no stop on the whole screen between)
   { id: 'write', nav: 'build it together', h: 'You and Violet build it together.', p: 'The coding agent you already use, on your Mac.', need: 15.3, stop: 1, t: [8.6, 16.4], cam: { s: 1.36, y: -0.9, ry: 0.2 }, ico: 'notes', marks: [[0, 'agent', 'Your agent'], [8.7, 'code', 'Code']] },
   { id: 'build', slowIn: 0.75, nav: 'play it', h: 'Play it, improve it.', p: '', need: 17.7, t: [16.6, 21.39], cam: { s: 1.16, ry: 0.1 }, ico: 'build' },
-  { id: 'home', slowIn: 0.75, nav: 'yours for life', h: 'Yours for life.', p: 'No account, no subscription.', bp: 'No account, no subscription.', need: 23.0, t: [21.4, 25.2], cam: { s: 1.3, y: -2.2, ry: 0.24 }, ico: 'pixels', up: -2.7 },   /* (round 124: "too far up, slightly more down towards the centre, and a slight angle") */
+  { id: 'home', slowIn: 0.75, nav: 'you own it', h: 'You own it.', p: 'No account, no subscription.', bp: 'No account, no subscription.', need: 23.0, t: [21.4, 25.2], cam: { s: 1.3, y: -2.2, ry: 0.24 }, ico: 'pixels', up: -2.7 },   /* (round 124: "too far up, slightly more down towards the centre, and a slight angle") */
   { id: 'share', nav: 'share it', h: 'Share it.', p: 'Make your game open source.', t: [25.2, 29.15], need: 29.05, cam: { s: 1.3, y: -2.0, ry: -0.06 }, ico: 'globe', o: 0.25, up: -2.4, marks: [[0, 'app', 'Your app'], [27.1, 'menu', 'Open source it']] },   /* (round 128: "the phone is too high up, can't see the top of it") */
   // (round 124, the owner: "I miss the earn points animation where the app loads in the App Store and the window is around your app … more zoomed in on
   // your app and earning points, then the camera smoothly zooms out and the window expands to the leaderboard window, then the points hit you and you
@@ -188,7 +185,7 @@ const CH_NEW = [
   { id: 'math', nav: 'security', h: 'A new standard in consumer OS security.', p: 'Built by you, secured by math.', t: [50.2, 50.2], cam: { s: 1.02, ry: -0.5, scan: 1, xr: 0.7 }, ico: 'files', badge: 'lock' },
   { id: 'kernel', nav: 'the kernel', h: 'Military-grade kernel.', p: '', long: 1.1, t: [50.2, 50.2], cam: { s: 1.75, ry: -0.2, rx: 0.06, scan: 1, xr: 0.55, focus: 1, pulse: 1, cx: SOC.x, cy: SOC.y, foc: 1 }, sel: 4 },
   { id: 'proof', nav: 'mathematically verified', h: 'Mathematically verified.', p: '', key: ['Verify', 'https://github.com/Immortal-Protocols/VioletOS/blob/main/tools/cap_verify/README.md', 'quiet tone'], t: [50.2, 50.2], cam: { s: 1.05, ry: -0.96, rx: 0.06, scan: 1, xr: 0.85 } },
-  { id: 'order', nav: 'order', h: ORDER.head, p: `$${PRICE}. ${ORDER.has.map((x) => x[0]).join(', ')}.`, key: [`buy · $${PRICE}`, '/#order', 'hot'], t: [0.2, 0.2], cam: { s: 1.08, ry: 0.06, rx: 0.02 }, fit: 1 },   /* (round 240, the owner: "less angled, so you see more of the screen") (fit, round 124: its box stands wholly inside the window) */
+  { id: 'order', nav: 'order', h: ORDER.head, p: `$${PRICE}. ${ORDER.has.map((x) => x[0]).join(', ')}.`, key: [`buy · $${PRICE}`, '/checkout-express/live/', 'hot'], t: [0.2, 0.2], cam: { s: 1.08, ry: 0.06, rx: 0.02 }, fit: 1 },   /* (round 240, the owner: "less angled, so you see more of the screen") (fit, round 124: its box stands wholly inside the window) */
 ];
 // (round 202) the story as the team's page tells it now (tellviolet.com, 8 Dec: the owner: "learn from the way he structured the flow … keep our
 // design, only restructure the story around his narrative"): the phone; security first (a new era, the kernel, verifiable, compiles in seconds,
@@ -199,31 +196,26 @@ const APPLEMARK = '<svg class="ap-mark" viewBox="0 0 17 20" aria-hidden="true"><
 const GHMARK = '<svg class="gh-mark" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>';
 const CH_TELL = (() => { const by = (id, more = {}) => ({ ...CH_NEW.find((c) => c.id === id), ...more }); return [
   by('phone', { scene: 'prompts' }),   /* (round 222, the owner: the first screen, under Built different, is the agent's) */
-  by('math', { h: 'Built for a new era of security and development.', p: 'Built by you, secured by math.', badge: 'lock', t: [0.3, 0.3], mtop: 1 }),
+  by('math', { h: 'A new standard for mobile security and development.', p: 'Built by you, secured by math.', badge: 'lock', t: [0.3, 0.3], mtop: 1 }),
   by('kernel', { h: 'A military-grade kernel.', t: [0.3, 0.3], mtop: 1 }),
   by('proof', { h: 'Mathematically verifiable.', p: 'Open apps can’t reach protected data.', bp: 'Open apps can’t reach protected data.', t: [0.3, 0.3], mtop: 1, sel: 4 }),   /* (round 207: the kernel lit in the accent again) */
-  { id: 'compile', nav: 'compiles in seconds', h: 'Compiles in seconds.', p: '', t: [0, 3.4], rate: 1, wait: 2.2, cam: COMPV === 'x-ray' ? { s: 1.02, ry: -0.42, rx: 0.06, scan: 1, xr: 0.72 } : { s: 1.16, y: 0.2, ry: -0.3, rx: 0.05 }, scene: 'compile', mtop: 1 },
-  { id: 'open-source', mtop: 1, nav: 'open source', h: 'Open source kernel.\nOpen source OS.\nOpen source apps.', p: '', key: [GHMARK + 'GitHub', 'https://github.com/Immortal-Protocols/VioletOS', 'quiet gh tone'], t: [0, 0], cam: { s: 1.06, ry: 0.12, rx: 0.03 }, o: 0.2, mission: 0, wait: 2 },   /* (round 239: held 2 s before the wheel goes on) (round 238, the owner: "there the phone should be a view of the Missions app already, the box round the whole phone") */   /* (round 214: the Store seen nearly straight on; the turn read as weird) */
-  by('missions', { h: 'Join the mission.', p: '', bp: undefined, mtop: 1 }), by('missions-apps'), by('missions-os', { mission: 300 }),
-  by('missions-security', { nav: 'strengthen the security', h: 'Strengthen the security.', mission: 640 }),
-  by('ask', { p: '', bp: undefined, t: [4.3, 9.4], wait: 3.3 })   /* (round 259, the owner: "you can still skip this, make the words Build me a game come in earlier": the agent's view begins just before it is spoken to, and holds until the words are said) */, by('write', { nav: 'build it with Violet', h: 'Build it with Violet.', bp: undefined }),   /* (round 242, the owner: only the words tellviolet.com has: no line under it) */   /* (round 215: the side-key line taken out) */   /* (round 207, the owner: these lines under Build it with Violet) */ by('build', { nav: 'test it', h: 'Test it, improve it.' }),
-  by('home'), by('share', { cam: { s: 1.3, y: -2.0, ry: -0.34 }, o: 0.3, p: 'Open source it to the world.', bp: undefined }),   /* (round 242: tellviolet.com's box has its headline alone) */ by('points', { cam: { s: 1.2, y: 0.8, ry: 0.3 }, o: 0.3, stop: undefined, need: 41.4, bp: undefined, t: [35.9, 43.6] }),   /* (round 264: begun after the Store's add sheet has gone, which went dark across the screen as the stage came) */   /* (round 242, the owner: "we don't have these sub-headings there, only the text that is on tellviolet.com") */ by('rank', { marks: [[0, 'board', 'Leaderboard', 0]] }), by('order', { scene: 'prompts' }),
-  // (round 203, the owner: the Mac app "in the style we have, with the wireframes and boxes next to it") its window stands where the handset stood,
-  // framed and joined to the words like every part; the handset waits, and comes back for the order
-  // (round 214, the owner: "a scroll section, window to window … runs local models and frontier models, free to download, start and build missions
-  // from the Mac app without the phone") one window for each, the page going from one to the next (src/macdemo.js); on a phone the words stand over them
-  { id: 'mac', nav: 'the Mac app', h: 'Build on your Mac.', p: 'Violet Agent is free to download.', key: [APPLEMARK + 'Download for Mac', 'https://tellviolet.com/download/', 'hot'], t: [0.2, 0.2], cam: { s: 0.9, ry: 0.5, rx: 0.04 }, mac: 'open', long: 0.62, mtop: STMAC === 'stack' ? 1 : 0 },
-  { id: 'mac-models', nav: 'local or frontier', h: 'Local or frontier models.', p: 'A model running on your Mac, or ChatGPT and Claude on your own plan.', t: [0.2, 0.2], cam: { s: 0.9, ry: 0.5, rx: 0.04 }, mac: 'models', long: 0.62, mtop: STMAC === 'stack' ? 1 : 0 },
-  { id: 'mac-missions', nav: 'missions from the Mac', h: 'Start missions from your Mac.', p: 'Pick one and your agent builds it.', t: [0.2, 0.2], cam: { s: 0.9, ry: 0.5, rx: 0.04 }, mac: 'missions', long: 0.62, mtop: STMAC === 'stack' ? 1 : 0 },
-  { id: 'mac-build', nav: 'no phone needed', h: 'No phone needed.', p: 'It builds and tests on the emulator, on your Mac.', key: [APPLEMARK + 'Download for Mac', 'https://tellviolet.com/download/', 'quiet'], t: [0.2, 0.2], cam: { s: 0.9, ry: 0.5, rx: 0.04 }, mac: 'build', long: 0.62, mtop: STMAC === 'stack' ? 1 : 0 },
-  by('order', { id: 'order-again', fit: undefined }) ]; })();   /* (round 207: the last screen as it was, the handset turned by the pointer) */   /* (round 203: points no longer holds the page: it was hard to scroll past) */
+  { id: 'compile', nav: 'compiles in seconds', h: 'The first mobile OS that compiles in seconds.', p: '', t: [0, 3.4], rate: 1, wait: 2.2, cam: COMPV === 'x-ray' ? { s: 1.02, ry: -0.42, rx: 0.06, scan: 1, xr: 0.72 } : { s: 1.16, y: 0.2, ry: -0.3, rx: 0.05 }, scene: 'compile', mtop: 1 },
+  { id: 'open-source', mtop: 1, nav: 'open source', h: 'Open source kernel.\nOpen source OS.\nOpen source apps.', p: '', key: [GHMARK + 'GitHub', 'https://github.com/Immortal-Protocols/VioletOS', 'quiet gh tone'], t: [17.2, 21.0], rate: 1, cam: { s: 1.04, ry: 0.78, rx: 0.12, scan: 1, xr: 0.7 }, sel: 4, o: 0.2, wait: 2 },   /* (round 239: held 2 s before the wheel goes on) */
+  by('missions', { h: 'Join the mission.', p: '', bp: undefined, mtop: 1 }), by('missions-apps', { mtop: 1 }), by('missions-os', { mission: 300, mtop: 0 }),
+  by('missions-security', { nav: 'strengthen the security', h: 'Strengthen the security.', key: undefined, mission: 640, mtop: 0 }),
+  by('ask', { p: '', bp: undefined, t: [0.6, 9.4], rate: 1.35, wait: 3.3 })   /* (round 259, the owner: "you can still skip this, make the words Build me a game come in earlier": restored 0.6s start so the side double-tap plays before Build me a game) */, by('write', { nav: 'build it with Violet', h: 'Build it with Violet.', p: 'Locally or with your existing AI subscription.', bp: 'Locally or with your existing AI subscription.' }),   /* (round 242, the owner: only the words tellviolet.com has: no line under it) */   /* (round 215: the side-key line taken out) */   /* (round 207, the owner: these lines under Build it with Violet) */ by('build', { nav: 'test it', h: 'Test it, improve it.' }),
+  by('home'), by('share', { h: 'Open source it.', rate: 2, cam: { s: 1.3, y: -2.0, ry: -0.34 }, o: 0.3, p: 'Open source it to the world.', bp: undefined }),   /* (round 242: tellviolet.com's box has its headline alone) */ by('points', { h: 'Earn points for open sourcing.', cam: { s: 1.2, y: 0.8, ry: 0.3 }, o: 0.3, stop: undefined, need: 41.4, bp: undefined, t: [35.9, 43.6], rate: 2.2 }),   /* (round 264: begun after the Store's add sheet has gone, which went dark across the screen as the stage came) */   /* (round 242, the owner: "we don't have these sub-headings there, only the text that is on tellviolet.com") */ by('rank', { marks: [[0, 'board', 'Leaderboard', 0]] }),
+  by('order', { scene: 'prompts' }),
+  // (round 268) one floating Mac window after Violet phone at the bottom (keeps prompts on the handset while fading out so zero dropped frames)
+  { id: 'mac', nav: 'the Mac app', h: 'Get started now.', p: '', key: [APPLEMARK + 'Download for Mac', 'https://tellviolet.com/download/', 'hot'], t: [0.2, 0.2], scene: 'prompts', cam: { s: 1.0, ry: 0.4, rx: 0.04 }, mac: 'open', mtop: 0 } ]; })();
 const CH = TELL ? CH_TELL : NEW ? CH_NEW : CH_PREV;
 setBoardKey(true);   // (round 124: the leaderboard without its "Pick a mission" key in the new story)
-if (NEW) { const k = document.querySelector('.bar .buy'); if (k) k.innerHTML = '<span>buy</span><b>$99</b>'; }   // (the team's page: buy, $99)
+if (NEW) { const k = document.querySelector('.bar .buy'); if (k) k.innerHTML = '<span>buy</span><b>$99</b>'; }
+else { const k = document.querySelector('.bar .buy'); if (k) k.innerHTML = '<span>order</span><b>$199</b>'; }
 // for every stage: where the words' box of the way "box" stands (parts of the window's width and height), the part of the handset that
 // matters there and its name, how the handset is tilted when it moves with "focus", and the angle the "tour" takes for it (round 87: an
 // angle for what the stage shows: the code looked down on like a page, the game upright, the Store's key from below …)
-const BOX = { phone: [[0.635, 0.4], 'all', 'Violet phone', { s: 0.86, ry: 0.55, rx: 0.16, rz: -0.07 }, { s: 0.98, ry: 0.52, rx: 0.1, rz: -0.04 }], ask: [[0.66, 0.26], 'agent', 'Agent', { rx: 0.04, rz: 0.03 }, { s: 1.26, y: 1.2, ry: 0.12, rx: -0.05 }],
+const BOX = { phone: [[0.635, 0.4], 'all', 'Violet phone', { s: 0.86, ry: 0.55, rx: 0.16, rz: -0.07 }, { s: 0.98, ry: 0.52, rx: 0.1, rz: -0.04 }], ask: [[0.66, 0.26], 'agent', 'Violet', { rx: 0.04, rz: 0.03 }, { s: 1.26, y: 1.2, ry: 0.12, rx: -0.05 }],
   write: [[0.07, 0.3], 'code', 'Code', { rx: -0.06, rz: -0.04 }, { s: 1.5, y: -1.6, ry: -0.3, rx: 0.24, rz: 0.05 }], build: [[0.66, 0.5], 'game', 'Game', { rx: 0.1, rz: 0.06 }, { s: 1.14, ry: 0, rx: 0, rz: 0 }],
   home: [[0.07, 0.5], 'app', 'Your app', { rx: -0.04, rz: -0.03 }, { s: 1.0, y: -0.5, ry: 0.44, rx: 0.12, rz: -0.06 }], share: [[0.66, 0.3], 'add', 'Add to the Store', { rx: 0.02, rz: 0.04 }, { s: 1.46, y: -2.2, ry: 0.2, rx: -0.14 }],
   rank: [[0.07, 0.36], 'screen', 'Leaderboard', { s: 1.32, y: 0, rx: 0.05, rz: 0.03 }, { s: 1.2, ry: 0.2, rx: 0.08 }], points: [[0.07, 0.34], 'screen', 'Points', { s: 1.14, y: 0.3, rx: 0.02, rz: 0 }, { s: 1.15, y: 0.6, ry: -0.36, rx: 0.1, rz: 0.04 }], store: [[0.66, 0.52], 'list', 'Store', { rx: -0.03, rz: 0.03 }, { s: 1.3, y: -0.4, ry: -0.1, rx: 0.22 }],
@@ -233,12 +225,12 @@ const BOX = { phone: [[0.635, 0.4], 'all', 'Violet phone', { s: 0.86, ry: 0.55, 
 // (round 123) the new story's own places, parts and names
 const MACBOX = [[0.67, 0.36], 'mac', 'Violet Agent', { s: 0.9, rx: 0.04, rz: 0 }, { s: 0.9, ry: 0.5, rx: 0.04 }];
 const macB = (name, k = 0) => { const b = [...MACBOX]; b[2] = name; if (STMAC === 'alternate') b[0] = k % 2 ? [0.07, 0.36] : [0.67, 0.36]; return b; };   /* (alternate: the words at the other side of each window) */   /* (round 206: each step names its part of the window) */
-const BOXN = { mac: macB('Violet Agent', 0), 'mac-models': macB('Models', 1), 'mac-missions': macB('Missions', 2), 'mac-build': macB('The emulator', 3), compile: [[0.64, 0.34], 'screen', 'Updates', { s: 1.16, y: 0.2, rx: 0.05, rz: 0.02 }, { s: 1.16, y: 0.2, ry: -0.3, rx: 0.05 }], 'open-source': [[0.64, 0.36], 'all', 'Missions', { s: 1.06, rx: 0.03, rz: 0 }, { s: 1.06, ry: 0.12, rx: 0.03 }], missions: [[0.71, 0.34], 'missionFeed', '', MCAM.intro, MCAM.intro], 'missions-apps': [[0.66, 0.34], 'missionApps', 'Apps', MCAM.apps, MCAM.apps], 'missions-os': [[0.66, 0.34], 'missionOS', 'OS', MCAM.os, MCAM.os], 'missions-security': [[0.66, 0.34], 'missionSecurity', 'Security', MCAM.security, MCAM.security],
+const BOXN = { mac: macB('Violet Agent', 0), 'mac-models': macB('Models', 1), 'mac-missions': macB('Missions', 2), 'mac-build': macB('The emulator', 3), compile: [[0.64, 0.34], '', '', { s: 1.16, y: 0.2, rx: 0.05, rz: 0.02 }, { s: 1.16, y: 0.2, ry: -0.3, rx: 0.05 }], 'open-source': [[0.64, 0.36], '', '', { s: 1.06, rx: 0.03, rz: 0 }, { s: 1.06, ry: 0.12, rx: 0.03 }], missions: [[0.71, 0.34], 'missionFeed', '', MCAM.intro, MCAM.intro], 'missions-apps': [[0.66, 0.34], 'missionApps', 'Apps', MCAM.apps, MCAM.apps], 'missions-os': [[0.66, 0.34], 'missionOS', 'OS', MCAM.os, MCAM.os], 'missions-security': [[0.66, 0.34], 'missionSecurity', 'Security', MCAM.security, MCAM.security],
   home: [[0.07, 0.5], 'app', 'Your app', { rx: 0.06, rz: -0.03 }, { s: 1.0, y: -0.5, ry: 0.44, rx: 0.12, rz: -0.06 }], points: [[0.64, 0.34], 'row', 'Your game', { s: 1.14, y: 0.3, rx: 0.04, rz: 0 }, { s: 1.15, y: 0.6, ry: -0.36, rx: 0.1, rz: 0.04 }],
   proof: [[0.7, 0.3], 'chip', '', { rx: 0.06, rz: 0.02 }, { s: 1.05, y: 0, rx: 0.06 }], order: [[0.58, 0.4], 'all', `$${PRICE}`, { s: 1.1, ry: 0.04, rx: 0.02, rz: 0 }, { s: 1.1, ry: 0.03, rx: 0.02, rz: 0 }] };   /* (round 240: less turned, more of the screen) */   /* (round 238, the owner: "the phone is kind of too much leaning and too small ... more frontal") */
 BOXN['order-again'] = BOXN.order;
 CH.forEach((c) => { const [say, part, pname, b, tour] = (NEW && BOXN[c.id]) || BOX[c.id]; Object.assign(c, { say, part, pname, b, tour }); });
-const N = CH.length, K1 = CH.findIndex((c) => c.side), MATHI = CH.findIndex((c) => c.id === 'math'), SHI = CH.findIndex((c) => c.id === 'shield'), SECL = SHI >= 0 ? SHI : CH.findIndex((c) => c.id === 'proof'),   /* (SECL: the last of security's stages; the new story ends it with the proof) */ plain = (s) => s.replace(/<[^>]+>/g, '');
+const N = CH.length, K1 = CH.findIndex((c) => c.side), MATHI = CH.findIndex((c) => c.id === 'math'), SHI = CH.findIndex((c) => c.id === 'shield'), SECL = SHI >= 0 ? SHI : CH.findIndex((c) => c.id === 'proof'), OSI = CH.findIndex((c) => c.id === 'open-source'),   /* (SECL: the last of security's stages; the new story ends it with the proof) */ plain = (s) => s.replace(/<[^>]+>/g, '');
 const words = (s) => s.split(' ').map((w, i) => `<span class="w" style="--i:${i}">${w}</span>`).join(' ');
 const key = (c) => (c.key ? `<a class="key ${c.key[2] || ''}" href="${c.key[1]}">${c.key[0]}</a>` : '');
 
@@ -264,7 +256,13 @@ const CAMS = {
   macro: CH.map((c, k) => ({ ...focusOf(c, 1.32, 2.2), ry: c.cam.ry + (k && k < MATHI ? 0.3 * Math.sin(k * 2.1) : 0) })),
 };
 
-ground(); backdrop(0.55); lookPanel();
+let lookBgMounted = false, lookBgLoading = false;
+function ensureLookBackdrop() {
+  if (lookBgMounted || lookBgLoading) return;
+  lookBgLoading = true;
+  backdrop(0.55);
+  import('./ground.js').then(({ ground }) => { lookBgMounted = true; ground(); }).catch(() => { lookBgLoading = false; });
+}
 { const bar = $('.bar'), set = () => bar.classList.toggle('over', scrollY > 8); addEventListener('scroll', set, { passive: true }); set(); }
 
 // ── the page: a stretch of scroll for every stage; the words stand fixed and change with the stage (the running text is in the stage's own
@@ -328,17 +326,26 @@ const rowHtml = (r) => { const [x, only] = Array.isArray(r) ? r : [r, ''], oc = 
   if (x === '!ink') return '<label class="set-r" data-h="!ink"><span class="set-l">own colour</span><span class="set-c"><input type="color" id="one-ink" value="#ffffff"></span></label>';
   if (x[0] === '#') { const [k, name, min, max, step] = NUMS.find((n) => n[0] === x.slice(1)); return `<label class="set-r${oc}" data-h="${k}"><span class="set-l">${name}</span><span class="set-c"><input type="range" data-n="${k}" min="${min}" max="${max}" step="${step}" value="${num[k]}"><output>${num[k]}</output></span></label>`; }
   return `<div class="set-r${oc}" data-h="${x}"><span class="set-l">${LABEL[x] || x}</span><div class="layouts named" data-layouts="${x}" data-label="${LABEL[x] || x}"></div></div>`; };
-const setHtml = `<div class="set-top"><button type="button" class="one-set-key" aria-expanded="false">settings</button><div class="layouts named" data-layouts="way" data-label="way"></div><button type="button" class="set-side" aria-label="Move the settings to the other side of the window">move</button></div>
+const buildSetHtml = () => `<div class="set-top"><button type="button" class="one-set-key" aria-expanded="false">settings</button><div class="layouts named" data-layouts="way" data-label="way"></div><button type="button" class="set-side" aria-label="Move the settings to the other side of the window">move</button></div>
   <div class="set-body"><div class="set-tabs" role="tablist">${[...PANEL.map((t) => t[0]), 'presets'].map((t) => `<button type="button" role="tab" data-tab="${t}">${t}</button>`).join('')}</div>
   ${PANEL.map(([tab, gs]) => `<div class="set-pane" data-pane="${tab}">${gs.map(([name, only, rows]) => `<section class="set-g${only ? ` only-${only}` : ''}"><h3>${name}</h3>${rows.map(rowHtml).join('')}</section>`).join('')}</div>`).join('')}
   <div class="set-pane" data-pane="presets"><section class="set-g"><h3>This view as a link</h3><div class="one-share"><button type="button" data-sharelink>make a link to this view</button><button type="button" data-sharelink="clean">… without the settings</button><input class="one-share-url" readonly aria-label="Link to this view" placeholder="the link comes here"><span class="one-share-say" aria-live="polite"></span></div></section><section class="set-g"><h3>Default</h3><div class="one-def"><button type="button" data-default>save all as the default</button><button type="button" data-todefault>back to the default</button><span class="one-def-say" aria-live="polite"></span></div></section><section class="set-g"><h3>Ready-made</h3><div class="one-pre-list set-built"></div></section><section class="set-g"><h3>Yours</h3><div class="one-pre"><span class="one-pre-list"></span><input type="text" maxlength="18" placeholder="name it" aria-label="Name of the preset"><button type="button" data-save>save</button></div></section></div><p class="set-help" aria-live="polite"></p></div>`;
-$('#one').innerHTML = CH.map((c) => `<section class="one-ch" id="ch-${c.id}" aria-label="${c.nav}"${c.long ? ` style="--long:${c.long}"` : ''}>
-    <p class="one-run">${words(c.h)}${c.ico ? ` <canvas class="w one-ic" data-px="${c.ico}" width="64" height="64" aria-hidden="true"></canvas>` : ''} ${words(plain(TELL ? String(c.bp ?? c.p).replace(/<br\s*\/?>/g, ' ') : c.p))}${c.key ? ` <a class="key w ${c.key[2] || ''}" href="${c.key[1]}">${c.key[0]}</a>` : ''}</p></section>`).join('')
-  + `<div class="one-caps">${CH.map((c, i) => { const h = c.big ? `<span class="h-std">${words(c.h)}</span><span class="h-big">${words(c.big)}</span>` : words(c.h); return `<div class="one-say" data-i="${i}">${i ? `<h2>${h}</h2>` : `<h1>${h}</h1>`}<p>${c.p}</p>${key(c)}</div>`; }).join('')}</div>`
-  + `<div class="one-arc"><i class="arc-ring"></i>${Array.from({ length: (N - 1) * 4 + 1 }, (_, j) => `<span class="arc-tk${j % 4 ? ' minor' : ''}" data-d="${j / 4}"><i></i></span>`).join('')}${CH.map((c, i) => `<div class="arc-it" data-i="${i}"><div class="arc-in"><a href="#ch-${c.id}"><h2>${c.h}</h2></a><div class="arc-more"><p>${c.p}</p>${key(c)}</div></div></div>`).join('')}</div>`
-  + '<div class="one-box" id="one-box"></div>'
-  + `<ol class="one-pills">${CH.map((c, i) => `<li data-i="${i}"><a href="#ch-${c.id}"><b>${c.nav}</b><span><strong>${c.h}</strong><em>${plain(c.p)}</em></span></a></li>`).join('')}</ol>`
-  + `<div class="one-set" id="one-set">${setHtml}</div>`;
+const oneHost = $('#one');
+{
+  const preSecs = $$('.one-ch', oneHost);
+  const canReuse = preSecs.length === CH.length && CH.every((c, k) => preSecs[k].id === `ch-${c.id}`);
+  const runHtml = (c) => `<p class="one-run">${words(c.h)}${c.ico ? ` <canvas class="w one-ic" data-px="${c.ico}" width="64" height="64" aria-hidden="true"></canvas>` : ''} ${words(plain(TELL ? String(c.bp ?? c.p).replace(/<br\s*\/?>/g, ' ') : c.p))}${c.key ? ` <a class="key w ${c.key[2] || ''}" href="${c.key[1]}">${c.key[0]}</a>` : ''}</p>`;
+  const restHtml = `<div class="one-caps">${CH.map((c, i) => { const h = c.big ? `<span class="h-std">${words(c.h)}</span><span class="h-big">${words(c.big)}</span>` : words(c.h); return `<div class="one-say" data-i="${i}">${i ? `<h2>${h}</h2>` : `<h1>${h}</h1>`}<p>${c.p}</p>${key(c)}</div>`; }).join('')}</div>`
+    + `<div class="one-arc"><i class="arc-ring"></i>${Array.from({ length: (N - 1) * 4 + 1 }, (_, j) => `<span class="arc-tk${j % 4 ? ' minor' : ''}" data-d="${j / 4}"><i></i></span>`).join('')}${CH.map((c, i) => `<div class="arc-it" data-i="${i}"><div class="arc-in"><a href="#ch-${c.id}"><h2>${c.h}</h2></a><div class="arc-more"><p>${c.p}</p>${key(c)}</div></div></div>`).join('')}</div>`
+    + '<div class="one-box" id="one-box"></div>'
+    + `<ol class="one-pills">${CH.map((c, i) => `<li data-i="${i}"><a href="#ch-${c.id}"><b>${c.nav}</b><span><strong>${c.h}</strong><em>${plain(c.p)}</em></span></a></li>`).join('')}</ol>`;
+  if (canReuse) {
+    preSecs.forEach((sec, k) => { const c = CH[k]; sec.setAttribute('aria-label', c.nav); if (c.long) sec.style.setProperty('--long', String(c.long)); else sec.style.removeProperty('--long'); sec.innerHTML = runHtml(c); });
+    oneHost.insertAdjacentHTML('beforeend', restHtml);
+  } else {
+    oneHost.innerHTML = CH.map((c) => `<section class="one-ch" id="ch-${c.id}" aria-label="${c.nav}"${c.long ? ` style="--long:${c.long}"` : ''}>${runHtml(c)}</section>`).join('') + restHtml;
+  }
+}
 // (round 202, the owner: "below the order, a small arrow that says you can scroll further; then, as short as the rest, the Mac companion app with
 // a demo of how it works (open it, connect your Violet phone, start building with your own tools or the frontier models) and its download; then
 // the order once more, with the phone") After the story (story "tell"): the Mac app comes up over the page like a sheet; the order after it stands
@@ -350,8 +357,7 @@ const MACFOCUS = [[0.33, 0.22, 0.95, 0.72], [0.39, 0.34, 0.61, 0.73], [0.55, 0.8
 window.__macFocus = MACFOCUS;
 const MACSTEPS = [['open', 'Open Violet Agent.', 'On your Mac, free.'], ['connect', 'Connect your Violet phone.', 'Scan its code once.'],
   ['build', 'Start building.', 'With a model on your Mac, or the AI you already use: ChatGPT, Claude, Codex.'], ['apps', 'It lands on your phone.', 'Every app you make, in one place.']];
-if (TELL) { document.body.insertAdjacentHTML('beforeend', `<a class="st-more" href="#ch-mac" aria-label="On to the Mac app"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></a>
-`); macDemoApi = macDemo(document.body, CH.filter((c) => c.mac).map((c) => ({ h: c.h, p: c.p, key: c.key, id: c.id }))); macWhite = document.createElement('div'); macWhite.className = 'mw-white'; macWhite.setAttribute('aria-hidden', 'true'); macDemoApi.el.before(macWhite);   /* (kit: the white the section goes over to, as a layer that comes with the section) */ window.__macRect = macDemoApi.focus; }   /* (round 210: the window plays its demo on its own; the frame goes round all of it) */ macWin = document.querySelector('.st-macwin'); moreEl = document.querySelector('.st-more'); stageEl = document.getElementById('stage');   /* (round 206: the app's window, live: src/macdemo.js) */
+if (TELL) { macDemoApi = macFloat(document.body); window.__macRect = macDemoApi.focus; }   /* (round 268: one window, floating; src/macfloat.js) */ macWin = macDemoApi ? macDemoApi.el : null; moreEl = document.querySelector('.st-more'); stageEl = document.getElementById('stage');   /* (round 206: the app's window, live: src/macfloat.js) */
 const STMENU = [['FAQ', 'https://tellviolet.com/about-violet/', 'about Violet'], ['Mac app', 'https://tellviolet.com/download/', 'macOS, free'], ['GitHub', 'https://github.com/Immortal-Protocols/VioletOS', 'the source']];   // (the team's page: About Violet answers the questions; there is no FAQ page of its own)
 // (round 195) the kit page's header for Studio: a menu (three squares) in the bar that opens the list of the stages; shown only with the design studio
 // (round 220, the owner: "next to the buy button the exact animation of the Christmas thing … then redesign it in our icon style, the rough marker")
@@ -360,75 +366,122 @@ const STMENU = [['FAQ', 'https://tellviolet.com/about-violet/', 'about Violet'],
 { const bar = document.querySelector('.bar'), buy = bar && bar.querySelector('.key.buy'); if (buy) {
     // (round 221, the owner: "the Christmas tree should be the one we already designed … the snow not circles, it is not in our rough design … give me
     // 3 options") the tree is his (src/fp/src/icons/tree.js, ten frames of the wind), each frame drawn by the OS's marker; the flakes are drawn by it too
-    const TF = treeFrames(10).map((d, k) => artMarkerSeed(d, [], k % 3).m), FLAKE = artMarkerSeed('M50 33 L50 67 M35 41 L65 59 M35 59 L65 41', [], 2).m, MOUND = artMarkerSeed('M2 93 C 24 90 40 83 58 82 C 76 81 88 87 98 93', [], 4).m;
+    const TF = treeFrames(10).map((d, k) => {
+      const starEnd = d.indexOf('Z') + 1;
+      const tree = artMarkerSeed(d.slice(starEnd).trim(), [], k % 3).m;
+      const star = artMarkerSeed(d.slice(0, starEnd), [], k % 3).m;
+      return `<g class="st-pine">${tree}</g><g class="st-star">${star}</g>`;
+    }), FLAKE = artMarkerSeed('M50 33 L50 67 M35 41 L65 59 M35 59 L65 41', [], 2).m, MOUND = artMarkerSeed('M2 93 C 24 90 40 83 58 82 C 76 81 88 87 98 93', [], 4).m;
     const tree = (cls) => `<span class="st-tf ${cls}">${TF.map((m, k) => `<svg viewBox="0 0 100 100" style="--k:${k}" aria-hidden="true">${m}</svg>`).join('')}</span>`;
-    const flakes = (n) => Array.from({ length: n }, (_, i) => `<svg class="st-fl" viewBox="30 30 40 40" style="--x:${((i * 37) % 90) + 3}%;--fall:${(5.4 + ((i * 7) % 9) * 0.35).toFixed(2)}s;--phase:-${((i * 13) % 70) / 10}s;--spin:${i % 2 ? 1 : -1}" aria-hidden="true">${FLAKE}</svg>`).join('');
+    const h01 = (i, s) => { const x = Math.sin((i + 1) * 12.9898 + s * 78.233) * 43758.5453; return x - Math.floor(x); };
+    const flakes = (n) => Array.from({ length: n }, (_, i) => { const fall = 4.4 + h01(i, 1) * 3.8, phase = -((i + h01(i, 2) * 0.85) / n) * fall, x = 4 + ((i + h01(i, 3) * 0.7) / n) * 88, sway = (h01(i, 4) - 0.5) * 9, sc = 0.65 + h01(i, 5) * 0.45; return `<svg class="st-fl" viewBox="30 30 40 40" style="--x:${x.toFixed(1)}%;--fall:${fall.toFixed(2)}s;--phase:${phase.toFixed(2)}s;--sway:${sway.toFixed(1)}px;--sc:${sc.toFixed(2)};--spin:${i % 2 ? 1 : -1}" aria-hidden="true">${FLAKE}</svg>`; }).join('');
     const xfl = (n) => Array.from({ length: n }, (_, i) => `<i class="holiday-flake" style="--x:${((i * 37) % 92) + 4}%;--fall:${(5.9 + ((i * 7) % 9) * 0.3).toFixed(2)}s;--phase:-${((i * 13) % 80) / 10}s"></i>`).join('');
     const HILL = artMarkerSeed('M2 94 C 16 62 34 40 52 40 C 70 40 86 60 98 92', [], 5).m;
-    buy.insertAdjacentHTML('beforebegin', `<span class="st-tree" aria-hidden="true"><span class="st-v st-v-hill"><svg class="st-hill" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="st-hill-fill" d="M2 96 C 16 62 34 41 52 41 C 70 41 86 60 98 94 L98 100 L2 100 Z"/>${HILL}</svg>${tree('st-tf-hill')}${flakes(9)}</span><span class="st-v st-v-snow">${tree('st-tf-snow')}<svg class="st-mound" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${MOUND}</svg>${flakes(7)}</span><span class="st-v st-v-tree">${tree('')}${flakes(5)}</span><span class="st-v st-v-tile">${tree('')}${flakes(4)}</span><span class="st-v st-v-exact"><span class="buy-holiday-tree">${xfl(21)}<i class="holiday-mound"></i></span></span></span>`); } }
+    buy.insertAdjacentHTML('beforebegin', `<span class="st-tree" aria-hidden="true"><span class="st-v st-v-hill"><svg class="st-hill" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="st-hill-fill" d="M2 96 C 16 62 34 41 52 41 C 70 41 86 60 98 94 L98 100 L2 100 Z"/>${HILL}</svg>${tree('st-tf-hill')}${flakes(16)}</span><span class="st-v st-v-snow">${tree('st-tf-snow')}<svg class="st-mound" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${MOUND}</svg>${flakes(14)}</span><span class="st-v st-v-tree">${tree('')}${flakes(11)}</span><span class="st-v st-v-tile">${tree('')}${flakes(10)}</span><span class="st-v st-v-exact"><span class="buy-holiday-tree">${xfl(27)}<i class="holiday-mound"></i></span></span></span>`); const slot = bar.querySelector('.hero-tree-slot'); if (slot) slot.remove(); } }
 { const bar = document.querySelector('.bar'); if (bar) { bar.insertAdjacentHTML('beforeend', `<button type="button" class="st-menu" aria-expanded="false" aria-label="More: FAQ, the Mac app, GitHub"><i></i><i></i><i></i></button><nav class="st-list" hidden>${STMENU.map(([t, u, d]) => `<a href="${u}"${/^https?:/.test(u) ? ' target="_blank" rel="noopener"' : ''}><span>${t}</span><small>${d}</small></a>`).join('')}</nav>`);   /* (round 202, the owner: "I don't want the chapters, just a link to the FAQ, to the Mac companion app to download it, and to the GitHub") */
   const b = bar.querySelector('.st-menu'), l = bar.querySelector('.st-list'), shut = () => { l.hidden = true; b.setAttribute('aria-expanded', 'false'); };
   b.addEventListener('click', () => { const open = l.hidden; l.hidden = !open; b.setAttribute('aria-expanded', String(open)); }); l.addEventListener('click', (e) => { if (e.target.closest('a')) shut(); }); addEventListener('keydown', (e) => { if (e.key === 'Escape') shut(); }); addEventListener('pointerdown', (e) => { if (!bar.contains(e.target)) shut(); }); } }
 $('#one-nav').innerHTML = `<ol>${CH.map((c) => `<li><a href="#ch-${c.id}"><span>${c.nav}</span><i></i></a></li>`).join('')}</ol>`;
 const secs = $$('.one-ch'), links = $$('#one-nav a'), navOl = $('#one-nav ol'), navLi = $$('#one-nav li'), says = $$('.one-say'), pills = $$('.one-pills li'), pol = $('.one-pills');
-// the settings open with their key (and stay as they were left); a link with ?set=1 opens the page with them
-if (innerWidth < 821) document.body.append($('#one-set'));   // (round 113, on a phone: out of the page's layer, so its key can lie ON the bar; under the bar's blur it could not be pressed)
-{ const boxEl = $('#one-set'), k = $('.one-set-key', boxEl), q = new URLSearchParams(location.search).get('set'); let open = q ? q !== '0' : false; try { if (!q && localStorage.getItem('violet-one-set') === '1') open = true; } catch { /* private window */ }
+if (TELL) {
+  const openingScenes = secs.slice(0, secs.findIndex((section) => section.id === 'ch-missions'));
+  let gesture;
+  addEventListener('touchstart', (event) => {
+    gesture = null;
+    if (innerWidth >= 821 || lay.design !== 'studio' || lay.msnap !== 'page' || event.touches.length !== 1 ||
+        (event.target instanceof Element && event.target.closest('input, textarea, select, button, form, .hero-updates, .hu-field, .one-set, dialog, .st-macwin'))) return;
+    const scene = openingScenes.findIndex((section) => Math.abs(section.getBoundingClientRect().top) < 6);
+    if (scene < 0) return;
+    const { clientX, clientY } = event.touches[0];
+    gesture = { scene, clientX, clientY, upward: false };
+  }, { passive: true });
+  addEventListener('touchmove', (event) => {
+    if (!gesture || event.touches.length !== 1 || !event.cancelable) { gesture = null; return; }
+    const { clientX, clientY } = event.touches[0];
+    const distance = gesture.clientY - clientY;
+    if (!gesture.upward && (distance < 0 || Math.abs(clientX - gesture.clientX) > Math.abs(distance))) {
+      gesture = null;
+      return;
+    }
+    if (distance > 0 || gesture.upward) {
+      event.preventDefault();
+      gesture.upward = true;
+    }
+  }, { passive: false });
+  addEventListener('touchend', (event) => {
+    const swipe = gesture;
+    gesture = null;
+    if (!swipe?.upward || swipe.clientY - event.changedTouches[0].clientY < 24) return;
+    const next = secs[swipe.scene + 1];
+    if (next) next.scrollIntoView({ block: 'start', behavior: still ? 'instant' : 'smooth' });
+  }, { passive: true });
+  addEventListener('touchcancel', () => { gesture = null; }, { passive: true });
+}
+// Initialize saved custom highlight & ink colors even before settings panel mounts
+{ if (/^#[0-9a-f]{6}$/i.test(KEPT.hi || '')) hiOwn = KEPT.hi; try { hiOwn = localStorage.getItem('violet-one-hi') || hiOwn; } catch { /* private window */ }
+  let own = /^#[0-9a-f]{6}$/i.test(KEPT.ink || '') ? KEPT.ink : '#ffffff'; try { own = localStorage.getItem('violet-one-ink') || own; } catch { /* private window */ } const q2 = new URLSearchParams(location.search).get('inkc'); if (q2 && /^[0-9a-f]{6}$/i.test(q2)) own = `#${q2}`; document.documentElement.style.setProperty('--tc-own', own); }
+let settingsMounted = false, shipLoaded = false, SHIP = null;
+function ensureSettingsUI() {
+  if (settingsMounted) return;
+  settingsMounted = true;
+  lookPanel();
+  const boxEl = document.createElement('div'); boxEl.className = 'one-set'; boxEl.id = 'one-set'; boxEl.innerHTML = buildSetHtml();
+  if (innerWidth < 821) document.body.append(boxEl); else oneHost.append(boxEl);
+  layoutKeys(boxEl);
+  const k = $('.one-set-key', boxEl), q = new URLSearchParams(location.search).get('set'); let open = q ? q !== '0' : false; try { if (!q && localStorage.getItem('violet-one-set') === '1') open = true; } catch { /* private window */ }
   const put = () => { boxEl.classList.toggle('shut', !open); k.setAttribute('aria-expanded', String(open)); k.textContent = open ? 'close' : 'settings'; }; put();
-  // the leaves: one is open (kept from visit to visit)
   { let tab = 'words'; try { tab = localStorage.getItem('violet-one-tab') || tab; } catch { /* private window */ } if (innerWidth < 821 && tab !== 'presets') tab = 'mobile'; const tabs = $$('[data-tab]', boxEl), panes = $$('[data-pane]', boxEl);
-    const setTab = (t) => { if (!panes.some((x) => x.dataset.pane === t)) t = 'words'; tabs.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === t))); panes.forEach((x) => { x.hidden = x.dataset.pane !== t; }); try { localStorage.setItem('violet-one-tab', t); } catch { /* private window */ } };
+    const setTab = (t) => { if (!panes.some((x) => x.dataset.pane === t)) t = 'words'; tabs.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === t))); panes.forEach((x) => { x.hidden = x.dataset.pane !== t; }); try { localStorage.setItem('violet-one-tab', t); } catch { /* private window */ } if (t === 'presets') loadShipPresets(); };
     setTab(tab); boxEl.addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) setTab(b.dataset.tab); }); }
-  // (round 201, the owner: "changing backgrounds in the settings doesn't change the website's background, only the colour of the settings") a
-  // choice in the background tab while Studio stands on its own ground (stone, grain, white) puts Studio on the page's ground, so it is seen
   { const BG = new Set(PANEL.find(([t]) => t === 'background')[1].flatMap(([, , rows]) => rows.map((r) => String(Array.isArray(r) ? r[0] : r).replace(/^[#!]/, ''))));
-    const toPage = (k) => { if (BG.has(k) && lay.design === 'studio' && (lay.stground || 'page') !== 'page') setLook({ stground: 'page' });
-      // a tone colours a sheet with a surface: on a flat ground (white, paper, black, the look) it would not be seen, so the ground becomes the sheet
-      if ((k === 'tone' || k === 'lookfx') && groundSpec(lay).kind !== 'field') setLook({ ground: FIELDS.includes('matte') ? 'matte' : FIELDS[0] }); };
-    boxEl.addEventListener('click', (e) => { const b = e.target.closest('[data-v]'), k = b && b.parentElement && b.parentElement.dataset.k; if (k) toPage(k); }, true);
-    boxEl.addEventListener('input', (e) => { const k = e.target.dataset && e.target.dataset.n; if (k) toPage(k); }, true); }
-  // what a setting does stands at the panel's foot while the pointer (or the keyboard) is on it
+    const toPage = (k2) => { if (BG.has(k2) && lay.design === 'studio' && (lay.stground || 'page') !== 'page') setLook({ stground: 'page' });
+      if ((k2 === 'tone' || k2 === 'lookfx') && groundSpec(lay).kind !== 'field') setLook({ ground: FIELDS.includes('matte') ? 'matte' : FIELDS[0] }); };
+    boxEl.addEventListener('click', (e) => { const b = e.target.closest('[data-v]'), k2 = b && b.parentElement && b.parentElement.dataset.k; if (k2) toPage(k2); }, true);
+    boxEl.addEventListener('input', (e) => { const k2 = e.target.dataset && e.target.dataset.n; if (k2) toPage(k2); }, true); }
   { const help = $('.set-help', boxEl), say = (e) => { const r = e.target.closest('[data-h]'), top = e.target.closest('.set-top .layouts'); help.textContent = r ? HELP[r.dataset.h] || '' : top ? HELP.way : help.textContent; }; boxEl.addEventListener('mouseover', say); boxEl.addEventListener('focusin', say); help.textContent = 'Point at a setting to read what it does.'; }
-  // the panel stands at the left or the right of the window (kept), so it need not lie over what is being judged
   { let right = false; try { right = localStorage.getItem('violet-one-side') === 'r'; } catch { /* private window */ } boxEl.classList.toggle('right', right); $('.set-side', boxEl).addEventListener('click', () => { right = !right; boxEl.classList.toggle('right', right); try { localStorage.setItem('violet-one-side', right ? 'r' : 'l'); } catch { /* private window */ } }); }
-  k.addEventListener('click', () => { open = !open; put(); try { localStorage.setItem('violet-one-set', open ? '1' : '0'); } catch { /* private window */ } if (!open && innerWidth < 821) dispatchEvent(new Event('violet-setoff')); });   /* (round 190: on a phone, closing the settings puts the keys away too) */
-  // a slider: its number is put on the page at once and kept; pressed twice, it goes back to what it was at first
-  const keep = (el, v) => { const k2 = el.dataset.n; num[k2] = v; if (k2 === 'mfb') document.documentElement.toggleAttribute('data-noblur', !v); $$(`input[data-n="${k2}"]`, boxEl).forEach((x) => { x.value = v; x.nextElementSibling.textContent = v; }); document.documentElement.style.setProperty(`--n-${k2}`, v); try { localStorage.setItem('violet-one-num', JSON.stringify(num)); } catch { /* private window */ } arcAt = runAt = ''; requestAnimationFrame(measure); box.resize(); if (/^(gblur|gdim|rdz|rdf|rdk|msz|mam|msp|ghue|gsat|glit|gang|gdep|mgr)$/.test(k2)) setLook(/^rd[fk]$/.test(k2) && lay.rdlook !== 'own' ? { rdlook: 'own' } : {}); };
+  k.addEventListener('click', () => { open = !open; put(); if (open) loadShipPresets(); try { localStorage.setItem('violet-one-set', open ? '1' : '0'); } catch { /* private window */ } if (!open && innerWidth < 821) dispatchEvent(new Event('violet-setoff')); });
+  const keep = (el, v) => { const k2 = el.dataset.n; num[k2] = v; if (k2 === 'mfb') document.documentElement.toggleAttribute('data-noblur', !v); $$(`input[data-n="${k2}"]`, boxEl).forEach((x) => { x.value = v; x.nextElementSibling.textContent = v; }); document.documentElement.style.setProperty(`--n-${k2}`, v); try { localStorage.setItem('violet-one-num', JSON.stringify(num)); } catch { /* private window */ } arcAt = runAt = ''; requestAnimationFrame(measure); box.resize(); if (/^(gblur|gdim|rdz|rdf|rdk|msz|mam|msp|ghue|gsat|glit|gang|gdep|mgr|mgd)$/.test(k2)) setLook(/^rd[fk]$/.test(k2) && lay.rdlook !== 'own' ? { rdlook: 'own' } : {}); };
   boxEl.addEventListener('input', (e) => { const el = e.target.closest('input[data-n]'); if (el) keep(el, +el.value); });
-  // the words' own colour: chosen with the system's colour well; choosing one sets "text colour" to "own"
-  { const well = $('#one-hi', boxEl); if (/^#[0-9a-f]{6}$/i.test(KEPT.hi || '')) hiOwn = KEPT.hi; try { hiOwn = localStorage.getItem('violet-one-hi') || hiOwn; } catch { /* private window */ } well.value = hiOwn;
+  { const well = $('#one-hi', boxEl); well.value = hiOwn;
     well.addEventListener('input', () => { hiOwn = well.value; try { localStorage.setItem('violet-one-hi', hiOwn); } catch { /* private window */ } if (lay.hi === 'own') setLook({ hi: 'red' }); setLook({ hi: 'own' }); }); }
-  { const well = $('#one-ink', boxEl); let own = /^#[0-9a-f]{6}$/i.test(KEPT.ink || '') ? KEPT.ink : '#ffffff'; try { own = localStorage.getItem('violet-one-ink') || own; } catch { /* private window */ } const q2 = new URLSearchParams(location.search).get('inkc'); if (q2 && /^[0-9a-f]{6}$/i.test(q2)) own = `#${q2}`; well.value = own; document.documentElement.style.setProperty('--tc-own', own);
+  { const well = $('#one-ink', boxEl); let own = /^#[0-9a-f]{6}$/i.test(KEPT.ink || '') ? KEPT.ink : '#ffffff'; try { own = localStorage.getItem('violet-one-ink') || own; } catch { /* private window */ } const q2 = new URLSearchParams(location.search).get('inkc'); if (q2 && /^[0-9a-f]{6}$/i.test(q2)) own = `#${q2}`; well.value = own;
     well.addEventListener('input', () => { document.documentElement.style.setProperty('--tc-own', well.value); try { localStorage.setItem('violet-one-ink', well.value); } catch { /* private window */ } if (lay.ink !== 'own') setLook({ ink: 'own' }); }); }
   boxEl.addEventListener('dblclick', (e) => { const el = e.target.closest('input[data-n]'); if (el) keep(el, NUMS.find((n) => n[0] === el.dataset.n)[5]); });
-  // presets (round 89): the page's settings as they stand, under a name, kept in this browser. A press on a name sets them all; × forgets it
-  const pre = $('.one-pre', boxEl), list = $('.one-pre-list', pre), nameEl = $('input', pre); let PRE = {}, OWN = {}; try { OWN = JSON.parse(localStorage.getItem('violet-one-presets') || '{}'); } catch { /* private window */ } PRE = { ...(SHIP || {}), ...OWN };
-  // (dev only) presets of this browser that the project does not have yet go into src/one.presets.json; a saved one is written, a forgotten one taken out
+  const pre = $('.one-pre', boxEl), list = $('.one-pre-list', pre), nameEl = $('input', pre); let PRE = {}, OWN = {}; try { OWN = JSON.parse(localStorage.getItem('violet-one-presets') || '{}'); } catch { /* private window */ } PRE = { ...OWN };
   const ship = (body) => { if (import.meta.env && import.meta.env.DEV) fetch('/__presets', { method: 'POST', body: JSON.stringify(body) }).catch(() => {}); };
-  { const miss = Object.fromEntries(Object.entries(OWN).filter(([n, v]) => v && v.lay && !(SHIP && SHIP[n]))); if (Object.keys(miss).length) ship({ set: miss }); }
   const esc = (t) => t.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch])), store = () => { try { localStorage.setItem('violet-one-presets', JSON.stringify(PRE)); } catch { /* private window */ } };
   const show = () => { list.innerHTML = Object.keys(PRE).map((n) => `<span class="one-pre-it"><button type="button" data-p="${esc(n)}">${esc(n)}</button><a class="one-pre-view" href="${esc(viewLink(PRE[n], true))}" target="_blank" rel="noopener" aria-label="Open the preset ${esc(n)} as a visitor sees it">view</a><button type="button" data-x="${esc(n)}" aria-label="Forget the preset ${esc(n)}">×</button></span>`).join(''); }; show();
+  function loadShipPresets() {
+    if (shipLoaded) return;
+    shipLoaded = true;
+    import('./one.presets.json').then((mod) => {
+      SHIP = mod.default || mod || {};
+      PRE = { ...SHIP, ...OWN, ...PRE };
+      const miss = Object.fromEntries(Object.entries(OWN).filter(([n, v]) => v && v.lay && !SHIP[n]));
+      if (Object.keys(miss).length) ship({ set: miss });
+      show();
+    }).catch(() => {});
+  }
+  if (open) loadShipPresets();
   pre.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.save !== undefined) { const n = nameEl.value.trim() || `preset ${Object.keys(PRE).length + 1}`; PRE[n] = { lay: Object.fromEntries(LKEYS.map((k2) => [k2, lay[k2]])), num: { ...num }, ink: $('#one-ink', boxEl).value }; nameEl.value = ''; store(); show(); ship({ set: { [n]: PRE[n] } }); }
     else if (b.dataset.x) { delete PRE[b.dataset.x]; store(); show(); ship({ forget: b.dataset.x }); }
     else if (b.dataset.p && PRE[b.dataset.p]) usePreset(PRE[b.dataset.p]); });
   function usePreset(S) { for (const [k2, v] of Object.entries(S.num || {})) { const el = $(`input[data-n="${k2}"]`, boxEl); if (el && Number.isFinite(v)) keep(el, clamp(v, +el.min, +el.max)); }
       if (S.ink) { $('#one-ink', boxEl).value = S.ink; document.documentElement.style.setProperty('--tc-own', S.ink); try { localStorage.setItem('violet-one-ink', S.ink); } catch { /* private window */ } }
-      setLook(Object.fromEntries(Object.entries(S.lay || {}).filter(([k2, v]) => LKEYS.includes(k2) && v))); if (S.look) setLook(S.look); }   /* (round 175: a preset may also set the look's sky and the phone's screen) */
+      setLook(Object.fromEntries(Object.entries(S.lay || {}).filter(([k2, v]) => LKEYS.includes(k2) && v))); if (S.look) setLook(S.look); }
   { const say = $('.one-def-say', boxEl), all = () => ({ lay: Object.fromEntries(LKEYS.map((k2) => [k2, lay[k2]])), num: { ...num }, ink: $('#one-ink', boxEl).value, hi: hiOwn });
     $('[data-default]', boxEl).addEventListener('click', () => { const S = all(); KEPT = S; try { localStorage.setItem('violet-one-default', JSON.stringify(S)); } catch { /* private window */ } say.textContent = 'saved';
       if (import.meta.env && import.meta.env.DEV) fetch('/__default', { method: 'POST', body: JSON.stringify(S, null, 1) }).then((r) => { say.textContent = r.ok ? 'saved, and written to the project' : 'saved in this browser'; }).catch(() => { say.textContent = 'saved in this browser'; }); setTimeout(() => { say.textContent = ''; }, 3200); });
     $('[data-todefault]', boxEl).addEventListener('click', () => { if (KEPT && KEPT.lay) { usePreset(KEPT); if (/^#[0-9a-f]{6}$/i.test(KEPT.hi || '')) { hiOwn = KEPT.hi; $('#one-hi', boxEl).value = hiOwn; } } }); }
-  // ready-made: the arc as it was at first (one headline after the other, the others small), the ramp, and one headline alone
-  const BUILT = { 'Studio': { lay: { design: 'studio', story: 'tell', stbox: 'wire blur', stground: 'stone', sthead: 'bare', stmob: 'card', nvhover: 'reach', ground: 'white', lookfx: 'plain', boxtype: 'fade', mob: 'foot', mlook: 'glass', boxin: 'grow', mzoom: 'guide', mturn: 'turn', mfade: 'off', mlabel: 'on', mfocus: 'on', mnav: 'off', msnap: 'page', mfirst: 'free', mend: 'near' }, num: { msm: 6, mfb: 0, mfd: 0.15, mgr: 0, mgd: 1 }, look: { os: 'studio', icons: 'glyph' } },   /* (round 191: the OS's Studio on the page and on the screen; not pushed) */
-    'Studio · 9 Dec': { lay: { design: 'studio', story: 'tell', stbox: 'wire blur', stground: 'stone', sthead: 'bare', stmob: 'card', stphone: 'black', stintro: 'melt', compileview: 'screen', stfont: 'site', nvhover: 'reach', ground: 'white', lookfx: 'plain', boxtype: 'fade', mob: 'foot', mlook: 'glass', boxin: 'grow', mzoom: 'guide', mturn: 'turn', mfade: 'off', mlabel: 'on', mfocus: 'on', mnav: 'off', msnap: 'page', mfirst: 'free', mend: 'near' }, num: { msm: 6, mfb: 0, mfd: 0.15, mgr: 0, mgd: 1 }, look: { os: 'studio', icons: 'glyph' } },   /* (round 214, the owner: "save it as a preset": the page as it stands on 9 December, the handset black) */
-    'Claude 2': { lay: { ground: 'look', lookfx: 'plain', mob: 'foot', mlook: 'glass', boxin: 'grow', mzoom: 'guide', mturn: 'turn', mfade: 'off', mlabel: 'on', mfocus: 'on', mnav: 'off', msnap: 'page', mfirst: 'free', mend: 'near' }, num: { msm: 6, mfb: 0, mfd: 0.15, mgr: 0.5, mgd: 0.7 }, look: { sky: 'h', skyHue: -15, skySat: 75, skyLight: 85, skyBlur: 0, os: 'grey', icons: 'stencil' } },   /* (round 189: the owner's colours for the phone: the slate sky, the grey screen, stencil icons; guided, slightly darkened outside the frame, no chapters' line) */
-    'Claude 01': { lay: { ground: 'look', lookfx: 'plain', mob: 'foot', mlook: 'glass', boxin: 'grow', mzoom: 'guide', mturn: 'turn', mfade: 'off', mlabel: 'on', mfocus: 'on', mnav: 'right', msnap: 'page', mfirst: 'free' }, num: { msm: 6, mfb: 0, mfd: 0.15, mgr: 0.5 }, look: { sky: 'h', skyHue: -15, skySat: 75, skyLight: 85, skyBlur: 0, os: 'grey' } } ,   /* (round 175: rebuilt from the owner's phone screenshot of 8 Dec 12:06, first in the list) */
+  const BUILT = { 'Studio': { lay: { design: 'studio', story: 'tell', stbox: 'wire blur', stground: 'stone', sthead: 'bare', stmob: 'card', nvhover: 'reach', ground: 'white', lookfx: 'plain', boxtype: 'fade', mob: 'foot', mlook: 'glass', boxin: 'grow', mzoom: 'guide', mturn: 'turn', mfade: 'off', mlabel: 'on', mfocus: 'on', mnav: 'off', msnap: 'page', mfirst: 'free', mend: 'near' }, num: { msm: 6, mfb: 0, mfd: 0.15, mgr: 0, mgd: 1 }, look: { os: 'studio', icons: 'glyph' } },
+    'Studio · 9 Dec': { lay: { design: 'studio', story: 'tell', stbox: 'wire blur', stground: 'stone', sthead: 'bare', stmob: 'card', stphone: 'black', stintro: 'melt', compileview: 'screen', stfont: 'site', nvhover: 'reach', ground: 'white', lookfx: 'plain', boxtype: 'fade', mob: 'foot', mlook: 'glass', boxin: 'grow', mzoom: 'guide', mturn: 'turn', mfade: 'off', mlabel: 'on', mfocus: 'on', mnav: 'off', msnap: 'page', mfirst: 'free', mend: 'near' }, num: { msm: 6, mfb: 0, mfd: 0.15, mgr: 0, mgd: 1 }, look: { os: 'studio', icons: 'glyph' } },
+    'Claude 2': { lay: { ground: 'look', lookfx: 'plain', mob: 'foot', mlook: 'glass', boxin: 'grow', mzoom: 'guide', mturn: 'turn', mfade: 'off', mlabel: 'on', mfocus: 'on', mnav: 'off', msnap: 'page', mfirst: 'free', mend: 'near' }, num: { msm: 6, mfb: 0, mfd: 0.15, mgr: 0.5, mgd: 0.7 }, look: { sky: 'h', skyHue: -15, skySat: 75, skyLight: 85, skyBlur: 0, os: 'grey', icons: 'stencil' } },
+    'Claude 01': { lay: { ground: 'look', lookfx: 'plain', mob: 'foot', mlook: 'glass', boxin: 'grow', mzoom: 'guide', mturn: 'turn', mfade: 'off', mlabel: 'on', mfocus: 'on', mnav: 'right', msnap: 'page', mfirst: 'free' }, num: { msm: 6, mfb: 0, mfd: 0.15, mgr: 0.5 }, look: { sky: 'h', skyHue: -15, skySat: 75, skyLight: 85, skyBlur: 0, os: 'grey' } },
     'arc · as it was': { lay: { way: 'arc', arcshow: 'all', arcdrop: 'step', arcmove: 'one by one', arctext: '2', arcset: 'text', hold: 'rest' }, num: { pace: 1, ak: 0.44, asz: 1, agap: 1, abend: 1, areach: 2.4 } },
     'arc · ramp': { lay: { way: 'arc', arcshow: 'ramp', arcdrop: 'ramp', arcmove: 'one by one', arcset: 'text' }, num: { ak: 0.44 } }, 'arc · one alone': { lay: { way: 'arc', arcshow: 'one', arcmove: 'one by one', arcset: 'text' }, num: {} },
-    // (round 95) the way "box" with the handset gathered from its parts at the start, or put together near; taken apart for security, a box per part, the makers listed
-    // (round 125, the owner: "I want to see different layouts for mobile") the phone's settings put together five ways, one press each
-    'phone · lead the eye': { lay: { mob: 'foot', mlook: 'clean', boxin: 'grow', mzoom: 'guide', mturn: 'turn', mfade: 'off', mlabel: 'on', mfocus: 'on', mnav: 'right', msnap: 'page', mfirst: 'free' }, num: { msm: 6, mfb: 0, mfd: 0.15, mgr: 0.5 } },   /* (round 172: the phone view of 8 Dec; round 176: no blur, only a slight darkening) */
+    'phone · lead the eye': { lay: { mob: 'foot', mlook: 'clean', boxin: 'grow', mzoom: 'guide', mturn: 'turn', mfade: 'off', mlabel: 'on', mfocus: 'on', mnav: 'right', msnap: 'page', mfirst: 'free' }, num: { msm: 6, mfb: 0, mfd: 0.15, mgr: 0.5 } },
     'phone · calm': { lay: { mob: 'foot', mlook: 'clean', boxin: 'grow', mzoom: 'whole', mfade: 'off', mlabel: 'on', mfocus: 'off', mnav: 'right', msnap: 'page' }, num: {} },
     'phone · guide': { lay: { mob: 'auto', mlook: 'glass', boxin: 'blur', mzoom: 'guide', mfade: 'melt', mlabel: 'on', mfocus: 'on', mnav: 'right', msnap: 'page' }, num: {} },
     'phone · by the part': { lay: { mob: 'by', mlook: 'frost', boxin: 'grow', mzoom: 'near', mfade: 'off', mlabel: 'on', mfocus: 'off', mnav: 'keys', msnap: 'soft' }, num: {} },
@@ -436,7 +489,9 @@ if (innerWidth < 821) document.body.append($('#one-set'));   // (round 113, on a
     'phone · top': { lay: { mob: 'top', mlook: 'line', boxin: 'up', mzoom: 'near', mfade: 'melt', mlabel: 'on', mfocus: 'off', mnav: 'left', msnap: 'soft' }, num: {} },
     'box · gather': { lay: { way: 'box', cam: 'orbit focus', intro: 'gather', secview: 'apart', boxparts: 'on' }, num: {} }, 'box · assemble': { lay: { way: 'box', cam: 'orbit focus', intro: 'assemble', secview: 'apart', boxparts: 'on' }, num: {} } };
   { const built = $('.set-built', boxEl); built.innerHTML = Object.keys(BUILT).map((n) => `<span class="one-pre-it"><button type="button" data-b="${n}">${n}</button><a class="one-pre-view" href="${viewLink(BUILT[n], true).replace(/"/g, '&quot;')}" target="_blank" rel="noopener" aria-label="Open ${n} as a visitor sees it">view</a></span>`).join(''); built.addEventListener('click', (e) => { const b = e.target.closest('[data-b]'); if (b) usePreset(BUILT[b.dataset.b]); }); }
-  nameEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') $('[data-save]', pre).click(); }); }
+  nameEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') $('[data-save]', pre).click(); });
+}
+{ const q0 = new URLSearchParams(location.search); const clean = q0.get('clean') === '1'; const setOpen = q0.get('set') === '1'; let setOff = innerWidth < 821; try { const v = localStorage.getItem('violet-one-setoff'); if (v === '1' || v === '0') setOff = v === '1'; } catch {} if (!clean && (setOpen || !setOff)) { if (setOpen) ensureSettingsUI(); else setTimeout(ensureSettingsUI, 0); } }
 
 // ── the ground. What it is decides the page's ink: light on a dark ground, dark on a light one (the colours are set on the body, so the
 // look's own stay what they are for every other page; the handset is told the same ground)
@@ -478,9 +533,29 @@ const arcItems = $$('.arc-it'), arcIn = $$('.arc-in'), ticks = $$('.arc-tk'), ri
 const ARCX = { centre: -5.4, right: -1.6, left: 5.7 };
 const SET = { text: { gap: 66, k: 0.44, o: 0.56, nb: 10 }, mono: { gap: 46, k: 0.78, o: 0.5, nb: 12 }, pills: { gap: 66, k: 0.82, o: 0.72, nb: 22 } };   // gap: from one to the next along the dial · k, o: how small and how faint the others are · nb: half a neighbour's height
 let way = 'left', lay = {}, arcAt = '', runAt = '', sizes = [], inkNow = '#ffffff', runBox = false;   // (round 232) runBox: the running text in Studio's tell, the handset and its marks as the box way has them
-let maxH = 110, maxMore = 90;
-function measure() { sizes = arcIn.map((el) => ({ h: el.firstElementChild.offsetHeight, more: el.lastElementChild.offsetHeight })); maxH = Math.max(40, ...sizes.map((x) => x.h)); maxMore = Math.max(0, ...sizes.map((x) => x.more)); arcAt = ''; }
-addEventListener('resize', () => { arcAt = runAt = ''; measure(); box.resize(); }); if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
+let maxH = 110, maxMore = 90, secTops = [], secHeights = [], secMeasKey = '', bxSays = [], bxMetrics = [];
+function measureSecs() { secTops = secs.map((s) => s.offsetTop); secHeights = secs.map((s) => s.offsetHeight || innerHeight); secMeasKey = `${innerWidth}x${innerHeight}:${way}:${lay.msnap || ''}:${num.pace}`; }
+function measureBxMetrics() {
+  if (!bxSays.length) return;
+  const restore = [];
+  if (innerWidth < 821) {
+    bxSays.forEach((el, q) => {
+      const pp = PARTS[CH[q].part], low = lay.mob === 'auto' && pp && CH[q].part !== 'all' && CH[q].part !== 'screen' && (pp[1] + pp[3]) / 2 < -1.2;
+      const want = TELL && lay.design === 'studio' && CH[q].mtop ? 'top' : lay.mob === 'auto' ? (low ? 'top' : 'foot') : '';
+      if ((el.dataset.at || '') !== want) el.dataset.at = want;
+      const hd = el.querySelector('h1, h2'), full = CH[q].bh || CH[q].h;
+      if (hd && hd.textContent !== full) { restore.push([hd, hd.textContent]); hd.textContent = full; }
+    });
+  }
+  bxMetrics = bxSays.map((el) => [el.offsetTop, el.offsetHeight]);
+  for (const [hd, was] of restore) hd.textContent = was;
+}
+function measure() {
+  if (way === 'arc') { sizes = arcIn.map((el) => ({ h: el.firstElementChild.offsetHeight, more: el.lastElementChild.offsetHeight })); maxH = Math.max(40, ...sizes.map((x) => x.h)); maxMore = Math.max(0, ...sizes.map((x) => x.more)); arcAt = ''; }
+  measureSecs();
+  measureBxMetrics();
+}
+addEventListener('resize', () => { if (innerWidth < 821 && document.documentElement.dataset.typing === '1') return; arcAt = runAt = ''; measure(); box.resize(); }); if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
 function arc(pos) { const W = innerWidth, H = innerHeight, at = `${pos.toFixed(4)} ${W} ${H}`; if (at === arcAt) return; arcAt = at;
   const set = SET[lay.arcset] || SET.text, out = lay.arcdir !== 'in', pillsOn = lay.arcset === 'pills', sk = num.asz, gap = set.gap * num.agap * sk, R0 = clamp(H * 0.4, 290, 440), R = R0 * num.abend, cy = H / 2;
   // ax: where the level headline begins: the middle of the window, its right part, or its left edge
@@ -537,10 +612,13 @@ function pillsAt(pos, dt) { const mv = lay.pmove, ramp = lay.pfade === 'ramp' ||
     if (mv === 'wheel') { const y = Math.min(a * 56, 420), x = 440 - Math.sqrt(440 * 440 - y * y); s.transform = `translateX(${(lay.pat === 'left' ? x : -x).toFixed(1)}px)`; } else s.transform = ''; }); }
 function unstyle() { wheelOn = pillsOn2 = false; pty = 0; navOl.style.translate = pol.style.translate = ''; [...navLi, ...pills].forEach((li) => { li.style.transform = li.style.opacity = ''; }); }
 
-const air = field(), box = boxWay($('#one-box'), CH, { project: (x, y, z) => h.phone.project(x, y, z) });
+const oneBoxEl = $('#one-box');
+const air = field(), box = boxWay(oneBoxEl, CH, { project: (x, y, z) => h.phone.project(x, y, z) });
+bxSays = $$('.bx-say', oneBoxEl);
 // (round 203) into the boxes, once they are made: the seconds of the build; on a phone the arrow on to the Mac app in the order's box
-if (false) { const ci = CH.findIndex((c) => c.scene === 'compile'), b = ci >= 0 ? $(`.bx-say[data-i="${ci}"]`) : null; if (b) { b.insertAdjacentHTML('beforeend', '<p class="st-secs"><b>0</b><small>s</small></p>'); secsEl = $('.st-secs', b); } }
-if (TELL) { const oi = CH.findIndex((c) => c.id === 'order'), ob = oi >= 0 ? $(`.bx-say[data-i="${oi}"]`) : null; if (ob) ob.insertAdjacentHTML('beforeend', '<a class="st-more-in" href="#ch-mac" aria-label="On to the Mac app"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></a>'); }   /* (on a phone the arrow stands in the order's box: the foot of the window is the box) */
+const compileIdx = CH.findIndex((c) => c.scene === 'compile'); if (compileIdx >= 0 && bxSays[compileIdx]) bxSays[compileIdx].dataset.compile = '1';
+if (false) { const ci = compileIdx, b = ci >= 0 ? $(`.bx-say[data-i="${ci}"]`, oneBoxEl) : null; if (b) { b.insertAdjacentHTML('beforeend', '<p class="st-secs"><b>0</b><small>s</small></p>'); secsEl = $('.st-secs', b); } }
+// (round 268: the order is the last stage again: no arrow on to the Mac app in its box)
 // in the kernel's box: the proof's two rules (as the scanner shows them on the battery's can), written by hand, stroke by stroke.
 // (round 97) As chalk on a board: quicker, rougher, the line broken by the board's grain. The page draws it (eqDraw), by the time the
 // stage has been on and by how far the scroll is into it, whichever is further: who scrolls on quickly still sees it written
@@ -551,7 +629,7 @@ const EQ = [['M12 10C11 24 13 39 11 54', 0], ['M41 17C29 14 22 30 25 43C28 55 43
   ['M176 54L190 15L204 54', 260], ['M181 41L199 40', 30], ['M179 6L203 5', 40], ['M222 54C220 8 254 8 252 54', 90], ['M271 54C272 40 270 28 271 15', 90], ['M271 16C294 11 295 35 272 34', 25], ['M305 29L325 28', 90], ['M305 41L325 40', 30], ['M353 20C340 19 336 48 351 50C366 51 368 22 352 20', 90], ['M367 11L338 59', 30]];
 const EQLEN = [44, 96, 44, 49, 22, 52, 84, 18, 24, 104, 39, 52, 20, 20, 92, 56];
 const EQV = { chalk: { w: [4.6, 6.4], jit: 2.3, disp: 3.4, f: '0.9', grain: [-2.3, 2.0], gf: '1.5', dbl: 0, blur: 0, seed: 11 }, scratch: { w: [2.9, 4.1], jit: 3.3, disp: 5.2, f: '1.3', grain: [-2.9, 2.5], gf: '1.6 0.22', dbl: 1, blur: 0, seed: 29 }, dust: { w: [7, 9.6], jit: 2.7, disp: 4.4, f: '0.7', grain: [-1.9, 1.72], gf: '1.05', dbl: 0, blur: 0.55, seed: 47 } };
-const eqBuild = (name) => { eqNow = name; const V = EQV[name] || EQV.chalk, ki = CH.findIndex((x) => x.id === (NEW ? 'proof' : 'kernel')), host = $(`.bx-say[data-i="${ki}"]`); if (!host) return; const old = $('.bx-eq', host); if (old) old.remove(); eqPaths.length = 0;
+const eqBuild = (name) => { eqNow = name; const V = EQV[name] || EQV.chalk, ki = CH.findIndex((x) => x.id === (NEW ? 'proof' : 'kernel')), host = $(`.bx-say[data-i="${ki}"]`, oneBoxEl); if (!host) return; const old = $('.bx-eq', host); if (old) old.remove(); eqPaths.length = 0;
   let sd = V.seed; const rnd = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; }, shake = (d) => d.replace(/-?\d+(\.\d+)?/g, (n) => (+n + (rnd() - 0.5) * 2 * V.jit).toFixed(1));
   let at = 0; const AT = [], paths = EQ.map(([d, wait], q) => { at += wait; const dur = Math.round(70 + EQLEN[q] * 2.6), dd = shake(d), w = V.w[0] + (V.w[1] - V.w[0]) * rnd(); AT.push([at, dur]); at += dur; return `<path d="${dd}" pathLength="1" stroke-width="${w.toFixed(2)}"/>` + (V.dbl ? `<path d="${shake(d)}" pathLength="1" stroke-width="${(w * 0.6).toFixed(2)}" transform="translate(1.6 1.1)" opacity="0.7"/>` : ''); }).join(''); eqTotal = at;
   host.firstElementChild.insertAdjacentHTML('afterend', `<svg class="bx-eq" viewBox="0 0 384 64" role="img" aria-label="|O| ≤ 1 and A ∩ P = ∅"><defs><filter id="bx-ink" x="-6%" y="-30%" width="112%" height="160%"><feTurbulence type="fractalNoise" baseFrequency="${V.f}" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="${V.disp}" xChannelSelector="R" yChannelSelector="G" result="d"/>${V.blur ? `<feGaussianBlur in="d" stdDeviation="${V.blur}" result="d"/>` : ''}<feTurbulence type="fractalNoise" baseFrequency="${V.gf}" numOctaves="1" seed="3" result="g"/><feColorMatrix in="g" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 ${V.grain[0]} ${V.grain[1]}" result="grain"/><feComposite in="d" in2="grain" operator="in"/></filter></defs><g filter="url(#bx-ink)" fill="none" stroke-linecap="round" stroke-linejoin="round">${paths}</g></svg>`);
@@ -559,20 +637,87 @@ const eqBuild = (name) => { eqNow = name; const V = EQV[name] || EQV.chalk, ki =
 const eqDraw = (ms) => { for (const e of eqPaths) { const v = (1.1 * (1 - clamp((ms - e[1]) / e[2]))).toFixed(3); if (v !== e[3]) { e[3] = v; e[0].style.strokeDashoffset = v; } } };
 // (round 124, the owner: "A new standard in consumer OS security, with a nice lock symbol") a lock over the claim, drawn on the OS icons' grid of
 // sixteen (their set has none)
-{ const bi = CH.findIndex((x) => x.badge === 'lock'), host = bi >= 0 ? $(`.bx-say[data-i="${bi}"]`) : null; if (host) host.dataset.badge = 'lock'; }
+{ const bi = CH.findIndex((x) => x.badge === 'lock'), host = bi >= 0 ? $(`.bx-say[data-i="${bi}"]`, oneBoxEl) : null; if (host) host.dataset.badge = 'lock'; }
 // (round 146, the owner: "a newsletter button exactly like the team's, inside the window, in place of the order button") the opening's box asks for an email or
 // a phone number, as the team's page does; nothing is sent anywhere yet: it says so
-{ const ui = CH.findIndex((x) => x.updates), host = ui >= 0 ? $(`.bx-say[data-i="${ui}"]`) : null; if (host) { host.insertAdjacentHTML('beforeend', '<form class="hero-updates" aria-label="Get Violet updates" novalidate><div class="hu-field"><input type="text" name="contact" aria-label="Email or phone for updates" placeholder="Get updates" autocapitalize="none" spellcheck="false" required><i class="hu-caret" aria-hidden="true"></i></div><output class="hero-updates-feedback" role="status"></output></form>');
-  const f = $('.hero-updates', host), inp = $('input', f), em = Object.assign(document.createElement('input'), { type: 'email', required: true }); inp.addEventListener('focus', () => { inp.placeholder = 'Email or phone'; }); inp.addEventListener('blur', () => { inp.placeholder = 'Get updates'; }); inp.addEventListener('input', () => inp.setCustomValidity(''));
+let updatesInp = null;
+{ const ui = CH.findIndex((x) => x.updates), host = ui >= 0 ? $(`.bx-say[data-i="${ui}"]`, oneBoxEl) : null; if (host) { host.insertAdjacentHTML('beforeend', '<form class="hero-updates" aria-label="Get Violet updates" novalidate><div class="hu-field"><input type="email" name="email" inputmode="email" autocomplete="email" enterkeyhint="send" aria-label="Email for updates" placeholder="Get updates" autocapitalize="none" spellcheck="false" required><i class="hu-caret" aria-hidden="true"></i><button type="submit" class="hu-send">Send</button></div><output class="hero-updates-feedback" role="status"></output></form><svg class="hero-scroll-cue" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v12m-5-5 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+  const f = $('.hero-updates', host), inp = $('input', f), sendBtn = $('.hu-send', f), em = Object.assign(document.createElement('input'), { type: 'email', required: true });
+  updatesInp = inp;
+  const syncVal = () => f.classList.toggle('has-val', inp.value.trim().length > 0);
+  let typingGuard = 0;
+  const startTyping = (guarded) => {
+    clearTimeout(typingGuard);
+    document.documentElement.dataset.typing = '1';
+    if (guarded) typingGuard = setTimeout(() => { if (document.activeElement !== inp) delete document.documentElement.dataset.typing; }, 600);
+  };
+  f.addEventListener('pointerdown', () => startTyping(true), { passive: true });
+  f.addEventListener('touchstart', () => startTyping(true), { passive: true });
+  f.addEventListener('touchmove', () => { if (document.activeElement !== inp) { clearTimeout(typingGuard); delete document.documentElement.dataset.typing; } }, { passive: true });
+  sendBtn.addEventListener('mousedown', (e) => e.preventDefault());
+  f.addEventListener('click', (e) => { if (e.target.closest('button')) return; startTyping(true); if (e.target !== inp) inp.focus(); });
+  let finishTypingT = 0;
+  const finishTyping = () => {
+    clearTimeout(finishTypingT);
+    finishTypingT = setTimeout(() => {
+      if (document.activeElement === inp) return;
+      if (window.scrollY > 0) window.scrollTo({ top: 0, behavior: 'instant' });
+      requestAnimationFrame(() => {
+        if (document.activeElement !== inp) delete document.documentElement.dataset.typing;
+      });
+    }, 260);
+  };
+  inp.addEventListener('focus', () => { clearTimeout(finishTypingT); startTyping(false); document.documentElement.dataset.focused = '1'; inp.placeholder = 'Email'; syncVal(); });
+  inp.addEventListener('blur', () => {
+    delete document.documentElement.dataset.focused;
+    inp.placeholder = 'Get updates';
+    syncVal();
+    finishTyping();
+  });
+  inp.addEventListener('input', () => { inp.setCustomValidity(''); syncVal(); });
   // (round 155, the owner: "when I type my phone it should have automatic nice formatting, when I type my plus it should give automatic spaces") a number that
   // begins with + is spaced as it is typed: the country's code, then groups of three (+1: 3 3 4; others: 3 4 4; a last single digit joins the group before it)
   inp.addEventListener('input', () => { const v = inp.value; if (!v.startsWith('+') || !/^\+[\d\s()-]*$/.test(v)) return; const d = v.replace(/\D/g, ''); if (!d) return; const cc = /^[17]/.test(d) ? 1 : /^(2[1-689]|3[578]|42|5[09]|6[789]|8[58]|9[679])/.test(d) ? 3 : 2, rest = d.slice(cc), sizes = cc === 1 ? [3, 3, 4, 4] : [3, 4, 4, 4], g = []; let at = 0; for (const n of sizes) { if (at >= rest.length) break; g.push(rest.slice(at, at + n)); at += n; } if (at < rest.length) g[g.length - 1] += rest.slice(at); if (g.length > 1 && g[g.length - 1].length === 1) g[g.length - 2] += g.pop();
     const nv = '+' + d.slice(0, cc) + (rest ? ' ' + g.join(' ') : ''); if (nv !== v) { const atEnd = inp.selectionStart >= v.length; inp.value = nv; if (atEnd) inp.setSelectionRange(nv.length, nv.length); } });
   // (round 151) a block cursor of its own, as in a terminal: it stands after the letter the caret is at, measured in the field's own type
-  { const car = $('.hu-caret', f), mc = document.createElement('canvas').getContext('2d'), put = () => { const cs = getComputedStyle(inp); mc.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; const at = inp.selectionStart ?? inp.value.length, ls = parseFloat(cs.letterSpacing) || 0, x = parseFloat(cs.paddingLeft) + mc.measureText(inp.value.slice(0, at)).width + ls * at - inp.scrollLeft + 1; car.style.transform = `translateX(${Math.max(0, x).toFixed(1)}px)`; car.classList.remove('on'); void car.offsetWidth; car.classList.add('on'); };
+  { const car = $('.hu-caret', f), mc = document.createElement('canvas').getContext('2d'), put = () => { if (innerWidth < 821) return; const cs = getComputedStyle(inp); mc.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; const at = inp.selectionStart ?? inp.value.length, ls = parseFloat(cs.letterSpacing) || 0, x = parseFloat(cs.paddingLeft) + mc.measureText(inp.value.slice(0, at)).width + ls * at - inp.scrollLeft + 1; car.style.transform = `translateX(${Math.max(0, x).toFixed(1)}px)`; car.classList.remove('on'); void car.offsetWidth; car.classList.add('on'); };
     for (const ev of ['input', 'focus', 'keyup', 'click', 'select']) inp.addEventListener(ev, put); document.addEventListener('selectionchange', () => { if (document.activeElement === inp) put(); }); f.addEventListener('animationend', () => f.classList.remove('shake')); }
-  f.addEventListener('submit', (e) => { e.preventDefault(); const v = inp.value.trim(); em.value = v; const okE = em.validity.valid; em.value = ''; const dg = v.replace(/[^0-9]/g, ''), okP = /^[+]?[0-9 ().-]+$/.test(v) && dg.length >= 7 && dg.length <= 15; if (!okE && !okP) { f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); inp.focus(); return; }   /* (round 151: it shakes, no browser bubble) */ inp.value = ''; inp.blur(); $('.hero-updates-feedback', f).textContent = 'You’ll get updates'; f.classList.add('sent'); clearTimeout(f.backT); f.backT = setTimeout(() => f.classList.remove('sent'), 2200);   /* (round 155: a thank-you, then the field again) */ }); } }
-addEventListener('load', () => setTimeout(warmFeed, 900));
+  let busy = false;
+  f.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (busy) return;
+    const v = inp.value.trim();
+    em.value = v;
+    const okE = em.validity.valid && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
+    em.value = '';
+    if (!okE) { f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); inp.focus(); return; }
+    busy = true;
+    try {
+      const res = await fetch('/api/updates', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: v, source: location.pathname || '/' }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.ok) {
+        f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); inp.focus(); return;
+      }
+      inp.value = '';
+      syncVal();
+      clearTimeout(typingGuard);
+      delete document.documentElement.dataset.focused;
+      inp.blur();
+      finishTyping();
+      $('.hero-updates-feedback', f).textContent = 'You’ll get updates';
+      f.classList.add('sent');
+      clearTimeout(f.backT);
+      f.backT = setTimeout(() => f.classList.remove('sent'), 2200);
+    } catch {
+      f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); inp.focus();
+    } finally {
+      busy = false;
+    }
+  }); } }
 // (round 158, the owner: "when I click on the look settings, for that time I am only scrolling in the look settings") while the look's sheet is open the
 // wheel scrolls it, wherever the pointer is; the page stands
 addEventListener('wheel', (e) => { const sh = document.querySelector('#look-sheet:not([hidden])'); if (!sh || e.ctrlKey) return; if (e.target instanceof Element && e.target.closest('.look')) return; e.preventDefault(); e.stopImmediatePropagation(); sh.scrollTop += e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1); }, { passive: false, capture: true });
@@ -586,16 +731,16 @@ addEventListener('wheel', (e) => { const sh = document.querySelector('#look-shee
     if (gap || flip || again) { fired = -Infinity; acc = 0; } lastT = now; lastD = d;
     const lastI = mode === 'missions' && askI > 0 ? askI : secs.length - 1; let near = 0, best = Infinity; for (let k = 0; k <= lastI; k++) { const t = Math.abs(secs[k].getBoundingClientRect().top); if (t < best) { best = t; near = k; } }
     if (sg > 0 && near === 0 && !still && (HEROS.includes(lay.hero) ? lay.hero : 'rise') === 'rise' && riseOf(heroUp) < 0.99) { e.preventDefault(); return; }   /* (round 161: the opening is not left before the handset has risen and turned to the front) */
-    { const wt = Math.max(1.8, CH[near] && CH[near].wait || 0); if (sg > 0 && near >= 0 && now - lastJump < wt * 1000) { e.preventDefault(); return; } }   /* (round 240, the owner: "it should not be possible to just skip something: at least a 1.8 s wait before you can scroll to the next") */   /* (round 239, the owner: "you can skip the open source section … it should still hold like 2 s and then move on": a stage with `wait` keeps the page that long, from when it is shown) */
     if (sg > 0 && on >= 0 && near >= 0 && CH[near].stop && (on < near || (clock < (CH[near].stop > 1 ? CH[near].stop : CH[near].need) && onT < 2.5 + ((CH[near].stop > 1 ? CH[near].stop : CH[near].need ?? CH[near].t[1]) - CH[near].t[0])))) { e.preventDefault(); return; }   /* (round 238, the owner: "sometimes you just can't scroll past the leaderboard": a stop holds the page at most its own length and 2.5 s more, whatever its clock did) */   /* (round 183: also when the page has reached the stop before the handset) */   /* (round 163: a stage marked stop is not left forward before it has played) */
     if (fired === -Infinity) { if (scrollY <= 1 && sg < 0) return; if (mode === 'missions') { const top = secs[lastI].getBoundingClientRect().top; if (top < -1 || (top <= 1 && sg > 0)) return; } else if (near === lastI && sg > 0) return; }
     e.preventDefault(); if (fired !== -Infinity) return; if (Math.sign(acc) !== sg) acc = 0; acc += d; if (Math.abs(acc) < 4) return;
     if (now - lastJump < (CH[near].mac && CH[clamp(near + sg, 0, lastI)].mac ? 260 : num.dwell * 1000)) return;   /* (round 229, the owner: "you have to wait to scroll": between the Mac app's windows the page holds no longer than a gesture) */   /* (round 154: a stage holds the page at least `dwell` seconds) */ fired = now; lastJump = now; secs[clamp(near + sg, 0, lastI)].scrollIntoView({ block: 'start', behavior: 'instant' }); }, { passive: false }); }   // (round 146: the missions picture made ready while the page is idle)   /* (round 127: the lock after the words, as a sign in the line: src/one3.css) */
 // (round 127, the owner: "Earn points should sit inside the text field") the boxes the count stands in have room for it at their foot
-for (const id of TELL ? ['points'] : ['points', 'rank']) { const k = CH.findIndex((x) => x.id === id), el = k >= 0 ? $(`.bx-say[data-i="${k}"]`) : null; if (el) el.classList.add('pts-room'); }
+for (const id of TELL ? ['points'] : ['points', 'rank']) { const k = CH.findIndex((x) => x.id === id), el = k >= 0 ? $(`.bx-say[data-i="${k}"]`, oneBoxEl) : null; if (el) el.classList.add('pts-room'); }
 // (round 96) in the order's box: what you get, row by row (the order's own words)
-CH.forEach((c, k) => { if (c.mac) { const b = $(`.bx-say[data-i="${k}"]`); if (b) b.classList.add('mac-say'); } });   /* (round 216: the page's box for the Mac stages, hidden while the words stand on the windows) */
-for (const oid of ['order', 'order-again']) { const oi = CH.findIndex((x) => x.id === oid), host = oi >= 0 ? $(`.bx-say[data-i="${oi}"]`) : null; if (host) { const ul = document.createElement('ul'); ul.className = 'bx-get'; ul.innerHTML = ORDER.has.map(([a, b], q) => `<li style="--i:${q}"><b>${a}</b><span>${b}</span></li>`).join(''); (host.querySelector('.key') || host.lastElementChild).before(ul); host.dataset.get = '1'; } }
+CH.forEach((c, k) => { if (c.mac) { const b = $(`.bx-say[data-i="${k}"]`, oneBoxEl); if (b) b.classList.add('mac-say'); } });   /* (round 216: the page's box for the Mac stages, hidden while the words stand on the windows) */
+const ORDER_BULLETS = ['Estimated delivery by Christmas', '30-day return policy', 'No subscription, no account', 'Wi-Fi, prepaid SIM, or reverse tether to your phone'];
+for (const oid of ['order', 'order-again']) { const oi = CH.findIndex((x) => x.id === oid), host = oi >= 0 ? $(`.bx-say[data-i="${oi}"]`, oneBoxEl) : null; if (host) { const ul = document.createElement('ul'); ul.className = 'bx-get bx-bullets'; ul.innerHTML = ORDER_BULLETS.map((t, q) => `<li style="--i:${q}"><b>${t}</b></li>`).join(''); (host.querySelector('.key') || host.lastElementChild).before(ul); host.dataset.get = '1'; } }
 const feedLis = [];
 // (a probe for finding a stray thing on the page: with ?probe=1, whatever lies under the pointer and paints is named in a corner)
 if (new URLSearchParams(location.search).get('probe') === '1') { const out = document.createElement('pre'); out.style.cssText = 'position:fixed;z-index:99999;left:8px;top:8px;max-width:70vw;margin:0;padding:8px 10px;background:#000;color:#0f0;font:11px/1.35 ui-monospace,Menlo,monospace;white-space:pre-wrap;pointer-events:none'; document.body.append(out);
@@ -606,11 +751,19 @@ if (new URLSearchParams(location.search).get('probe') === '1') { const out = doc
 // (dev only, round 104, the owner: "the default preset to be navy large 2") the first time this page finds a kept preset of that name and the project
 // has no default yet, the preset is written as the project's default (src/one.default.json), once
 if (import.meta.env && import.meta.env.DEV && !(DEF0 && DEF0.lay && Object.keys(DEF0.lay).length)) { try { const P0 = JSON.parse(localStorage.getItem('violet-one-presets') || '{}'), S = P0['navy large 2']; if (S && S.lay) fetch('/__default', { method: 'POST', body: JSON.stringify({ lay: S.lay, num: S.num || {}, ink: S.ink || '', hi: '' }) }).catch(() => {}); } catch { /* nothing kept */ } }
+// Lazy grain overlay: hoisted before onLook so non-Studio presets never hit TDZ
+let grainEl = null;
+function ensureGrainOverlay() {
+  if (grainEl) return;
+  const n = 192, cv = document.createElement('canvas'); cv.width = cv.height = n; const c = cv.getContext('2d'), im = c.createImageData(n, n), a = im.data; let sd = 7; const rnd = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+  for (let q = 0; q < a.length; q += 4) { const v = 128 + ((rnd() + rnd() + rnd() + rnd()) / 4 - 0.5) * 220; a[q] = a[q + 1] = a[q + 2] = clamp(v, 0, 255); a[q + 3] = 255; } c.putImageData(im, 0, 0);
+  grainEl = document.createElement('div'); grainEl.className = 'one-grain'; grainEl.setAttribute('aria-hidden', 'true'); grainEl.style.backgroundImage = `url(${cv.toDataURL('image/png')})`; document.body.append(grainEl);
+}
 layoutKeys(document);
-onLook((L) => { if (!PARTS.row0) { PARTS.row0 = PARTS.row; PARTS.menu0 = PARTS.menu; } PARTS.row = L.layouts.design === 'studio' ? PARTS.rowS : PARTS.row0; PARTS.menu = L.layouts.design === 'studio' ? PARTS.menuS : PARTS.menu0; { const S0 = PARTS.screen, w = S0[2] - S0[0], hh = S0[3] - S0[1]; if (!PARTS.board0) PARTS.board0 = PARTS.board.slice(); PARTS.board = L.layouts.design === 'studio' ? [S0[0] + w * 0.025, S0[3] - hh * 0.985, S0[0] + w * 0.975, S0[3] - hh * 0.142, S0[4]] : PARTS.board0.slice(); }   /* (round 213: the leaderboard's frame starts under its name, just over its points) */   /* (round 207: in Studio your game's row stands lower in the Store, the frame goes round it) */ const d = document.documentElement.dataset, spec = groundSpec(L.layouts); if ((L.layouts.story || 'new') !== STORY && !new URLSearchParams(location.search).get('story')) { location.reload(); return; } if ((L.layouts.compileview || 'screen') !== COMPV && !new URLSearchParams(location.search).get('compileview') && TELL) { location.reload(); return; } if ((L.layouts.stmac === 'beside' ? 'beside' : 'kit') !== STMAC && !new URLSearchParams(location.search).get('stmac') && TELL) { location.reload(); return; } lay = L.layouts; way = innerWidth < 821 ? 'box' : lay.way || 'left'; runBox = way === 'run' && TELL && L.layouts.design === 'studio'; document.documentElement.toggleAttribute('data-runbox', runBox); d.design = lay.design || 'now'; { const gm = spec.mode; d.stdark = (gm ? gm.dark : L.dark) ? 'dark' : 'light'; }   /* (round 200: Studio's words go white on a dark ground of the background tab) */ d.stground = ['stone', 'backdrop', 'page', 'grain', 'white'].includes(lay.stground) ? lay.stground : 'stone'; d.stbox = STBOX.includes(lay.stbox) ? lay.stbox : 'wire blur'; d.stintro = lay.stintro === 'box' ? 'box' : 'melt'; d.sttree = ['tree snow', 'tree hill', 'tree', 'tile', 'exact', 'off'].includes(lay.sttree) ? lay.sttree : 'tree snow'; d.stmac = STMAC; d.stphone = lay.stphone === 'white' ? 'white' : 'black'; d.stfont = lay.stfont || 'site'; d.sthead = lay.sthead === 'kit full' || lay.sthead === 'kit' ? lay.sthead : 'bare'; d.stmob = lay.stmob || 'card'; d.type = lay.type;
+onLook((L) => { if (!PARTS.row0) { PARTS.row0 = PARTS.row; PARTS.menu0 = PARTS.menu; } PARTS.row = L.layouts.design === 'studio' ? PARTS.rowS : PARTS.row0; PARTS.menu = L.layouts.design === 'studio' ? PARTS.menuS : PARTS.menu0; { const S0 = PARTS.screen, w = S0[2] - S0[0], hh = S0[3] - S0[1]; if (!PARTS.board0) PARTS.board0 = PARTS.board.slice(); PARTS.board = L.layouts.design === 'studio' ? [S0[0] + w * 0.025, S0[3] - hh * 0.985, S0[0] + w * 0.975, S0[3] - hh * 0.142, S0[4]] : PARTS.board0.slice(); }   /* (round 213: the leaderboard's frame starts under its name, just over its points) */   /* (round 207: in Studio your game's row stands lower in the Store, the frame goes round it) */ const d = document.documentElement.dataset, spec = groundSpec(L.layouts); if ((L.layouts.story || 'new') !== STORY && !new URLSearchParams(location.search).get('story')) { location.reload(); return; } if ((L.layouts.compileview || 'screen') !== COMPV && !new URLSearchParams(location.search).get('compileview') && TELL) { location.reload(); return; } lay = L.layouts; way = innerWidth < 821 ? 'box' : lay.way || 'left'; runBox = way === 'run' && TELL && L.layouts.design === 'studio'; document.documentElement.toggleAttribute('data-runbox', runBox); d.design = lay.design || 'now'; { const gm = spec.mode; d.stdark = (gm ? gm.dark : L.dark) ? 'dark' : 'light'; }   /* (round 200: Studio's words go white on a dark ground of the background tab) */ d.stground = ['stone', 'backdrop', 'page', 'grain', 'white'].includes(lay.stground) ? lay.stground : 'stone'; d.stbox = STBOX.includes(lay.stbox) ? lay.stbox : 'wire blur'; d.stintro = lay.stintro === 'box' ? 'box' : 'melt'; d.sttree = ['tree snow', 'tree hill', 'tree', 'tile', 'exact', 'off'].includes(lay.sttree) ? lay.sttree : 'tree snow'; d.stmac = STMAC; d.stphone = lay.stphone === 'white' ? 'white' : 'black'; d.stfont = lay.stfont || 'site'; d.sthead = lay.sthead === 'kit full' || lay.sthead === 'kit' ? lay.sthead : 'bare'; d.stmob = lay.stmob || 'card'; d.type = lay.type;
   for (const k of ['way', 'ink', 'ground', 'intro', 'hold', 'arcat', 'arcdir', 'arcset', 'arcline', 'arcshow', 'arcdrop', 'arctext', 'runat', 'runset', 'runfx', 'runpast', 'runpic', 'pat', 'pfont', 'plook', 'ptext', 'pmove', 'pfade', 'lnav', 'tin', 'tweight', 'bigtext', 'bigcase', 'bigstart', 'navdir', 'boxdot', 'boxfeed', 'boxfit', 'xbody', 'mob', 'mzoom', 'mlook', 'mnav', 'msnap', 'mfocus', 'mfade', 'mlabel', 'navline', 'boxmark', 'boxline', 'boxlook', 'boxin', 'boxcur', 'boxtext', 'boxat', 'grainall']) d[k] = lay[k]; if (innerWidth < 821) { d.way = 'box'; d.boxlook = !lay.mlook || lay.mlook === 'plain' ? 'clean' : lay.mlook; }   /* (round 106: on a phone the page is always in boxes · round 117: and its boxes have a look of their own) */
   document.documentElement.style.setProperty('--pf', FACES[lay.pfont] || 'inherit'); groundOf(spec); document.documentElement.style.setProperty('--hi', hiOf(L)); inkNow = spec.mode ? spec.mode.v.ink : (L.v && L.v.ink) || '#ffffff';
-  { const b = document.body.style; if (spec.mode && L.mono) { b.setProperty('--accent', spec.mode.v.ink); b.setProperty('--on-accent', spec.mode.dark ? '#050505' : '#ffffff'); } else { b.removeProperty('--accent'); b.removeProperty('--on-accent'); } } { const fk = RD[lay.rdlook] || [num.rdf, num.rdk]; d.gover = spec.over ? '1' : '0'; air.set({ on: spec.kind === 'field' || !!spec.over, mode: spec.over || spec.field, tone: spec.over ? { base: '#808080', ink: '#ffffff', light: 0 } : spec.tone, grain: lay.fgrain, gmul: innerWidth < 821 ? num.mgr : 1, tex: spec.tex || null, blur: num.gblur, dim: num.gdim, plain: !!spec.plain, rd: { feed: fk[0], kill: fk[1], zoom: num.rdz }, mosaic: { size: num.msz, amt: num.mam, speed: num.msp }, colour: { hue: num.ghue, sat: num.gsat, light: num.glit, angle: num.gang, grad: num.gdep } }); } box.reset(); unstyle(); requestAnimationFrame(drawBlocks); runAt = ''; measure(); });
+  { const b = document.body.style; if (spec.mode && L.mono) { b.setProperty('--accent', spec.mode.v.ink); b.setProperty('--on-accent', spec.mode.dark ? '#050505' : '#ffffff'); } else { b.removeProperty('--accent'); b.removeProperty('--on-accent'); } } { const fk = RD[lay.rdlook] || [num.rdf, num.rdk]; d.gover = spec.over ? '1' : '0'; const stuStone = (lay.design || 'now') === 'studio' && d.stground !== 'page'; if (spec.kind === 'look' && !stuStone) ensureLookBackdrop(); if (!stuStone && lay.grainall && lay.grainall !== 'off') ensureGrainOverlay(); const fieldOn = !stuStone && (spec.kind === 'field' || !!spec.over); air.set({ on: fieldOn, mode: spec.over || spec.field, tone: spec.over ? { base: '#808080', ink: '#ffffff', light: 0 } : spec.tone, grain: lay.fgrain, gmul: innerWidth < 821 ? num.mgr : 1, bright: innerWidth < 821 ? num.mgd : 1, tex: spec.tex || null, blur: num.gblur, dim: num.gdim, plain: !!spec.plain, rd: { feed: fk[0], kill: fk[1], zoom: num.rdz }, mosaic: { size: num.msz, amt: num.mam, speed: num.msp }, colour: { hue: num.ghue, sat: num.gsat, light: num.glit, angle: num.gang, grad: num.gdep } }); } box.reset(); unstyle(); requestAnimationFrame(drawBlocks); runAt = ''; measure(); });
 
 // ── the handset. stand: where it stands for a way: x; how near at most; how much of the stage's up and down it takes; its height; how
 // much nearer than the stage says
@@ -636,12 +789,12 @@ const dip = (t, a) => { const u = Math.sin(clamp((t - a) / 0.44) * Math.PI); ret
 const note = (lost) => { let el = $('#one-nogl'); if (!el) { el = document.createElement('p'); el.id = 'one-nogl'; el.className = 'one-nogl'; el.innerHTML = '<span></span><button type="button">reload</button>'; el.lastChild.addEventListener('click', () => location.reload()); document.body.append(el); }
   el.firstChild.textContent = lost ? 'The browser took the phone’s 3D picture away from this tab (too many open tabs draw one). Close other tabs of this site, then reload.' : 'This browser gives the page no 3D picture right now, so the phone cannot be drawn. Quit and reopen the browser (or use its Relaunch key), then reload.'; };
 let h;
-try { h = handset($('#stage'), { fix, maxPixels: (() => { const q = parseFloat(new URLSearchParams(location.search).get('px')); return (Number.isFinite(q) ? q : 4.4) * 1e6; })(), antialias: new URLSearchParams(location.search).get('aa') === '1' || (innerWidth < 821 && new URLSearchParams(location.search).get('aa') !== '0'), maxRatio: innerWidth < 821 ? 3 : 2, minRatio: innerWidth < 821 ? 2 : 1 }   /* (round 144: on a desktop as on the team's page, a large window may go under 1.4 points a point) */);   /* (round 113, the owner on his iPhone: "looks like cheap jpeg with the edges". On a phone the handset is small and the screen has three points a point: it is drawn at the screen's own density with smoothed edges, and a slow phone takes it down to two points a point, not to 1.4) */   /* (round 100, measured at 1728 × 1000: what cost the frames was the edges' smoothing at full density, 20 to 33 ms; without it 4.4 million points take 8.4 ms and the screen's letters are sharp again. 2.3 million with smoothing was smooth and soft. ?px=…&aa=1 to compare) */ const cv = $('#stage'); cv.addEventListener('webglcontextlost', () => note(true)); cv.addEventListener('webglcontextrestored', () => location.reload()); }
+try { h = handset($('#stage'), { fix, preloadMedia: false, maxPixels: (() => { const q = parseFloat(new URLSearchParams(location.search).get('px')); return (Number.isFinite(q) ? q : 4.4) * 1e6; })(), antialias: new URLSearchParams(location.search).get('aa') === '1' || (innerWidth < 821 && new URLSearchParams(location.search).get('aa') !== '0'), maxRatio: innerWidth < 821 ? 3 : 2, minRatio: innerWidth < 821 ? 2 : 1 }); const cv = $('#stage'); cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (!window.__violetWalletOpen) note(true); }); cv.addEventListener('webglcontextrestored', () => { if (!window.__violetWalletOpen && document.documentElement.dataset.typing !== '1') location.reload(); }); addEventListener('violet:wallet', (e) => { if (h) h.idle = !!(e.detail && e.detail.open); }); }
 catch (e) { console.error(e); note(false); h = { phone: { project: () => ({ x: -999, y: -999 }), press() {} }, pose: {}, t: 0, onFrame: null }; let was = 0; frame((time) => { const dt = Math.min(0.1, was ? time - was : 0.016); was = time; if (h.onFrame) h.onFrame(time, dt); }); }
 const ptsEl = document.createElement('div'); ptsEl.className = 'one-pts'; ptsEl.setAttribute('aria-hidden', 'true'); ptsEl.innerHTML = '<span><b>0</b><small>pt</small></span>' + '<i></i>'.repeat(BOARD_T.n * 3);   /* (a square and two of its trail) */ document.body.append(ptsEl); const ptsNum = ptsEl.querySelector('b'), ptsDots = [...ptsEl.querySelectorAll('i')];
 // (round 106) the navigation line, and the phone's focus box (four soft panes round what is sharp)
 const lineEl = document.createElement('nav'); lineEl.className = 'one-line'; lineEl.dataset.at = 'bottom'; document.body.append(lineEl); const line = navLine(lineEl, { names: CH.map((x) => x.nav), sections: secs, still });
-const focusEl = document.createElement('div'); focusEl.className = 'one-focus'; focusEl.setAttribute('aria-hidden', 'true'); focusEl.innerHTML = '<i></i><i></i><i></i><i></i>'; document.body.insertBefore(focusEl, $('main.one')); const mfadeEl = document.createElement('div'); mfadeEl.className = 'one-mfade'; mfadeEl.setAttribute('aria-hidden', 'true'); document.body.insertBefore(mfadeEl, $('main.one'));   /* (under the words: the page's own layer comes after it) */ const focusI = [...focusEl.children], bxSays = $$('.bx-say');
+const focusEl = document.createElement('div'); focusEl.className = 'one-focus'; focusEl.setAttribute('aria-hidden', 'true'); focusEl.innerHTML = '<i></i><i></i><i></i><i></i>'; document.body.insertBefore(focusEl, $('main.one')); const mfadeEl = document.createElement('div'); mfadeEl.className = 'one-mfade'; mfadeEl.setAttribute('aria-hidden', 'true'); document.body.insertBefore(mfadeEl, $('main.one'));   /* (under the words: the page's own layer comes after it) */ const focusI = [...focusEl.children];
 // (round 126, on a phone, the owner: "by is good but sometimes it doesn't make sense: the buy stuff can easily be at the bottom and wider") a box with a key or a
 // list is "wide": with the words set as mix it stands at the foot, the whole width; the others stand by the part. byLike: the words stand on the handset
 bxSays.forEach((el, q) => el.classList.toggle('wide', q === 0 || !!el.querySelector('.bx-get')));   /* (round 127, "more cohesive: when the apps and security start by, they all should be by": only the opening and the order stand at the foot) */ const byLike = (m, el) => m === 'by' || m === 'over' || m === 'tag' || ((m === 'mix' || m === 'above') && !(el && el.classList.contains('wide')));   /* (round 179: above, like mix, keeps the opening and the order at the foot) */
@@ -657,35 +810,28 @@ const partsEl = document.createElement('div'), partEls = [], partBuf = []; parts
 const backsEl = document.createElement('div'); backsEl.className = 'one-backs'; const BI = CH.findIndex((x) => x.id === 'back'); let laserT = 0, backsDrawn = false;
 { const n = Math.min(8, BACKS.length); for (let k = 0; k < n; k++) { const b = document.createElement('button'); b.type = 'button'; b.dataset.back = k; b.setAttribute('aria-label', BACKS[k].name || `Back design ${k + 1}`); b.title = BACKS[k].name || ''; backsEl.append(b); }
   document.addEventListener('click', (e) => { const b = e.target.closest('.one-backs button'); if (b && h.phone.setDesign) { h.phone.setDesign(+b.dataset.back, { user: true }); laserT = 0.0001; } }); }
-const backsPlace = () => { const host = way === 'box' ? $(`.bx-say[data-i="${BI}"]`) : says[BI]; if (!host || backsEl.parentElement === host) return; host.append(backsEl);
+const backsPlace = () => { const host = way === 'box' ? $(`.bx-say[data-i="${BI}"]`, oneBoxEl) : says[BI]; if (!host || backsEl.parentElement === host) return; host.append(backsEl);
   if (!backsDrawn) { backsDrawn = true; [...backsEl.children].forEach((b, k) => { try { const src = drawDesign(BACKS[k]), cv = document.createElement('canvas'); cv.width = 96; cv.height = 218; cv.getContext('2d').drawImage(src, 0, 0, 96, 218); b.style.backgroundImage = `url(${cv.toDataURL('image/png')})`; } catch { /* a design that cannot be drawn keeps an empty key */ } }); }
   box.resize(); arcAt = ''; requestAnimationFrame(measure); };
-// (round 125, the owner: "one variant where the film grain, in a soft version, also applies to the full screen") a sheet of grain over everything but the
-// settings and the bar: grey noise in overlay (neutral at mid grey, so it lightens and darkens alike), shifted to a new place eight times a second
-{ const n = 192, cv = document.createElement('canvas'); cv.width = cv.height = n; const c = cv.getContext('2d'), im = c.createImageData(n, n), a = im.data; let sd = 7; const rnd = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
-  for (let q = 0; q < a.length; q += 4) { const v = 128 + ((rnd() + rnd() + rnd() + rnd()) / 4 - 0.5) * 220; a[q] = a[q + 1] = a[q + 2] = clamp(v, 0, 255); a[q + 3] = 255; } c.putImageData(im, 0, 0);
-  const g = document.createElement('div'); g.className = 'one-grain'; g.setAttribute('aria-hidden', 'true'); g.style.backgroundImage = `url(${cv.toDataURL('image/png')})`; document.body.append(g); }
+if (!((lay.design || 'now') === 'studio' && (lay.stground || 'stone') !== 'page') && lay.grainall && lay.grainall !== 'off') ensureGrainOverlay();
 const heroEl = document.createElement('div'); heroEl.className = 'one-hero'; heroEl.setAttribute('aria-hidden', 'true'); heroEl.textContent = 'Built different'; document.body.append(heroEl);
 // (round 97) presses on the screen that the page shows with its own finger, as glass: the stage, the part, the moment
 const TAPS = [['share', 'addkey', 34.82], ['rank', 'bstart', 60 + BOARD_T.press], ['missions', 'row', 49.3]]; let tapGlass = false;
 // (round 128) the opening's turn, its time since the page came, the pointer (−1 … 1 across the window, mouse only) and the lean that follows it softly
-addEventListener('touchmove', (e) => { if (e.cancelable && performance.now() < touchLockUntil && !(e.target instanceof Element && e.target.closest('.one-set, .look, dialog, .st-macwin'))) e.preventDefault(); }, { passive: false });
-let mE = null; function meltEase(a, b, t, dt, still) { const to = [a, b, t]; if (!mE || still || Math.abs(a - mE[0]) > innerHeight * 1.5) { mE = to; return mE; } const k = 1 - Math.exp(-Math.min(dt, 0.05) * 6); mE = mE.map((v, j) => v + (to[j] - v) * k); return mE; }
-const bxFullM = {}; function bxFull(q, el) { const key = `${q}:${innerWidth}:${innerHeight}:${el.dataset.at || ''}`; if (bxFullM[key]) return bxFullM[key]; const c = el.cloneNode(true); c.classList.add('on', 'typed'); c.removeAttribute('id'); c.style.transform = 'none'; c.style.translate = 'none'; c.style.visibility = 'hidden'; c.style.animation = 'none'; c.style.transition = 'none'; c.style.pointerEvents = 'none'; const hd = c.querySelector('h1, h2'); if (hd) hd.textContent = CH[q].bh || CH[q].h; el.parentNode.appendChild(c); const v = [c.offsetTop, c.offsetHeight]; c.remove(); if (v[1] > 0) bxFullM[key] = v; return v[1] > 0 ? v : [el.offsetTop, el.offsetHeight]; }
-const MSK = ['s', 'x', 'y', 'ry', 'rx', 'rz'], mobSm = {}, mobSv = {}; let heroSolidPh = 0, touchLockUntil = 0, mobFix = [], roomOf = [], leapFrom = null, mPrev = null, mPrevOn = -1, leapT = 9, lastPose = null, heroPale = 0, heroA = 0, heroUp = 0, ptX = 0, ptY = 0, curX = 0, curY = 0, sharpOn = false; addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') { ptX = (e.clientX / innerWidth) * 2 - 1; ptY = (e.clientY / innerHeight) * 2 - 1; } }, { passive: true });
+const MSK = ['s', 'x', 'y', 'ry', 'rx', 'rz'], mobSm = {}, mobSv = {}; let heroSolidPh = 0, heroSolidSm = -1, leapFrom = null, leapT = 9, lastPose = null, heroPale = 0, heroA = 0, heroUp = 0, ptX = 0, ptY = 0, curX = 0, curY = 0, sharpOn = false;
 const HV = { scan: { scan: 1, wire: 0, edge: 0, glass: 0, solid: 0, face: 0 }, xscreen: { scan: 1, wire: 0, edge: 0, glass: 0, solid: 0, face: 0 }, real: { scan: 0, wire: 0, edge: 0, glass: 0, solid: 1, face: 1 } }, HVIEW = { orbit: ['scan', 'real', 'xscreen'], apart: ['scan', 'xscreen'] };   /* (the last of a list is the one it opens with) */
 const tapEl = document.createElement('div'); tapEl.className = 'agent-tap one-tap'; tapEl.setAttribute('aria-hidden', 'true'); tapEl.innerHTML = '<i></i><i></i><b></b>'; document.body.append(tapEl);
 let on = -1, clock = 0, arcPos = 0, arcVel = 0, kick = 0, kickV = 0, ptsWas = '', markOn = -1, mcx = 0, mcy = 0, kernelW = 0, eqT = 0, negAt = 0, markDy = 0, markZ = 1, show = -1, showV = 0, camI = -1, camT = 9, camWas = null, hurry = false, onT = 0; const mS = [0, 0, 0, 1], mV = [0, 0, 0, 0], KI = CH.findIndex((x) => x.id === (NEW ? 'proof' : 'kernel'));   /* (round 124: in the new story the equation is the proof's: "on the one with Verify") */ let backsOn = -1, boardHit = false; const MSI = CH.findIndex((x) => x.id === 'missions' && x.t[1] > 40), RI = CH.findIndex((x) => x.board), PI2 = CH.findIndex((x) => x.pts); const HOLD = parseFloat(new URLSearchParams(location.search).get('clock'));
 let slowT = 0, slowN = 0, slowSum = 0, slowRuns = 0;
 // (round 124) the points stand under the words' box of their stage ("the points should be below the Earn points text"), going softly to the next box
-const ptsSays = $$('.bx-say'), ptsUnder0 = [0, 0, -9]; const ptsUnder = (q, dt) => { const el = ptsSays[q]; if (!el) return null; const r = el.getBoundingClientRect(), pl = parseFloat(getComputedStyle(el).paddingLeft) || 16, x = r.left + pl, y = r.bottom - Math.min(18, pl), nowT = performance.now();   /* (round 127: inside the box, at its foot) */
+const ptsSays = $$('.bx-say', oneBoxEl), ptsUnder0 = [0, 0, -9]; const ptsUnder = (q, dt) => { const el = ptsSays[q]; if (!el) return null; const r = el.getBoundingClientRect(), pl = parseFloat(getComputedStyle(el).paddingLeft) || 16, x = r.left + pl, y = r.bottom - Math.min(18, pl), nowT = performance.now();   /* (round 127: inside the box, at its foot) */
   if (nowT - ptsUnder0[2] > 250 || still || lay.design === 'studio') { ptsUnder0[0] = x; ptsUnder0[1] = y; }   /* (round 223, the owner: "the points are moving over the screen": in Studio the count stays in its box, no chase across) */ else { const k = 1 - Math.exp(-dt * 6); ptsUnder0[0] += (x - ptsUnder0[0]) * k; ptsUnder0[1] += (y - ptsUnder0[1]) * k; } ptsUnder0[2] = nowT; return ptsUnder0; };
 // (round 124) the frame's way to a new part: [seconds, swing] from a mark (its options' g) or, as a stage begins, from the stage (gl)
 const glideOf = (c, mk) => (mk && typeof mk[3] === 'object' && mk[3].g) || (c.gl && clock < c.t[0] + 0.3 ? c.gl : null);
 // (round 124) the missions lists' frames go with the screen's scroll (src/agent.js: S.mS, where the lists are now): [top, bottom] in the picture's points
 // (round 191) in Studio's Missions only the status line stays at the top (72) and the switch at the foot (from 1440); its name and points go up with the
 // lists, so the first stage's frame is round them, in the middle
-let MTOP = 184, MBOT = 1572; const MFEED0 = PARTS.missionFeed.slice(), studioParts = (on) => { MTOP = on ? 72 : 184; MBOT = on ? 1440 : 1572; const S0 = PARTS.screen, w = S0[2] - S0[0], hh = S0[3] - S0[1]; PARTS.missionFeed = on ? [S0[0] + w * 0.11, S0[3] - (hh * 478) / 1600, S0[0] + w * 0.89, S0[3] - (hh * 104) / 1600, S0[4]] : MFEED0.slice(); if (!PARTS.board0) PARTS.board0 = PARTS.board.slice(); PARTS.board = on ? [S0[0] + w * 0.025, S0[3] - hh * 0.985, S0[0] + w * 0.975, S0[3] - hh * 0.142, S0[4]] : PARTS.board0.slice();   /* (round 207: the missions frame takes in the line under the points; the leaderboard's starts just over its points) */ Object.assign(MLIST, on ? { missionApps: [544, 988], missionOS: [1052, 1496], missionSecurity: [1560, 2004] } : { missionApps: [620, 1030], missionOS: [1075, 1484], missionSecurity: [1528, 1938] }); };
+let MTOP = 184, MBOT = 1572; const MFEED0 = PARTS.missionFeed.slice(), studioParts = (on) => { MTOP = on ? 72 : 184; MBOT = on ? 1440 : 1572; const S0 = PARTS.screen, w = S0[2] - S0[0], hh = S0[3] - S0[1]; PARTS.missionFeed = on ? [S0[0] + w * 0.025, S0[3] - (hh * 524) / 1600, S0[0] + w * 0.975, S0[3] - (hh * 104) / 1600, S0[4]] : MFEED0.slice(); if (!PARTS.board0) PARTS.board0 = PARTS.board.slice(); PARTS.board = on ? [S0[0] + w * 0.025, S0[3] - hh * 0.985, S0[0] + w * 0.975, S0[3] - hh * 0.142, S0[4]] : PARTS.board0.slice();   /* (round 207: the missions frame takes in the line under the points; the leaderboard's starts just over its points) */ Object.assign(MLIST, on ? { missionApps: [532, 960], missionOS: [1040, 1468], missionSecurity: [1548, 1976] } : { missionApps: [620, 1030], missionOS: [1075, 1484], missionSecurity: [1528, 1938] }); };
 const MLIST = { missionApps: [620, 1030], missionOS: [1075, 1484], missionSecurity: [1528, 1938] }, mlists = (m) => { { const on = !!osTheme()?.studio || lay.design === 'studio'; if (on !== (MTOP === 72)) studioParts(on); } const S0 = PARTS.screen, w = S0[2] - S0[0], hh = S0[3] - S0[1]; for (const [k, [a, b]] of Object.entries(MLIST)) PARTS[k] = [S0[0] + w * 0.033, S0[3] - (hh * Math.min(MBOT, b - m)) / 1600, S0[0] + w * 0.967, S0[3] - (hh * Math.max(MTOP, a - m)) / 1600, S0[4]]; };
 // (round 124, the owner: the order's box "cut off … sit it in the window so it is easier to see") it stands wholly inside the window, its height as it
 // is when its headline is written out (so it does not move while that is typed)
@@ -696,33 +842,164 @@ let fitWas = '', fitH = '', fitHH = 0; const fitL = new Map(); let fitKey = '', 
   if (on2 && fitH !== `${W} ${H}`) { const hd = el.querySelector('h1, h2'), was = hd.textContent; hd.textContent = CH[fi].bh || CH[fi].h; fitHH = el.offsetHeight; hd.textContent = was; fitH = `${W} ${H}`; }
   const w = el.offsetWidth, x = on2 ? clamp(W * CH[fi].say[0], 24, Math.max(24, W - w - 96)) : 0, y = on2 ? clamp((H - fitHH) / 2 + 12, 76, Math.max(76, H - fitHH - 24)) : 0, k2 = on2 ? `${Math.round(x)} ${Math.round(y)}` : '';
   if (k2 !== fitWas) { fitWas = k2; el.style.left = on2 ? `${Math.round(x)}px` : ''; el.style.top = on2 ? `${Math.round(y)}px` : ''; } };
+// Declarative chapter asset manifest (reorder-safe): warm current chapter immediately, next 2 + prev 1 during idle slices
+const CHAPTER_ASSETS = {
+  phone: { screens: ['side'] },
+  math: { os: ['home'], screens: ['side'] },
+  kernel: { os: ['home'], die: true },
+  proof: { os: ['home'], die: true },
+  compile: { os: ['updates', 'updates-busy'] },
+  'open-source': { os: ['home'], screens: ['dark'], die: true },
+  missions: { os: ['missions', 'board'], feed: true },
+  'missions-apps': { os: ['missions'], feed: true },
+  'missions-os': { os: ['missions'], feed: true },
+  'missions-security': { os: ['missions'], feed: true },
+  ask: { os: ['agent'], screens: ['side', 'agent'] },
+  write: { os: ['agent'], screens: ['agent'] },
+  build: {},
+  home: { os: ['home'], screens: ['dark'] },
+  share: { os: ['home', 'store-mix', 'store-add'], screens: ['dark', 'store', 'storeAdd'] },
+  points: { os: ['store-mix', 'store-mix-games', 'store-mix-long', 'store-add'], screens: ['store', 'storeAdd'] },
+  rank: { os: ['board'], faces: true, mac: true },
+  order: { screens: ['side'], mac: true },
+  mac: { os: ['board'], faces: true, mac: true },
+  'mac-models': { mac: true },
+  'mac-missions': { mac: true },
+  'mac-build': { mac: true },
+  'order-again': { screens: ['side'] },
+  sentinel: { die: true },
+  shield: { die: true },
+  back: { back: true },
+};
+const warmedCh = new Set();
+const scheduleWarm = typeof requestIdleCallback === 'function' ? (fn) => requestIdleCallback(fn, { timeout: 300 }) : (fn) => setTimeout(fn, 45);
+function warmOneChapter(idx) {
+  if (idx < 0 || idx >= N) return;
+  const id = CH[idx].id, stu = lay.design === 'studio';
+  const key = `${id}:${stu ? 1 : 0}`;
+  if (warmedCh.has(key)) return;
+  warmedCh.add(key);
+  const spec = CHAPTER_ASSETS[id];
+  if (!spec) return;
+  if (stu) {
+    if (spec.os) preloadOsPics(...spec.os);
+  } else {
+    if (spec.screens) preloadScreens(...spec.screens);
+    if (spec.feed) warmFeed();
+    if (spec.faces) preloadFaces();
+  }
+  if (spec.die && h.phone.warmDie) h.phone.warmDie();
+  if (spec.back && h.phone.warmBack) h.phone.warmBack();
+  if (spec.mac && macDemoApi && macDemoApi.warm) macDemoApi.warm();
+}
+function prepareChapters(idx) {
+  warmOneChapter(idx);
+  scheduleWarm(() => { warmOneChapter(idx + 1); warmOneChapter(idx + 2); warmOneChapter(idx - 1); });
+}
+
+// Track user activity to throttle idle rendering cleanly (matching violet-web-perf's 1400ms settle grace)
+let lastActiveAt = performance.now() - 1000, lastScrollSeen = scrollY, lastPointerAt = 0;
+const markActive = () => { lastActiveAt = performance.now(); };
+for (const ev of ['scroll', 'wheel', 'pointermove', 'pointerdown', 'touchstart', 'keydown', 'resize', 'click']) addEventListener(ev, markActive, { passive: true });
+addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') { ptX = (e.clientX / innerWidth) * 2 - 1; ptY = (e.clientY / innerHeight) * 2 - 1; lastPointerAt = performance.now(); } }, { passive: true });
+
+// Ensure hash deep links (#ch-*) land accurately once chapters are measured
+measureSecs();
+if (location.hash && /^#ch-/.test(location.hash)) {
+  const target = document.getElementById(location.hash.slice(1));
+  if (target) {
+    const targetTop = target.offsetTop;
+    if (Math.abs(scrollY - targetTop) > 4) window.scrollTo({ top: targetTop, behavior: 'instant' });
+    const hs = document.querySelector('.hero-start'); if (hs) hs.remove();
+  }
+}
+
+// Atomic first-live-3D handoff from instant Studio shell
+let heroLiveDone = false;
+h.onDraw = () => {
+  if (heroLiveDone) return;
+  heroLiveDone = true;
+  try { performance.mark('violet:live-hero'); } catch {}
+  const d = document.documentElement;
+  const hs = document.querySelector('.hero-start');
+  if (hs) {
+    const firstBox = bxSays[0];
+    if (firstBox) {
+      const h1 = firstBox.querySelector('h1');
+      if (h1 && !h1.textContent) h1.textContent = CH[0].bh || CH[0].h;
+      firstBox.classList.add('on', 'typed', 'hero-adopted');
+    }
+    d.dataset.heroLive = '1';
+    hs.remove();
+  } else {
+    d.dataset.heroLive = '1';
+  }
+};
+
+// Smart idle cadence: 60 FPS during any motion/spring/animation (1400ms grace); 12.5 FPS on live prompts/mac; 4 FPS on static chapters
+h.isIdle = () => {
+  if (scrollY !== lastScrollSeen) { lastScrollSeen = scrollY; lastActiveAt = performance.now(); return false; }
+  const now = performance.now();
+  if (now - lastActiveAt < 950) return false;
+  if (on < 0 || !CH[on]) return false;
+  const c = CH[on], narrow = innerWidth < 821, len = c.t[1] - c.t[0];
+  if (len > 0 && clock < c.t[1] - 0.001) return false;
+  if (leapT < 0.9 || camT < 1.1 || laserT > 0 || ptsWas !== '' || Math.abs(kick) > 0.001 || Math.abs(kickV) > 0.005) return false;
+  if (on === KI && eqT * 2200 < eqTotal + 150) return false;
+  if (OSI >= 0 && on === OSI && onT < 2.6) return false;
+  if (narrow && heroSolidSm > 0.01 && on > 0) return false;
+  if (narrow) {
+    for (const k of MSK) if (Math.abs(mobSv[k] || 0) > 0.02) return false;
+    for (let k = 0; k < 5; k++) if (Math.abs(mMV[k] || 0) > 0.01) return false;
+  } else {
+    if (on === 0 && (lay.hero || 'rise') !== 'still' && (riseOf(heroUp) < 0.999 || num.hspin > 0 || now - lastPointerAt < 800)) return false;
+    if (/^order/.test(c.id) && now - lastPointerAt < 800) return false;
+    if (Math.abs(arcVel) > 0.002) return false;
+  }
+  if (macK.s != null && Math.abs(macK.v) > 0.005) return false;
+  const S = h.play && h.play.S;
+  if (S) {
+    if (S.xf != null && S.xf < 1) return false;
+    if ((S.bk || 0) > 0 && S.bk < 1) return false;
+    if (S.mission != null && S.mS != null && Math.abs(S.mission - S.mS) >= 0.05) return false;
+    if (S.scene === 'compile' && (S.sceneK || 0) < 0.999) return false;
+  }
+  if (c.scene === 'prompts') return 'slow';
+  if (c.mac && macK.s != null && macK.s >= 0.998) return 'slow';
+  return 'rest';
+};
+
 h.onFrame = (time, dt) => {
   // (round 99) if frames still come late (under about 50 a second over two seconds), the handset is drawn a step coarser, once at a time
   if (dt < 0.2 && h.ease && time > 6) { slowT += dt; slowN++; slowSum += dt; if (slowT > 2) { slowRuns = slowSum / slowN > 0.0195 ? slowRuns + 1 : 0; if (slowRuns >= 3) { h.ease(); slowRuns = 0; } slowT = slowN = slowSum = 0; } }   /* (three slow spells of two seconds in a row, and not while the page is still coming) */
-  const W = innerWidth, H = innerHeight, narrow = W < 821, runWay = way === 'run', bxW = way === 'box' || runBox;   /* (round 234, the owner: "you changed the core of run": its reading and scrolling are its own again; only the handset and the frames are the box way's) */
-  // the page's place with every step between (0 … N-1): the stage that lies over the window's head, and how far the window is into it.
-  // (The running text is read lower: there it is the stage under the reading line)
+  const W = innerWidth, H = innerHeight, narrow = W < 821, runWay = way === 'run', bxW = way === 'box' || runBox;
+  const isTyping = document.documentElement.dataset.typing === '1' || !!(updatesInp && document.activeElement === updatesInp);
+  const mkKey = `${W}x${H}:${way}:${lay.msnap || ''}:${num.pace}`;
+  if (!(narrow && isTyping) && (mkKey !== secMeasKey || secTops.length !== secs.length)) measureSecs();
+  const sy = isTyping ? 0 : window.scrollY;
   let i = 0, pos = 0;
-  if (runWay) { const mid = H * (lay.runat === 'centre' && !narrow ? 0.86 : 0.5); let top = 0, hh = H; for (let k = 0; k < secs.length; k++) { const r = secs[k].getBoundingClientRect(); if (r.top <= mid) { i = k; top = r.top; hh = r.height; } } pos = clamp(i + (mid - top) / Math.max(1, hh) - 0.5, 0, N - 1); }
-  else { let k0 = 0, top = 0, hh = H; for (let k = 0; k < secs.length; k++) { const r = secs[k].getBoundingClientRect(); if (r.top <= 1) { k0 = k; top = r.top; hh = r.height; } } pos = clamp(k0 - top / Math.max(1, hh), 0, N - 1); i = Math.round(pos); }
+  if (runWay) { const mid = H * (lay.runat === 'centre' && !narrow ? 0.86 : 0.5); let top = 0, hh = H; for (let k = 0; k < secs.length; k++) { const rt = secTops[k] - sy; if (rt <= mid) { i = k; top = rt; hh = secHeights[k]; } } pos = clamp(i + (mid - top) / Math.max(1, hh) - 0.5, 0, N - 1); }
+  else { let k0 = 0, top = 0, hh = H; for (let k = 0; k < secs.length; k++) { const rt = secTops[k] - sy; if (rt <= 1) { k0 = k; top = rt; hh = secHeights[k]; } } pos = clamp(k0 - top / Math.max(1, hh), 0, N - 1); i = Math.round(pos); }
   // (round 99) the show's own place. It goes with the page, softly, but does not leave a stage before what must be seen of it has been
   // (its "need", or its end): the stage then plays on, a little faster, and the view moves on when that is done. Far ahead (a leap
   // through the page) it goes along at once. The scroll moves the show; it never drives a stage's clock (that made it race)
   if (!runWay) { const cq = on >= 0 ? CH[on] : null, open = !cq || cq.t[1] === cq.t[0] || clock >= (cq.need ?? cq.t[1]) - 0.001, mode = lay.stay || 'soft', free = mode === 'off' || narrow || line.scrubbing || show < 0 || still || Number.isFinite(HOLD) || Math.abs(pos - show) > 1.4, past = mode === 'soft' && pos > on + 1.35;   /* (round 105, the owner: harder to skip. Soft: held, and let go only once the page is a third into the stage after the next one's start) */   /* (round 100: by default the show is where the page is, as before; waiting for a stage is the setting "wait") */
-    hurry = mode !== 'off' && !open && pos > on + 0.2; if (free) { if (!still && show >= 0 && lastPose && Math.abs(pos - show) > 1.4) { leapFrom = lastPose; leapT = 0; } if (narrow && TELL && lay.design === 'studio' && !still && !line.scrubbing && show >= 0 && Math.abs(pos - show) <= 1.4) { const w = 6.5, hh = Math.min(dt, 0.05), n = Math.max(1, Math.ceil(hh / 0.008)), hs = hh / n; for (let q = 0; q < n; q++) { showV += (w * w * (pos - show) - 2 * w * showV) * hs; show += showV * hs; } if (Math.abs(pos - show) < 0.002 && Math.abs(showV) < 0.02) { show = pos; showV = 0; } } else { show = pos; showV = 0; } }   /* (round 264, the owner: "the step from the last security stage to compile is not smooth": on a phone the page's place is reached in a fifth of a second, the handset in one and a half; in Studio the show now follows the page softly, so the x-ray, the screen and the handset change together) */   /* (round 155: a leap of more than a stage and a half: straight there, the handset eased from where it was, below) */ else { const lim = open || past || pos < show ? pos : Math.min(pos, Math.max(show, on + 0.13)), d = lim - show; const capIn = CH[Math.min(N - 1, Math.floor(show) + 1)].slowIn, cap = SECL >= 0 && show > SECL - 0.02 && show < SECL + 1 ? 0.7 : capIn && show < N - 1 ? capIn : 3;   /* (round 149, slowIn: "from open source it to the Store it is too fast and not smooth": the step into such a stage at most so many stages a second) */ show += clamp(d * (1 - Math.exp(-dt * 11)), -cap * dt, Math.min(cap, past && !open ? 1.7 : 3) * dt);   /* (round 135: the last turn, from the proof to the order, is seen: at most 0.7 stages a second there) */ showV = 0; if (Math.abs(lim - show) < 0.0004) show = lim; }   /* (round 131, the owner: "in Farb's the scroll is snappier, which is good": the team's own follow, at most 3 stages a second) */   /* (round 116, measured: let go of a held stage, the show ran after the page at 3 stages a second and the handset with it at 74 units a second. Now at 0.85 at most, taken up and let down softly; far behind, 1.8) */
+    hurry = mode !== 'off' && !open && pos > on + 0.2; if (free) { if (!still && show >= 0 && lastPose && Math.abs(pos - show) > 1.4) { leapFrom = lastPose; leapT = 0; } show = pos; showV = 0; }   /* (round 155: a leap of more than a stage and a half: straight there, the handset eased from where it was, below) */ else { const lim = open || past || pos < show ? pos : Math.min(pos, Math.max(show, on + 0.13)), d = lim - show; const capIn = CH[Math.min(N - 1, Math.floor(show) + 1)].slowIn, cap = SECL >= 0 && show > SECL - 0.02 && show < SECL + 1 ? 0.7 : capIn && show < N - 1 ? capIn : 3;   /* (round 149, slowIn: "from open source it to the Store it is too fast and not smooth": the step into such a stage at most so many stages a second) */ show += clamp(d * (1 - Math.exp(-dt * 11)), -cap * dt, Math.min(cap, past && !open ? 1.7 : 3) * dt);   /* (round 135: the last turn, from the proof to the order, is seen: at most 0.7 stages a second there) */ showV = 0; if (Math.abs(lim - show) < 0.0004) show = lim; }   /* (round 131, the owner: "in Farb's the scroll is snappier, which is good": the team's own follow, at most 3 stages a second) */   /* (round 116, measured: let go of a held stage, the show ran after the page at 3 stages a second and the handset with it at 74 units a second. Now at 0.85 at most, taken up and let down softly; far behind, 1.8) */
     pos = show; i = Math.round(pos); }
   const c = CH[i], len = c.t[1] - c.t[0], mk = c.marks ? c.marks.filter((m) => clock >= m[0]).pop() : null;
-  onT += dt; if (i !== on && narrow && TELL && lay.design === 'studio' && !still) touchLockUntil = performance.now() + 1000 * Math.max(1.8, c.wait || 0);   /* (round 248, the owner: "you can simply skip this Build me a game agent view": on a phone a stage that has just come keeps the page that long; a swipe meanwhile is not taken) */
-  if (i !== on) { const goOn = on >= 0 && i === on + 1 && CH[on].t[1] > c.t[0] && clock > c.t[0] && clock < c.t[1]; on = i; onT = 0; if (!goOn) clock = c.t[0];   /* (round 128: a stage that has played on into the next one's time hands it its clock) */ [links, says, pills].forEach((list) => list.forEach((x, k) => x.classList.toggle('on', k === i))); document.documentElement.dataset.ch = c.id; }
+  onT += dt;
+  if (i !== on) { const prevId = on >= 0 ? CH[on].id : '', prevEl = on >= 0 ? bxSays[on] : null, goOn = on >= 0 && i === on + 1 && CH[on].t[1] > c.t[0] && clock > c.t[0] && clock < c.t[1]; on = i; onT = 0; if (!goOn) clock = c.t[0];   /* (round 128: a stage that has played on into the next one's time hands it its clock) */ [links, says, pills].forEach((list) => list.forEach((x, k) => x.classList.toggle('on', k === i))); document.documentElement.dataset.ch = c.id; prepareChapters(i);
+    if (narrow && !still && prevEl && bxSays[i] && ((prevId === 'missions-apps' && c.id === 'missions-os') || (prevId === 'missions-os' && c.id === 'missions-apps'))) { const el = bxSays[i], dy = prevEl.getBoundingClientRect().top - el.getBoundingClientRect().top; if (Math.abs(dy) > 20) { el.classList.add('bx-fly'); const anim = el.animate([{ transform: `translate3d(0, ${dy.toFixed(1)}px, 0) scale(1)`, offset: 0 }, { transform: `translate3d(0, ${(dy * 0.45).toFixed(1)}px, 0) scale(0.98)`, offset: 0.42 }, { transform: 'translate3d(0, 0, 0) scale(1)', offset: 1 }], { duration: 810, delay: 155, fill: 'backwards', easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }); const done = () => el.classList.remove('bx-fly'); anim.onfinish = done; anim.oncancel = done; } } }
   // the handset plays the stage once it is there (a long one a little faster), then waits at its end
   if (len > 0 && clock < c.t[1] && (still || onT > 0.55 || pos > i - (c.side ? 0.3 : 0.42))) clock = Math.min(   /* (round 103: a stage that is on plays after half a second wherever the page has stopped; it waited for the page to come nearer, and stood still if it did not) */ c.t[1], clock + (still ? len : dt * (hurry ? 1.6 : 1) * (c.slows ? (c.slows.filter((x) => clock >= x[0]).pop() || [0, 1])[1] : c.slow || 1) * (c.rate ?? len / clamp(len, 2.4, 7))   /* (slows, round 103: a stage may run slower from a moment on: [[clock, how fast], …]) */));
+  if (c.id === 'open-source' && !still && clock >= c.t[1] - 0.001) clock = c.t[0];
   if (Number.isFinite(HOLD)) clock = HOLD;   // (a link with ?clock=35 holds the run at that moment: for looking at one touch)
   // a mission that is started: the agent again, with the mission's request on it (the run's own agent screen, at its moments 5.25 … 8.3)
   // (round 96: and that agent stays on the screen through security, until the back)
-  { const own = c.id === 'missions' && clock > 50.2, tail = own || (!TELL && (MSI >= 0 ? i > MSI : i >= MATHI) && i < N - 1); h.t = own ? lerp(7.5, 7.58, clamp((clock - 50.2) / 4.4)) : tail ? (MSI >= 0 ? 8.3 : 23.6) : c.board ? (clock - c.t[0] < 1.2 ? 40.6 : 48.2) : c.hold ? Math.min(clock, c.hold) : clock;   /* (round 97: the mission's words are there at once; under the leaderboard as it goes, the missions already; a stage may hold the screen while its own clock runs on) */   /* (under the leaderboard: the Store as the points left it) */ if (h.play && h.play.S && h.play.S.R) { h.play.S.mission = c.mission ?? null;   /* (round 132, the owner: "with his it feels like one real swipe … this is more satisfying": the stage's own place; the list swipes there, src/agent.js) */   /* (round 124: the screen scrolls with the page between two lists) */ if (h.play.S.mS != null) mlists(h.play.S.mission ?? h.play.S.mS);   /* (round 133, the owner: "the box lagging too much behind on the missions": the frame's parts where the list will be, so the frame goes straight there while the list swipes into it) */ h.play.S.R.wish = tail && MSI >= 0 ? 'Build a camera app' : null; h.play.S.board = c.board ? Math.max(0, clock - c.t[0]) : null; h.play.S.scene = c.scene === 'compile' && COMPV === 'x-ray' ? 'clear' : c.scene || null; h.play.S.sceneK = c.scene ? clamp((clock - c.t[0]) / Math.max(0.01, c.t[1] - c.t[0])) : 0; } }
+  { const own = c.id === 'missions' && clock > 50.2, tail = own || (!TELL && (MSI >= 0 ? i > MSI : i >= MATHI) && i < N - 1); h.t = own ? lerp(7.5, 7.58, clamp((clock - 50.2) / 4.4)) : tail ? (MSI >= 0 ? 8.3 : 23.6) : c.board ? (clock - c.t[0] < 1.2 ? 40.6 : 48.2) : c.hold ? Math.min(clock, c.hold) : clock;   /* (round 97: the mission's words are there at once; under the leaderboard as it goes, the missions already; a stage may hold the screen while its own clock runs on) */   /* (under the leaderboard: the Store as the points left it) */ if (h.play && h.play.S && h.play.S.R) { h.play.S.mission = c.mission ?? null;   /* (round 132, the owner: "with his it feels like one real swipe … this is more satisfying": the stage's own place; the list swipes there, src/agent.js) */   /* (round 124: the screen scrolls with the page between two lists) */ if (h.play.S.mS != null) mlists(h.play.S.mission ?? h.play.S.mS);   /* (round 133, the owner: "the box lagging too much behind on the missions": the frame's parts where the list will be, so the frame goes straight there while the list swipes into it) */ h.play.S.R.wish = tail && MSI >= 0 ? 'Build a camera app' : null; h.play.S.board = c.board ? Math.max(0, clock - c.t[0]) : null; const keepHero = lay.design === 'studio' && !c.scene && (pos < 1.2 || heroSolidSm > 0.004); h.play.S.scene = c.scene === 'compile' && COMPV === 'x-ray' ? 'clear' : c.scene || (keepHero ? 'prompts' : null); h.play.S.sceneK = c.scene ? clamp((clock - c.t[0]) / Math.max(0.01, c.t[1] - c.t[0])) : 0; h.play.S.heroT = on === 0 ? heroUp : keepHero ? 9 : null; } }
   const tb = on === RI ? clock - CH[RI].t[0] : -1;   // (the leaderboard's own seconds)
   if (way === 'box' && lay.eq !== eqNow) eqBuild(lay.eq);
-  if (eqPaths.length && way === 'box') { eqT = on === KI ? eqT + dt : 0; eqDraw(still ? 1e6 : Math.abs(pos - KI) < 1 ? eqTotal * 0.5 + Math.max(eqT * 1000 - 500, eqTotal * clamp((pos - KI + 0.28) / 0.5)) : eqTotal * 0.5);   /* (round 262, the owner: "the equation should already be drawn 50%") */ }
+  if (eqPaths.length && way === 'box') { eqT = on === KI ? eqT + dt : 0; eqDraw(still ? 1e6 : on === KI ? eqT * 2200 : 0); }
   setScreenNeg(!!h.phone.screenNeg); { const cS = CH[on], lS = cS ? cS.t[1] - cS.t[0] : 0; line.follow(lS > 0 && Math.abs(pos - on) < 0.03 && on < N - 1 ? [on, clamp((clock - cS.t[0]) / lS) * 0.75] : null); }   /* (round 158: the line follows the stage's own time while the page rests on it) */ setEdgeWay(lay.agentedge || 'liquid');
   if (on === BI) { backsPlace(); const d = h.phone.design; if (d !== backsOn) { backsOn = d; [...backsEl.children].forEach((x, k) => x.classList.toggle('on', k === d)); } }
   // the dial (arcmove): with the page, every step of the scroll a step of the dial · or one by one (as at first, round 90): the dial goes
@@ -753,33 +1030,33 @@ h.onFrame = (time, dt) => {
   // stands still: as large as the room between the bar and the words (or the chapters' keys) allows, never wider than four fifths of the window.
   // What is spoken of is shown by the frame. "Near" brings it a little nearer to that part (at most 1.18 times: the handset stays inside the window). The room is read from each
   // stage's own words' box, so a tall box (what you get, the designs) makes the handset smaller instead of lying on it
-  const mobPose = () => { const cH = stEl.clientHeight || H, upx = cH / VIEW, uw = W / upx, m = lay.mob || 'foot', zm = lay.mzoom, jj = clamp(Math.floor(pos), 0, N - 2), tt = TELL && lay.design === 'studio' ? clamp((pos - jj - 0.03) / 0.94) : smooth(clamp((pos - jj - 0.14) / 0.72)),   /* (round 264: in Studio the show is already eased in time, so the handset sets off with the page instead of after a pause) */ optM = (x) => (x && typeof x[3] === 'object' ? x[3] : x && x[3] === 0 ? { f: 0 } : {});
+  const mobPose = () => { const cH = stEl.clientHeight || H, upx = cH / VIEW, uw = W / upx, m = lay.mob || 'foot', zm = lay.mzoom, jj = clamp(Math.floor(pos), 0, N - 2), tt = smooth(clamp((pos - jj - 0.14) / 0.72)), optM = (x) => (x && typeof x[3] === 'object' ? x[3] : x && x[3] === 0 ? { f: 0 } : {});
     const nameOf = (q) => { const cq = CH[q], mm = cq.marks ? (q === i ? mk : q < i ? cq.marks[cq.marks.length - 1] : cq.marks[0]) : null; return (mm ? (optM(mm).f === 0 ? cq.part : mm[1]) : cq.part) || 'all'; };
-    const one = (q) => { const name = nameOf(q), scr = name === 'screen', pp = name !== 'all' && !scr ? PARTS[name] : null, el = bxSays[q], bm = el && TELL && lay.design === 'studio' ? bxFull(q, el) : null, ct = bm ? bm[0] : el ? el.offsetTop : H * 0.8, cb = bm ? bm[0] + bm[1] : el ? ct + el.offsetHeight : H * 0.9;   /* (round 264: the box as it will be once written, so the handset's place does not creep while the headline types) */
+    const one = (q) => { const name = nameOf(q), scr = name === 'screen', pp = name !== 'all' && !scr ? PARTS[name] : null, el = bxSays[q], bm = bxMetrics[q], ct = bm && bm[1] ? bm[0] : el ? el.offsetTop : H * 0.8, cb = ct + (bm && bm[1] ? bm[1] : el ? el.offsetHeight : H * 0.1);
       const top = m === 'top' || ((m === 'auto' || (TELL && lay.design === 'studio')) && el && el.dataset.at === 'top');   /* (round 203: Studio's story puts some boxes at the top on a phone: the handset then stands under them) */ let rt = 64, rb = mNavTop - 10; if (byLike(m, el)) { /* the words stand on the handset */ } else if (top) rt = Math.max(rt, cb + 14); else rb = Math.min(rb, ct - 14);
       let sc = Math.min(((rb - rt) * 0.96) / (HSH * upx), (W * 0.8) / (HSW * upx)), yp = (rt + rb) / 2, x = 0;
       // (round 115) the opening, as on the main page: the handset about three quarters of the window wide, its head a little under the bar (under the
       // words when they stand at the top), its lower end going down behind the words, where it melts into the ground (the mask further down)
       // (round 180, the owner: "for the last screen I want the phone to move down slightly, we have melt, and see it nicely, not the full phone … more zoomed in")
-      if (TELL && lay.design === 'studio' && /^order/.test(CH[q].id)) { sc = (W * 0.84) / (HSW * upx); yp = 64 + H * 0.03 + (HSH * sc * upx) / 2; return [sc, 0, (cH / 2 - yp) / upx, 0.6, 0, -0.3]; }   /* (round 213, the owner: the order on a phone like the opening: nearer, turned more, melting into the page over the box, no frame) */
+      if (TELL && lay.design === 'studio' && /^order/.test(CH[q].id)) { sc = (W * 0.64) / (HSW * upx); yp = 54 + H * 0.015 + (HSH * sc * upx) / 2; return [sc, 0, (cH / 2 - yp) / upx, 0.6, 0, -0.3]; }   /* (round 213: smaller and higher so the Violet phone card + Apple Pay/Link + Buy button don't cover it) */
       if (q === N - 1 && lay.mend !== 'whole') { sc = (W * 0.9) / (HSW * upx); yp = 64 + H * 0.05 + (HSH * sc * upx) / 2; return [sc, 0, (cH / 2 - yp) / upx, 0.6, 0, -0.16]; }
-      if (q === 0 && lay.open !== 'plain' && name === 'all') { sc = (W * 0.72) / (HSW * upx); yp = (top ? cb + H * 0.03 : 64 + H * 0.045) + (HSH * sc * upx) / 2; return [sc, 0, (cH / 2 - yp) / upx, 0.6, 0, -0.2]; }
+      if (q === 0 && lay.open !== 'plain' && name === 'all') { sc = (W * 0.72) / (HSW * upx); yp = (top ? cb + cH * 0.03 : 59 + cH * 0.066) + (HSH * sc * upx) / 2; return [sc, 0, (cH / 2 - yp) / upx, 0.6, 0, -0.48]; }
       // near: a little nearer to the part, the handset still inside the window · guide (round 117, "move the phone in a way to guide the viewer to where to
       // look"): the view goes to the part, which comes to the middle of the room, at most 1.9 times as near; the handset may leave the window
       const xcalm = TELL && lay.design === 'studio' && CH[q].cam && CH[q].cam.scan;   /* (round 206, the owner: the seen-through stages "weirdly cut off": on a phone the handset stays whole, the frame on the kernel) */
       const stuT = TELL && lay.design === 'studio';
-      if (stuT && CH[q].id === 'points') sc *= 1.07;   /* (round 252, the owner: "the camera on a phone slightly more zoomed in on that": the Store a little nearer, its head still clear of the bar) */   /* (round 206, the owner: on a phone the boxes "don't lay on top correctly", tags cut off: in Studio the handset stays in the room between the bar and the words, the frame shows the part) */
-      if ((zm === 'near' || zm === 'guide' || stuT) && pp) { const g = stuT || (zm === 'guide' && !xcalm), cx = (pp[0] + pp[2]) / 2, cy = (pp[1] + pp[3]) / 2, z = clamp(((stuT ? 0.5 : g ? 0.64 : 0.7) * uw) / ((pp[2] - pp[0]) * sc), 1, stuT ? 1.7 : g ? 1.9 : 1.18);   /* (round 259: in Studio a large part, the agent's ring, the code, is hardly enlarged, so the handset keeps clear of the bar; a small one, the kernel, still up to 1.7) */   /* (round 253, the owner: "we need a more guided view on mobile, focus on specific parts … where is the guided view, not even zooming on the kernel": in Studio the view goes to the part framed, up to 1.7 times as near, the part in the middle of the room between the bar and the words) */ sc *= z; x = -cx * sc * (g ? 1 : stuT ? 0.4 : 0.75);
-        if (g) { yp = rt + (rb - rt) * 0.46 + cy * sc * upx; if (stuT) { const hh = (HSH * sc * upx) / 2; yp = Math.max(Math.min(yp, rt + 16 + hh), rb - 16 - hh); } }   /* (round 253: the handset keeps filling the room: no empty room left above or below it, the part as near the middle as that allows) */ else { const over = Math.max(0, HSH * sc * upx - (rb - rt)) / 2; yp = clamp(yp + cy * sc * upx * 0.75, yp - over, yp + over); } }
+      if (stuT && CH[q].id === 'points') sc *= 1.07;   /* (round 252, the owner: "the camera on a phone slightly more zoomed in on that": the Store a little nearer, its head still clear of the bar) */
+      if ((zm === 'near' || zm === 'guide' || stuT) && pp && !(stuT && /^missions/.test(CH[q].id))) { const g = stuT || (zm === 'guide' && !xcalm), cx = (pp[0] + pp[2]) / 2, cy = (pp[1] + pp[3]) / 2, z = clamp(((stuT ? 0.5 : g ? 0.64 : 0.7) * uw) / ((pp[2] - pp[0]) * sc), 1, stuT ? 1.7 : g ? 1.9 : 1.18); sc *= z; x = -cx * sc * (g ? 1 : stuT ? 0.4 : 0.75);
+        if (g) { yp = rt + (rb - rt) * 0.46 + cy * sc * upx; if (stuT) { const hh = (HSH * sc * upx) / 2; yp = Math.max(Math.min(yp, rt + 16 + hh), rb - 16 - hh); if (CH[q].id === 'kernel') yp -= Math.min(H * 0.068, 56); } } else { const over = Math.max(0, HSH * sc * upx - (rb - rt)) / 2; yp = clamp(yp + cy * sc * upx * 0.75, yp - over, yp + over); } }
+      if (stuT && /^missions/.test(CH[q].id)) { sc = (W * 0.93) / (HSW * upx); x = 0; const hh = (HSH * sc * upx) / 2; yp = CH[q].id === 'missions' ? rt + 8 + hh : CH[q].id === 'missions-apps' ? Math.max(rt + (rb - rt) * 0.46 + (pp ? (pp[1] + pp[3]) / 2 : 0) * sc * upx, rt + 8 + hh) : Math.min(rt + (rb - rt) * 0.46 + (pp ? (pp[1] + pp[3]) / 2 : 0) * sc * upx, rb - 8 - hh * 0.25); }
       const r = lay.mturn === 'calm' ? CAMS.calm[q].ry : (CAMS[lay.cam] || CAMS.calm)[q].ry, turn = xcalm ? (Math.abs(r) > 0.6 ? r * 0.8 : clamp(r * 0.3, -0.22, 0.22)) : lay.mturn === 'calm' ? (Math.abs(r) < 1 ? r * 0.3 : r) : Math.abs(r) < 1 ? r * 0.75 : r;   /* (round 170: turning, the desktop's own turn for each chapter, so the eye is led) */
-      if (xcalm && Math.abs(r) > 0.6) { sc *= 0.8; x = 0; }   /* (the handset taken apart, turned to show its layers: smaller, so all of them stand in the window) */
-      roomOf[q] = [rt, rb]; return [sc, x, (cH / 2 - yp) / upx + (stuT && pp ? mobFix[q] || 0 : 0), pp ? 0.3 : 0.6, name === 'all' ? 0 : 1, turn]; };
-    const cur = one(i); if (mobOn !== i || still) { if (!still && mobOn >= 0 && Math.abs(mobOn - i) === 1 && TELL && lay.design === 'studio') { mPrev = mM.slice(0, 5); mPrevOn = mobOn; } else mPrevOn = -1; mobOn = i;   /* (round 264: the stage left keeps the place it was really at (mPrev), not a fresh reckoning of it, which jumped half a unit as the stage changed) */ for (let k = 0; k < 5; k++) { mM[k] = cur[k]; mMV[k] = 0; } } else { const w = num.msm > 0 ? 10 : TELL && lay.design === 'studio' ? 4.4 : 3.2,   /* (round 264: in Studio the handset's arrival without the long creep at its end) */ hh = Math.min(dt, 0.05), n = Math.max(1, Math.ceil(hh / 0.008)), hs = hh / n; for (let k = 0; k < 5; k++) for (let q = 0; q < n; q++) { mMV[k] += (w * w * (cur[k] - mM[k]) - 2 * w * mMV[k]) * hs; mM[k] += mMV[k] * hs; } }
-    const end = (q) => (q === i ? [mM[0], mM[1], mM[2], mM[3], mM[4], cur[5]] : q === mPrevOn ? [...mPrev, one(q)[5]] : one(q)), a = end(jj), b = end(jj + 1), L = (k) => lerp(a[k], b[k], tt), tilt = L(3); mobPart = L(4);
+      if (xcalm && Math.abs(r) > 0.6 && CH[q].id !== 'open-source') { sc *= 0.8; x = 0; }   /* (the handset taken apart, turned to show its layers: smaller, so all of them stand in the window) */
+      return [sc, x, (cH / 2 - yp) / upx, pp ? 0.3 : 0.6, name === 'all' ? 0 : 1, turn]; };
+    const cur = one(i); if (mobOn !== i || still) { mobOn = i; for (let k = 0; k < 5; k++) { mM[k] = cur[k]; mMV[k] = 0; } } else { const w = TELL && lay.design === 'studio' ? (num.msm > 0 ? 40 : 17.6) : (num.msm > 0 ? 10 : 3.2), hh = Math.min(dt, 0.05), n = Math.max(1, Math.ceil(hh / 0.008)), hs = hh / n; for (let k = 0; k < 5; k++) for (let q = 0; q < n; q++) { mMV[k] += (w * w * (cur[k] - mM[k]) - 2 * w * mMV[k]) * hs; mM[k] += mMV[k] * hs; } }
+    const end = (q) => (q === i ? [mM[0], mM[1], mM[2], mM[3], mM[4], cur[5]] : one(q)), a = end(jj), b = end(jj + 1), L = (k) => lerp(a[k], b[k], tt), tilt = L(3); mobPart = L(4);
     const o0 = lay.open !== 'plain' && jj === 0 ? 1 - tt : 0;   /* (how much of the opening's own tilt: the main page's, 0.06 and 0.02) */
-    // the melt: on the canvas itself, as a mask (the ground and its grain stay as they are under it). It ends just over the words (over the keys when
-    // the words stand at the top) and slides down out of the window as the page leaves the opening
-    { const wo = lay.open !== 'plain' ? 1 - smooth(clamp((TELL && lay.design === 'studio' ? pos - 0.48 : pos) / (TELL && lay.design === 'studio' ? 0.3 : 0.6))) : 0,   /* (round 256, the owner: "the melt is not strong enough on the opening, too much shows through": in Studio it stays as long as the opening's words do (half way to the next stage), then goes quickly) */ OIm = TELL && lay.design === 'studio' ? CH.findIndex((c) => c.id === 'order') : -1, ow = Math.max(lay.mend !== 'whole' ? smooth(clamp(pos - (N - 2))) : 0, OIm >= 0 ? 1 - smooth(clamp((Math.abs(pos - OIm) - 0.3) / 0.4)) : 0), always = lay.mfade === 'melt' || (TELL && lay.design === 'studio'), w = always ? 1 : Math.max(wo, ow),   /* (round 261, the owner: "increase the melt at the bottom, so you can read the words in the box": in Studio the handset melts above the words at every stage, as at the opening) */ el = bxSays[always || lay.mfade === 'blur' || ow > 0.5 ? i : 0], foot = el && !(m === 'top' || byLike(m, el) || el.dataset.at === 'top'), end = (foot ? (TELL && lay.design === 'studio' ? bxFull(bxSays.indexOf(el), el)[0] : el.offsetTop) : mNavTop) - 6, off = (1 - w) * (cH - end + H * 0.24 + 40), mr = (always || lay.mfade === 'blur') && box.rect ? box.rect() : null, keep = mr && mobPart > 0.5 ? Math.round(mr[3] + 8) : 0, st0 = TELL && lay.design === 'studio', a0 = Math.max(end - H * (st0 ? 0.24 : 0.2), keep), a = a0 + off, b = Math.max(end - (st0 ? H * 0.04 : 0), a0 + 44) + off,   /* (round 256: the handset gone a little above the words, not at their edge) */ tb = st0 && el && !foot ? el.offsetTop + el.offsetHeight : -1, t1 = tb > 0 ? Math.min(tb + 26, mr && mobPart > 0.5 ? mr[1] - 6 : 1e5, a - 20) : st0 && !/^order/.test(CH[i].id) ? Math.min(60, mr && mobPart > 0.5 ? mr[1] - 6 : 1e5) : -1,   /* (and under the bar: where the handset goes up behind it, it is faint there too) */   /* (round 264, the owner: "a slight melt whenever the phone is under a box": under a box at the top the handset is faint, and comes in full just under it) */ ms = st0 ? meltEase(a, b, t1 > 0 ? t1 : -60, dt, still) : [a, b, t1],   /* (round 264, the owner: "make the melt work smooth": its edges go softly to the next stage's place instead of jumping there) */ css = w > 0.004 ?   /* (keep: what the frame is on is never melted or blurred; the soft part then begins under it) */ `linear-gradient(to bottom, ${ms[2] > -40 ? `rgba(0, 0, 0, 0.42) ${(ms[2] - 46).toFixed(0)}px, #000 ${ms[2].toFixed(0)}px, ` : ''}#000 ${ms[0].toFixed(0)}px, rgba(0, 0, 0, 0.45) ${((ms[0] + ms[1]) / 2).toFixed(0)}px, transparent ${ms[1].toFixed(0)}px)` : '', wq = Math.round(wo * 200) / 200;
+    // the melt: on the canvas itself, as a mask (matching violet-web-perf: only active during opening wo, order ow, or explicit mfade==='melt' so middle chapters never pay a full-screen 3x WebGL mask pass)
+    { const st0 = TELL && lay.design === 'studio', wo = lay.open !== 'plain' ? 1 - smooth(clamp(pos / (st0 ? 1 : 0.6))) : 0, OIm = st0 ? CH.findIndex((c) => c.id === 'order') : -1, msFade = st0 && /^missions-(os|security)$/.test(CH[i]?.id || '') ? 1 : 0, ow = Math.max(lay.mend !== 'whole' ? smooth(clamp(pos - (N - 2))) : 0, OIm >= 0 ? 1 - smooth(clamp((Math.abs(pos - OIm) - 0.3) / 0.4)) : 0, msFade), always = lay.mfade === 'melt', w = always ? 1 : Math.max(wo, ow), bIdx = always || lay.mfade === 'blur' || ow > 0.5 ? i : 0, el = bxSays[bIdx], bm0 = bxMetrics[bIdx], foot = el && !(m === 'top' || byLike(m, el) || el.dataset.at === 'top'), end = (foot ? (bm0 && bm0[1] ? bm0[0] : el.offsetTop) : mNavTop) - 6, off = (1 - w) * (cH - end + cH * 0.24 + 40), mr = (always || lay.mfade === 'blur') && box.rect ? box.rect() : null, keep = mr && mobPart > 0.5 ? Math.round(mr[3] + 8) : 0, a0 = Math.max(end - cH * (st0 ? 0.16 : 0.2), keep), a = a0 + off, b = Math.max(end + (st0 ? 36 : 0), a0 + 120) + off, d = Math.max(1, b - a), css = w > 0.004 ? `linear-gradient(to bottom, #000 ${a.toFixed(0)}px, rgba(0, 0, 0, 0.92) ${(a + d * 0.16).toFixed(0)}px, rgba(0, 0, 0, 0.74) ${(a + d * 0.34).toFixed(0)}px, rgba(0, 0, 0, 0.48) ${(a + d * 0.52).toFixed(0)}px, rgba(0, 0, 0, 0.22) ${(a + d * 0.72).toFixed(0)}px, rgba(0, 0, 0, 0.06) ${(a + d * 0.88).toFixed(0)}px, transparent ${b.toFixed(0)}px)` : '', wq = Math.round(wo * 200) / 200;
       if (css !== meltWas) { meltWas = css; stEl.style.webkitMaskImage = css; stEl.style.maskImage = css; } if (wq !== openWas) { openWas = wq; document.documentElement.style.setProperty('--open', String(wq)); }   /* (--open: the frame round the whole handset is not there in the opening; it comes as the page leaves it) */
       // (round 117, a choice) the lower end behind a soft blur that grows towards the words
       { const bt = lay.mfade === 'blur' ? Math.max(Math.round(end - H * 0.17), keep) : -1; if (bt !== blurWas) { blurWas = bt; mfadeEl.style.display = bt < 0 ? 'none' : 'block'; if (bt >= 0) mfadeEl.style.top = `${bt}px`; } } }
@@ -824,6 +1101,20 @@ h.onFrame = (time, dt) => {
   // (round 221, the owner: from the leaderboard to the order "turn the phone smoothly into the exploded view and return to the order screen with it
   // perfectly assembled") between the two the parts come off and go back, most apart half way, whole again as the order stands
   if (TELL && lay.design === 'studio') { const RIx = CH.findIndex((c) => c.id === 'rank'), OIx = CH.findIndex((c) => c.id === 'order'); if (RIx >= 0 && OIx === RIx + 1 && pos > RIx && pos < OIx) { const f = Math.sin(Math.PI * smooth(clamp((pos - RIx - 0.06) / 0.88))); apart = Math.max(apart, f); mAp = Math.max(mAp, f * 0.8); h.phone.apartDepth = 7.5; } }
+  let osSolid = 0;
+  if (OSI >= 0 && Math.abs(pos - OSI) < 0.85) {
+    const osW = 1 - smooth(clamp(Math.abs(pos - OSI) / 0.85));
+    osSolid = osW;
+    P.ex = Math.max(P.ex || 0, osW * (narrow ? 0.68 : 0.86));
+    apart = 0; mAp = 0;
+    P.ry = lerp(P.ry, 1.08, osW);
+    P.rx = lerp(P.rx || 0, 0.08, osW);
+    P.s *= 1 + (narrow ? 0.17 : 0.23) * osW;
+    P.x += (narrow ? 0.4 : 0.35) * osW;
+    if (narrow) P.y -= 1.3 * osW;
+    P.scan = Math.max(P.scan || 0, osW);
+    h.phone.sel = [4, 1, 0.5, osW];
+  }
   h.phone.apart = narrow ? mAp : apart; if (turnOut > 0.001 && !narrow) { P.ry = lerp(P.ry, (P.ry < 0 ? -0.84 : 0.84), turnOut); P.rx = lerp(P.rx, 0.16, turnOut * 0.7); P.s *= 1 + 0.05 * turnOut; if (C.foc) { P.x = lerp(P.x, x0 + side, turnOut * 0.55); P.y = lerp(P.y, y0, turnOut * lerp(0.55, 0.16, kernelW)); } }
   { const want = way === 'box' && lay.boxparts !== 'off' && apart > 0.02 && !narrow; if (want) { const n = h.phone.partBoxes ? h.phone.partBoxes(partBuf) : 0; while (partEls.length < n) { const el = document.createElement('i'); partsEl.append(el); partEls.push(el); }
       for (let q = 0; q < n; q++) { const [x0b, y0b, x1b, y1b, e] = partBuf[q], st = partEls[q].style; const selN = CH[on].sel || (CH[on].chip ? 4 : 0), mine = selN && (selN === 4 ? q === h.phone.partKernel : (h.phone.partIds[q] || []).includes(selN)); st.opacity = (x1b - x0b > W * 0.24 || y1b - y0b > H * 0.34 ? 0 : smooth(clamp(e * 2)) * (selN ? (mine ? (selN === 4 && lay.boxmark !== 'off' ? 0 : 1) : 0.14) : 0.8)).toFixed(3);   /* (the kernel's part has the mark for a box) */ if (partEls[q].dataset.m !== (mine ? '1' : '')) partEls[q].dataset.m = mine ? '1' : '';   /* (round 158, flash: each box comes in the accent, every third blinks, then softens to white) */ if (lay.boxparts === 'flash' && !partEls[q].dataset.fl && +st.opacity > 0.08) { const el = partEls[q]; el.dataset.fl = '1'; el.style.setProperty('--fd', `${(((q * 0.37) % 1) * 0.7).toFixed(2)}s`); el.classList.toggle('fl2', q % 3 === 0); el.classList.add('fl'); }   /* (not round the few very large parts: their boxes would cover the rest) */ st.translate = `${(x0b - 3).toFixed(1)}px ${(y0b - 3).toFixed(1)}px`; st.width = `${Math.max(4, x1b - x0b + 6).toFixed(1)}px`; st.height = `${Math.max(4, y1b - y0b + 6).toFixed(1)}px`; } }
@@ -849,10 +1140,16 @@ h.onFrame = (time, dt) => {
   // the touch on the key, as on the first site (its own mark, .agent-tap): a finger's soft mark comes to the key from the side, presses
   // twice and goes; a fine ring leaves it at each press
   { const OUTE = (x) => 1 - (1 - clamp(x)) ** 3, kOn = on === K1 && keyN > 0.02, fin = keyN * (on === K1 ? OUTE((clock - 0.3) / 0.8) * (1 - OUTE((clock - 2.3) / 0.6)) : on < K1 ? 0.8 : 0); let tp = null; for (const [st, part, at] of TAPS) if (CH[on].id === st) { const x = (st === 'rank' ? tb + CH[RI].t[0] : clock) - at, f = smooth(clamp((x + 1.15) / 0.55)) * (1 - smooth(clamp((x - 0.62) / 0.5))); if (f > 0.01) tp = [part, x, f]; }
-    tapEl.style.visibility = fin > 0.01 || kOn || tp ? 'visible' : 'hidden'; if (!!tp !== tapGlass) { tapGlass = !!tp; tapEl.classList.toggle('glass', tapGlass); }
+    const hTap = on === 0 && !still && lay.design === 'studio';
+    const hPress = hTap ? Math.max(Math.sin(Math.PI * clamp((heroUp - 0.50) / 0.21)), Math.sin(Math.PI * clamp((heroUp - 0.80) / 0.21))) : 0;
+    const hFin = hTap ? smooth(clamp((heroUp - 0.30) / 0.16)) * (1 - smooth(clamp((heroUp - 1.10) / 0.22))) : 0;
+    if (hPress > 0) press = Math.max(press, hPress);
+    tapEl.classList.toggle('hero-tap', hFin > 0.01 && !(fin > 0.01 || kOn || tp));
+    tapEl.style.visibility = fin > 0.01 || kOn || tp || hFin > 0.01 ? 'visible' : 'hidden'; if (!!tp !== tapGlass) { tapGlass = !!tp; tapEl.classList.toggle('glass', tapGlass); }
     // (round 98: it comes softly, presses softly, stays a moment, lets go slowly; no rings)
     if (tp) { const pb = PARTS[tp[0]], kp = h.phone.project((pb[0] + pb[2]) / 2, (pb[1] + pb[3]) / 2, pb[4]), ts = tapEl.style; ts.transform = `translate3d(${kp.x.toFixed(1)}px, ${kp.y.toFixed(1)}px, 0) scale(${(0.9 + 0.5 * P.s).toFixed(3)})`; ts.setProperty('--dip', (smooth(clamp(tp[1] / 0.3)) * (1 - smooth(clamp((tp[1] - 0.42) / 0.55)))).toFixed(3)); ts.setProperty('--finger', tp[2].toFixed(3)); }
-    if (fin > 0.01 || kOn) { const kp = h.phone.project(3.75 + 0.06, 1.25, 0), ts = tapEl.style; ts.transform = `translate3d(${kp.x.toFixed(1)}px, ${kp.y.toFixed(1)}px, 0) scale(${(0.9 + 0.5 * P.s).toFixed(3)})`; ts.setProperty('--r1', (on === K1 ? OUTE((clock - 1.35) / 0.95) : 1).toFixed(3)); ts.setProperty('--r2', (on === K1 ? OUTE((clock - 1.85) / 0.95) : 1).toFixed(3)); ts.setProperty('--dip', press.toFixed(3)); ts.setProperty('--finger', fin.toFixed(3)); } }
+    if (fin > 0.01 || kOn) { const kp = h.phone.project(3.75 + 0.06, 1.25, 0), ts = tapEl.style; ts.transform = `translate3d(${kp.x.toFixed(1)}px, ${kp.y.toFixed(1)}px, 0) scale(${(0.9 + 0.5 * P.s).toFixed(3)})`; ts.setProperty('--r1', (on === K1 ? OUTE((clock - 1.35) / 0.95) : 1).toFixed(3)); ts.setProperty('--r2', (on === K1 ? OUTE((clock - 1.85) / 0.95) : 1).toFixed(3)); ts.setProperty('--dip', press.toFixed(3)); ts.setProperty('--finger', fin.toFixed(3)); }
+    else if (hFin > 0.01) { const kp = h.phone.project(3.75 + 1.45 - 0.45 * hPress, 0.52, 0), ts = tapEl.style; ts.transform = `translate3d(${kp.x.toFixed(1)}px, ${kp.y.toFixed(1)}px, 0) scale(${(0.9 + 0.5 * P.s).toFixed(3)})`; ts.setProperty('--r1', '0'); ts.setProperty('--r2', '0'); ts.setProperty('--dip', hPress.toFixed(3)); ts.setProperty('--finger', hFin.toFixed(3)); } }
   // (round 104) the agent, once the side key has opened it: very slowly a little farther off, so more of it is seen
   if (!narrow && K1 >= 0) { const far = on === K1 ? smooth(clamp((clock - 3.3) / 5.2)) : on > K1 ? 1 : 0, near = 1 - smooth(clamp(Math.abs(pos - K1) / 0.5)); P.s *= 1 - 0.11 * far * near; }
   for (const k of ['xo', 'cx', 'cy', 'foc', 'see', 'solid']) delete P[k];
@@ -864,12 +1161,7 @@ h.onFrame = (time, dt) => {
   else if (lit === 'rim') { P.light = 0.3; P.rim = 2.1; P.env = pos * 0.5 + 1.2; } else if (lit === 'low') { P.light = 0.8; P.rim = 1.5; P.env = pos * 0.4; }
   if (way === 'box' && c.id === 'store') feedLis.forEach((li, q) => li.classList.toggle('in', clock > 40.95 + [0, 1.3, 2.45, 3.45, 4.35, 5.15][q]));   /* (the moments the others' apps come into the Store's list: src/agent.js, ARRIVE) */ fitBox(i, W, H, narrow);
   h.phone.shiftX = runBox && !narrow ? W * 0.2 : 0;   /* (round 232: the running text's handset is the box way's, the whole view moved right of the words) */
-  if (way === 'box') { const keyOn = c.side && clock < 2.75; box.frame(i, dt, keyOn ? 'key' : mk ? mk[1] : c.part, keyOn ? 'Activate Agent' : mk ? mk[2] : c.pname, { at: narrow ? (/^(by|mix|above|over|tag)$/.test(lay.mob) ? 'under' : 'sides') : lay.boxat, place: lay.mob, type: lay.boxtype, line: runBox || narrow || (c.mac && !['alternate', 'framed'].includes(STMAC)) ? 'off' : lay.boxline, cps: num.bxt, go: lay.boxgo, join: lay.boxjoin, glide: narrow && !still ? 0.6 : 0, vis: (narrow && TELL && lay.design === 'studio' && /^order/.test(c.id)) || (c.mac && (narrow || !['alternate', 'framed'].includes(STMAC))) ? 0 : i === 0 && !narrow && lay.design !== 'studio' ? 1 - (1 - clamp((heroUp - ((HEROS.includes(lay.hero) ? lay.hero : 'rise') === 'rise' ? 2.1 : 0.4)) / 0.8)) ** 3 : 1, g: glideOf(c, mk), fr: c.fr, limit: mNavTop - 8, sayEl: runBox && runs[i] ? runs[i].p : null }); }
-  // (round 255, the owner: "make sure the guided view doesn't put the phone in a bad composition, way too low") on a phone the frame shows where the
-  // part really stands (the turned or opened handset moves it from where the pose reckoned): once the stage has settled, a part lower than the middle
-  // band of the room, or cut at the top, moves the handset (a little each frame) until it stands there
-  if (narrow && TELL && lay.design === 'studio' && mobPart > 0.5 && onT > 1.3 && Math.abs(pos - i) < 0.01 && Math.abs(mobSv.y || 0) < 0.05 && box.rect && roomOf[i]) {   /* (round 264: only once the page, the handset and the frame have come to rest; corrected on the way, it wound up and threw the handset too high) */ const fr0 = box.rect(), [rt0, rb0] = roomOf[i], upx0 = (stEl.clientHeight || H) / VIEW;
-    if (fr0 && fr0[3] > fr0[1]) { const room = rb0 - rt0, cyP = (fr0[1] + fr0[3]) / 2, hi = rt0 + room * 0.58, lo = rt0 + room * 0.32; let err = 0; if (cyP > hi || fr0[3] > rb0 - 8) err = Math.max(cyP - hi, fr0[3] - (rb0 - 8)); else if (fr0[1] < rt0 + 6 && cyP < lo) err = Math.max(cyP - lo, fr0[1] - (rt0 + 6)); if (Math.abs(err) > 3) mobFix[i] = clamp((mobFix[i] || 0) + (err / upx0) * 0.05, -2.5, 2.5); } }
+  if (way === 'box') { const kernelCallout = narrow && TELL && lay.design === 'studio' && c.id === 'kernel'; const keyOn = c.side && clock < 2.75; box.frame(i, dt, keyOn ? 'key' : mk ? mk[1] : c.part, keyOn ? '' : mk ? mk[2] : c.pname, { at: narrow ? (/^(by|mix|above|over|tag)$/.test(lay.mob) ? 'under' : 'sides') : lay.boxat, place: lay.mob, type: lay.boxtype, line: kernelCallout ? 'label' : runBox || narrow || (c.mac && !['alternate', 'framed'].includes(STMAC)) ? 'off' : lay.boxline, cps: num.bxt, go: lay.boxgo, join: lay.boxjoin, glide: narrow && !still ? 0.6 : 0, vis: (TELL && lay.design === 'studio' && (c.id === 'open-source' || c.id === 'proof' || c.id === 'compile' || (narrow && /^order/.test(c.id)))) || (c.mac && (narrow || !['alternate', 'framed'].includes(STMAC))) ? 0 : i === 0 && !narrow && lay.design !== 'studio' ? 1 - (1 - clamp((heroUp - ((HEROS.includes(lay.hero) ? lay.hero : 'rise') === 'rise' ? 2.1 : 0.4)) / 0.8)) ** 3 : 1, g: glideOf(c, mk), fr: c.fr, limit: mNavTop - 8, sayEl: runBox && runs[i] ? runs[i].p : null }); }
   // the points: while the app goes into the Store they are counted beside the handset, a stream of dots going from the app to the count.
   // (round 96) They stay there into the leaderboard, and there go from the count into your row, the count emptying as your row fills
   { const B = BOARD_T, ND = ptsDots.length, T0 = TELL && lay.design === 'studio' ? STORE_T.done : 39.0,   /* (round 238: in Studio the Store goes down to Games first, so your game is in its list a second later) */ GAP = 0.2, FLY = 1.15,   /* (round 97: once the app is in the Store's list, not before) */ w = TELL && lay.design === 'studio' ? (PI2 < 0 ? 0 : 1 - smooth(clamp((Math.abs(pos - PI2) - 0.3) / 0.3))) : PI2 < 0 ? 0 : pos < PI2 ? 1 - smooth(clamp((PI2 - pos) / 0.5)) : on < RI ? 1 : on === RI ? 1 - smooth(clamp((tb - (B.start + (ND / 3) * B.gap + B.fly + 0.15)) / 0.5)) : 0,   /* (round 221: in Studio the count is Earn points' own; the leaderboard's box has none) */ vis = w > 0.02 ? '1' : ''; if (vis !== ptsWas) { ptsWas = vis; ptsEl.style.visibility = vis ? 'visible' : 'hidden'; }
@@ -904,8 +1196,11 @@ h.onFrame = (time, dt) => {
       // (round 238, the owner: "on the hero, when frontal, the phone should have more opacity on the screen; right now it is completely see-through")
       // the nearer the handset faces you, the more its screen is there over the x-ray: up to 0.8 when it faces you, nothing past 60 degrees
       { const fr = Math.pow(Math.max(0, Math.cos(P.ry)), 3) * hw * (P.scan || 0); if (fr > 0.001) solid = Math.max(solid, 0.9 * fr); } }
-    // (round 247, the owner: "the agent should be more clearly visible here, less see-through on mobile") on a phone's opening the screen is drawn over the x-ray, most at the start, gone as the page leaves it
-    if (narrow && lay.design === 'studio' && pos < 0.9) { const k = 1 - smooth(clamp(pos / 0.9)); solid = Math.max(solid, k); heroSolidPh = k; }   /* (solid: the screen drawn whole over the scanner's picture, phone.js api.solid) */
+    // (round 247, the owner: "the agent should be more clearly visible here, less see-through on mobile") on a phone's opening the screen is drawn over the x-ray, most at the start, and fades slightly slower into the next section
+    if (lay.design === 'studio') { const heroWake = still ? 1 : smooth(clamp((heroUp - 1.06) / 0.36)), heroCam = still ? 1 : smooth(clamp((heroUp - 1.02) / 0.95)), tg = (pos < 1 ? 1 - smooth(clamp((pos - 0.15) / 0.85)) : 0) * heroWake; heroSolidSm = heroSolidSm < 0 || still ? tg : heroSolidSm + (tg - heroSolidSm) * (1 - Math.exp(-Math.min(dt, 0.05) * (heroUp < 2.0 ? 7.5 : 4.5))); if (heroSolidSm < 0.004 && tg === 0) heroSolidSm = 0;
+      if (on === 0 && heroCam < 0.999) { const xc = 1 - heroCam; P.ry = lerp(P.ry || 0, -0.98, xc); P.rx = lerp(P.rx || 0, 0.05, xc); }
+      if (on === 0 && heroWake < 0.999) { const xw = 1 - heroWake; P.scan = Math.max(P.scan || 0, xw); P.wire = (P.wire || 0) * heroWake; P.glass = (P.glass || 0) * heroWake; P.xr = lerp(P.xr || 0, 0.7, xw); tint = Math.max(tint, xw); soft = Math.max(soft, xw * 0.55); keyGlow = Math.max(keyGlow, xw); solid *= heroWake; P.face = Math.max(P.face || 0, 0.26 * xw); clearScr = true; }
+      if (heroSolidSm > 0) { P.scan = (P.scan || 0) * (1 - heroSolidSm); P.wire = (P.wire || 0) * (1 - heroSolidSm); P.edge = (P.edge || 0) * (1 - heroSolidSm); P.glass = (P.glass || 0) * (1 - heroSolidSm); solid = Math.max(solid, heroSolidSm); P.face = Math.max(P.face || 0, heroSolidSm); heroSolidPh = heroSolidSm; } }   /* (transparent x-ray on load -> double-tap -> solid phone + white screen) */
     // (the opening is drawn at the display's own density while it is on: it stands nearly still and is looked at closely)
       // (round 151, the owner: "at the end I want the same effect, that I can with my mouse cursor influence the tilt of the phone") at the order the handset leans toward the pointer
   { const OI0 = CH.findIndex((c) => c.id === 'order'), wo = !narrow && !still ? Math.max(smooth(clamp((pos - (N - 1.6)) / 0.6)), OI0 >= 0 ? 1 - smooth(clamp((Math.abs(pos - OI0) - 0.3) / 0.35)) : 0) : 0;   /* (round 210: the handset follows the pointer at the first order too) */ if (wo > 0.001) { P.ry += curX * 0.32 * num.hcur * wo; P.rx = (P.rx || 0) + curY * 0.22 * num.hcur * wo;
@@ -913,6 +1208,7 @@ h.onFrame = (time, dt) => {
     } }   /* (round 240, the owner: "it shouldn't have this semi-wireframe x-ray view at the very end": the x-ray when turned far is taken out again) */
   /* (round 146: the opening keeps the page's density; switching it, as the page left the opening, rebuilt the handset's buffers and stopped the page) */ }
   if (lay.xbody !== 'plate' && (P.scan || 0) > 0.01) P.face = Math.max(P.face || 0, lay.xbody === 'clear' ? 1 : 0.55);   // (round 102: the scan's plates let through)
+  if (OSI >= 0 && Math.abs(pos - OSI) < 0.85) { const osW = 1 - smooth(clamp(Math.abs(pos - OSI) / 0.85)); solid = Math.max(solid, osW * 0.98); P.face = Math.max(P.face || 0, osW * 0.98); }
   { const nk = `${lay.design}|${lay.nvlook}|${lay.nvcol}|${lay.nvname}|${num.nvb}|${num.nvm}|${num.nvl}|${lay.nvhover}|${num.nvw}|${num.nvt}|${num.nvo}|${num.nvh}|${num.nvr}|${num.nvx}`; if (nk !== nvKey) { nvKey = nk; lineEl.dataset.look = lay.nvlook || 'arc'; lineEl.dataset.names = lay.design === 'studio' ? 'hover' : lay.nvname || 'on';   /* (round 193, the owner: in Studio the names show only on hover) */ lineEl.style.setProperty('--nvc', lay.nvcol === 'white' ? 'var(--lc)' : HI[lay.nvcol] || 'var(--hi, var(--accent))'); lineEl.style.setProperty('--nvl', `${num.nvl}px`); line.set({ bend: num.nvb, pull: num.nvm, hover: lay.nvhover || 'magnet', reach: num.nvr }); for (const [k3, v3] of [['--nvw', num.nvw], ['--nvt', `${num.nvt}px`], ['--nvo', num.nvo], ['--nvh', num.nvh], ['--nvx', `${num.nvx}px`]]) lineEl.style.setProperty(k3, String(v3)); }
     const nl = lay.design === 'studio' ? 'right' : lay.navline || 'off', mn = lay.mnav || 'right', at = runWay ? 'off' : narrow ? (mn === 'right' || mn === 'left' ? 'right' : 'off') : nl; if (narrow && lineEl.dataset.side !== mn) lineEl.dataset.side = mn;
     if (narrow && (mnOn !== i || lineT === 0)) { mnOn = i; mnName.textContent = CH[i].nav; mnB[0].disabled = i === 0; mnB[1].disabled = i === N - 1; mNavTop = H - Math.max(mnav.offsetHeight, 6);
@@ -921,24 +1217,25 @@ h.onFrame = (time, dt) => {
   { const fo = (narrow && way === 'box' && lay.mfocus === 'on' && lay.design !== 'studio' ? mobPart : 0) * (1 - clamp((P.scan || 0) * 1.4)),   /* (round 192: no veil in Studio: the frame shows the part) */ r = fo > 0.01 && box.rect ? box.rect() : null; if (r) { const x0f = clamp(r[0], 0, W), y0f = clamp(r[1], 0, H), x1f = clamp(r[2], 0, W), y1f = clamp(r[3], 0, H), set = (el, x, y, w2, h2) => { el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(${(Math.max(0, w2) / 100).toFixed(4)}, ${(Math.max(0, h2) / 100).toFixed(4)})`; };
       set(focusI[0], 0, 0, W, y0f); set(focusI[1], 0, y1f, W, H - y1f); set(focusI[2], 0, y0f, x0f, y1f - y0f); set(focusI[3], x1f, y0f, W - x1f, y1f - y0f); focusEl.style.opacity = fo.toFixed(3); }
     const vis = r ? 'visible' : 'hidden'; if (focusEl.style.visibility !== vis) focusEl.style.visibility = vis; }
-  { const stu = lay.design === 'studio'; h.phone.ink = stu ? (lay.stxray === 'dark' ? '#151515' : '#f6f5f0') : null; h.phone.selDark = stu && /^(pale|white)$/.test(lay.stxray) ? 0 : 1; h.phone.lift = stu && lay.stxray === 'white' ? 1 : 0; h.phone.dimAll = stu && lay.stxray === 'light' ? 1 : 0;   /* (round 268, the owner on his phone: "why is the phone in this white x-ray view and then some in this dark, I want the dark": the drawing as dark on every stage as where a part is picked (the kernel's), not light where nothing is) */   /* (round 265, the owner: "bring back the phone's colour to what it was, this bright white is super ugly": light = round 262's drawing again; round 263's paler rest and round 264's full white kept as pale and white) */   /* (round 263, the owner: "the phone should be white, it is still dark in the exploded view": the layers' own grey pictures faded in the light x-ray) */   /* (round 259: the light x-ray drawn in a light ink, so it stays light whatever screen came before) */   /* (round 258, the owner: "the phone should be light in x-ray mode, like here, so it is easier to see": the light drawing the first again; dark a setting) */ h.phone.finish(stu && lay.stphone === 'white' ? 'white' : 'black');   /* (round 207, the owner: "I don't want the phone to be white": black by default) */ }   /* (round 206) */ h.phone.keyTint = tint; h.phone.soft = soft; h.phone.pale = soft > 0 || heroPale > 0.5 ? 1 : 0; h.phone.xclear = lay.xtone === 'dark' ? 0 : 1 - (lay.openlook === 'dark' ? openW : 0); h.phone.screenSoft(lay.scrgrade !== 'crisp'); if (h.play && h.play.S) { h.play.S.clear = clearScr; h.play.S.wave = clearScr ? lay.keywave : null; } h.phone.spot = keyGlow > 0.02 ? [3.75, 1.25, 0, keyGlow * 0.9] : null; h.phone.solid = Math.max(clearScr ? solid : solid * num.scr, 0.92 * heroSolidPh); heroSolidPh = 0;   /* (round 247: on a phone's opening the screen nearly whole over the x-ray, past the screen's own strength #scr) */ h.phone.keyInk = lay.keycol !== 'accent'; h.phone.press(press); if (leapT < 0.9 && leapFrom) { leapT += dt; const e = 1 - (1 - clamp(leapT / 0.9)) ** 3; for (const k of ['x', 'y', 's', 'rx', 'rz']) P[k] = lerp(leapFrom[k] ?? P[k] ?? 0, P[k] ?? 0, e); let dr = (P.ry || 0) - (leapFrom.ry || 0); dr = Math.atan2(Math.sin(dr), Math.cos(dr)); P.ry = (P.ry || 0) - dr * (1 - e); }
+  { const stu = lay.design === 'studio'; h.phone.ink = stu ? (lay.stxray === 'dark' ? '#151515' : '#f6f5f0') : null; h.phone.selDark = stu && /^(pale|white)$/.test(lay.stxray) ? 0 : 1; h.phone.lift = stu && lay.stxray === 'white' ? 1 : 0; h.phone.dimAll = stu && lay.stxray === 'light' ? 1 : 0;   /* (round 268, the owner on his phone: "why is the phone in this white x-ray view and then some in this dark, I want the dark": the drawing as dark on every stage as where a part is picked (the kernel's), not light where nothing is) */   /* (round 265, the owner: "bring back the phone's colour to what it was, this bright white is super ugly": light = round 262's drawing again; round 263's paler rest and round 264's full white kept as pale and white) */   /* (round 263, the owner: "the phone should be white, it is still dark in the exploded view": the layers' own grey pictures faded in the light x-ray) */   /* (round 259: the light x-ray drawn in a light ink, so it stays light whatever screen came before) */   /* (round 258, the owner: "the phone should be light in x-ray mode, like here, so it is easier to see": the light drawing the first again; dark a setting) */ h.phone.finish(stu && lay.stphone === 'white' ? 'white' : 'black');   /* (round 207, the owner: "I don't want the phone to be white": black by default) */ }   /* (round 206) */ h.phone.keyTint = tint; h.phone.soft = soft; h.phone.pale = soft > 0 || heroPale > 0.5 ? 1 : 0; h.phone.xclear = lay.xtone === 'dark' ? 0 : 1 - (lay.openlook === 'dark' ? openW : 0); h.phone.screenSoft(lay.scrgrade !== 'crisp'); if (h.play && h.play.S) { h.play.S.clear = clearScr; h.play.S.wave = clearScr ? lay.keywave : null; } h.phone.spot = keyGlow > 0.02 ? [3.75, 1.25, 0, keyGlow * 0.9] : null; h.phone.solid = Math.max(clearScr ? solid : solid * num.scr, heroSolidPh, osSolid); heroSolidPh = 0;   /* (round 247: on a phone's opening the screen nearly whole over the x-ray, past the screen's own strength #scr) */ h.phone.keyInk = (on === 0 && lay.design === 'studio' && !still && heroUp < 1.45) ? false : lay.keycol !== 'accent'; h.phone.press(press); if (leapT < 0.9 && leapFrom) { leapT += dt; const e = 1 - (1 - clamp(leapT / 0.9)) ** 3; for (const k of ['x', 'y', 's', 'rx', 'rz']) P[k] = lerp(leapFrom[k] ?? P[k] ?? 0, P[k] ?? 0, e); let dr = (P.ry || 0) - (leapFrom.ry || 0); dr = Math.atan2(Math.sin(dr), Math.cos(dr)); P.ry = (P.ry || 0) - dr * (1 - e); }
   lastPose = { x: P.x, y: P.y, s: P.s, rx: P.rx, ry: P.ry, rz: P.rz };
   // (round 171, the owner on his phone: the movement guides the eye better but is "unsmooth") on a phone the pose followed the page's snap, a fraction of a
   // second a chapter; now the handset's size, place and turn go after it on a soft spring (critically damped, #msm: its speed), so it eases there
-  if (narrow && !runWay && !still && num.msm > 0) { const w = TELL && lay.design === 'studio' ? Math.max(num.msm, 9) : num.msm,   /* (round 264: in Studio the show itself is eased now, so this spring only rounds off what is left: quicker, no long creep after the page) */ hh = Math.min(dt, 0.05), n = Math.max(1, Math.ceil(hh / 0.008)), hs = hh / n;
+  if (narrow && !runWay && !still && num.msm > 0) { const w = TELL && lay.design === 'studio' ? 4 * Math.max(num.msm, 9) : num.msm, hh = Math.min(dt, 0.05), n = Math.max(1, Math.ceil(hh / 0.008)), hs = hh / n;
     for (const k of MSK) { const to = P[k] ?? 0; if (!(k in mobSm) || !Number.isFinite(mobSm[k])) { mobSm[k] = to; mobSv[k] = 0; continue; } for (let q = 0; q < n; q++) { mobSv[k] += (w * w * (to - mobSm[k]) - 2 * w * mobSv[k]) * hs; mobSm[k] += mobSv[k] * hs; } P[k] = mobSm[k]; } }
-  { const ci = CH[on] && CH[on].scene === 'compile' ? on : -1; if (ci >= 0 && h.play && h.play.S) { const kx = h.play.S.sceneK || 0, sec = Math.min(30, Math.round(30 * (kx < 0.92 ? (kx / 0.92) ** 2 * (3 - 2 * kx / 0.92) : 1)));
+  { const ci = CH[on] && CH[on].scene === 'compile' ? on : -1;
+    if (ci >= 0 && h.play && h.play.S) { const kx = h.play.S.sceneK || 0, kp = clamp(kx / 0.92), prog = kp * kp * (3 - 2 * kp), sec = Math.min(30, Math.round(30 * prog));
+      if (bxSays[ci]) bxSays[ci].style.setProperty('--compile-prog', prog.toFixed(4));
       if (secsEl && secsEl.dataset.v !== String(sec)) { secsEl.dataset.v = String(sec); secsEl.firstChild.textContent = String(sec); secsEl.classList.toggle('done', sec >= 30); }
-      if (COMPV === 'x-ray') { const wx = clamp(1 - Math.abs(pos - ci) * 1.6), e = 1 - smooth(clamp(kx / 0.9)); P.ex = Math.max(P.ex || 0, e * wx); P.pulse = Math.max(P.pulse || 0, wx); P.band = Math.max(P.band || 0, wx * (1 - smooth(clamp((kx - 0.88) / 0.12)))); h.phone.bandY = 1.5 - 3 * kx; } } }   /* (round 203: the seconds in the box, as on the screen; x-ray: the parts come together one after another, light running through them) */
+      if (COMPV === 'x-ray') { const wx = clamp(1 - Math.abs(pos - ci) * 1.6), e = 1 - smooth(clamp(kx / 0.9)); P.ex = Math.max(P.ex || 0, e * wx); P.pulse = Math.max(P.pulse || 0, wx); P.band = Math.max(P.band || 0, wx * (1 - smooth(clamp((kx - 0.88) / 0.12)))); h.phone.bandY = 1.5 - 3 * kx; } }
+    else if (compileIdx >= 0 && bxSays[compileIdx]) bxSays[compileIdx].style.setProperty('--compile-prog', '0'); }   /* (round 203: the seconds in the box, as on the screen; x-ray: the parts come together one after another, light running through them) */
   // (round 225, the owner: the way from the phone to the Mac app "is not buttery smooth, the easing super linear") the section's coming is eased at
   // both ends (no speed at the start or the end) and then follows on a soft spring of its own, so a step of the scroll is a glide
-  if (TELL && macWin) { const mi = MACI[0], mj = MACI[1], dm = pos < mi ? mi - pos : pos > mj ? pos - mj : 0, mkRaw = clamp(1 - dm * 1.1), q = clamp(pos, mi, mj) - mi, st = Math.round(q);
+  if (TELL && macWin) { const mi = MACI[0], mj = MACI[1], dm = pos < mi ? mi - pos : pos > mj ? pos - mj : 0, mkRaw = clamp(1 - dm * 1.1);
       { const goal = mkRaw * mkRaw * mkRaw * (mkRaw * (mkRaw * 6 - 15) + 10); if (still || macK.s == null) { macK.s = goal; macK.v = 0; } else { const w = 7.5, n = Math.max(1, Math.ceil(dt / 0.008)), hh = dt / n; for (let k = 0; k < n; k++) { macK.v += (w * w * (goal - macK.s) - 2 * w * macK.v) * hh; macK.s += macK.v * hh; } } }
-      const mk = clamp(macK.s); if (macWhite) { const wv = STMAC === 'kit' ? mk : 0; macWhite.style.opacity = wv.toFixed(3); macWhite.style.visibility = wv > 0.002 ? 'visible' : 'hidden'; }
-      if (macXApi) macXApi.update(q, mk, narrow); else { macWin.style.opacity = mk.toFixed(3); macWin.style.visibility = mk > 0.002 ? 'visible' : 'hidden'; macWin.style.transform = `translate3d(0, ${((1 - mk) * (narrow ? innerHeight * 0.32 : 48)).toFixed(1)}px, 0) scale(${(narrow ? 1 : 0.94 + 0.06 * mk).toFixed(4)})`;   /* (round 216: on a phone the windows come up from below as the handset goes, so it is seen where the page goes) */ }   /* (round 207: the window stands on the x-ray Mac's screen) */
-      P.a = (P.a ?? 1) * (1 - mk); if (macWin.dataset.step !== String(st)) macWin.dataset.step = String(st);
-      if (macDemoApi) macDemoApi.update(q, mk, STMAC); }
+      const mk = clamp(macK.s); P.a = (P.a ?? 1) * (1 - mk);   /* (round 268: the handset gives way as the window comes; the window moves itself, src/macfloat.js) */
+      if (macDemoApi) macDemoApi.update(mk, pos - mi); h.skipRender = heroLiveDone && mk >= 0.998; } else { h.skipRender = false; }
   { const mo = TELL && (narrow || !['alternate', 'framed'].includes(STMAC)) && CH[on] && CH[on].mac && Math.abs(pos - on) < 0.6 ? '1' : ''; if ((document.documentElement.dataset.macon || '') !== mo) document.documentElement.dataset.macon = mo; }   /* (round 216: no frame or line of the page's own over the windows) */
-  if (TELL && moreEl) moreEl.classList.toggle('on', CH[on] && CH[on].id === 'order' && Math.abs(pos - on) < 0.2);
+  if (TELL && moreEl) moreEl.classList.toggle('on', false);
   h.pose = P; if (import.meta.env.DEV) { window.__h = h; window.__st = { on, clock, pos, i, show };   /* (dev only: the stage's state for a test page) */ }   // (dev only: read the pose from a test page)
 };

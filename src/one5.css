@@ -5,12 +5,8 @@
    One sans, no rounded letters: SF Pro (Inter elsewhere), headlines at 500, tight. The words sit on frosted glass (white at 58%, blur 24px), not on
    grey tiles. The frame is square, 1.5px of the ink, with its name above it and a line to the words, no dot. The ground: stone (a warm mid grey,
    textured, with grain), the page's own (the background settings), grain (the light grey of round 192) or white. Nothing here applies with "now". */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Space+Mono:wght@400;700&display=swap');
-/* (round 194, the owner: "horrible font … go with Favorit, this one is way too fat") ABC Favorit, the trial cuts on this Mac, served from
-   public/trial (git-ignored: a trial licence, never in a public repo) so a phone on the network sees it too. Light for headlines, Book to read. */
-@font-face { font-family: 'St Favorit'; src: local('ABC Favorit Light'), url('/trial/favorit/ABCFavorit-Light-Trial.otf') format('opentype'); font-weight: 300; font-display: swap; }
-@font-face { font-family: 'St Favorit'; src: local('ABC Favorit Book'), url('/trial/favorit/ABCFavorit-Book-Trial.otf') format('opentype'); font-weight: 350; font-display: swap; }
-@font-face { font-family: 'St Favorit'; src: local('ABC Favorit'), url('/trial/favorit/ABCFavorit-Regular-Trial.otf') format('opentype'); font-weight: 400; font-display: swap; }
+/* Google Fonts (Inter / Space Mono) loaded non-blocking from one/index.html so @import never stalls FCP. */
+/* Studio hero uses bundled Space Grotesk Variable + Geist Mono Variable (no 404 trial fonts). */
 
 html[data-design='studio'] {
   --st-ground: #b9b8b3; --st-glass: rgb(255 255 255 / .58); --st-glass-edge: rgb(255 255 255 / .55); --st-held: rgb(255 255 255 / .92); --st-hover: rgb(255 255 255 / .75);
@@ -400,11 +396,10 @@ html[data-design='studio'][data-stbox='black'] .bx-say[data-get] .bx-get li { ba
 /* ── round 206 ─────────────────────────────────────────────────────────────────────────────────────────── */
 /* on a phone, "melt": Built different stands on the page itself, which melts into a blur under it, without a box */
 @media (max-width: 820px) {
-  html[data-design='studio'][data-stintro='melt'][data-way='box'] .bx-say[data-i='0'] { background: none !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; isolation: isolate; padding-left: 6px; padding-right: 6px; }
-  html[data-design='studio'][data-stintro='melt'][data-way='box'] .bx-say[data-i='0']::before { content: ''; position: absolute; z-index: -1; left: -14px; right: -14px; top: -120px; bottom: -60px; pointer-events: none;
-    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--st-ground, #b9b8b3) 70%, transparent) 55%, var(--st-ground, #b9b8b3));
-    -webkit-mask: linear-gradient(180deg, transparent, #000 46%); mask: linear-gradient(180deg, transparent, #000 46%); }
-  html[data-design='studio'][data-stintro='melt'][data-way='box'] .bx-say[data-i='0'] h1 { font-size: 40px; line-height: 42px; }
+  html[data-design='studio'][data-stintro='melt'][data-way='box'] .bx-say[data-i='0'] { background: none !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; isolation: isolate; padding-left: 6px; padding-right: 6px; transform: translate3d(0, calc(10px - var(--kb, 0px)), 0); }
+  html[data-design='studio'][data-stintro='melt'][data-way='box'] .bx-say[data-i='0']::before { content: ''; position: absolute; z-index: -1; left: -14px; right: -14px; top: -72px; bottom: -60px; pointer-events: none;
+    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); background: linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--st-ground, #b9b8b3) 24%, transparent) 30%, color-mix(in srgb, var(--st-ground, #b9b8b3) 68%, transparent) 60%, var(--st-ground, #b9b8b3) 90%);
+    -webkit-mask: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.35) 35%, rgba(0, 0, 0, 0.85) 68%, #000 100%); mask: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.35) 35%, rgba(0, 0, 0, 0.85) 68%, #000 100%); }
   html[data-design='studio'][data-stintro='melt'][data-way='box'] .bx-say[data-i='0'] p { margin-top: 4px; font-size: 16px; line-height: 23px; color: var(--st-ink); opacity: .72; }
 }
 /* the ⋮ menu (round 206, "weird with the separation lines"): no lines; a narrow black panel under the ⋮, each row a name and, quieter, what it opens */
@@ -424,19 +419,40 @@ html[data-design='studio'] .one-parts i[data-m='1'] { border: 1.5px solid var(--
 @media (min-width: 821px) { html[data-design='studio'][data-way='box'] .bx-say p { font-size: 17px; line-height: 25px; } }
 @media (max-width: 820px) { html[data-design='studio'][data-way='box'] .bx-say p { font-size: 16px; line-height: 22px; } }
 /* Mathematically verifiable: room round the drawn sum, the key under it */
-html[data-design='studio'][data-way='box'] .bx-say .bx-eq { margin: 12px 0 20px; }
+html[data-design='studio'][data-way='box'] .bx-say .bx-eq { margin: 18px 0 8px; }
+html[data-design='studio'][data-way='box'] .bx-say:has(.bx-eq) p:not(.st-secs) { font-style: italic; margin-top: -6px; }
 html[data-design='studio'][data-way='box'] .bx-say .bx-eq + .key, html[data-design='studio'][data-way='box'] .bx-say .key { margin-top: 14px; }
 
 /* ── round 210 ── the updates field as the page had it: a quiet grey well in the box (never white), no frame, no ring when it is tapped:
    the block caret shows that it is listening. Built different keeps the box every other stage has (round 206's wider one is gone) */
-html[data-design='studio'] .bx-say .hero-updates { box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html[data-typing='1'], html[data-typing='1'] body { scroll-snap-type: none !important; }
+@media (max-width: 820px) {
+  .hu-caret { display: none !important; }
+  html[data-design='studio'] .bx-say .hero-updates:focus-within input { background: rgba(212, 211, 207, 0.94) !important; }
+}
+html[data-design='studio'] .bx-say.typed .hero-updates { filter: none !important; }
+.hu-send { position: absolute; right: 5px; top: 5px; bottom: 5px; padding: 0 14px; border-radius: 0; display: grid; place-items: center; border: 0; background: var(--st-ink, #0f0f0f); color: #fff; font: 400 13px/1 var(--st-sans, inherit); letter-spacing: -0.01em; cursor: pointer; opacity: 0; pointer-events: none; transition: opacity 180ms ease; -webkit-tap-highlight-color: transparent; }
+.hero-updates:is(:focus-within, .has-val) .hu-send { opacity: 1; pointer-events: auto; }
+.hero-updates:is(:focus-within, .has-val) input { padding-right: 76px; }
+html[data-design='studio'] .bx-say .hero-updates input:-webkit-autofill,
+html[data-design='studio'] .bx-say .hero-updates input:-webkit-autofill:hover,
+html[data-design='studio'] .bx-say .hero-updates input:-webkit-autofill:focus,
+html[data-design='studio'] .bx-say .hero-updates input:-webkit-autofill:active { -webkit-text-fill-color: var(--st-box-ink, #0f0f0f) !important; -webkit-box-shadow: 0 0 0 1000px #cecdca inset !important; box-shadow: 0 0 0 1000px #cecdca inset !important; transition: background-color 999999s ease-in-out 0s !important; }
+html[data-design='studio'][data-way='box'] .bx-say.bx-fly { opacity: 1 !important; transition: none !important; z-index: 12; background: rgba(185, 184, 179, 0.9) !important; -webkit-backdrop-filter: blur(14px) !important; backdrop-filter: blur(14px) !important; box-shadow: inset 0 0 0 1.5px var(--st-ink), 0 12px 30px rgba(0, 0, 0, 0.14) !important; }
+html[data-design='studio'] .bx-say[data-get] .bx-get.bx-bullets { grid-template-columns: 1fr !important; gap: 6px; margin: 12px 0 16px; }
+html[data-design='studio'] .bx-say[data-get] .bx-get.bx-bullets li { display: flex; align-items: baseline; gap: 8px; padding: 0 !important; margin: 0 !important; background: none !important; box-shadow: none !important; border: 0 !important; font: var(--st-bw) 14px/1.4 var(--st-sans); color: var(--st-box-ink); }
+html[data-design='studio'] .bx-say[data-get] .bx-get.bx-bullets li::before { content: '•'; flex: none; opacity: 0.55; }
+html[data-design='studio'] .bx-say[data-get] .bx-get.bx-bullets li b { font-weight: inherit; color: inherit; }
+html[data-design='studio'] .bx-say .hero-updates { box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; pointer-events: auto; position: relative; z-index: 10; }
+html[data-design='studio'] .bx-say .hero-updates input { pointer-events: auto; touch-action: manipulation; -webkit-user-select: text; user-select: text; caret-color: currentColor; }
+html[data-design='studio'] .bx-say[data-i='0'] h1 { font-size: calc(40px * var(--n-stfh, 0.82)); }
+@media (max-width: 820px) { html[data-design='studio'][data-way='box'] .bx-say[data-i='0'] h1 { font-size: 34px; line-height: 1.08; } }
 html[data-design='studio'] .bx-say .hero-updates:focus-within { box-shadow: none !important; }
 html[data-design='studio'] .bx-say .hero-updates :is(input, output), html[data-design='studio']:is([data-stbox='wire blur'], [data-stbox='wire'], [data-stbox='wire round']) .bx-say .hero-updates :is(input, output) { background: rgb(15 15 15 / .07) !important; box-shadow: none !important; border: 0 !important; border-radius: 0; outline: none !important; }
 html[data-design='studio'][data-stbox='black'] .bx-say .hero-updates :is(input, output) { background: rgb(255 255 255 / .08) !important; }
 html[data-design='studio'] .bx-say .hero-updates input:focus, html[data-design='studio'] .bx-say .hero-updates input:focus-visible { outline: none !important; box-shadow: none !important; }
 html[data-design='studio'][data-way='box'] .bx-say[data-i='0'] p { line-height: 23px; }
-/* (round 210, the owner: how the points go into Earn points "looks weird") in Studio no stream of squares: the count in the box counts up on its own */
-html[data-design='studio'] .one-pts i { display: none !important; }
+/* Flying points stream restored for Earn points */
 
 /* ── round 220 ── the top bar: no ⋮ (the owner: "remove the 3 dots"); a small tree in the snow beside the buy key */
 html[data-design='studio'] .bar :is(.st-menu, .st-list) { display: none !important; }
@@ -455,7 +471,7 @@ html[data-design='studio'][data-sttree='exact'] .bar .st-tree { width: 49px; hei
 /* the flakes: little stars of the same marker, turning as they fall */
 .st-fl { position: absolute; top: -6px; left: var(--x); width: 6px; height: 6px; overflow: visible; opacity: 0; animation: st-flake var(--fall) linear var(--phase) infinite; }
 .st-v-tile .st-fl { width: 5px; height: 5px; }
-@keyframes st-flake { 0% { transform: translate(0, 0) rotate(0deg); opacity: 0; } 18% { opacity: .95; } 50% { transform: translate(2px, 16px) rotate(calc(var(--spin) * 90deg)); } 82% { opacity: .9; } 100% { transform: translate(-1px, 34px) rotate(calc(var(--spin) * 180deg)); opacity: 0; } }
+@keyframes st-flake { 0% { transform: translate(0, 0) scale(var(--sc, 1)) rotate(0deg); opacity: 0; } 15% { opacity: .9; } 35% { transform: translate(var(--sway, 2px), 12px) scale(var(--sc, 1)) rotate(calc(var(--spin) * 65deg)); } 70% { transform: translate(calc(var(--sway, 2px) * -0.6), 24px) scale(var(--sc, 1)) rotate(calc(var(--spin) * 130deg)); opacity: .85; } 100% { transform: translate(calc(var(--sway, 2px) * 0.4), 34px) scale(var(--sc, 1)) rotate(calc(var(--spin) * 180deg)); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .st-tf svg, .st-fl, .st-v-exact .holiday-flake { animation: none !important; } .st-tf svg[style*='--k:0'] { opacity: 1; } .st-fl { top: 30%; opacity: .8; } }
 /* exact: the team's own, its CSS as it stands */
 html[data-design='studio'] .st-v-exact .buy-holiday-tree { display: block; position: absolute; right: 0; top: 0; width: 49px; height: 28px; overflow: hidden; }
@@ -464,10 +480,12 @@ html[data-design='studio'] .st-v-exact .holiday-mound { position: absolute; left
 html[data-design='studio'] .st-v-exact .holiday-flake { position: absolute; top: -3px; z-index: 2; left: var(--x); width: var(--size, 1.5px); height: var(--size, 1.5px); border-radius: 50%; background: rgb(244, 250, 255); animation: holiday-snow var(--fall) linear var(--phase) infinite; }
 html[data-design='studio'] .st-v-exact .holiday-flake:nth-child(3n) { --size: 2px; --sway: -2.5px; --alpha: 0.8; } html[data-design='studio'] .st-v-exact .holiday-flake:nth-child(3n+1) { --size: 1px; --sway: 1.8px; --alpha: 0.55; }
 @keyframes holiday-snow { 0% { transform: translate(0px, 0px); opacity: 0; } 20% { transform: translate(var(--sway, 2.5px), 6px); opacity: var(--alpha, 0.7); } 48% { transform: translate(0px, 15px); } 76% { transform: translate(var(--sway, 2.5px), 23px); opacity: var(--alpha, 0.7); } 100% { transform: translate(0px, 31px); opacity: 0; } }
+.agent-tap.hero-tap i { display: none; }
+.agent-tap.hero-tap b { width: 20px; height: 20px; margin: -10px 0 0 -10px; background: rgba(255, 255, 255, 0.72); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.14); transform: scaleX(calc(1 - 0.18 * var(--dip, 0))) scaleY(calc(1 + 0.08 * var(--dip, 0))); }
 
 /* ── round 221 ── the face the page had before Studio (the owner: "use the other font … we used for the previous version"): Favorit, light, for
    what is large; Geist Mono for the words and the keys. And the words' size as a setting (#stfs) */
-html[data-design='studio'][data-stfont='site'] { --st-display: 'ABC Favorit Variable Unlicensed Trial', 'ABC Favorit', 'St Favorit', 'Space Grotesk Variable', system-ui, sans-serif; --st-sans: 'Geist Mono Variable', 'Geist Mono', ui-monospace, monospace; --st-hw: 300; --st-bw: 400; --st-kw: 400; --st-ht: -0.035em; }
+html[data-design='studio'][data-stfont='site'] { --st-display: 'Space Grotesk Variable', 'Space Grotesk', system-ui, sans-serif; --st-sans: 'Geist Mono Variable', 'Geist Mono', ui-monospace, monospace; --st-hw: 300; --st-bw: 400; --st-kw: 400; --st-ht: -0.035em; }
 html[data-design='studio'][data-stfont='site'][data-way='box'] .bx-say p { font-size: calc(14px * var(--n-stfs, 0.92)); line-height: 1.55; letter-spacing: -0.01em; }
 html[data-design='studio'][data-stfont='site'] :is(.bx-say .key, .bar .key.buy) { font-family: 'Geist Mono Variable', 'Geist Mono', ui-monospace, monospace; letter-spacing: -0.01em; }
 @media (min-width: 821px) {
@@ -476,7 +494,6 @@ html[data-design='studio'][data-stfont='site'] :is(.bx-say .key, .bar .key.buy) 
   html[data-design='studio']:not([data-stfont='site'])[data-way='box'] .bx-say p { font-size: calc(17px * var(--n-stfs, 0.92)); line-height: 1.47; }
   /* Built different, the first: a step larger than the rest */
   html[data-design='studio'][data-way='box'] .bx-say[data-i='0'] { width: min(calc(34vw * var(--n-stfs, 0.92)), calc(430px * var(--n-stfs, 0.92))); }
-  html[data-design='studio'][data-way='box'] .bx-say[data-i='0'] h1 { font-size: calc(46px * var(--n-stfh, 0.82)); }
 }
 @media (max-width: 820px) { html[data-design='studio'][data-way='box'] .bx-say :is(h1, h2) { font-size: calc(28px * max(var(--n-stfh, 0.82), 0.92)); line-height: 1.1; } }
 /* Earn points: the count larger, with what it is (the owner: "make that more visible") */
@@ -511,7 +528,7 @@ html[data-design='studio'][data-sttree='tree hill'] .bar .st-tree { width: 50px;
 /* bare: no bar */
 html[data-design='studio'][data-sthead='bare'] .bar { left: 0 !important; right: 0 !important; top: 0; width: auto; translate: none; height: 60px; padding: 0 28px 0 32px !important; display: flex; justify-content: flex-start; align-items: center; gap: 0; border-radius: 0; background: none !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; color: var(--st-ink); }
 html[data-design='studio'][data-sthead='bare'] .bar .bar-blur, html[data-design='studio'][data-sthead='bare'] .bar::before { display: none !important; }
-html[data-design='studio'][data-sthead='bare'] .bar .mark { display: block !important; margin-right: auto; font: 500 21px/1 var(--st-display); letter-spacing: -0.03em; color: var(--st-ink); }
+html[data-design='studio'][data-sthead='bare'] .bar .mark { display: block !important; margin-right: auto; font: 500 23px/1 var(--st-display); letter-spacing: -0.03em; color: var(--st-ink); }
 html[data-design='studio'][data-sthead='bare'] .bar .st-tree { color: var(--st-ink); margin-right: 12px; }
 html[data-design='studio'][data-sthead='bare'] .bar .st-hill-fill { fill: #f2f1ec; opacity: 1; }
 html[data-design='studio'][data-sthead='bare'][data-way] .bar .key.buy { flex: none !important; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 3px 0 12px; border-radius: 8px !important; border: 1px solid var(--st-ink); background: transparent; color: var(--st-ink); box-shadow: none; font: 400 14px/1 var(--st-sans); letter-spacing: 0; }
@@ -634,9 +651,19 @@ html[data-design='studio'] :is(.bx-say.on, .bx-t.lock) { animation-fill-mode: ba
 html[data-design='studio'] .bar .key.buy, html[data-design='studio'] .bar .key.buy * { transition: none !important; }
 /* (round 254, the owner, with his phone's picture of 8 Dec: "adjust the font size on mobile to be like this, where it is larger") the headlines on a
    phone a tenth larger (28.5px at the default size, 25.8 before) */
-@media (max-width: 820px) { html[data-design='studio'][data-way='box'] .bx-say :is(h1, h2) { font-size: calc(31px * max(var(--n-stfh, 0.82), 0.92)) !important; line-height: 1.08 !important; } }
+@media (max-width: 820px) { html[data-design='studio'][data-way='box'] .bx-say :is(h1, h2) { font-size: calc(31px * max(var(--n-stfh, 0.82), 0.92)) !important; line-height: 1.08 !important; } html[data-design='studio'][data-way='box'] .bx-say[data-i='0'] h1 { font-size: 38px !important; line-height: 1.06 !important; } }
 /* (round 257, the owner: "I can't see the equation any more, bring it back") on a phone too, inside its box under the headline, the box's width */
-@media (max-width: 820px) { html[data-design='studio'] .bx-say .bx-eq { display: block !important; width: min(100%, 250px); margin: 8px 0 10px; } }
+@media (max-width: 820px) {
+  html[data-design='studio'] .bx-say .bx-eq { display: block !important; width: min(100%, 250px); margin: 16px auto 0; justify-self: center; }
+  html[data-design='studio'][data-way='box'] .bx-say:has(.bx-eq) p:not(.st-secs) { font-size: calc(14px * var(--n-stfs, 0.92)) !important; line-height: 1.35 !important; font-style: italic; margin-top: -10px !important; justify-self: center; text-align: center; }
+}
+html[data-design='studio'][data-way='box'] .bx-say[data-compile='1'] { isolation: isolate; overflow: hidden; }
+html[data-design='studio'][data-way='box'] .bx-say[data-compile='1']::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(90deg, rgb(15 15 15 / .05), rgb(15 15 15 / .12));
+  border-right: 1.5px solid rgb(15 15 15 / .24);
+  transform-origin: left center; transform: scaleX(var(--compile-prog, 0));
+}
 /* (round 257, the owner: "the Verify, Get updates etc. buttons can be slightly lighter, they are hard to see") the field and the keys in its tone a
    light fill on the ground instead of a shade darker than it; the words in the box's ink */
 html[data-design='studio'] .bx-say .hero-updates :is(input, output), html[data-design='studio']:is([data-stbox='wire blur'], [data-stbox='wire'], [data-stbox='wire round']) .bx-say .hero-updates :is(input, output) { background: rgb(255 255 255 / .3) !important; }
@@ -649,7 +676,7 @@ html[data-design='studio'] .bx-say:not(.on) .bx-eq { display: none !important; }
 /* (round 262, the owner: "bring back the lock for the new era in security and animate it closing") the lock after the headline, in Studio's ink: its
    shackle comes down into its body once the words are written (a mask in two layers, the shackle's moved: 0.55 s, the drawer's curve, after 0.25 s) */
 @keyframes st-lock { from { -webkit-mask-position: 0 -0.32em, 0 0; mask-position: 0 -0.32em, 0 0; } to { -webkit-mask-position: 0 0, 0 0; mask-position: 0 0, 0 0; } }
-html[data-design='studio'] .bx-say[data-badge='lock'].typed :is(h1, h2)::after { content: ''; display: inline-block; width: 0.8em; height: 0.8em; margin-left: 0.3em; vertical-align: -0.06em; background: var(--st-ink);
+html[data-design='studio'] .bx-say[data-badge='lock'].typed :is(h1, h2)::after { content: ''; display: inline-block; width: 0.8em; height: 0.8em; margin-left: 0.3em; vertical-align: -0.06em; background: #ff6200;
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cpath d='M5 1h6v1H5zM4 2h1v6H4zM11 2h1v6h-1z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cpath fill-rule='evenodd' d='M3 7h10v8H3zM7 9h2v3H7z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cpath d='M5 1h6v1H5zM4 2h1v6H4zM11 2h1v6h-1z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cpath fill-rule='evenodd' d='M3 7h10v8H3zM7 9h2v3H7z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
   animation: st-lock 550ms cubic-bezier(0.32, 0.72, 0, 1) 250ms both; }
 @media (prefers-reduced-motion: reduce) { html[data-design='studio'] .bx-say[data-badge='lock'].typed :is(h1, h2)::after { animation: none; } }
@@ -658,8 +685,119 @@ html body figure.st-macwin.mw-ph .mw-bar > span { font-size: 2.1cqw; }
 
 
 /* (round 270, the owner: "right now too much grain on mobile") on a phone the ground's grain at half (stone 0.55 → 0.28 at #stgr .5) and the film
-   grain over everything a little lighter (0.08 → 0.05); a desktop unchanged */
+   grain over everything a little lighter (0.08 → 0.05); a desktop unchanged. On mobile WebKit, keep stone grain static and skip the full-viewport
+   soft-light SVG blend layer over the 3x WebGL canvas to eliminate ~6-7ms/frame compositor stalls during swipes. */
 @media (max-width: 820px) {
-  html[data-design='studio'][data-stground] body::after { opacity: calc(var(--n-stgr, .5) * .55) !important; }
-  html[data-design='studio']::after { opacity: calc(var(--n-stog, .08) * .6) !important; }
+  html[data-design='studio'][data-stground] body::after { opacity: calc(var(--n-stgr, .5) * .55) !important; inset: 0 !important; animation: none !important; will-change: auto !important; }
+  html[data-design='studio']::after { display: none !important; }
 }
+
+/* Holiday header colors. The tree and star keep the original wind frames. */
+.st-pine { color: #23834b; }
+.st-star { color: #ffd36a; animation: st-star-glimmer 2.8s ease-in-out infinite; }
+@keyframes st-star-glimmer {
+  0%, 100% { opacity: .72; filter: drop-shadow(0 0 0 transparent); }
+  50% { opacity: 1; filter: drop-shadow(0 0 6px #ffc54e); }
+}
+html[data-design='studio'] .st-v-exact .buy-holiday-tree::before {
+  background: repeating-linear-gradient(165deg, #58a671 0 1px, #237c48 2px 4px);
+}
+html[data-design='studio'] .st-v-exact .buy-holiday-tree::after {
+  content: ""; position: absolute; z-index: 2; top: 0; right: 10px;
+  width: 7px; height: 7px; background: #ffd36a;
+  clip-path: polygon(50% 0, 62% 36%, 100% 38%, 70% 61%, 80% 100%, 50% 76%, 20% 100%, 30% 61%, 0 38%, 38% 36%);
+  animation: st-star-glimmer 2.8s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .st-star, html[data-design='studio'] .st-v-exact .buy-holiday-tree::after { animation: none; }
+}
+
+/* Make the snowfall readable at the header's small scale. */
+.st-tree .st-fl { width: 7px; height: 7px; color: #fff; filter: drop-shadow(0 0 1px #22324380); }
+html[data-design='studio'] .st-v-exact .holiday-flake {
+  width: calc(var(--size, 1.5px) + .7px);
+  height: calc(var(--size, 1.5px) + .7px);
+  background: #fff;
+  box-shadow: 0 0 1px #22324380;
+}
+
+.st-v-snow .st-mound { color: #fff; }
+.st-v-snow::before {
+  content: ""; position: absolute; inset: auto 0 1px; height: 8px;
+  background: #fff;
+  clip-path: path("M 0 8 Q 11 7 22 4 Q 30 1 38 4 Q 44 6 52 8 Z");
+}
+html[data-design='studio'] .bar .st-hill .st-hill-fill { fill: #fff; }
+html[data-design='studio'] .st-v-exact .holiday-mound { background: #fff; }
+
+/* Keep the holiday mark visible through the snowfall. */
+.st-tree .st-fl { width: 4px; height: 4px; }
+html[data-design='studio'] .st-v-exact .holiday-flake {
+  width: calc(var(--size, 1.5px) * .7);
+  height: calc(var(--size, 1.5px) * .7);
+}
+
+/* Opening scene typography and scroll cue. */
+html[data-design='studio'][data-way='box'] .bx-say[data-i='0'] p {
+  font-size: clamp(20px, 2.2vw, 23px);
+  line-height: 1.25;
+}
+@media (max-width: 820px) {
+  html[data-design='studio'][data-stintro='melt'][data-way='box'] .bx-say[data-i='0'] p {
+    font-size: clamp(20px, 5.4vw, 23px);
+    line-height: 1.25;
+  }
+}
+.hero-updates + .hero-scroll-cue {
+  display: block;
+  width: 18px;
+  height: 18px;
+  margin: 8px auto 0;
+  color: inherit;
+  pointer-events: none;
+  animation: hero-scroll-bounce 1.6s ease-in-out infinite;
+}
+@keyframes hero-scroll-bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(4px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-updates + .hero-scroll-cue { animation: none; }
+}
+
+/* Instant Studio shell handoff: smooth #stage reveal, zero double-animation on Built different. */
+html[data-hero-boot]:not([data-hero-live]) #stage { opacity: 0; }
+html[data-hero-boot][data-hero-live] #stage { opacity: 1; transition: opacity 220ms ease-out; }
+html[data-hero-boot] .hero-start .bx-say { animation: none !important; }
+html[data-hero-boot]:not([data-hero-live]) #one .one-box { visibility: hidden; }
+html[data-hero-boot]:not([data-hero-live]) .hero-scroll-cue { animation: none; }
+html[data-design='studio'] .bx-say.on.hero-adopted,
+html[data-design='studio'] .bx-say.hero-adopted { animation: none !important; }
+html[data-design='studio'] .bx-say.hero-adopted :is(p, .key, .hero-updates) { opacity: 1 !important; filter: none !important; transition: none !important; }
+html[data-design='studio'][data-stintro='melt'][data-way='box'] .bx-say[data-i='0'].hero-adopted p { opacity: .72 !important; }
+@media (prefers-reduced-motion: reduce) {
+  html[data-hero-boot][data-hero-live] #stage { transition: none; }
+}
+
+@media (max-width: 820px) {
+  html[data-design='studio'][data-way='box'] .bx-wire.bx-wire-callout {
+    display: block !important;
+  }
+  html[data-design='studio'][data-way='box'] .bx-t.bx-t-callout b {
+    top: calc(100% + 6px);
+    bottom: auto;
+  }
+  html[data-design='studio'][data-way='box'] .bx-kernel-tag:not([hidden]) {
+    display: block;
+    position: absolute;
+    z-index: 2;
+    translate: -50% -50%;
+    padding: 6px 26px;
+    font: 400 28px/1 var(--st-sans);
+    color: var(--st-box-ink);
+    background: var(--st-ground);
+    border: 1px solid var(--st-wire);
+  }
+}
+.bx-kernel-tag { display: none; pointer-events: none; }
+html[data-past='1'] .bx-kernel-tag { visibility: hidden; }

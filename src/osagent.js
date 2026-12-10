@@ -82,7 +82,7 @@ export function ring(points = 90) {
     set(m) { mode = m; }, push(l) { level = Math.max(0, Math.min(1, l)); },
     step(dt) { t += dt; eased += (level - eased) * (1 - Math.exp(-dt * (level > eased ? 20 : 6))); acc += dt; while (acc > 1 / 60) { hist[head] = eased; head = (head + 1) % HN; acc -= 1 / 60; } spin += dt * (mode === 'think' ? 2.2 : mode === 'idle' ? 0.2 : 0.45 + eased * 1.2); },
     /** in a square of `size` about (cx, cy) */
-    draw(g, cx, cy, size, colour, alpha = 1) { const think = mode === 'think', R = size * 0.33 * (1 + 0.08 * eased), px = Math.max(0.5, size / 170), comet = t * 4.2; g.fillStyle = colour;
+    draw(g, cx, cy, size, colour, alpha = 1, dotScale = 1) { const think = mode === 'think', R = size * 0.33 * (1 + 0.08 * eased), px = Math.max(0.5, size / 170) * dotScale, comet = t * 4.2; g.fillStyle = colour;
       for (const d of D) { const a = d.a + spin * d.v * 0.5, c = Math.cos(a), s = Math.sin(a); let from = Math.atan2(c, -s); from = Math.abs(from) / Math.PI; const L = think ? 0 : past(from);
         let near = 0; if (think) { let dd = (((a - comet) % TAU) + TAU) % TAU; if (dd > Math.PI) dd = TAU - dd; near = Math.exp(-dd * dd * 1.6); }
         const breath = 0.014 * Math.sin(t * 1.3 + d.ph), r = R * (1 + d.o * (1 + 2.4 * L * d.k + 0.5 * eased + 0.8 * near) + 0.18 * L + breath), sz = px * d.s * (0.8 + 0.9 * L + 0.7 * near);

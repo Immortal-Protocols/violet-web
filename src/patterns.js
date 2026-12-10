@@ -41,7 +41,7 @@ function field(v, gw, gh, s) {
   const t = [0, 0], slope = (x, y) => { grad(x, y, t); return Math.hypot(t[0], t[1]); };
   return { v, gw, gh, s, at, grad, slope };
 }
-function grid(fn, s = 4) {
+function grid(fn, s = 6) {
   const gw = Math.ceil(TW / s) + 1 + 2 * PAD, gh = Math.ceil(TH / s) + 1 + 2 * PAD, v = new Float32Array(gw * gh);
   for (let j = 0, k = 0; j < gh; j++) for (let i = 0; i < gw; i++) v[k++] = fn((i - PAD) * s, (j - PAD) * s);
   return field(v, gw, gh, s);

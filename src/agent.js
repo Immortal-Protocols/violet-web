@@ -22,7 +22,29 @@ import { raid as RAIDG } from './raid.js';
 import RAID_SRC from './raid.js?raw';
 
 const W = 720, H = 1600; let NIGHT = '#141414', NTEXT = '#f3f2ed', NTEXT2 = '#9b9b98'; const FONT0 = '"Space Grotesk Variable", system-ui, sans-serif', MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
-const pic = (n) => Object.assign(new Image(), { src: `/screens/${n}.png` }), IM = { side: pic('home-agent-liquid'), talk: pic('home-agent-talk'), talkL: pic('home-agent-talk-listening'), agent: pic('agent-app-talking'), dark: pic('home-liquid-dark'), store: pic('store-all-dark'), storeAdd: pic('store-all-add-dark') };
+const SCREEN_FILES = { side: 'home-agent-liquid', talk: 'home-agent-talk', talkL: 'home-agent-talk-listening', agent: 'agent-app-talking', dark: 'home-liquid-dark', store: 'store-all-dark', storeAdd: 'store-all-add-dark' };
+const IM = {};
+let assetVer = 0;
+const bumpAsset = () => { assetVer++; };
+const scheduleSlice = typeof requestIdleCallback === 'function'
+  ? (fn) => requestIdleCallback(fn)
+  : (fn) => setTimeout(() => fn({ timeRemaining: () => 5 }), 0);
+function screenImage(name) {
+  if (!IM[name]) {
+    const image = IM[name] = new Image();
+    image.decoding = 'async';
+    image.addEventListener('load', () => {
+      bumpAsset();
+      if (image.decode) image.decode().catch(() => {}).finally(() => { bumpAsset(); skin(name); });
+      else skin(name);
+    }, { once: true });
+    image.src = `/screens/${SCREEN_FILES[name]}.png`;
+  }
+  return IM[name];
+}
+export function preloadScreens(...names) {
+  for (const n of names) if (SCREEN_FILES[n]) screenImage(n);
+}
 const ok = (im) => !!im && (im instanceof HTMLCanvasElement || (im.complete && im.naturalWidth > 0));
 let HOT = '#ff5a14', KEYW = '#ffb38f';
 // Home's own light colours. They are the system's (a warm ivory); on a page whose ground has another cast (the cool grey
@@ -34,21 +56,59 @@ let G = toned(OWN.G), CARD = toned(OWN.CARD), INK = toned(OWN.INK), INK2 = toned
 // The pictures as they are drawn. The agent's screen in the reference is a warm dark grey; here it is black (the owner:
 // "more black and less brown"): grey for grey onto that black. And what is in the system's orange takes the page's
 // accent when that is another colour (a red tone, the blue of mist), so the handset belongs to the look around it.
-const SK = {}, ORANGE = [255, 90, 20];
-function skin(name) { const im = IM[name], black = name === 'agent', h = [1, 3, 5].map((i) => parseInt(HOT.slice(i, i + 2), 16)), same = h.every((v, i) => v === ORANGE[i]), plain = TONE.every((v) => v > 0.996); delete SK[name]; if (!ok(im) || (same && plain && !black)) return;
-  try { const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, W, H); const px = g.getImageData(0, 0, W, H), d = px.data;
-    for (let i = 0; i < d.length; i += 4) { const o = clamp((d[i] - d[i + 2] - 14) / 220);
-      if (black && o < 0.06) { const l = (d[i] + d[i + 1] + d[i + 2]) / 3, v = l <= 41 ? 20 : Math.min(255, 20 + (l - 41) * 1.1); d[i] = d[i + 1] = d[i + 2] = v; }
-      else { if (!black && !plain && o < 0.5) for (let k = 0; k < 3; k++) d[i + k] *= TONE[k]; if (o > 0 && !same) for (let k = 0; k < 3; k++) d[i + k] = Math.max(0, Math.min(255, d[i + k] + o * (h[k] - ORANGE[k]))); } }
-    g.putImageData(px, 0, 0); SK[name] = cv; } catch { /* the picture stays as it is */ } }
-for (const n in IM) IM[n].addEventListener('load', () => skin(n));
-const P = { get side() { return drawnHome('side') || SK.side || IM.side; }, get talk() { return SK.talk || IM.talk; }, get talkL() { return SK.talkL || IM.talkL; }, get agent() { return SK.agent || IM.agent; }, get dark() { return drawnHome('dark') || SK.dark || IM.dark; }, get store() { return (STUDIO && (ok(osPic('store')) ? osPic('store') : studioStore())) || SK.store || IM.store; }, get storeAdd() { return SK.storeAdd || IM.storeAdd; } };
+const SK = {}, SK_GEN = {}, ORANGE = [255, 90, 20];
+function skin(name) {
+  const im = IM[name], black = name === 'agent';
+  const h0 = parseInt(HOT.slice(1, 3), 16), h1 = parseInt(HOT.slice(3, 5), 16), h2 = parseInt(HOT.slice(5, 7), 16);
+  const same = h0 === ORANGE[0] && h1 === ORANGE[1] && h2 === ORANGE[2];
+  const plain = TONE[0] > 0.996 && TONE[1] > 0.996 && TONE[2] > 0.996;
+  delete SK[name];
+  const gen = (SK_GEN[name] = (SK_GEN[name] || 0) + 1);
+  if (!ok(im) || (same && plain && !black)) return;
+  try {
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const g = cv.getContext('2d', { willReadFrequently: true });
+    g.drawImage(im, 0, 0, W, H);
+    const px = g.getImageData(0, 0, W, H), d = px.data, n = d.length;
+    const t0 = TONE[0], t1 = TONE[1], t2 = TONE[2], dr = h0 - ORANGE[0], dg = h1 - ORANGE[1], db = h2 - ORANGE[2];
+    let i = 0;
+    const step = (dl) => {
+      if (SK_GEN[name] !== gen) return;
+      const start = performance.now();
+      while (i < n) {
+        const end = Math.min(n, i + 4 * W * 32);
+        for (; i < end; i += 4) {
+          const r = d[i], gr = d[i + 1], b = d[i + 2];
+          let o = (r - b - 14) / 220; if (o < 0) o = 0; else if (o > 1) o = 1;
+          if (black && o < 0.06) {
+            const l = (r + gr + b) / 3, v = l <= 41 ? 20 : Math.min(255, 20 + (l - 41) * 1.1);
+            d[i] = v; d[i + 1] = v; d[i + 2] = v;
+          } else {
+            let rr = r, gg = gr, bb = b;
+            if (!black && !plain && o < 0.5) { rr *= t0; gg *= t1; bb *= t2; }
+            if (o > 0 && !same) { rr += o * dr; gg += o * dg; bb += o * db; }
+            d[i] = rr < 0 ? 0 : rr > 255 ? 255 : rr;
+            d[i + 1] = gg < 0 ? 0 : gg > 255 ? 255 : gg;
+            d[i + 2] = bb < 0 ? 0 : bb > 255 ? 255 : bb;
+          }
+        }
+        if (performance.now() - start > 3 || (dl && dl.timeRemaining() < 2)) break;
+      }
+      if (i < n) { scheduleSlice(step); return; }
+      g.putImageData(px, 0, 0);
+      SK[name] = cv;
+      bumpAsset();
+    };
+    scheduleSlice(step);
+  } catch { /* the picture stays as it is */ }
+}
+const P = { get side() { return drawnHome('side') || SK.side || screenImage('side'); }, get talk() { return SK.talk || screenImage('talk'); }, get talkL() { return SK.talkL || screenImage('talkL'); }, get agent() { return SK.agent || screenImage('agent'); }, get dark() { return drawnHome('dark') || SK.dark || screenImage('dark'); }, get store() { return (STUDIO && (ok(osPic('store')) ? osPic('store') : studioStore())) || SK.store || screenImage('store'); }, get storeAdd() { return SK.storeAdd || screenImage('storeAdd'); } };
 // the page's accent, for everything in the handset that is in the system's orange
 // (a dark accent, like the red of the drawn plan, would be lost on the handset's black: there it is the same hue, as bright as it goes)
 export function setAccent(hex, ground) { let v = /^#[0-9a-f]{6}$/i.test(hex || '') ? (hex.toLowerCase() === '#ff6200' ? '#ff5a14' : hex.toLowerCase()) : '#ff5a14';
   { const c = [1, 3, 5].map((i) => parseInt(v.slice(i, i + 2), 16)), top = Math.max(...c); if (top < 200 && top > 0) v = '#' + c.map((x) => Math.round((x * 236) / top).toString(16).padStart(2, '0')).join(''); }
   let tone = [1, 1, 1]; if (/^#[0-9a-f]{6}$/i.test(ground || '')) { const g = [1, 3, 5].map((i) => parseInt(ground.slice(i, i + 2), 16)), top = Math.max(...g), f = top < 24 ? [1, 1, 1] : g.map((x) => x / top), c = f.map((x, i) => x / (STONE[i] / STONE[0])), m = Math.max(...c); tone = c.map((x) => x / m); }
-  if (v === HOT && tone.every((x, i) => Math.abs(x - TONE[i]) < 0.002)) return; HOT = v; TONE = tone; KEYW = mixc(HOT, '#ffffff', 0.52); G = toned(OWN.G); CARD = toned(OWN.CARD); INK = toned(OWN.INK); INK2 = toned(OWN.INK2); for (const n in IM) skin(n); }
+  if (v === HOT && tone.every((x, i) => Math.abs(x - TONE[i]) < 0.002)) return; HOT = v; TONE = tone; KEYW = mixc(HOT, '#ffffff', 0.52); G = toned(OWN.G); CARD = toned(OWN.CARD); INK = toned(OWN.INK); INK2 = toned(OWN.INK2); bumpAsset(); for (const n in IM) skin(n); if (!STUDIO && MFEED) warmFeed(); }
 // the run's clock: seconds, and hundredths of them
 const stamp = (t) => t.toFixed(2).padStart(5, '0');
 const ASK = 'Build me a game', APP = 'Dots', WORDS = ASK.split(' ');
@@ -87,15 +147,23 @@ function way(from, want, first = 0) {
   return [];
 }
 const PACE = 5;
-const GAME = (() => {
+let _GAME = null, _CAUGHT = null;
+function getMazeGame() {
+  if (_GAME) return _GAME;
   const path = [[1, 1]], eaten = new Map([[id(1, 1), 0]]); let dir = 0;
   while (path.length < 190) { const at = path[path.length - 1], next = way(at, (x, y) => !eaten.has(id(x, y)), dir); if (!next.length) break;
     for (const c of next) { const p = path[path.length - 1]; dir = DIRS.findIndex((d) => d[0] === c[0] - p[0] && d[1] === c[1] - p[1]); path.push(c); if (!eaten.has(id(...c))) eaten.set(id(...c), path.length - 1); } }
   const chase = (start, lag, back) => { const out = [start]; for (let i = 1; i < path.length; i++) { let c = out[i - 1]; if (i % 2 === lag) { const goal = path[Math.max(0, i - back)], n = way(c, (x, y) => x === goal[0] && y === goal[1])[0], me = path[i], soon = path[Math.min(path.length - 1, i + 1)];
         if (n && Math.abs(n[0] - me[0]) + Math.abs(n[1] - me[1]) > 1 && Math.abs(n[0] - soon[0]) + Math.abs(n[1] - soon[1]) > 1) c = n; } out.push(c); } return out; };
   const dots = []; MAZE.forEach((row, y) => [...row].forEach((ch, x) => { if (ch === '.') dots.push([x, y, eaten.get(id(x, y)) ?? 1e9]); }));
-  return { path, dots, chasers: [chase([9, 17], 0, 3), chase([9, 1], 1, 4), chase([1, 17], 0, 6)] };
-})();
+  return (_GAME = { path, dots, chasers: [chase([9, 17], 0, 3), chase([9, 1], 1, 4), chase([1, 17], 0, 6)] });
+}
+function getCaught() {
+  if (_CAUGHT !== null) return _CAUGHT;
+  const GAME = getMazeGame(), s = GAME_OVER * PACE, p = at(GAME.path, s); let best = 0, d = 1e9;
+  GAME.chasers.forEach((l, n) => { const q = glide(l, s, LAGS[n]), k = Math.hypot(q[0] - p[0], q[1] - p[1]); if (k < d) { d = k; best = n; } });
+  return (_CAUGHT = best);
+}
 const sp = (x, z, r) => { if (x <= 0) return 0; if (STUDIO) z = Math.max(z, 1);   /* (round 207, the owner: "weird bounces": in Studio nothing goes past where it lands) */ const w = 6.2832 / r; if (z >= 1) return 1 - Math.exp(-w * x) * (1 + w * x); const wd = w * Math.sqrt(1 - z * z); return 1 - Math.exp(-z * w * x) * (Math.cos(wd * x) + ((z * w) / wd) * Math.sin(wd * x)); };   // a spring as Apple sets one (damping, response in s): where it stands x s after it was let go
 const smooth = (x) => { x = clamp(x); return x * x * (3 - 2 * x); }, softer = (x) => { x = clamp(x); return x * x * x * (x * (6 * x - 15) + 10); };   // (softer: it starts and ends with no speed and no push)
 // where something is on its way at the moment s: at an even speed along it (it used to ease from square to square, which read as stop and go)
@@ -106,16 +174,29 @@ const glide = (list, s, lag) => { const j = Math.max(0, Math.floor((s - lag) / 2
 // ── drawing
 // (round 191) the OS's Studio: its face (SF Pro where the reader has it, Inter elsewhere), its corners (19 pt on a tile, 23 on a row: 38 and 46 here),
 // its own Home and Missions. Everything else on the handset is drawn as before and takes Studio's colours from its grade (look.js, OSTHEMES.studio).
-const OSP = {}; const osPic = (n) => (OSP[n] || (OSP[n] = Object.assign(new Image(), { src: `/screens/os/${n}.png` })));
-// (round 240, the owner: "why the weird old broken Store … the old leaderboard glitching through") every picture of the OS is asked for at once,
-// and while one is still on its way the screen stays white instead of falling back to the older drawings
-for (const n of ['home', 'missions', 'board', 'store-add', 'agent', 'mission', 'store-mix', 'store-mix-games', 'store-mix-long', 'updates', 'updates-busy']) osPic(n);   // (round 203) home, missions, board, store, store-add, agent
+const OSP = {};
+const osPic = (n) => {
+  if (!OSP[n]) {
+    const im = OSP[n] = new Image();
+    im.decoding = 'async';
+    im.addEventListener('load', () => {
+      bumpAsset();
+      if (im.decode) scheduleSlice(() => { im.decode().catch(() => {}).finally(bumpAsset); });
+    }, { once: true });
+    im.src = `/screens/os/${n}.png`;
+  }
+  return OSP[n];
+};
+export function preloadOsPics(...names) {
+  for (const n of names) if (n) osPic(n);
+}
 let STUDIO = false, FONT = FONT0; const SFONT = '"SF Pro Text", -apple-system, system-ui, "Inter Variable", Inter, sans-serif', SROUND = '"SF Pro Rounded", ui-rounded, -apple-system, system-ui, "Inter Variable", Inter, sans-serif';
-export function setStudio(v) { v = !!v; if (v === STUDIO) return; STUDIO = v; FONT = v ? SFONT : FONT0; NIGHT = v ? '#ffffff' : '#141414'; NTEXT = v ? '#0f0f0f' : '#f3f2ed'; NTEXT2 = v ? '#6b6b6b' : '#9b9b98'; fitted.clear(); MINE = MINE0 && !v; Object.assign(DK, v ? DKS : DK0); tonedHex.clear(); for (const k in HOMECV) delete HOMECV[k]; SSTORE = null;
+export function setStudio(v) { v = !!v; if (v === STUDIO) return; STUDIO = v; FONT = v ? SFONT : FONT0; NIGHT = v ? '#ffffff' : '#141414'; NTEXT = v ? '#0f0f0f' : '#f3f2ed'; NTEXT2 = v ? '#6b6b6b' : '#9b9b98'; fitted.clear(); MINE = MINE0 && !v; Object.assign(DK, v ? DKS : DK0); tonedHex.clear(); for (const k in HOMECV) delete HOMECV[k]; SSTORE = null; bumpAsset();
   // (round 203) the game's ships and raiders in the OS's rough marker, as every other picture
   setRaidArt(v ? (c, rows, x, y, gap, colour, turn) => { const k = SHIPS[rows[0]] || SHIPS['.#.#.'], sz = gap * 5 * (k.big || 1.3);
     c.save(); c.translate(x, y); if (turn) c.rotate(turn); const done = drawMarker(c, k.key, k.d, k.dots, -sz / 2, -sz / 2, sz, '#0f0f0f'); c.restore(); return done; } : null)
-  setRaidBlast(v ? shipBreak : null); }
+  setRaidBlast(v ? shipBreak : null);
+  if (!v) warmFeed(); }
 // (round 206, the owner: "the burst when you lost is not looking great") your ship breaks along its own lines: its four quarters fly apart and turn,
 // short marker strokes shoot out round it and a rough ring goes out and fades; all in the ink, on the game's white
 const BREAK = [[-1, -1, -0.9], [1, -1, 1.1], [-1, 1, 1.3], [1, 1, -0.8]], DASH = Array.from({ length: 9 }, (_, k) => [(k / 9) * Math.PI * 2 + 0.35 + Math.sin(k * 7.1) * 0.18, 0.8 + 0.4 * ((k * 5) % 3) / 2]);
@@ -180,8 +261,7 @@ const RNG = (() => { const R = [310, 250, 190, 130, 70], W = [0.9, -1.25, 1.5, -
   const P = R.map((_, i) => -Math.PI / 2 - W[i] * hops[i] + (i === 4 ? Math.PI * 0.9 : 0)), rest = [344, 280, 220, 160, 100];   // where the dot waits: outside the first ring, then between each two
   return { R, W, P, hops, rest }; })();
 
-// the maze: which chaser reaches the player at the end
-const CAUGHT = (() => { const s = GAME_OVER * PACE, p = at(GAME.path, s); let best = 0, d = 1e9; GAME.chasers.forEach((l, n) => { const q = glide(l, s, LAGS[n]), k = Math.hypot(q[0] - p[0], q[1] - p[1]); if (k < d) { d = k; best = n; } }); return best; })();
+// the maze: which chaser reaches the player at the end (computed lazily via getCaught)
 // raid: a fixed shooter of our own, set in the system's dots. It is a file of its own, src/raid.js (how it flies in, who dives, how the
 // ship aims and gets out of the way, how it ends, and how all of it is drawn): that file is also what the agent is seen to write.
 const RAID = RAIDG;
@@ -192,6 +272,7 @@ function game(c, g0, kind = 'maze') {
   if (kind !== 'maze') { c.strokeStyle = STUDIO ? '#e2e2e2' : '#3a3936'; c.lineWidth = 3; box(c, FX, FY, FW, FH, 26); c.stroke(); c.beginPath(); c.rect(FX, FY, FW, FH + 80); c.clip(); } if (!lit) c.globalAlpha = 0.22;   // lost: everything blinks
   const A0 = c.globalAlpha;
   if (kind === 'maze') {
+    const GAME = getMazeGame(), CAUGHT = getCaught();
     // the maze (the game the owner liked): hollow rounded walls, dots to collect, a round creature in the accent that looks where it goes,
     // three chasers with feelers. Everything moves evenly; a dot that is eaten goes out as a ring; in the end a chaser reaches the creature
     const s = Math.min(GAME.path.length - 1.01, g * PACE), C = 60, px = (x) => FX + (x + 0.5) * C, py = (y) => FY + (y + 0.5) * C; score = GAME.dots.filter((d) => d[2] <= s).length * 10;
@@ -269,33 +350,98 @@ const HOMEAT = [[24, 80, 672, 331], [24, 420, 332, 331], [364, 420, 332, 331], .
 // (round 123) the missions screen of the team's page (/screens/missions-feed.png, a picture of Violet OS in its light look): drawn in the screen's
 // own dark colours, the title and the status line kept, the lists under them scrolled (S.mission: how far, in the picture's points), and
 // below its end two more rows of the security missions, as the team's page has them
-let MFEED = null, MFEEDCV = null, MFEEDKEY = '';
+let MFEED = null, MFEEDCV = null, MFEEDKEY = '', MFEEDPILL = 'rgb(44,44,46)', MFEED_WARMING = '';
 const MFEED_MORE = [['File Safety', 'Boss · File Access', '+480 pt'], ['App Sandbox', 'Medium · App Permissions', '+300 pt']];
-function feedDark() { if (!MFEED) MFEED = Object.assign(new Image(), { src: '/screens/missions-feed.png' }); if (!ok(MFEED)) return null; const key = TONE.join(); if (MFEEDCV && MFEEDKEY === key) return MFEEDCV; MFEEDKEY = key;
-  const cv = MFEEDCV || document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d', { willReadFrequently: true }); x.drawImage(MFEED, 0, 0, W, H); const d = x.getImageData(0, 0, W, H), p = d.data;
-  const hex = (n) => { const h = dk(n); return [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); }, G0 = hex('G'), B0 = hex('BOX'), I0 = hex('INK'), I2 = hex('INK2');
-  // the light picture's greys, by how light they are, onto the dark screen's: ink 30 > ink, muted 94 > ink 2, ground 221 > ground, card 242 > card
-  const A = [[0, I0], [30, I0], [94, I2], [221, G0], [242, B0], [255, B0.map((v) => v + 8)]], grey = (l) => { for (let k = 1; k < A.length; k++) if (l <= A[k][0]) { const u = (l - A[k - 1][0]) / (A[k][0] - A[k - 1][0]); return A[k - 1][1].map((v, j) => v + (A[k][1][j] - v) * u); } return A[A.length - 1][1]; };
-  for (let i = 0; i < p.length; i += 4) { const r = p[i], g = p[i + 1], b = p[i + 2], l = 0.3 * r + 0.59 * g + 0.11 * b, q = grey(l), ch = Math.max(r, g, b) - Math.min(r, g, b), k = ch > 60 ? 1 : ch / 60;
-    p[i] = Math.max(0, Math.min(255, q[0] + (r - l) * k)); p[i + 1] = Math.max(0, Math.min(255, q[1] + (g - l) * k)); p[i + 2] = Math.max(0, Math.min(255, q[2] + (b - l) * k)); }
-  x.putImageData(d, 0, 0); MFEEDCV = cv; return cv; }
+function buildFeedLUT() {
+  const hex = (n) => { const h = dk(n); return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]; };
+  const G0 = hex('G'), B0 = hex('BOX'), I0 = hex('INK'), I2 = hex('INK2');
+  const A = [[0, I0], [30, I0], [94, I2], [221, G0], [242, B0], [255, [B0[0] + 8, B0[1] + 8, B0[2] + 8]]];
+  const lutR = new Uint8Array(256), lutG = new Uint8Array(256), lutB = new Uint8Array(256);
+  for (let l = 0; l < 256; l++) {
+    let q = A[A.length - 1][1];
+    for (let k = 1; k < A.length; k++) {
+      if (l <= A[k][0]) {
+        const u = (l - A[k - 1][0]) / (A[k][0] - A[k - 1][0]);
+        q = [A[k - 1][1][0] + (A[k][1][0] - A[k - 1][1][0]) * u, A[k - 1][1][1] + (A[k][1][1] - A[k - 1][1][1]) * u, A[k - 1][1][2] + (A[k][1][2] - A[k - 1][1][2]) * u];
+        break;
+      }
+    }
+    lutR[l] = Math.max(0, Math.min(255, Math.round(q[0])));
+    lutG[l] = Math.max(0, Math.min(255, Math.round(q[1])));
+    lutB[l] = Math.max(0, Math.min(255, Math.round(q[2])));
+  }
+  return [lutR, lutG, lutB];
+}
+function feedMapper() {
+  const [lutR, lutG, lutB] = buildFeedLUT();
+  return (p, i0, i1) => {
+    for (let i = i0; i < i1; i += 4) {
+      const r = p[i], g = p[i + 1], b = p[i + 2];
+      const l = (77 * r + 151 * g + 28 * b) >> 8;
+      const mx = r > g ? (r > b ? r : b) : (g > b ? g : b);
+      const mn = r < g ? (r < b ? r : b) : (g < b ? g : b);
+      const ch = mx - mn;
+      if (ch === 0) {
+        p[i] = lutR[l]; p[i + 1] = lutG[l]; p[i + 2] = lutB[l];
+      } else {
+        const k = ch >= 60 ? 1 : ch / 60;
+        const rr = lutR[l] + (r - l) * k, gg = lutG[l] + (g - l) * k, bb = lutB[l] + (b - l) * k;
+        p[i] = rr < 0 ? 0 : rr > 255 ? 255 : rr;
+        p[i + 1] = gg < 0 ? 0 : gg > 255 ? 255 : gg;
+        p[i + 2] = bb < 0 ? 0 : bb > 255 ? 255 : bb;
+      }
+    }
+  };
+}
+function cachePillColor(d) {
+  const idx = (736 * W + 512) * 4;
+  if (idx + 2 < d.length) MFEEDPILL = `rgb(${d[idx]},${d[idx + 1]},${d[idx + 2]})`;
+}
+function feedDark() {
+  if (!MFEED) { MFEED = Object.assign(new Image(), { decoding: 'async', src: '/screens/missions-feed.png' }); MFEED.addEventListener('load', () => { warmFeed(); }, { once: true }); }
+  if (!ok(MFEED)) return null;
+  const key = TONE.join();
+  if (MFEEDCV && MFEEDKEY === key) return MFEEDCV;
+  warmFeed();
+  return null;
+}
 
 // (round 146) the same recolouring, in pieces: feedMapper() gives a function that recolours the picture's points from i0 to i1, and warmFeed()
-// does the whole picture while the page is idle (the first look at the missions did it in one go and stopped the page for 50 ms)
-function feedMapper() {
-  const hex = (n) => { const h = dk(n); return [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); }, G0 = hex('G'), B0 = hex('BOX'), I0 = hex('INK'), I2 = hex('INK2');
-  // the light picture's greys, by how light they are, onto the dark screen's: ink 30 > ink, muted 94 > ink 2, ground 221 > ground, card 242 > card
-  const A = [[0, I0], [30, I0], [94, I2], [221, G0], [242, B0], [255, B0.map((v) => v + 8)]], grey = (l) => { for (let k = 1; k < A.length; k++) if (l <= A[k][0]) { const u = (l - A[k - 1][0]) / (A[k][0] - A[k - 1][0]); return A[k - 1][1].map((v, j) => v + (A[k][1][j] - v) * u); } return A[A.length - 1][1]; };
-  return (p, i0, i1) => {
-  for (let i = i0; i < i1; i += 4) { const r = p[i], g = p[i + 1], b = p[i + 2], l = 0.3 * r + 0.59 * g + 0.11 * b, q = grey(l), ch = Math.max(r, g, b) - Math.min(r, g, b), k = ch > 60 ? 1 : ch / 60;
-    p[i] = Math.max(0, Math.min(255, q[0] + (r - l) * k)); p[i + 1] = Math.max(0, Math.min(255, q[1] + (g - l) * k)); p[i + 2] = Math.max(0, Math.min(255, q[2] + (b - l) * k)); }
-  }; }
-export function warmFeed() { if (typeof requestIdleCallback !== 'function') return; let cv = null, x = null, d = null, run = null, i = 0, key = '';
-  const step = (dl) => { if (!MFEED) MFEED = Object.assign(new Image(), { src: '/screens/missions-feed.png' }); if (!ok(MFEED)) { setTimeout(() => requestIdleCallback(step), 250); return; } const k = TONE.join(); if (MFEEDCV && MFEEDKEY === k) return;
-    if (!cv || key !== k) { key = k; cv = document.createElement('canvas'); cv.width = W; cv.height = H; x = cv.getContext('2d', { willReadFrequently: true }); x.drawImage(MFEED, 0, 0, W, H); d = x.getImageData(0, 0, W, H); run = feedMapper(); i = 0; requestIdleCallback(step); return; }
-    const n = d.data.length; while (i < n && dl.timeRemaining() > 2) { const j = Math.min(n, i + 4 * W * 16); run(d.data, i, j); i = j; } if (i < n) { requestIdleCallback(step); return; }
-    x.putImageData(d, 0, 0); MFEEDCV = cv; MFEEDKEY = key; };
-  requestIdleCallback(step); }
+// does the whole picture in small chunks (with a Safari fallback where requestIdleCallback is unavailable)
+export function warmFeed() {
+  if (STUDIO) return;
+  if (!MFEED) MFEED = Object.assign(new Image(), { decoding: 'async', src: '/screens/missions-feed.png' });
+  const k0 = TONE.join();
+  if ((MFEEDCV && MFEEDKEY === k0) || MFEED_WARMING === k0) return;
+  MFEED_WARMING = k0;
+  let cv = null, x = null, d = null, run = null, i = 0, key = '';
+  const step = (dl) => {
+    if (STUDIO) { MFEED_WARMING = ''; return; }
+    const k = TONE.join();
+    if (MFEEDCV && MFEEDKEY === k) { MFEED_WARMING = ''; return; }
+    if (!ok(MFEED)) { MFEED_WARMING = ''; return; }
+    if (!cv || key !== k) {
+      key = k; cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+      x = cv.getContext('2d', { willReadFrequently: true }); x.drawImage(MFEED, 0, 0, W, H);
+      d = x.getImageData(0, 0, W, H); run = feedMapper(); i = 0; scheduleSlice(step); return;
+    }
+    const n = d.data.length, start = performance.now();
+    while (i < n) {
+      const j = Math.min(n, i + 4 * W * 32);
+      run(d.data, i, j); i = j;
+      if (performance.now() - start > 3 || (dl && dl.timeRemaining() < 2)) break;
+    }
+    if (i < n) { scheduleSlice(step); return; }
+    cachePillColor(d.data);
+    x.putImageData(d, 0, 0); MFEEDCV = cv; MFEEDKEY = key; MFEED_WARMING = ''; bumpAsset();
+  };
+  const go = () => {
+    if (MFEED.decode) MFEED.decode().catch(() => {}).finally(() => scheduleSlice(step));
+    else scheduleSlice(step);
+  };
+  if (ok(MFEED)) go();
+  else MFEED.addEventListener('load', go, { once: true });
+}
 // (round 191) Studio's Missions (Faceplate studio-missions-icon): its name small at the top, your points large and thin under it, then the
 // kinds, each two rows: the mission's picture at the left, its name and size, the points large at the right; Missions · Leaderboard · Built at the foot.
 // The lists stand where the page's frames look for them (one.js MLIST in Studio: Apps 470–876, OS 900–1306, Security 1330–1736, in the picture's points),
@@ -314,7 +460,19 @@ function osSeg(c, on) { const y = H - 24 - 112, x = 24, w = 672, cw = (w - 16) /
   c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillStyle = '#b5b5b5'; box(c, 312, H - 14, 96, 6, 3); c.fill(); }
 function missionsStudio(c, scroll) {
   { const im = osPic('missions'); if (ok(im)) { const PH = im.naturalHeight * (W / im.naturalWidth), bar = PH - 168, top = 72, foot = H - 168;   /* (round 203: the picture is the OS's own at 1240 points: lists, then its switch) */
-      c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H); c.save(); c.beginPath(); c.rect(0, top, W, foot - top); c.clip(); c.drawImage(im, 0, top + scroll, W, foot - top, 0, top, W, foot - top); pointsHead(c, -scroll, YOU0, 'your points, 30 more to pass @tovalind'); c.restore();   /* (round 210: your points as the leaderboard has them) */
+      c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H); c.save(); c.beginPath(); c.rect(0, top, W, foot - top); c.clip(); c.drawImage(im, 0, top + scroll, W, foot - top, 0, top, W, foot - top);
+      { const bim = osPic('board'); c.fillStyle = '#ffffff'; c.fillRect(0, 174 - scroll, W, 358);
+        c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillStyle = '#7a7a7a'; font(c, 27, 400, SFONT); c.fillText('Leaderboard', 48, 200 - scroll);
+        BROWS.slice(0, 3).forEach(([nm, v, face], idx) => { const y = 216 - scroll + idx * 104, h = 96; c.save(); box(c, 24, y, 672, h, 28); c.clip(); c.fillStyle = '#f0f0f0'; c.fillRect(24, y, 672, h);
+          if (ok(bim) && face != null) { c.save(); c.beginPath(); c.arc(632, y + h / 2, 30, 0, Math.PI * 2); c.clip(); c.drawImage(bim, 554, 544 + face * 180 + 40, 92, 92, 602, y + h / 2 - 30, 60, 60); c.restore(); }
+          c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#000000'; font(c, 38, 300, SFONT); c.fillText(String(idx + 1), 82, y + h / 2 + 2);
+          c.textAlign = 'left'; c.textBaseline = 'alphabetic'; font(c, 22, 400, SFONT); c.fillText('@' + nm, 150, y + 38); font(c, 32, 300, SFONT); const vs = v.toLocaleString('en-US'); c.fillText(vs, 150, y + 74); c.fillText('pt', 150 + c.measureText(vs).width + 7, y + 74); c.restore(); });
+        c.fillStyle = '#ffffff'; c.fillRect(0, 524 - scroll, W, PH - 524);
+        for (const y0 of [560, 1068, 1576]) {
+          c.drawImage(im, 0, y0, W, 62, 0, y0 - 20 - scroll, W, 62);
+          c.drawImage(im, 0, y0 + 62, W, 380, 0, y0 + 26 - scroll, W, 380);
+        } }
+      c.restore();
       c.drawImage(im, 0, 0, W, top, 0, 0, W, top); c.drawImage(im, 0, bar, W, PH - bar, 0, foot, W, H - foot); osSeg(c, 0); return true; } }
   const ground = dk('G'), tile = dk('BOX'), soft = dk('INK2'), ink = dk('INK'), top = 72; c.fillStyle = ground; c.fillRect(0, 0, W, H);
   c.save(); c.beginPath(); c.rect(0, top, W, STUDIO_BAR - top); c.clip(); c.translate(0, -scroll); c.textBaseline = 'alphabetic';
@@ -333,12 +491,12 @@ function missionsScreen(c, scroll) { if (STUDIO) return missionsStudio(c, scroll
   c.drawImage(cv, 0, 0, W, top, 0, 0, W, top); if (ok(P.store)) c.drawImage(P.store, 0, 0, W, 72, 0, 0, W, 72);   /* (the status line of the page's own screens) */
   c.save(); c.beginPath(); c.rect(0, top, W, bot - top); c.clip(); c.fillStyle = dk('G'); c.fillRect(0, top, W, bot - top); c.translate(0, -scroll); c.drawImage(cv, 0, top, W, bot - top, 0, top, W, bot - top);
   // the rows past the picture's end, drawn as its rows are (a card, a name, a line, the points in a pill)
-  const pill = cv.getContext('2d').getImageData(512, 736, 1, 1).data; MFEED_MORE.forEach(([a, b2, pt], k) => { const y = 1568 + k * 190; c.fillStyle = dk('BOX'); box(c, 24, y, 672, 178, 22); c.fill(); c.fillStyle = dk('INK'); font(c, 40); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillText(a, 48, y + 82);
-    c.fillStyle = dk('INK2'); font(c, 29); c.fillText(b2, 48, y + 128); c.fillStyle = `rgb(${pill[0]},${pill[1]},${pill[2]})`; box(c, 502, y + 66, 126, 48, 24); c.fill(); c.fillStyle = dk('INK'); font(c, 29); c.textAlign = 'center'; c.fillText(pt, 565, y + 100); c.textAlign = 'left'; });
+  MFEED_MORE.forEach(([a, b2, pt], k) => { const y = 1568 + k * 190; c.fillStyle = dk('BOX'); box(c, 24, y, 672, 178, 22); c.fill(); c.fillStyle = dk('INK'); font(c, 40); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillText(a, 48, y + 82);
+    c.fillStyle = dk('INK2'); font(c, 29); c.fillText(b2, 48, y + 128); c.fillStyle = MFEEDPILL; box(c, 502, y + 66, 126, 48, 24); c.fill(); c.fillStyle = dk('INK'); font(c, 29); c.textAlign = 'center'; c.fillText(pt, 565, y + 100); c.textAlign = 'left'; });
   c.restore(); c.drawImage(cv, 0, bot, W, H - bot, 0, bot, W, H - bot); return true; }
-let BOARDKEY = true; export function setBoardKey(v) { BOARDKEY = !!v; }
-let EDGEWAY = 'liquid'; export function setEdgeWay(v) { EDGEWAY = v === 'dots' ? 'dots' : 'liquid'; }   // (round 153: the agent's voice as the liquid along the screen's edge, or as the dots in its upper corners)   // (round 124: the new story's leaderboard has no "Pick a mission" key)
-let THEMED = false, HOMEDARK = false; export function setThemed(v) { THEMED = !!v; } export function setHomeDark(v) { HOMEDARK = !!v; }   /* (round 114: the first Home, before the side key, in its dark drawing) */   // (round 80) with a grade of the screen's own on, Home is drawn here always, and dark from the start (a grade reads dark pictures)
+let BOARDKEY = true; export function setBoardKey(v) { if (BOARDKEY !== !!v) { BOARDKEY = !!v; bumpAsset(); } }
+let EDGEWAY = 'liquid'; export function setEdgeWay(v) { const nv = v === 'dots' ? 'dots' : 'liquid'; if (EDGEWAY !== nv) { EDGEWAY = nv; bumpAsset(); } }
+let THEMED = false, HOMEDARK = false; export function setThemed(v) { if (THEMED !== !!v) { THEMED = !!v; bumpAsset(); } } export function setHomeDark(v) { if (HOMEDARK !== !!v) { HOMEDARK = !!v; bumpAsset(); } }
 // (round 191) Studio's Home, as the OS sets it (Faceplate handoff/screens/studio-home.json, its logical points doubled): Missions first and wide,
 // two square tiles, then the small ones in pairs; the name at the top left in the soft ink, the picture in one line under it or at the right
 const SHOME = [['Missions', 'missions', 24, 80, 672, 333, 1], ['Music', 'music', 24, 419, 333, 333, 1], ['Recorder', 'recorder', 363, 419, 333, 333, 1], ...[['Compass', 'compass'], ['Calculator', 'calculator'], ['Notes', 'notes'], ['Arcade', 'arcade'], ['Health', 'health'], ['Store', 'store'], ['Settings', 'settings'], ['Browser', 'browser'], ['Camera', 'camera'], ['Messages', 'messages']].map(([a, b], i) => [a, b, i % 2 ? 363 : 24, 758 + Math.floor(i / 2) * 169.5, 333, 163.5, 0])];   /* (round 202: the apps of the OS's Home as it is now, Faceplate owner-home) */
@@ -653,7 +811,7 @@ const ptsBusy = (t) => BURSTS.some((b) => t > b.at + FLY - 0.05 && t < b.end + 0
 const ptsKick = (t) => { let k = 0, pop = 0; for (const b of BURSTS) { if (t < b.at + FLY || t > b.end + 1.3) continue; for (const l of b.lands) { const x = t - l; if (x >= 0 && x < 0.6) k += Math.exp(-x / 0.1); } const x = (t - b.end) / 0.9; if (x > 0 && x < 1.4) pop += Math.sqrt(b.v / 200) * Math.exp(-x * 3.4) * Math.sin(x * 8.5); } return 0.05 * Math.min(k, 2.4) + 0.2 * pop; };
 // the Store's sheet is the system's own picture, and its key says "Hand to the agent". The owner: simpler. The words are drawn over, in the key's own colour and letters.
 let addCv = null, addOf = null, addHot = '';
-const addPic = () => { const src = P.storeAdd; if (!ok(src)) return src; if (addOf !== src || addHot !== HOT) { try { addOf = src; addHot = HOT; addCv = addCv || document.createElement('canvas'); addCv.width = W; addCv.height = H; const g = addCv.getContext('2d'); g.drawImage(src, 0, 0, W, H);
+const addPic = () => { const src = P.storeAdd; if (!ok(src)) return src; if (addOf !== src || addHot !== HOT) { try { addOf = src; addHot = HOT; addCv = addCv || document.createElement('canvas'); addCv.width = W; addCv.height = H; const g = addCv.getContext('2d', { willReadFrequently: true }); g.drawImage(src, 0, 0, W, H);
     const key = g.getImageData(60, 1031, 1, 1).data; g.fillStyle = `rgb(${key[0]}, ${key[1]}, ${key[2]})`; g.fillRect(120, 990, 480, 84); font(g, fit(g, 'Hand to the agent', 337)); const say = 'Add to the Store', w = g.measureText(say).width, x0 = 360 - (w + 73) / 2;
     g.fillStyle = '#1c1c1c'; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillText(say, x0, 1046); g.drawImage(src, 508, 1004, 62, 56, x0 + w + 19, 1004, 62, 56); } catch { addCv = null; return src; } } return addCv || src; };
 // the counter: three windows, in each a strip of the figures 0 to 9 and 0 again, moved so that a figure rolls into the next as on a meter
@@ -679,8 +837,8 @@ function run(c, t, S) {
     c.save();
     if (talk) { if (p > 0) { box(c, lerp(24, 0, p), lerp(1432, 0, p), lerp(672, W, p), lerp(128, H, p), lerp(14, 66, p)); c.fillStyle = mixc(HOT, NIGHT, (p - 0.1) / 0.16); c.fill(); } }
     else { const s1 = spring((t - SIDE.p1) / 0.7, 0.26) * (1 - OUT((t - SIDE.p1 - 0.22) / 0.6)), s2 = spring((t - SIDE.p2) / 0.7, 0.26), swell = Math.max(0, Math.min(1.15, Math.max(s1, s2))), out = clear ? 26 * swell : 10.4 + 12 * swell;
-      c.scale(2, 2); bump(c, { out: lerp(out, 374, p), half: lerp(24 + 3 * swell, 440, p), shoulder: 27 + 8 * swell + 130 * Math.sin(Math.PI * p), cy: lerp(298, 400, p) }); c.scale(0.5, 0.5); c.fillStyle = clear && S.wave && S.wave !== 'black' ? mixc(S.wave === 'accent' ? HOT : '#f4f3ee', NIGHT, smooth((p - 0.52) / 0.44)) : p > 0 ? mixc('#000000', NIGHT, p * 1.5) : '#000'; if (!clear || out > 0.6 || p > 0) c.fill();   /* (S.white, round 93: over the handset seen through the liquid is light, a white wave, and darkens into the agent's screen as it settles) */
-      if (p < 0.2 && (!clear || swell > 0.25)) { c.globalAlpha = 1 - p * 5; for (let i = -1; i <= 1; i++) dot(c, 2 * (360 - out * 0.56), 2 * (298 + i * 7), 2.7, STUDIO ? '#ffffff' : HOT); c.globalAlpha = 1; } }
+      c.scale(2, 2); bump(c, { out: lerp(out, 374, p), half: lerp(24 + 3 * swell, 440, p), shoulder: 27 + 8 * swell + 130 * Math.sin(Math.PI * p), cy: lerp(341, 400, p) }); c.scale(0.5, 0.5); c.fillStyle = clear && S.wave && S.wave !== 'black' ? mixc(S.wave === 'accent' ? HOT : '#f4f3ee', NIGHT, smooth((p - 0.52) / 0.44)) : p > 0 ? mixc('#000000', NIGHT, p * 1.5) : '#000'; if (!clear || out > 0.6 || p > 0) c.fill();   /* (S.white, round 93: over the handset seen through the liquid is light, a white wave, and darkens into the agent's screen as it settles) */
+      if (p < 0.2 && (!clear || swell > 0.25)) { c.globalAlpha = 1 - p * 5; for (let i = -1; i <= 1; i++) dot(c, 2 * (360 - out * 0.56), 2 * (341 + i * 7), 2.7, HOT); c.globalAlpha = 1; } }
     // what is on the agent's screen is seen only near the end of the way, and comes a very little larger as it does
     const seen = OUT((p - 0.8) / 0.2); if (p > 0 && seen > 0) { c.clip(); const sc = 0.955 + 0.045 * seen; c.translate(360, 800); c.scale(sc, sc); c.translate(-360, -800); c.globalAlpha = seen; agentScreen(c, t, R); const sink = INOUT((t - T.app + 0.55) / 0.6); if (sink > 0) { c.globalAlpha = sink; c.fillStyle = NIGHT; c.fillRect(0, 0, W, H); } }
     c.restore(); c.globalAlpha = 1;
@@ -793,13 +951,14 @@ export function frameAt(t, start = 'side', view = 'list', talk = 'left', game = 
 export const BOARD_T = { n: 16, start: 1.0, gap: 0.12, fly: 0.75, scoop: 3.95, scoop2: 4.9, key: 6.3, press: 8.6, len: 9.9 };   /* (round 99: scoop, scoop2: past the one above, then past the next) */   /* (key: the view goes to the key at the foot) */
 // (round 97) what a page may ask of the screens: the app you made in the accent wherever it is shown (MINE); portraits drawn as negatives,
 // because a light grade turns the screen's dark and light round and they must come out of it as they are (NEG)
-let MINE = false, MINE0 = false, NEG = false; export function setMineTint(v) { MINE0 = !!v; MINE = MINE0 && !STUDIO; } export function setScreenNeg(v) { NEG = !!v; }
+let MINE = false, MINE0 = false, NEG = false; export function setMineTint(v) { MINE0 = !!v; const nm = MINE0 && !STUDIO; if (MINE !== nm) { MINE = nm; bumpAsset(); } } export function setScreenNeg(v) { if (NEG !== !!v) { NEG = !!v; bumpAsset(); } }
 const ME = 4, BOARD = [['emre.k', 5300], ['maya-r', 3700], ['anika.s', 2425], ['tobi-w', 2325], ['you', 2200],   /* (round 98: your 300 take you two places up, from fifth to third) */ ['lucia.m', 1525], ['kenji-o', 1200], ['sam.ade', 975], ['ines-p', 775], ['hao.l', 650], ['nora-v', 475], ['dmitri.z', 350], ['priya-n', 300]];
 const ORD = (n) => n + (n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th');
 // the portraits: the placeholders of the page's own leaderboard (public/people/list.json; not in the repository, and then there are none)
 const FACES = []; let facesAsked = false;
 function askFaces() { if (facesAsked || typeof fetch === 'undefined') return; facesAsked = true;
-  fetch('/people/list.json').then((r) => (r.ok ? r.json() : [])).then((l) => { (Array.isArray(l) ? l : []).slice(0, 14).forEach((f, i) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.decoding = 'async'; im.src = f.src; const [px = '50%', py = '50%'] = String(f.pos || '').split(' '); FACES[i] = { im, px: parseFloat(px) / 100 || 0.5, py: parseFloat(py) / 100 || 0.5, zoom: f.zoom || 1 }; }); }).catch(() => {}); }
+  fetch('/people/list.json').then((r) => (r.ok ? r.json() : [])).then((l) => { (Array.isArray(l) ? l : []).slice(0, 14).forEach((f, i) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.decoding = 'async'; im.addEventListener('load', bumpAsset, { once: true }); im.src = f.src; const [px = '50%', py = '50%'] = String(f.pos || '').split(' '); FACES[i] = { im, px: parseFloat(px) / 100 || 0.5, py: parseFloat(py) / 100 || 0.5, zoom: f.zoom || 1 }; }); }).catch(() => {}); }
+export function preloadFaces() { askFaces(); }
 // (round 100) a portrait is cut, greyed (and turned for a light grade) once and kept: doing it every frame cost several ms a frame
 function face(c, f, x, y, sz, letter, me) { if (f && ok(f.im)) { const key = `${NEG ? 1 : 0}|${sz}`; f.cvs = f.cvs || {}; let cv = f.cvs[key];
     if (!cv) { cv = f.cvs[key] = document.createElement('canvas'); const px = Math.round(sz * 2); cv.width = cv.height = px; const g = cv.getContext('2d'); g.scale(2, 2); box(g, 0, 0, sz, sz, sz * 0.2); g.clip(); const k = Math.max(sz / f.im.naturalWidth, sz / f.im.naturalHeight) * f.zoom, dw = f.im.naturalWidth * k, dh = f.im.naturalHeight * k; try { g.filter = NEG ? 'grayscale(1) invert(1)' : 'grayscale(1)'; } catch { /* in its colours then */ } try { g.drawImage(f.im, (sz - dw) * f.px, (sz - dh) * f.py, dw, dh); } catch { /* a picture that may not be drawn: the letter stands in */ f.im = null; } }
@@ -857,8 +1016,9 @@ function boardScreen(c, t) { if (STUDIO) { if (!boardOS(c, t)) { c.fillStyle = '
       c.fillStyle = NIGHT; c.textBaseline = 'middle'; c.textAlign = 'left'; font(c, 44); c.fillText('Pick a mission', 60, 1502); c.textAlign = 'right'; font(c, 34, 300); c.fillText('+ pt', 660, 1502); c.restore(); } }
   c.textAlign = 'left'; c.textBaseline = 'alphabetic'; }
 
-export function screenPlayer({ game = 'raid' } = {}) {
+export function screenPlayer({ game = 'raid', preloadMedia = true } = {}) {
   const S = { start: 'side', E: edge(33), R: ring(90) }; S.R.view = 'list'; S.R.bars = { h: Array.from({ length: WAVE }, (_, i) => (i < 5 ? 0 : 0.5 + 0.45 * Math.sin(i * 1.7) * Math.sin(i * 0.6))), l: 0.34, acc: 0 }; S.R.talk = 'centre'; S.game = game; S.R.game = game;
+  let lastSig = '', lastHomeAt = 0;
   const f = (c, t) => { S.E.set(t < T.send ? 'listening' : 'thinking'); S.R.set(t < T.say ? 'idle' : t < T.send ? 'listen' : 'think'); S.E.push(0, 0.4); S.R.push(0.4); S.E.step(0.016); S.R.step(0.016);
     // (round 99) a cut in what the screen shows (its time leaping) is let go softly: what was there stays over the new for half a second
     { const nx = performance.now(), dtx = Math.min(0.1, (nx - (S.xAt || nx)) / 1000); S.xAt = nx; if (S.tWas != null && nx - (S.drawnAt || 0) < 200 && (Math.abs(t - S.tWas) > 1.6 || S.mWas !== (S.mission != null)) && S.board == null && !S.bk && typeof document !== 'undefined') {   /* (round 264: only from a picture this player drew a moment ago; after another screen its canvas is stale, and the fade went from black: "the screen goes dark") */ if (STUDIO && S.pv) { const q = S.xCv; S.xCv = S.pv; S.pv = q || null; } else { if (!S.xCv) S.xCv = document.createElement('canvas'); S.xCv.width = c.canvas.width; S.xCv.height = c.canvas.height; S.xCv.getContext('2d').drawImage(c.canvas, 0, 0); } S.xf = 0; } S.tWas = t;   /* (round 264: in Studio from the last finished picture, kept below; the canvas itself is already blank here, so the fade went from black) */ S.mWas = S.mission != null; S.xDt = dtx; }   /* (mWas, round 123: to and from the missions screen it crossfades too) */
@@ -866,6 +1026,22 @@ export function screenPlayer({ game = 'raid' } = {}) {
     { const now = performance.now(), dtb = Math.min(0.1, (now - (S.bAt || now)) / 1000), on = S.board != null; S.bAt = now; if (on) S.bU = S.board; let k = S.bk || 0; k += ((on ? 1 : 0) - k) * (1 - Math.exp(-dtb * 4.6)); if (STUDIO) { if (S.bWas != null && S.bWas !== on && typeof document !== 'undefined') { if (S.pv) { const q = S.xCv; S.xCv = S.pv; S.pv = q || null; } else { if (!S.xCv) S.xCv = document.createElement('canvas'); S.xCv.width = c.canvas.width; S.xCv.height = c.canvas.height; S.xCv.getContext('2d').drawImage(c.canvas, 0, 0); } S.xf = 0; }   /* (round 264: from the last finished picture, not the blank canvas: the leaderboard came out of black) */ S.bWas = on; k = on ? 1 : 0; }   /* (round 213, the owner: the leaderboard comes as the other screens do: the old one let go over half a second, no wipe, no long fade) */   /* (round 98: a slower change) */ if (on && k > 0.985) k = 1; if (!on && k < 0.015) k = 0; S.bk = k;
       if (k < 1) { let shown = false; if (S.scene) shown = sceneScreen(c, S.scene, S.sceneK || 0, S); else if (S.mission != null) { if (S.mS == null || still) { S.mS = S.mission; S.mV = 0; } else { const hh = Math.min(0.1, S.xDt || 0.016); S.mS += (S.mission - S.mS) * (1 - Math.exp(-8 * hh)); S.mV = 0; if (Math.abs(S.mission - S.mS) < 0.05) S.mS = S.mission; }   /* (round 132: as the team's page, a swipe to the stage's place) */   /* (round 124: the page sets the scroll as it goes; this only takes the edge off) */ shown = missionsScreen(c, S.mS); } else S.mS = null; if (!shown) run(c, t, S); } if (k >= 1) boardScreen(c, S.bU); else if (k > 0) { if (!S.bCv) { S.bCv = document.createElement('canvas'); S.bCv.width = W; S.bCv.height = H; } const bc = S.bCv.getContext('2d'); bc.save(); boardScreen(bc, S.bU); bc.restore(); if (STUDIO) { const e = smooth(k); c.drawImage(S.bCv, (1 - e) * W, 0); } else { c.globalAlpha = k; c.drawImage(S.bCv, 0, 0); c.globalAlpha = 1; } } }   /* (round 210, the owner: the Store seen through the leaderboard as it fades: in Studio the leaderboard comes in whole from the right, over the Store) */
     c.restore(); if (S.xf != null && S.xf < 1) { S.xf += S.xDt / 0.55; c.save(); c.globalAlpha = 1 - smooth(clamp(S.xf)); c.drawImage(S.xCv, 0, 0, W, H); c.restore(); } S.drawnAt = performance.now(); if (STUDIO && typeof document !== 'undefined') { if (!S.pv) S.pv = document.createElement('canvas'); if (S.pv.width !== c.canvas.width || S.pv.height !== c.canvas.height) { S.pv.width = c.canvas.width; S.pv.height = c.canvas.height; } S.pv.getContext('2d').drawImage(c.canvas, 0, 0); } };
+  f.needsRedraw = (t) => {
+    const now = performance.now();
+    const mS = S.mS == null ? '' : S.mS.toFixed(1);
+    const sig = `${t.toFixed(4)}|${S.scene || ''}|${(S.sceneK || 0).toFixed(3)}|${S.mission ?? ''}|${mS}|${S.board == null ? '' : S.board.toFixed(3)}|${(S.bk || 0).toFixed(3)}|${S.clear ? 1 : 0}|${S.wave || ''}|${S.R.wish || ''}|${assetVer}|${STUDIO ? 1 : 0}|${THEMED ? 1 : 0}|${HOMEDARK ? 1 : 0}|${HOT}|${NEG ? 1 : 0}|${EDGEWAY}|${BOARDKEY ? 1 : 0}|${fontsVer}|${iconStyle()}`;
+    if (sig !== lastSig) { lastSig = sig; return true; }
+    if (S.xf != null && S.xf < 1) return true;
+    if ((S.bk || 0) > 0 && S.bk < 1) return true;
+    if (S.scene === 'prompts') return true;
+    if (S.scene === 'compile' && (S.sceneK || 0) < 0.999) return true;
+    if (S.mission != null && S.mS != null && Math.abs(S.mission - S.mS) >= 0.05) return true;
+    if (S.board == null && S.mission == null && !S.scene) {
+      if (t >= 2.3 && t < 15.6) return true;
+      if (t < 0.6 && !S.clear && !still && (STUDIO || moves(iconStyle()) || artSet()) && now - lastHomeAt > 95) { lastHomeAt = now; return true; }
+    }
+    return false;
+  };
   f.S = S; return f;   // (f.S.clear, round 93: the page says when the handset is seen through)
 }
 export const RUNTIMES = { ...T, ...SH };
@@ -876,13 +1052,38 @@ export const RUNTIMES = { ...T, ...SH };
 const BUILD_STEPS = [['seL4 kernel', 'verified', 0.18], ['Violet OS', 'system and services', 0.5], ['Apps', '24 open source', 0.78], ['Image', 'signed for your phone', 1]];
 // (round 206, the owner: the order's screen is the agent's, "flipping through different prompts": strengthen the security, optimize the OS,
 // build the apps, one after another). The ring listens as each is said word by word, holds it, and it goes up and out for the next
-const SMONO = '"Space Mono", ui-monospace, "SF Mono", Menlo, monospace', PROMPTS = ['Strengthen the security', 'Optimize the OS', 'Make me a camera app'],   /* (round 210: the page's mono face, as the agent's words are set everywhere in Studio) */ PR = ring(90); let prT = -1;
-function promptsScreen(c) { const now = performance.now() / 1000, dt = prT < 0 ? 0 : Math.min(0.05, now - prT); prT = now; const per = 3.2, q = Math.floor(now / per) % PROMPTS.length, u = (now % per) / per, text = PROMPTS[q], words = text.split(' ');
-  const said = clamp(u / 0.4) * words.length, out = smooth((u - 0.86) / 0.14); PR.set('listen'); PR.push(u < 0.42 ? 0.4 + 0.5 * Math.abs(Math.sin(now * 9.3) * Math.sin(now * 3.1)) : 0.12); PR.step(still ? 1 / 60 : dt);
-  c.fillStyle = NIGHT; c.fillRect(0, 0, W, H); studioBar(c, NIGHT, NTEXT, NTEXT2); PR.draw(c, 360, 610, 300, NTEXT, 1);   /* (round 221: as the agent's screen sets its ring and the words said to it, "Build me a game": the same place, size and face) */
-  font(c, 62, 300, FONT0); c.textBaseline = 'alphabetic'; const all = lines(c, text, 620); let i = 0;
-  all.forEach((l, li) => { let lx = 360 - c.measureText(l).width / 2; for (const w of l.split(' ')) { const age = clamp(said - i); if (age > 0) { c.globalAlpha = OUT(age * 1.5) * (1 - out); c.fillStyle = NTEXT; c.fillText(w, lx, 900 + li * 62 * 1.16); }   /* (round 207: the words only fade, in and out: moving up and down they read as the handset wiggling) */ lx += c.measureText(w + ' ').width; i++; } });
-  c.globalAlpha = 1; }
+const SMONO = '"Space Mono", ui-monospace, "SF Mono", Menlo, monospace', PROMPTS = ['Build any app', 'Modify the OS', 'Control the security'],   /* (round 210: the page's mono face, as the agent's words are set everywhere in Studio) */ PR = ring(132); let prT = -1;
+const AGENT_OPEN = [[0, 0], [0.017, 0.19], [0.033, 0.3], [0.05, 0.42], [0.067, 0.52], [0.083, 0.6], [0.1, 0.68], [0.133, 0.79], [0.167, 0.87], [0.2, 0.92], [0.25, 0.962], [0.3, 0.983], [0.35, 0.992], [0.4, 0.996], [0.483, 1]];
+function osOpen(dt) { if (dt <= 0) return 0; if (dt >= 0.483) return 1; for (let i = 1; i < AGENT_OPEN.length; i++) if (dt <= AGENT_OPEN[i][0]) { const a = AGENT_OPEN[i - 1], b = AGENT_OPEN[i]; return lerp(a[1], b[1], (dt - a[0]) / (b[0] - a[0])); } return 1; }
+function promptsScreen(c, S) { const now = performance.now() / 1000, dt = prT < 0 ? 0 : Math.min(0.05, now - prT); prT = now;
+  PR.set('listen'); PR.push(0.4); PR.step(still ? 1 / 60 : dt);
+  const ht = S && S.heroT != null && !still ? S.heroT : 9;
+  const aScr = smooth(clamp((ht - 1.06) / 0.34));
+  if (aScr < 0.999) {
+    c.clearRect(0, 0, W, H);
+    if (aScr > 0.004) { c.save(); c.globalAlpha = aScr; c.fillStyle = NIGHT; c.fillRect(0, 0, W, H); c.restore(); }
+  } else {
+    c.fillStyle = NIGHT; c.fillRect(0, 0, W, H);
+  }
+  if (ht > 0.44 && ht < 1.72) {
+    const s1 = spring((ht - 0.50) / 0.50, 0.26) * (1 - OUT((ht - 0.68) / 0.40));
+    const s2 = spring((ht - 0.80) / 0.50, 0.26) * (1 - OUT((ht - 1.04) / 0.34));
+    const swell = Math.max(0, Math.min(1.15, Math.max(s1, s2))), out = 18 * swell;
+    if (out > 0.4) {
+      c.save(); c.scale(2, 2);
+      bump(c, { out, half: 24 + 3 * swell, shoulder: 27 + 8 * swell, cy: 341 });
+      c.scale(0.5, 0.5); c.fillStyle = '#000000'; c.fill();
+      if (swell > 0.25) { c.globalAlpha = clamp((swell - 0.25) / 0.3); for (let i = -1; i <= 1; i++) dot(c, 2 * (360 - out * 0.54), 2 * (341 + i * 7), 2.5, HOT); c.globalAlpha = 1; }
+      c.restore();
+    }
+  }
+  const aRing = smooth(clamp((ht - 1.18) / 0.46));
+  if (aRing > 0.004) {
+    PR.draw(c, 360, 505, 500, NTEXT, aRing, 300 / 500);
+    c.save(); c.globalAlpha = aRing; c.fillStyle = NTEXT; c.font = '300 48px "Space Grotesk Variable", "Space Grotesk", system-ui, sans-serif';
+    if ('letterSpacing' in c) c.letterSpacing = '-1px';
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('What should we build?', 360, 812); c.restore();
+  } }
 // (round 230, the owner: "update the compile screen once the operating system chat designed it") the compile screen is the OS's own Settings ›
 // Updates (Faceplate, live as VioletOS studio-final19; research/round230/capture-os.mjs at the site's 720 wide): the picture at rest, each step's disc
 // in turn grey, turning while it is built, then ticked (a small pop), and at the foot the OS's busy card ("Updating") until the last tick, then its
@@ -907,7 +1108,7 @@ function compileOS(c, k) { const im = osPic('updates'), bz = osPic('updates-busy
     c.globalAlpha = 1 - dn; c.fillStyle = '#000'; c.fillRect(156, UPD.foot[1] + 10, 470, UPD.foot[3] - 20); c.fillStyle = '#ffffff'; font(c, 32); c.textBaseline = 'middle'; c.textAlign = 'left'; c.fillText('Violet is updating.', 172, UPD.fy + 1); c.textBaseline = 'alphabetic'; c.globalAlpha = 1; }
   return true; }
 function sceneScreen(c, scene, k, S) {
-  if (scene === 'prompts') { if (!STUDIO) return false; promptsScreen(c); return true; }
+  if (scene === 'prompts') { if (!STUDIO) return false; promptsScreen(c, S); return true; }
   const ground = dk('G'), tile = dk('BOX'), soft = dk('INK2'), ink = dk('INK');
   if (scene === 'open') { if (STUDIO) { if (!storeOS(c, 0)) { c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H); } } else { if (ok(P.store)) c.drawImage(P.store, 0, 0, W, H); else { c.fillStyle = ground; c.fillRect(0, 0, W, H); } kinds(c, 0); }
     const a = OUT(clamp((k - 0.15) / 0.4)); if (a > 0) { c.globalAlpha = a; c.fillStyle = ground; c.fillRect(0, 1424, W, 176); c.fillStyle = tile; box(c, 24, 1440, 672, 112, 56); c.fill(); font(c, 27); c.fillStyle = soft; c.textBaseline = 'middle'; c.fillText('Source', 64, 1497); c.fillStyle = ink; c.textAlign = 'right'; c.fillText('github.com/Immortal-Protocols', 656, 1497); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.globalAlpha = 1; }
