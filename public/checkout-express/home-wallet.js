@@ -141,9 +141,10 @@ async function mountStripeInto(wrapper) {
       buttonHeight: 44,
       buttonTheme: { applePay: 'black', googlePay: 'black' },
       buttonType: { applePay: 'buy', googlePay: 'buy' },
-      layout: { maxColumns: 1, maxRows: 2, overflow: 'auto' },
+      layout: { maxColumns: 1, maxRows: 0, overflow: 'never' },
+      paymentMethodOrder: ['applePay', 'link', 'googlePay'],
       shippingRates: [{ id: 'ground', displayName: 'USPS Ground Advantage', amount: 0 }],
-      paymentMethods: { applePay: 'always', googlePay: 'auto', link: 'auto' },
+      paymentMethods: { applePay: 'always', googlePay: 'always', link: 'auto' },
     });
 
     let walletQuote = null;
