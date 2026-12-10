@@ -479,7 +479,22 @@ function missionsStudio(c, scroll) {
           for (const [y0, hy, cy] of osSecs) {
             c.drawImage(im, 0, y0, W, 62, 0, hy - scroll, W, 62);
             c.drawImage(im, 0, y0 + 62, W, 370, 0, cy - scroll, W, 370);
+            for (const mid of [100, 280]) {
+              const my = cy - scroll + mid;
+              c.fillStyle = '#f0f0f0';
+              c.fillRect(540, my - 46, 130, 92);
+              c.fillStyle = '#ff6200';
+              box(c, 542, my - 28, 120, 56, 28);
+              c.fill();
+              c.fillStyle = '#ffffff';
+              c.font = '500 24px "Geist Mono Variable", "Geist Mono", ui-monospace, monospace';
+              c.textAlign = 'center';
+              c.textBaseline = 'middle';
+              c.fillText('Build', 602, my + 1);
+            }
           }
+          c.textAlign = 'left';
+          c.textBaseline = 'alphabetic';
         } else {
           c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillStyle = '#7a7a7a'; font(c, 27, 400, SFONT); c.fillText('Leaderboard', 48, 200 - scroll);
           BROWS.slice(0, 3).forEach(([nm, v, face], idx) => { const y = 216 - scroll + idx * 104, h = 96; c.save(); box(c, 24, y, 672, h, 28); c.clip(); c.fillStyle = '#f0f0f0'; c.fillRect(24, y, 672, h);
