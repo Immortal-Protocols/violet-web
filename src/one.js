@@ -198,7 +198,7 @@ const OS_EXP = true;
 const CH_TELL = (() => { const by = (id, more = {}) => ({ ...CH_NEW.find((c) => c.id === id), ...more }); return [
   by('phone', { scene: 'prompts' }),   /* (round 222, the owner: the first screen, under Built different, is the agent's) */
   by('math', { h: 'A new standard in mobile security and development.', p: 'Built by you, secured by math.', badge: 'lock', t: [0.3, 0.3], mtop: 1 }),
-  by('kernel', { h: 'Military-grade kernel.', t: [0.3, 0.3], mtop: 1 }),
+  by('kernel', { h: 'A military-grade kernel.', t: [0.3, 0.3], mtop: 1 }),
   by('proof', { h: 'Mathematically verifiable.', p: 'Open apps can’t reach protected data.', bp: 'Open apps can’t reach protected data.', t: [0.3, 0.3], mtop: 1, sel: 4 }),   /* (round 207: the kernel lit in the accent again) */
   { id: 'compile', nav: 'compiles in seconds', h: OS_EXP ? 'Builds faster.' : 'The first mobile OS that compiles in seconds.', p: OS_EXP ? 'VioletOS compiles in seconds.' : '', ...(OS_EXP ? { bp: 'VioletOS compiles in seconds.' } : {}), t: [0, 3.4], rate: 1.43, wait: 2.2, cam: COMPV === 'x-ray' ? { s: 1.02, ry: -0.42, rx: 0.06, scan: 1, xr: 0.72 } : { s: 1.16, y: 0.2, ry: -0.3, rx: 0.05 }, scene: 'compile', mtop: 1 },
   { id: 'open-source', mtop: 1, nav: 'open source', h: 'Open source kernel.\nOpen source OS.\nOpen source apps.', p: '', key: [GHMARK + 'GitHub', 'https://github.com/Immortal-Protocols/VioletOS', 'quiet gh tone'], t: [17.2, 21.0], rate: 1, cam: { s: 1.04, ry: 0.78, rx: 0.12, scan: 1, xr: 0.7 }, sel: 4, o: 0.2, wait: 2 },   /* (round 239: held 2 s before the wheel goes on) */
