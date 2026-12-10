@@ -327,7 +327,7 @@ function game(c, g0, kind = 'maze') {
 }
 
 // Home after the app was made: the new tile at the top, everything else a row lower
-function home2(c, k, t, base, liquid, held = 0, under = null) {
+function home2(c, k, t, base, liquid, held = 0, under = null, osDone = 0) {
   c.fillStyle = dk('G'); c.fillRect(0, 0, W, H); const shift = 176 * smooth(k);
   if (ok(base)) { c.drawImage(base, 0, 0, 720, 80, 0, 0, 720, 80); c.drawImage(base, 0, 80, 720, 1340, 0, 80 + shift, 720, 1340); c.drawImage(base, 0, 1420, 720, 180, 0, 1420, 720, 180); }
   // the liquid at the side key is the edge's, not Home's: Home's tiles move down under it and it stays where it is
@@ -335,8 +335,8 @@ function home2(c, k, t, base, liquid, held = 0, under = null) {
   if (liquid) { c.fillStyle = dk('G'); c.fillRect(697, 80, 23, 1340); c.scale(2, 2); bump(c, { out: 10.4, half: 24, shoulder: 27, cy: 298 }); c.scale(0.5, 0.5); c.fillStyle = '#000'; c.fill(); for (let i = -1; i <= 1; i++) dot(c, 2 * (360 - 10.4 * 0.56), 2 * (298 + i * 7), 2.7, STUDIO ? '#ffffff' : HOT); }
   if (under) under();   // (the app on its way into the tile is drawn here: over Home, under its own tile)
   const a = smooth((k - 0.62) / 0.34); if (a <= 0) return; const sc = (1 + 0.018 * Math.sin(Math.PI * clamp((t - T.close - 0.86) / 0.55))) * (1 - 0.045 * held), glow = clamp(1 - (t - T.close - 1.0) / 2.6); c.save(); c.translate(360, 162); c.scale(sc, sc); c.translate(-360, -162); c.globalAlpha = clamp(a * 1.6);
-  if (STUDIO) { c.fillStyle = '#0f0f0f'; box(c, 24, 80, 672, 164, 38); c.fill(); if (glow > 0 || held > 0) { c.globalAlpha = clamp(a * 1.6) * Math.max(0.35 * smooth(glow), 0.3 * held); c.fillStyle = '#5c5c5c'; box(c, 24, 80, 672, 164, 38); c.fill(); c.globalAlpha = clamp(a * 1.6); }
-    font(c, 34); c.fillStyle = '#ffffff'; c.textBaseline = 'alphabetic'; c.fillText(APP, 56, 134); drawIcon(c, APP, DOTS_ROWS, 'rough', 0, 54, 152, 72, '#ffffff', false); font(c, 24); c.fillStyle = 'rgba(255,255,255,0.62)'; c.textAlign = 'right'; c.fillText('new', 636, 130); c.textAlign = 'left'; c.restore(); return; }   /* (round 203, the owner: "Dots on Home in black, more contrast than the other apps") */
+  if (STUDIO) { const bg = mixc('#0f0f0f', '#f0f0f0', osDone), fg = mixc('#ffffff', '#0f0f0f', osDone); c.fillStyle = bg; box(c, 24, 80, 672, 164, 38); c.fill(); if ((glow > 0 || held > 0) && osDone < 0.99) { c.globalAlpha = clamp(a * 1.6) * (1 - osDone) * Math.max(0.35 * smooth(glow), 0.3 * held); c.fillStyle = '#5c5c5c'; box(c, 24, 80, 672, 164, 38); c.fill(); c.globalAlpha = clamp(a * 1.6); }
+    font(c, 34); c.fillStyle = fg; c.textBaseline = 'alphabetic'; c.fillText(APP, 56, 134); drawIcon(c, APP, DOTS_ROWS, 'rough', 0, 54, 152, 72, fg, false); if (osDone < 0.99) { font(c, 24); c.fillStyle = `rgba(255,255,255,${(0.62 * (1 - osDone)).toFixed(3)})`; c.textAlign = 'right'; c.fillText('new', 636, 130); c.textAlign = 'left'; } c.restore(); return; }   /* (round 203: Dots starts black, then turns light Studio card with black ink when open-sourced) */
   c.fillStyle = MINE ? HOT : dk('BOX'); box(c, 24, 80, 672, 164, 12); c.fill(); if (glow > 0 || held > 0) { c.globalAlpha = clamp(a * 1.6) * Math.max(0.5 * smooth(glow), 0.4 * held); c.fillStyle = dk('FILL'); box(c, 24, 80, 672, 164, 12); c.fill(); c.globalAlpha = clamp(a * 1.6); } font(c, 34); c.fillStyle = MINE ? NIGHT : dk('INK2'); c.textBaseline = 'alphabetic'; c.fillText(APP, 56, 134); icon(c, APP, 56, 164, 11, MINE ? NIGHT : dk('INK2'));
   dot(c, 656, 122, 9 + 2 * Math.sin(t * 4), MINE ? NIGHT : HOT); font(c, 24); c.fillStyle = MINE ? NIGHT : dk('INK3'); c.textAlign = 'right'; c.fillText('new', 636, 130); c.textAlign = 'left'; c.restore();
   for (const d of [0]) { const r = clamp((t - T.close - 0.8 - d) / 1.0); if (r > 0 && r < 1) { c.globalAlpha = (1 - r) * 0.85; c.strokeStyle = HOT; c.lineWidth = 5; box(c, 24 - OUT(r) * 22, 80 - OUT(r) * 22, 672 + OUT(r) * 44, 164 + OUT(r) * 44, 12 + OUT(r) * 22); c.stroke(); c.globalAlpha = 1; } }
@@ -849,7 +849,7 @@ function run(c, t, S) {
   // the app goes into its tile as one shape: the whole screen draws together to the tile's place, the game going pale in it as it becomes the tile
   const morph = close > 0 && close < 1 ? () => { const k = close, rx = 24 * k, ry = 80 * k, rw = W - 48 * k, rh = lerp(H, 164, k), rr = 12 + 40 * Math.sin(Math.PI * Math.min(1, k * 1.3));
     c.save(); box(c, rx, ry, rw, rh, STUDIO ? lerp(66, 38, k) : rr); c.clip(); c.fillStyle = STUDIO ? '#0f0f0f' : dk('BOX'); c.fillRect(rx, ry, rw, rh); c.globalAlpha = 1 - smooth((k - 0.4) / 0.42); c.translate(rx, ry); c.scale(rw / W, rw / W); game(c, t - T.app, S.game); c.restore(); c.globalAlpha = 1; } : null;
-  if (close > 0) { if ((STUDIO && t < 34.5) || ts < SH.store + 0.9) home2(c, clamp((t - T.close) / 0.95), t, P.dark, !talk, held, morph); }
+  if (close > 0) { const osDone = STUDIO && isOs ? smooth(clamp((ts - SH.pick - 0.12) / 0.42)) : 0; if ((STUDIO && t < 34.5) || ts < SH.store + 0.9) home2(c, clamp((t - T.close) / 0.95), t, P.dark, !talk, held, morph, osDone); }
   // S.clear: the handset is seen through when the key is pressed. Then no Home is drawn (the screen is left empty, so the
   // handset's inside shows), nothing stands at the edge before the press, and the agent's screen comes out of that edge and
   // over the whole handset
