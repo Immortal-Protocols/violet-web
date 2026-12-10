@@ -786,7 +786,7 @@ function holdMenu(c, t, mk) { const MW = 536, MX = 360 - MW / 2, MY = 268, P = 1
     c.save(); c.translate(MX + MW - P - 36 - 36, y + RH / 2 - 18); c.scale(1.5, 1.5); c.globalAlpha *= 0.8; c.strokeStyle = '#ffffff'; c.lineWidth = 1.6; c.lineCap = 'round'; c.lineJoin = 'round'; c.stroke(new Path2D(d)); c.restore(); });
   c.textBaseline = 'alphabetic'; c.restore(); c.globalAlpha = 1; touchAt(c, 360, MY + P + RH / 2, Math.sin(clamp((t - SH.pick) / 0.34) * Math.PI)); }
 function share(c, t) {
-  if (t < SH.touch - 0.2) return; const tx = 236, ty = 166, held = OUT((t - SH.touch) / 0.25) * (1 - OUT((t - SH.lift) / 0.3)), sk = OUT((t - SH.store) / 0.72);
+  if (t < SH.touch - 0.2) return; const tx = 236, ty = 166, held = OUT((t - SH.touch) / 0.25) * (1 - OUT((t - SH.lift) / 0.3)), sk = STUDIO && t < 39 ? 0 : OUT((t - SH.store) / 0.72);
   if (sk < 1) {
     if (held > 0) { touchAt(c, tx, ty, held);
       const ring = clamp((t - SH.touch) / (SH.menu - SH.touch)); if (ring < 1) { c.globalAlpha = 0.6 * held; c.strokeStyle = '#ffffff'; c.lineWidth = 4; c.lineCap = 'round'; c.beginPath(); c.arc(tx, ty, 58, -Math.PI / 2, -Math.PI / 2 + ring * Math.PI * 2); c.stroke(); c.globalAlpha = 1; } }
@@ -849,7 +849,7 @@ function run(c, t, S) {
   // the app goes into its tile as one shape: the whole screen draws together to the tile's place, the game going pale in it as it becomes the tile
   const morph = close > 0 && close < 1 ? () => { const k = close, rx = 24 * k, ry = 80 * k, rw = W - 48 * k, rh = lerp(H, 164, k), rr = 12 + 40 * Math.sin(Math.PI * Math.min(1, k * 1.3));
     c.save(); box(c, rx, ry, rw, rh, STUDIO ? lerp(66, 38, k) : rr); c.clip(); c.fillStyle = STUDIO ? '#0f0f0f' : dk('BOX'); c.fillRect(rx, ry, rw, rh); c.globalAlpha = 1 - smooth((k - 0.4) / 0.42); c.translate(rx, ry); c.scale(rw / W, rw / W); game(c, t - T.app, S.game); c.restore(); c.globalAlpha = 1; } : null;
-  if (close > 0) { if (ts < SH.store + 0.9) home2(c, clamp((t - T.close) / 0.95), t, P.dark, !talk, held, morph); }
+  if (close > 0) { if ((STUDIO && t < 34.5) || ts < SH.store + 0.9) home2(c, clamp((t - T.close) / 0.95), t, P.dark, !talk, held, morph); }
   // S.clear: the handset is seen through when the key is pressed. Then no Home is drawn (the screen is left empty, so the
   // handset's inside shows), nothing stands at the edge before the press, and the agent's screen comes out of that edge and
   // over the whole handset

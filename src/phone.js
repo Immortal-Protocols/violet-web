@@ -54,7 +54,7 @@ void main(){ float mh = fract(sin(floor(vUv.x / (uTexel.x * 5.)) * 12.9898) * 43
   vec2 uv = vec2(vUv.x, vUv.y + uMelt * uMelt * (.03 + .34 * mh + .3 * mh2));                                                     // melting: the picture is taken from higher up, more in some columns than in others, so it runs down
   vec4 t = texture2D(tD, uv); vec2 px = (vUv - uSpot) / uTexel; float rr = length(px);
   float heat = uSpotAmt * exp(-rr * rr / 5200.);
-  float d = 1. - exp(-t.r * uGain * (1. + heat * 2.)), hot = 1. - exp(-(t.g + t.r * heat * 2.2) * uGain * 1.6), sel = 1. - exp(-t.b * uGain * 2.8);
+  float d = 1. - exp(-t.r * uGain * (1. + heat * 2.)), hot = 1. - exp(-(t.g + t.r * heat * 2.2) * uGain * 1.6), sel = 1. - exp(-t.b * uGain * 1.5);
   vec2 o = uTexel * .55; float e = abs(dens(uv + vec2(o.x, 0.)) - dens(uv - vec2(o.x, 0.))) + abs(dens(uv + vec2(0., o.y)) - dens(uv - vec2(0., o.y)));
   d = max(clamp(d * .8 + e * 1.9, 0., 1.), clamp(t.a, 0., 1.));                                                                   // edges, drawn fine; a plain image (the slice) keeps its own greys
   float body = 0., wide = 0.;                                                                                                   // (round 76) glass: the inside out of focus, the body as a plate
@@ -64,8 +64,8 @@ void main(){ float mh = fract(sin(floor(vUv.x / (uTexel.x * 5.)) * 12.9898) * 43
   float front = -.06 + uWipe * 1.12, wv = 1. - smoothstep(front - .012, front + .012, 1. - vUv.y); vec3 c = mix(pal(uPalA, d, hot), pal(uPalB, d, hot), wv);
   vec3 hotC = vec3(1., .3843, 0.);
   c = mix(c, hotC, smoothstep(.0035, .0008, abs(1. - vUv.y - front)) * step(.03, d) * step(.001, uWipe) * step(uWipe, .999));  // the line the new colours come in behind, seen only on the handset
-  vec3 lit = hotC;                                                                                                                 // exact #ff6200 match to the Studio lock orange
-  c = mix(c * (1. - .5 * max(uSelOn, uDimAll) * (1. - sel) * uSelDark), lit, sel) + hotC * gl * .25;   // (round 263: in the light x-ray what is not picked is faded, not darkened: uSelDark 0)
+  vec3 lit = mix(hotC, vec3(1., .93, .74), smoothstep(.55, 1., sel));                                                             // restrained architectural highlight in #ff6200
+  c = mix(c * (1. - .5 * max(uSelOn, uDimAll) * (1. - sel) * uSelDark), lit, sel) + hotC * gl * .3;   // (round 263: in the light x-ray what is not picked is faded, not darkened: uSelDark 0)
   float ring = smoothstep(2.2, .6, abs(rr - uRing)) * uRingAmt + smoothstep(1.6, .4, abs(rr - uRing * .62)) * uRingAmt * .35;
   c = mix(c, hotC, clamp(ring, 0., 1.));
   float a = mix(mix(clamp(d * 1.2 + hot * .3, 0., 1.), clamp(d * d * 1.7 + hot * .3, 0., 1.), uFace), mix(smoothstep(0., .08, d), clamp(d * d * 1.5, 0., 1.), uFace), uDark) * mix(1., uVeil, step(.002, t.a));   // with the screen on, the dark picture is clear where there is little in the way
@@ -74,7 +74,7 @@ void main(){ float mh = fract(sin(floor(vUv.x / (uTexel.x * 5.)) * 12.9898) * 43
     float gloss = clamp((band + rim) * body, 0., 1.) * uFrost; c = mix(c, vec3(1.), gloss); a = max(a * (1. - .25 * uFrost), max(gloss * .9, body * .09 * uFrost)); }
   c = mix(c, vec3(1.), .45 * uSelOn * (1. - sel) * (1. - uSelDark));   // (round 263) light x-ray: the rest goes paler, the picked part keeps its colour
   a = mix(a, min(1., a * 2.6 + step(.02, d) * .06), uLift);   // (round 264, the owner: "the phone in the exploded view is not white, just faded": in the light x-ray the drawing is laid on full, so it reads white)
-  gl_FragColor = vec4(c, max(max(a, min(1., sel * 1.35)), max(gl * .7, ring)) * uAmt * (1. - smoothstep(.22, .92, uMelt * (.86 + .34 * mh + .3 * mh2)))); }`;
+  gl_FragColor = vec4(c, max(max(a, sel), max(gl * .5, ring)) * uAmt * (1. - smoothstep(.22, .92, uMelt * (.86 + .34 * mh + .3 * mh2)))); }`;
 const ADD = { transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor };
 // what the defence catches, in turn: where on the handset, and what is said beside it
 export const ALERTS = [
