@@ -941,7 +941,7 @@ h.onDraw = () => {
 h.isIdle = () => {
   if (scrollY !== lastScrollSeen) { lastScrollSeen = scrollY; lastActiveAt = performance.now(); return false; }
   const now = performance.now();
-  if (now - lastActiveAt < 950) return false;
+  if (now - lastActiveAt < 600) return false;
   if (on < 0 || !CH[on]) return false;
   const c = CH[on], narrow = innerWidth < 821, len = c.t[1] - c.t[0];
   if (len > 0 && clock < c.t[1] - 0.001) return false;
@@ -965,7 +965,7 @@ h.isIdle = () => {
     if (S.mission != null && S.mS != null && Math.abs(S.mission - S.mS) >= 0.05) return false;
     if (S.scene === 'compile' && (S.sceneK || 0) < 0.999) return false;
   }
-  if (c.scene === 'prompts') return now - lastActiveAt > 12000 ? 'rest' : 'slow';
+  if (c.scene === 'prompts') return now - lastActiveAt > 5000 ? 'rest' : 'slow';
   if (c.mac && macK.s != null && macK.s >= 0.998) return 'slow';
   return 'rest';
 };
@@ -993,7 +993,6 @@ h.onFrame = (time, dt) => {
     if (narrow && !still && prevEl && bxSays[i] && ((prevId === 'missions-apps' && c.id === 'missions-os') || (prevId === 'missions-os' && c.id === 'missions-apps'))) { const el = bxSays[i], dy = prevEl.getBoundingClientRect().top - el.getBoundingClientRect().top; if (Math.abs(dy) > 20) { el.classList.add('bx-fly'); const anim = el.animate([{ transform: `translate3d(0, ${dy.toFixed(1)}px, 0) scale(1)`, offset: 0 }, { transform: `translate3d(0, ${(dy * 0.45).toFixed(1)}px, 0) scale(0.98)`, offset: 0.42 }, { transform: 'translate3d(0, 0, 0) scale(1)', offset: 1 }], { duration: 810, delay: 155, fill: 'backwards', easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }); const done = () => el.classList.remove('bx-fly'); anim.onfinish = done; anim.oncancel = done; } } }
   // the handset plays the stage once it is there (a long one a little faster), then waits at its end
   if (len > 0 && clock < c.t[1] && (still || onT > 0.55 || pos > i - (c.side ? 0.3 : 0.42))) clock = Math.min(   /* (round 103: a stage that is on plays after half a second wherever the page has stopped; it waited for the page to come nearer, and stood still if it did not) */ c.t[1], clock + (still ? len : dt * (hurry ? 1.6 : 1) * (c.slows ? (c.slows.filter((x) => clock >= x[0]).pop() || [0, 1])[1] : c.slow || 1) * (c.rate ?? len / clamp(len, 2.4, 7))   /* (slows, round 103: a stage may run slower from a moment on: [[clock, how fast], …]) */));
-  if (c.id === 'open-source' && !still && clock >= c.t[1] - 0.001) clock = c.t[0];
   if (Number.isFinite(HOLD)) clock = HOLD;   // (a link with ?clock=35 holds the run at that moment: for looking at one touch)
   // a mission that is started: the agent again, with the mission's request on it (the run's own agent screen, at its moments 5.25 … 8.3)
   // (round 96: and that agent stays on the screen through security, until the back)

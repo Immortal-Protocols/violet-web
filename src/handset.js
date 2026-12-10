@@ -38,7 +38,8 @@ export function handset(canvas, { fix = null, maxPixels = 0, antialias = true, m
     Object.assign(phone.target, POSE, api.pose);
     if (!api.placed && api.onFrame) { api.placed = true; phone.snap(); }
     phone.rawScreen(true); phone.glare = 0.1; api.fr = (api.fr || 0) + 1;
-    if (api.fr === 1 || ((dt > 0.012 || api.fr % 2) && (!play.needsRedraw || play.needsRedraw(api.t)))) phone.redrawScreen();
+    const screenDue = api.fr === 1 || (window.innerWidth < 821 ? api.fr % 2 === 1 : (dt > 0.012 || api.fr % 2));
+    if (screenDue && (!play.needsRedraw || play.needsRedraw(api.t))) phone.redrawScreen();
     phone.frame(dt);
     api.onDraw?.();
   });
