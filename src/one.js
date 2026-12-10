@@ -106,21 +106,20 @@ const T = 6.2832;
 // (round 186, the owner: "a very small dot to the left side: when you tap it, the look and the settings come on the screen; tap it again and all
 // settings hide, only this very small dot remains; it should overlay, so the buy key up top can be full width") Kept in this browser; on a phone it
 // starts hidden, on a wide window shown
-{ const html = document.documentElement, dot = Object.assign(document.createElement('button'), { type: 'button', className: 'one-dot' }); dot.setAttribute('aria-label', 'Show or hide the look and the settings');
-  const put = (off) => { if (off) html.dataset.setoff = '1'; else delete html.dataset.setoff; dot.setAttribute('aria-pressed', off ? 'false' : 'true'); };
-  let off = innerWidth < 821; try { const v = localStorage.getItem('violet-one-setoff'); if (v === '1' || v === '0') off = v === '1'; } catch { /* private window */ } put(off);
-  const keep = () => { try { localStorage.setItem('violet-one-setoff', off ? '1' : '0'); } catch { /* private window */ } };
-  // (round 190, the owner: "make them a bit more intuitive to use") on a phone one tap on the dot opens the settings themselves (not only their key),
-  // a second tap, or closing the settings, puts everything away again: the dot alone. On a wide window the dot shows and hides the keys as before
-  dot.addEventListener('click', () => { ensureSettingsUI(); const box = document.getElementById('one-set'), key = box && box.querySelector('.one-set-key'), open = box && !box.classList.contains('shut'), phone = innerWidth < 821;
-    if (off) { off = false; put(false); keep(); if (phone && key && !open) key.click(); } else { if (phone && key && open) key.click(); off = true; put(true); keep(); } html.removeAttribute('data-dothint'); });
-  addEventListener('violet-setoff', () => { if (!off) { off = true; put(true); keep(); } });
-  // the first time on a phone a word says what the dot is, for a few seconds
-  try { if (off && innerWidth < 821 && localStorage.getItem('violet-one-dothint') !== '1') { localStorage.setItem('violet-one-dothint', '1'); setTimeout(() => { html.dataset.dothint = '1'; setTimeout(() => html.removeAttribute('data-dothint'), 3600); }, 1800); } } catch { /* private window */ }
-  addEventListener('DOMContentLoaded', () => document.body.append(dot)); if (document.body) document.body.append(dot); }
-// (round 180, the owner: "a preview link … open a page without seeing the settings there") ?clean=1: the page as a visitor sees it, no settings key and no look key;
-// only for that address (nothing is kept), so the page opened plainly has its settings again
-if (new URLSearchParams(location.search).get('clean') === '1') document.documentElement.dataset.clean = '1';
+{ const html = document.documentElement, qSet = new URLSearchParams(location.search), settingsOn = qSet.get('settings') === '1';
+  if (!settingsOn) { html.dataset.clean = '1'; html.dataset.setoff = '1'; }
+  else {
+    const dot = Object.assign(document.createElement('button'), { type: 'button', className: 'one-dot' }); dot.setAttribute('aria-label', 'Show or hide the look and the settings');
+    const put = (off) => { if (off) html.dataset.setoff = '1'; else delete html.dataset.setoff; dot.setAttribute('aria-pressed', off ? 'false' : 'true'); };
+    let off = innerWidth < 821; try { const v = localStorage.getItem('violet-one-setoff'); if (v === '1' || v === '0') off = v === '1'; } catch { /* private window */ } put(off);
+    const keep = () => { try { localStorage.setItem('violet-one-setoff', off ? '1' : '0'); } catch { /* private window */ } };
+    dot.addEventListener('click', () => { ensureSettingsUI(); const box = document.getElementById('one-set'), key = box && box.querySelector('.one-set-key'), open = box && !box.classList.contains('shut'), phone = innerWidth < 821;
+      if (off) { off = false; put(false); keep(); if (phone && key && !open) key.click(); } else { if (phone && key && open) key.click(); off = true; put(true); keep(); } html.removeAttribute('data-dothint'); });
+    addEventListener('violet-setoff', () => { if (!off) { off = true; put(true); keep(); } });
+    try { if (off && innerWidth < 821 && localStorage.getItem('violet-one-dothint') !== '1') { localStorage.setItem('violet-one-dothint', '1'); setTimeout(() => { html.dataset.dothint = '1'; setTimeout(() => html.removeAttribute('data-dothint'), 3600); }, 1800); } } catch { /* private window */ }
+    addEventListener('DOMContentLoaded', () => document.body.append(dot)); if (document.body) document.body.append(dot);
+    if (qSet.get('clean') === '1') html.dataset.clean = '1';
+  } }
 const viewLink = (S, clean) => { const q = new URLSearchParams(); for (const [k, v] of Object.entries(S.lay || {})) if (typeof v === 'string' && v) q.set(k, v); for (const [k, v] of Object.entries(S.num || {})) if (Number.isFinite(v)) q.set(k, String(v)); for (const [k, v] of Object.entries(S.look || {})) if (v !== undefined && v !== null) q.set(k.toLowerCase(), String(v)); q.set('fresh', '1'); if (clean) q.set('clean', '1'); return `${location.origin}${location.pathname}?${q}`; };
 // (round 172, the owner: "I can't see what you see … create in the settings a link with presets for this view") "make a link to this view": every setting
 // as it is now, in a link (with fresh=1, so the browser that opens it shows exactly this, whatever it kept); copied where the browser allows it

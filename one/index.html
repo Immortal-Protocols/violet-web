@@ -5,19 +5,50 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="referrer" content="same-origin">
   <meta name="theme-color" content="#b9b8b3">
-  <title>Violet — the phone is the website</title>
-  <meta name="description" content="Violet OS and the Violet phone, explained by the phone itself.">
+  <title>Violet Phone</title>
+  <meta name="description" content="Built different. Military-grade kernel, open-source phone running Violet OS on seL4.">
+  <link rel="canonical" href="https://tellviolet.com/">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Violet">
+  <meta property="og:url" content="https://tellviolet.com/">
+  <meta property="og:title" content="Violet Phone">
+  <meta property="og:description" content="Built different. Military-grade kernel, open-source phone running Violet OS on seL4.">
+  <meta property="og:image" content="https://tellviolet.com/og.png?v=5">
+  <meta property="og:image:secure_url" content="https://tellviolet.com/og.png?v=5">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Violet — Built different. Military-grade kernel. Open-source.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Violet Phone">
+  <meta name="twitter:description" content="Built different. Military-grade kernel, open-source phone running Violet OS on seL4.">
+  <meta name="twitter:image" content="https://tellviolet.com/og.png?v=5">
+  <meta name="twitter:image:alt" content="Violet — Built different. Military-grade kernel. Open-source.">
   <script>
     (function () {
       var d = document.documentElement, ds = d.dataset, q = new URLSearchParams(location.search);
+      var settingsOn = q.get('settings') === '1';
+      if (!settingsOn) {
+        try {
+          var ks = ['violet-look-10', 'violet-one-num', 'violet-one-default', 'violet-one-hi', 'violet-one-ink', 'violet-one-setoff', 'violet-one-dothint'];
+          for (var ki = 0; ki < ks.length; ki++) localStorage.removeItem(ks[ki]);
+        } catch (e) {}
+      }
       var saved = {};
-      try { saved = JSON.parse(localStorage.getItem('violet-look-10') || '{}') || {}; } catch (e) {}
+      if (settingsOn) {
+        try { saved = JSON.parse(localStorage.getItem('violet-look-10') || '{}') || {}; } catch (e) {}
+      }
       var design = q.get('design') || saved.design || 'studio';
       var story = q.get('story') || saved.story || 'tell';
-      var clean = q.get('clean') === '1';
+      var clean = !settingsOn || q.get('clean') === '1';
       if (clean) ds.clean = '1';
-      var setoff = innerWidth < 821;
-      try { var sv = localStorage.getItem('violet-one-setoff'); if (sv === '1' || sv === '0') setoff = sv === '1'; } catch (e) {}
+      var setoff = !settingsOn || innerWidth < 821;
+      if (settingsOn) {
+        try { var sv = localStorage.getItem('violet-one-setoff'); if (sv === '1' || sv === '0') setoff = sv === '1'; } catch (e) {}
+      }
       if (setoff) ds.setoff = '1';
       if (design === 'studio') {
         ds.design = 'studio';
@@ -53,7 +84,7 @@
   <style>
     html:not([data-hero-boot]) .hero-start { display: none !important; }
   </style>
-  <script type="module" src="/checkout-express/home-wallet.js"></script>
+  <script type="module" src="/checkout-express/home-wallet.js?v=3"></script>
 </head>
 <body class="one-page">
   <header class="bar"><span class="bar-blur" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>

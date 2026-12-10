@@ -17,9 +17,10 @@ function injectStyle() {
 .violet-home-wallet { width: 100%; align-self: stretch; display: grid; gap: 8px; margin-top: 8px; color: inherit; text-align: center; pointer-events: auto; }
 .violet-home-wallet .vhw-price { font: 600 15px/1.2 var(--mono, ui-monospace, Menlo, monospace); font-variant-numeric: tabular-nums; }
 .violet-home-wallet .vhw-price span { font-size: 12px; font-weight: 400; opacity: .72; }
-.violet-home-wallet .vhw-slot { position: relative; min-height: 44px; width: 100%; }
+.violet-home-wallet .vhw-slot { position: relative; min-height: 0; width: 100%; }
+.violet-home-wallet .vhw-slot.has-ph { min-height: 44px; }
 .violet-home-wallet .vhw-slot[hidden] { display: none !important; }
-.violet-home-wallet .vhw-ece { position: relative; z-index: 1; opacity: 1; visibility: visible; width: 100%; min-height: 44px; }
+.violet-home-wallet .vhw-ece { position: relative; z-index: 1; opacity: 1; visibility: visible; width: 100%; }
 .violet-home-wallet .vhw-ph { position: absolute; inset: 0; z-index: 2; display: grid; grid-template-columns: 1fr; height: 44px; transition: opacity .22s ease; }
 .violet-home-wallet .vhw-ph.vhw-ph-hold { pointer-events: none; }
 .violet-home-wallet .vhw-ph.vhw-ph-hold .vhw-ph-btn { animation: none; opacity: 1; }
@@ -129,16 +130,15 @@ async function mountStripeInto(wrapper) {
       mode: 'payment',
       amount: phonePrice,
       currency: 'usd',
-      allowedPaymentMethodTypes: ['card'],
-      appearance: { variables: { borderRadius: '6px' } },
+      allowedPaymentMethodTypes: ['card', 'link'],
     });
     const wallet = elements.create('expressCheckout', {
       emailRequired: true,
       shippingAddressRequired: true,
       allowedShippingCountries: ['US'],
       buttonHeight: 44,
-      buttonTheme: { applePay: 'black' },
-      buttonType: { applePay: 'buy' },
+      buttonTheme: { applePay: 'black', googlePay: 'black' },
+      buttonType: { applePay: 'buy', googlePay: 'buy' },
       layout: { maxColumns: 1, maxRows: 1, overflow: 'auto' },
       shippingRates: [{ id: 'ground', displayName: 'USPS Ground Advantage', amount: 0 }],
       paymentMethods: { applePay: 'always', googlePay: 'never', link: 'never' },
@@ -151,8 +151,9 @@ async function mountStripeInto(wrapper) {
       if (readyDone) return;
       readyDone = true;
       clearPlaceholder(true);
+      slot.classList.remove('has-ph');
       slot.hidden = true;
-    }, 3500);
+    }, 8000);
 
     wallet.on('ready', ({ availablePaymentMethods }) => {
       readyDone = true;
@@ -160,6 +161,7 @@ async function mountStripeInto(wrapper) {
       const any = availablePaymentMethods && Object.values(availablePaymentMethods).some(Boolean);
       if (!any) {
         clearPlaceholder(true);
+        slot.classList.remove('has-ph');
         slot.hidden = true;
         return;
       }
@@ -170,6 +172,7 @@ async function mountStripeInto(wrapper) {
       readyDone = true;
       clearTimeout(readyTimer);
       clearPlaceholder(true);
+      slot.classList.remove('has-ph');
       slot.hidden = true;
     });
     wallet.on('click', (event) => {
@@ -327,7 +330,7 @@ function scanAndMount() {
     wrapper.className = 'violet-home-wallet';
     wrapper.innerHTML =
       '<div class="vhw-price">$99 <span>+ shipping</span></div>' +
-      `<div class="vhw-slot"${canApplePay ? '' : ' hidden'}><div class="vhw-ece"></div>${canApplePay ? placeholderHtml() : ''}</div>` +
+      `<div class="vhw-slot${canApplePay ? ' has-ph' : ''}"><div class="vhw-ece"></div>${canApplePay ? placeholderHtml() : ''}</div>` +
       '<p class="vhw-error" role="alert" hidden></p>' +
       `<a class="vhw-card" href="${CARD_URL}">Pay by card</a>`;
     buy.replaceWith(wrapper);
