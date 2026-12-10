@@ -793,7 +793,8 @@ html[data-design='studio'][data-stintro='melt'][data-way='box'] .bx-say[data-i='
     z-index: 2;
     translate: -50% -50%;
     padding: 6px 26px;
-    font: 400 28px/1 var(--st-sans);
+    font: var(--st-hw) 28px/1 var(--st-display);
+    letter-spacing: var(--st-ht);
     color: var(--st-box-ink);
     background: var(--st-ground);
     border: 1px solid var(--st-wire);

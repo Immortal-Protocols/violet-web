@@ -461,16 +461,36 @@ function osSeg(c, on) { const y = H - 24 - 112, x = 24, w = 672, cw = (w - 16) /
 function missionsStudio(c, scroll) {
   { const im = osPic('missions'); if (ok(im)) { const PH = im.naturalHeight * (W / im.naturalWidth), bar = PH - 168, top = 72, foot = H - 168;   /* (round 203: the picture is the OS's own at 1240 points: lists, then its switch) */
       c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H); c.save(); c.beginPath(); c.rect(0, top, W, foot - top); c.clip(); c.drawImage(im, 0, top + scroll, W, foot - top, 0, top, W, foot - top);
-      { const bim = osPic('board'); c.fillStyle = '#ffffff'; c.fillRect(0, 174 - scroll, W, 358);
-        c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillStyle = '#7a7a7a'; font(c, 27, 400, SFONT); c.fillText('Leaderboard', 48, 200 - scroll);
-        BROWS.slice(0, 3).forEach(([nm, v, face], idx) => { const y = 216 - scroll + idx * 104, h = 96; c.save(); box(c, 24, y, 672, h, 28); c.clip(); c.fillStyle = '#f0f0f0'; c.fillRect(24, y, 672, h);
-          if (ok(bim) && face != null) { c.save(); c.beginPath(); c.arc(632, y + h / 2, 30, 0, Math.PI * 2); c.clip(); c.drawImage(bim, 554, 544 + face * 180 + 40, 92, 92, 602, y + h / 2 - 30, 60, 60); c.restore(); }
-          c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#000000'; font(c, 38, 300, SFONT); c.fillText(String(idx + 1), 82, y + h / 2 + 2);
-          c.textAlign = 'left'; c.textBaseline = 'alphabetic'; font(c, 22, 400, SFONT); c.fillText('@' + nm, 150, y + 38); font(c, 32, 300, SFONT); const vs = v.toLocaleString('en-US'); c.fillText(vs, 150, y + 74); c.fillText('pt', 150 + c.measureText(vs).width + 7, y + 74); c.restore(); });
-        c.fillStyle = '#ffffff'; c.fillRect(0, 524 - scroll, W, PH - 524);
-        for (const y0 of [560, 1068, 1576]) {
-          c.drawImage(im, 0, y0, W, 62, 0, y0 - 20 - scroll, W, 62);
-          c.drawImage(im, 0, y0 + 62, W, 380, 0, y0 + 26 - scroll, W, 380);
+      { const bim = osPic('board'); const isOs = true;
+        c.fillStyle = '#ffffff'; c.fillRect(0, 174 - scroll, W, 380);
+        if (isOs) {
+          c.fillStyle = '#ffffff'; c.fillRect(0, 72 - scroll, W, 120);
+          c.save(); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillStyle = '#0f0f0f';
+          c.font = '300 68px "Space Grotesk Variable", "Space Grotesk", system-ui, sans-serif';
+          if ('letterSpacing' in c) c.letterSpacing = '-2.4px';
+          c.fillText('Missions', 40, 152 - scroll); c.restore();
+          c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillStyle = '#8e8e93'; font(c, 27, 400, SFONT); c.fillText('Leaderboard', 76, 224 - scroll);
+          BROWS.slice(0, 3).forEach(([nm, v, face], idx) => { const y = 244 - scroll + idx * 104, h = 96; c.save(); box(c, 24, y, 672, h, 28); c.clip(); c.fillStyle = '#f0f0f0'; c.fillRect(24, y, 672, h);
+            if (ok(bim) && face != null) { c.save(); c.beginPath(); c.arc(632, y + h / 2, 30, 0, Math.PI * 2); c.clip(); c.drawImage(bim, 554, 544 + face * 180 + 40, 92, 92, 602, y + h / 2 - 30, 60, 60); c.restore(); }
+            c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#000000'; font(c, 38, 300, SFONT); c.fillText(String(idx + 1), 82, y + h / 2 + 2);
+            c.textAlign = 'left'; c.textBaseline = 'alphabetic'; font(c, 22, 400, SFONT); c.fillText('@' + nm, 150, y + 38); font(c, 32, 300, SFONT); const vs = v.toLocaleString('en-US'); c.fillText(vs, 150, y + 74); c.fillText('pt', 150 + c.measureText(vs).width + 7, y + 74); c.restore(); });
+          c.fillStyle = '#ffffff'; c.fillRect(0, 556 - scroll, W, PH - 556);
+          const osSecs = [[560, 594, 638], [1068, 1040, 1084], [1576, 1480, 1524]];
+          for (const [y0, hy, cy] of osSecs) {
+            c.drawImage(im, 0, y0, W, 62, 0, hy - scroll, W, 62);
+            c.drawImage(im, 0, y0 + 62, W, 370, 0, cy - scroll, W, 370);
+          }
+        } else {
+          c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillStyle = '#7a7a7a'; font(c, 27, 400, SFONT); c.fillText('Leaderboard', 48, 200 - scroll);
+          BROWS.slice(0, 3).forEach(([nm, v, face], idx) => { const y = 216 - scroll + idx * 104, h = 96; c.save(); box(c, 24, y, 672, h, 28); c.clip(); c.fillStyle = '#f0f0f0'; c.fillRect(24, y, 672, h);
+            if (ok(bim) && face != null) { c.save(); c.beginPath(); c.arc(632, y + h / 2, 30, 0, Math.PI * 2); c.clip(); c.drawImage(bim, 554, 544 + face * 180 + 40, 92, 92, 602, y + h / 2 - 30, 60, 60); c.restore(); }
+            c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#000000'; font(c, 38, 300, SFONT); c.fillText(String(idx + 1), 82, y + h / 2 + 2);
+            c.textAlign = 'left'; c.textBaseline = 'alphabetic'; font(c, 22, 400, SFONT); c.fillText('@' + nm, 150, y + 38); font(c, 32, 300, SFONT); const vs = v.toLocaleString('en-US'); c.fillText(vs, 150, y + 74); c.fillText('pt', 150 + c.measureText(vs).width + 7, y + 74); c.restore(); });
+          c.fillStyle = '#ffffff'; c.fillRect(0, 524 - scroll, W, PH - 524);
+          for (const y0 of [560, 1068, 1576]) {
+            c.drawImage(im, 0, y0, W, 62, 0, y0 - 20 - scroll, W, 62);
+            c.drawImage(im, 0, y0 + 62, W, 380, 0, y0 + 26 - scroll, W, 380);
+          }
         } }
       c.restore();
       c.drawImage(im, 0, 0, W, top, 0, 0, W, top); c.drawImage(im, 0, bar, W, PH - bar, 0, foot, W, H - foot); osSeg(c, 0); return true; } }
@@ -825,7 +845,7 @@ const scLate = (t) => (t < SH.store + 0.1 ? 5 : t < SH.sheet - 0.2 ? 6 : t < SH.
 // 27 long) and is drawn here from the first moment, so that nothing changes shape when it begins to move. A press makes it
 // swell on a spring and come back; after the second it stays out and, as ONE outline, grows into the whole screen.
 function run(c, t, S) {
-  const { start, E, R } = S, talk = start === 'talk', open0 = talk ? TALK.open : SIDE.open, p = opened((t - open0) * (talk ? 400 : 430)), app = smooth((t - T.app) / 1.0), close = smooth((t - T.close) / 0.95), held = OUT((t - SH.touch) / 0.25) * (1 - OUT((t - SH.lift) / 0.3));
+  const { start, E, R } = S, talk = start === 'talk', open0 = talk ? TALK.open : SIDE.open, p = opened((t - open0) * (talk ? 400 : 430)), app = smooth((t - T.app) / 1.0), close = smooth((t - T.close) / 0.95), isOs = true, ts = isOs && t >= T.close && t < 29.2 ? t + 3.5 : t, held = OUT((ts - SH.touch) / 0.25) * (1 - OUT((ts - SH.lift) / 0.3));
   // the app goes into its tile as one shape: the whole screen draws together to the tile's place, the game going pale in it as it becomes the tile
   const morph = close > 0 && close < 1 ? () => { const k = close, rx = 24 * k, ry = 80 * k, rw = W - 48 * k, rh = lerp(H, 164, k), rr = 12 + 40 * Math.sin(Math.PI * Math.min(1, k * 1.3));
     c.save(); box(c, rx, ry, rw, rh, STUDIO ? lerp(66, 38, k) : rr); c.clip(); c.fillStyle = STUDIO ? '#0f0f0f' : dk('BOX'); c.fillRect(rx, ry, rw, rh); c.globalAlpha = 1 - smooth((k - 0.4) / 0.42); c.translate(rx, ry); c.scale(rw / W, rw / W); game(c, t - T.app, S.game); c.restore(); c.globalAlpha = 1; } : null;
@@ -847,7 +867,7 @@ function run(c, t, S) {
   if (app > 0 && close <= 0) { c.save(); const sc = 0.965 + 0.035 * app; c.translate(360, 800); c.scale(sc, sc); c.translate(-360, -800); c.globalAlpha = app; game(c, t - T.app, S.game); c.restore(); c.globalAlpha = 1; }
 
   // (with the screen left empty at the start, Home goes out softly before the round begins again)
-  if (close > 0) { note(c, `${APP} is on Home`, OUT((t - T.home) / 0.5) * (1 - OUT((t - SH.t0 + 0.3) / 0.5))); share(c, t);
+  if (close > 0) { if (!isOs) note(c, `${APP} is on Home`, OUT((t - T.home) / 0.5) * (1 - OUT((t - SH.t0 + 0.3) / 0.5))); share(c, ts);
     if (S.clear && !talk && t > T.len - 1.7) { c.save(); c.globalCompositeOperation = 'destination-in'; c.fillStyle = `rgba(0, 0, 0, ${(1 - INOUT((t - (T.len - 1.7)) / 1.5)).toFixed(3)})`; c.fillRect(0, 0, W, H); c.restore(); } }
 }
 
@@ -1021,11 +1041,11 @@ export function screenPlayer({ game = 'raid', preloadMedia = true } = {}) {
   let lastSig = '', lastHomeAt = 0;
   const f = (c, t) => { S.E.set(t < T.send ? 'listening' : 'thinking'); S.R.set(t < T.say ? 'idle' : t < T.send ? 'listen' : 'think'); S.E.push(0, 0.4); S.R.push(0.4); S.E.step(0.016); S.R.step(0.016);
     // (round 99) a cut in what the screen shows (its time leaping) is let go softly: what was there stays over the new for half a second
-    { const nx = performance.now(), dtx = Math.min(0.1, (nx - (S.xAt || nx)) / 1000); S.xAt = nx; if (S.tWas != null && nx - (S.drawnAt || 0) < 200 && (Math.abs(t - S.tWas) > 1.6 || S.mWas !== (S.mission != null)) && S.board == null && !S.bk && typeof document !== 'undefined') {   /* (round 264: only from a picture this player drew a moment ago; after another screen its canvas is stale, and the fade went from black: "the screen goes dark") */ if (STUDIO && S.pv) { const q = S.xCv; S.xCv = S.pv; S.pv = q || null; } else { if (!S.xCv) S.xCv = document.createElement('canvas'); S.xCv.width = c.canvas.width; S.xCv.height = c.canvas.height; S.xCv.getContext('2d').drawImage(c.canvas, 0, 0); } S.xf = 0; } S.tWas = t;   /* (round 264: in Studio from the last finished picture, kept below; the canvas itself is already blank here, so the fade went from black) */ S.mWas = S.mission != null; S.xDt = dtx; }   /* (mWas, round 123: to and from the missions screen it crossfades too) */
+    { const nx = performance.now(), dtx = Math.min(0.1, (nx - (S.xAt || nx)) / 1000); S.xAt = nx; const curSc = S.scene || ''; if (S.tWas != null && ((STUDIO && S.pv) || nx - (S.drawnAt || 0) < 200) && (Math.abs(t - S.tWas) > 1.6 || S.mWas !== (S.mission != null) || (S.sWas != null && S.sWas !== curSc)) && S.board == null && !S.bk && typeof document !== 'undefined') {   /* (round 264: only from a picture this player drew a moment ago; in Studio S.pv always holds the last finished picture even after idle rest) */ if (STUDIO && S.pv) { const q = S.xCv; S.xCv = S.pv; S.pv = q || null; } else { if (!S.xCv) S.xCv = document.createElement('canvas'); S.xCv.width = c.canvas.width; S.xCv.height = c.canvas.height; S.xCv.getContext('2d').drawImage(c.canvas, 0, 0); } S.xf = 0; } S.tWas = t; S.mWas = S.mission != null; S.sWas = curSc; S.xDt = dtx; }   /* (mWas, round 123: to and from the missions screen it crossfades too) */
     c.save(); c.globalAlpha = 1; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; // (S.board 0…1, round 95: the leaderboard over the run; it comes and goes in a short fade of its own, whichever way the page is going)
     { const now = performance.now(), dtb = Math.min(0.1, (now - (S.bAt || now)) / 1000), on = S.board != null; S.bAt = now; if (on) S.bU = S.board; let k = S.bk || 0; k += ((on ? 1 : 0) - k) * (1 - Math.exp(-dtb * 4.6)); if (STUDIO) { if (S.bWas != null && S.bWas !== on && typeof document !== 'undefined') { if (S.pv) { const q = S.xCv; S.xCv = S.pv; S.pv = q || null; } else { if (!S.xCv) S.xCv = document.createElement('canvas'); S.xCv.width = c.canvas.width; S.xCv.height = c.canvas.height; S.xCv.getContext('2d').drawImage(c.canvas, 0, 0); } S.xf = 0; }   /* (round 264: from the last finished picture, not the blank canvas: the leaderboard came out of black) */ S.bWas = on; k = on ? 1 : 0; }   /* (round 213, the owner: the leaderboard comes as the other screens do: the old one let go over half a second, no wipe, no long fade) */   /* (round 98: a slower change) */ if (on && k > 0.985) k = 1; if (!on && k < 0.015) k = 0; S.bk = k;
       if (k < 1) { let shown = false; if (S.scene) shown = sceneScreen(c, S.scene, S.sceneK || 0, S); else if (S.mission != null) { if (S.mS == null || still) { S.mS = S.mission; S.mV = 0; } else { const hh = Math.min(0.1, S.xDt || 0.016); S.mS += (S.mission - S.mS) * (1 - Math.exp(-8 * hh)); S.mV = 0; if (Math.abs(S.mission - S.mS) < 0.05) S.mS = S.mission; }   /* (round 132: as the team's page, a swipe to the stage's place) */   /* (round 124: the page sets the scroll as it goes; this only takes the edge off) */ shown = missionsScreen(c, S.mS); } else S.mS = null; if (!shown) run(c, t, S); } if (k >= 1) boardScreen(c, S.bU); else if (k > 0) { if (!S.bCv) { S.bCv = document.createElement('canvas'); S.bCv.width = W; S.bCv.height = H; } const bc = S.bCv.getContext('2d'); bc.save(); boardScreen(bc, S.bU); bc.restore(); if (STUDIO) { const e = smooth(k); c.drawImage(S.bCv, (1 - e) * W, 0); } else { c.globalAlpha = k; c.drawImage(S.bCv, 0, 0); c.globalAlpha = 1; } } }   /* (round 210, the owner: the Store seen through the leaderboard as it fades: in Studio the leaderboard comes in whole from the right, over the Store) */
-    c.restore(); if (S.xf != null && S.xf < 1) { S.xf += S.xDt / 0.55; c.save(); c.globalAlpha = 1 - smooth(clamp(S.xf)); c.drawImage(S.xCv, 0, 0, W, H); c.restore(); } S.drawnAt = performance.now(); if (STUDIO && typeof document !== 'undefined') { if (!S.pv) S.pv = document.createElement('canvas'); if (S.pv.width !== c.canvas.width || S.pv.height !== c.canvas.height) { S.pv.width = c.canvas.width; S.pv.height = c.canvas.height; } S.pv.getContext('2d').drawImage(c.canvas, 0, 0); } };
+    c.restore(); if (S.xf != null && S.xf < 1) { S.xf += Math.min(0.034, S.xDt) / 0.62; c.save(); c.globalAlpha = 1 - smooth(clamp(S.xf)); c.drawImage(S.xCv, 0, 0, W, H); c.restore(); } S.drawnAt = performance.now(); if (STUDIO && typeof document !== 'undefined') { if (!S.pv) S.pv = document.createElement('canvas'); if (S.pv.width !== c.canvas.width || S.pv.height !== c.canvas.height) { S.pv.width = c.canvas.width; S.pv.height = c.canvas.height; } S.pv.getContext('2d').drawImage(c.canvas, 0, 0); } };
   f.needsRedraw = (t) => {
     const now = performance.now();
     const mS = S.mS == null ? '' : S.mS.toFixed(1);
@@ -1109,6 +1129,7 @@ function compileOS(c, k) { const im = osPic('updates'), bz = osPic('updates-busy
   return true; }
 function sceneScreen(c, scene, k, S) {
   if (scene === 'prompts') { if (!STUDIO) return false; promptsScreen(c, S); return true; }
+  if (scene === 'os-settings' || scene === 'os-apps') { const im = osPic(scene === 'os-apps' ? 'home-bounties' : 'settings-bounties'); if (!ok(im)) { c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H); } else c.drawImage(im, 0, 0, W, H); return true; }
   const ground = dk('G'), tile = dk('BOX'), soft = dk('INK2'), ink = dk('INK');
   if (scene === 'open') { if (STUDIO) { if (!storeOS(c, 0)) { c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H); } } else { if (ok(P.store)) c.drawImage(P.store, 0, 0, W, H); else { c.fillStyle = ground; c.fillRect(0, 0, W, H); } kinds(c, 0); }
     const a = OUT(clamp((k - 0.15) / 0.4)); if (a > 0) { c.globalAlpha = a; c.fillStyle = ground; c.fillRect(0, 1424, W, 176); c.fillStyle = tile; box(c, 24, 1440, 672, 112, 56); c.fill(); font(c, 27); c.fillStyle = soft; c.textBaseline = 'middle'; c.fillText('Source', 64, 1497); c.fillStyle = ink; c.textAlign = 'right'; c.fillText('github.com/Immortal-Protocols', 656, 1497); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.globalAlpha = 1; }
