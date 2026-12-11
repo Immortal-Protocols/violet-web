@@ -12,7 +12,7 @@ const near = (lx, ly, s, sel) => ({ pose: { x: lx * s, y: -ly * s, s, ry: PI, sc
 const BASE = { x: 0, y: 0, z: 0, s: 1, rx: 0, ry: 0, rz: 0, glass: 0, lift: 0, focus: 0, ex: 0, wire: 0, pulse: 0, scan: 0, xr: 1, band: 0, hl: 0, pal: 0, sl: 0, mind: 1, alert: 0, light: 1, rim: 1, env: 0, laser: 0, spin: 0, a: 1 };
 const SHOTS = {
   back: { pose: { s: 1.2, rx: 0.07, ry: PI - 0.52, rz: 0.03, env: 0.6 }, design: 2 },
-  front: { pose: { s: 1.2, rx: 0.03, ry: -0.3, env: 2.2 }, screen: 'home-many' },
+  front: { pose: { s: 1.2, rx: 0.03, ry: -0.3, env: 2.2 }, screen: 'os/home' },
   agent: { pose: { s: 1.2, rx: 0.03, ry: 0.34, env: 4.4 }, screen: 'agent-app-talking' },
   inside: { pose: { s: 1.2, rx: 0.05, ry: PI + 0.36, glass: 1, pulse: 0.25 } },
   apart: { pose: { x: -0.4, y: -2.6, s: 0.84, rx: -1.02, ry: PI, rz: 0.5, glass: 1, ex: 1, wire: 1 } },
