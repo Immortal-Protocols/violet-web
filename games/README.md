@@ -2,6 +2,10 @@
 
 Each link in the browser collection points to a complete HTML game. Download a file and open it in a WebGL 2 browser to play offline. The adjacent project folders hold the source code.
 
+## Apps
+
+[Scanner](scanner/index.html) reads food barcodes using your camera and shows nutrition, additives and ingredients. The [standalone file](scanner/index.html) includes a cereal demo that works offline. See the [source and build instructions](scanner/README.md).
+
 ## Sound
 
 Tap the sketched speaker in an upper corner or press **M** to switch sound on or off. Sound starts enabled and browsers may wait for your first interaction. Each game remembers its setting in local storage when available. In-game music and effects share the same switch.
