@@ -128,12 +128,12 @@ export function strobes(h) {
       const duration = 0.141
       marker.visible = !!s.mark && !s.mark.down && !s.mark.car.dead && age < duration
       if (marker.visible) {
-        const { car, dx, dz, hp } = s.mark
+        const { car, dx, dz, hp, hub } = s.mark
         const w = cos(car.a),
           q = sin(car.a)
         const x = car.x + dx * w - dz * q,
           z = car.z + dx * q + dz * w
-        b.set(x, car.y + car.height * 0.64, z, 1.19 * max(0, 1 - age / 0.075) ** 2)
+        b.set(x, car.y + (hub ?? car.height * 0.64), z, 1.19 * max(0, 1 - age / 0.075) ** 2)
         // Soften the travel between hits in one burst while keeping the
         // flash and the shower of metal precisely at the contact point.
         const lag = previous === car ? 1 - exp(-dt * 31) : 1
@@ -142,7 +142,7 @@ export function strobes(h) {
         localZ += ((dz - 1.45) * 0.5 - localZ) * lag
         marker.position.set(
           car.x + localX * w - localZ * q,
-          car.y + car.height * 0.74,
+          car.y + (hub ? hub + 0.27 : car.height * 0.74),
           car.z + localX * q + localZ * w,
         )
         sight.subVectors(camera.position, marker.position).normalize()

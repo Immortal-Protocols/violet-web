@@ -2,8 +2,8 @@ import { canyon } from './pass.js'
 import { vortex } from './vortex.js'
 import { vault } from './vault.js'
 import { crane } from './finale.js'
-import { rescue } from './rescue.js'
-import { refuge } from './haven.js'
+import { pursuit } from './rescue.js'
+import { horizonGuide } from './haven.js'
 import { collapse, thunder, signal } from './audio.js'
 import { procession, spindrift } from './convoy.js'
 import {
@@ -44,9 +44,10 @@ const $ = (id) => document.getElementById(id),
   draw = setup(canvas)
 const args = new URLSearchParams(location.search),
   inPhone = parent !== window && args.get('phone') === '1'
-const mission = rescue(),
-  home = refuge()
-let rescuing = args.get('mode') !== 'endless'
+const mission = pursuit(),
+  guide = horizonGuide()
+// Preserve uninterrupted pursuit for links to the original arcade mode.
+const continuous = args.get('mode') === 'endless'
 const notifyHost = (data) => {
   if (inPhone) parent.postMessage(data, '*')
 }
@@ -164,7 +165,6 @@ try {
   loadBest(Number(localStorage.getItem(scoreKey)))
 } catch {}
 function saveBest(flush = false) {
-  if (rescuing) return
   best = max(best, floor(distance))
   if (savedBest >= best || (!flush && best - savedBest < 25)) return
   try {
@@ -228,7 +228,6 @@ function spawn(id, side, front, rate = 17) {
   c.behind = 0
   c.pace = 30.68 + 1.24 * (c.rank % 4) - 0.59 * c.mass
   c.order = 0
-  c.spinOut = 0
   c.wobble = 0
   c.grip = 1
   c.passed = false
@@ -259,10 +258,7 @@ function spawn(id, side, front, rate = 17) {
 function reset(retry = false) {
   ending = -1
   mission.reset()
-  home.hide()
-  $('end').removeAttribute('data-safe')
-  $('run').textContent = rescuing ? 'Switch to Endless' : 'Switch to Rescue'
-  $('best').style.display = rescuing ? 'none' : ''
+  guide.hide()
   ravine.reset()
   whirl.reset()
   leap.reset()
@@ -314,6 +310,8 @@ function reset(retry = false) {
     riders: 0,
     pieces: 0,
     flips: 0,
+    blowouts: 0,
+    tripRolls: 0,
     reinforcements: 0,
     dodged: 0,
     pressure: 1,
@@ -333,7 +331,7 @@ function reset(retry = false) {
   next = 2
   mode = 'intro'
   $('help').disabled = false
-  $('help').textContent = rescuing ? 'Play' : 'Play Endless'
+  $('help').textContent = 'Play'
   $('sky').textContent = night ? 'Night run' : 'Day run'
   $('vehicle').textContent = lineup[idx][1]
   for (const trait of ['speed', 'armor']) {
@@ -357,7 +355,7 @@ function select(i) {
   wake()
 }
 function begin() {
-  if (mode === 'end' || mode === 'safe') {
+  if (mode === 'end') {
     const saved = input,
       k = contacts.get(input)
     reset(true)
@@ -389,12 +387,6 @@ function summary(title, hint) {
   $('end').className = mode === 'end' ? '' : 'on'
   $('end').toggleAttribute('data-wreck', mode === 'end')
   label('result', title)
-  if (rescuing) {
-    label('record', Math.ceil(mission.remaining) + ' m to haven')
-    label('info', mission.wave ? 'Wave ' + mission.wave + ' / 3' : '')
-    label('again', hint)
-    return
-  }
   const metres = floor(distance)
   const personalBest = metres > recordAtLaunch && mode === 'end'
   const detail = best > metres ? 'Best  ' + best + ' m' : lineup[idx][1]
@@ -402,45 +394,6 @@ function summary(title, hint) {
   label('record', (personalBest ? 'New best  ' : '') + metres + ' m')
   label('info', detail + '   /   ' + wrecks)
   label('again', hint)
-}
-function arrive() {
-  mode = 'safe'
-  home.stop(hero, mission)
-  hero.strike = null
-  label('score', '0 M')
-  label('status', '')
-  clearTouch()
-  $('health').hidden = true
-  $('hud').className = ''
-  leap.reset()
-  combat.reset(stats)
-  signal(true)
-}
-function settle(dt) {
-  mission.elapsed += dt
-  home.park(hero, mission, dt)
-  focus(hero)
-  trailer(hero, dt)
-  surface(hero)
-  if (hero.rear) surface(hero.rear)
-  elevation = damp(elevation, hero.y, 6.6, dt)
-  camA += wrap(hero.a - camA) * (1 - exp(-dt * 3))
-  steer *= exp(-dt * 9)
-  uni.brake.value = 0
-  for (const c of police) {
-    if (c.dead) combat.tumble(c, dt)
-    else move(c, dt)
-  }
-  if (mission.elapsed >= 5.3 && !$('end').className) {
-    audioStop()
-    $('end').removeAttribute('data-wreck')
-    $('end').setAttribute('data-safe', '')
-    label('result', 'Both safe')
-    label('record', '')
-    label('info', '')
-    label('again', 'Tap to run again')
-    $('end').className = 'on'
-  }
 }
 function finish() {
   if (mode !== 'play') return
@@ -485,7 +438,7 @@ function resume() {
   wake()
 }
 function locked() {
-  return mode === 'load' || (mode === 'end' && ending < 2.29) || (mode === 'safe' && mission.elapsed < 5.3)
+  return mode === 'load' || (mode === 'end' && ending < 2.29)
 }
 function press(k) {
   if (locked()) return
@@ -509,11 +462,6 @@ $('garage').onclick = () => {
   select(idx)
 }
 $('help').onclick = begin
-$('run').onclick = () => {
-  audioStop()
-  rescuing = !rescuing
-  select(idx)
-}
 $('sky').onclick = () => {
   night = !night
   $('sky').textContent = night ? 'Night run' : 'Day run'
@@ -575,7 +523,7 @@ document.addEventListener('contextmenu', (e) => e.preventDefault())
 function interrupt() {
   clearTouch()
   if (mode === 'play') pause()
-  if ((mode === 'end' || mode === 'safe') && (document.hidden || offscreen)) audioStop()
+  if (mode === 'end' && (document.hidden || offscreen)) audioStop()
   if (document.hidden || offscreen) stopClock()
 }
 document.addEventListener('visibilitychange', () => (document.hidden ? interrupt() : wake(true)))
@@ -709,7 +657,6 @@ function drivePlayer(dt) {
   c.boost = ramp(0, 0.63, boost)
   driveKick = damp(driveKick, c.boost, boost ? 6.8 : 3.35, dt)
   drive += turn * dt
-  if (rescuing && !dir) drive += mission.assist(dt, drive, steer)
   c.flinch = damp(c.flinch, 0, 5.5, dt) + c.yawRate * dt
   c.yawRate *= exp(-dt * 7.1)
   c.impactRoll *= exp(-dt * 6.3)
@@ -818,6 +765,11 @@ function hunt(c, dt) {
   c.yawRate *= exp(-dt * (c.stun ? 2.07 : 4.33))
   c.a += c.yawRate * dt
   c.heading += wrap(drive - c.heading) * (1 - exp(-dt * (c.bike ? 5.5 : c.mass > 2 ? 2.35 : 3.92)))
+  if (c.blowout) {
+    combat.skid(c, dt)
+    if (!c.dead) move(c, dt)
+    return true
+  }
   if (!c.passed && front > -12) c.passed = true
   if (c.order) {
     c.clock += dt
@@ -861,7 +813,7 @@ function hunt(c, dt) {
   }
   if (c.retreat) {
     // Break away on the outside of the formation. Don't cross the player's
-    // path to reach a lane or keep coasting into the shelter after a win.
+    // path to reach the exit lane.
     if (d > 39 && (clearOfShot(c) || d > 156)) return false
     c.a += wrap(c.escapeHeading - c.a) * (1 - exp(-dt * 1.9))
     const coast = clamp(c.v, 12, 18)
@@ -928,7 +880,7 @@ function hunt(c, dt) {
   // Reserves spend their initial burst closing the distance. They
   // lose that advantage as soon as they reach a fast car's flanks.
   const approach =
-    rescuing && mission.phase === 'chase'
+    !continuous && mission.phase === 'chase'
       ? max(0, hero.handling.cruise - 25) * ramp(0, 9, -front) * (1 - ramp(5, 8, c.age))
       : 0
   const chase = clamp(
@@ -951,11 +903,19 @@ function hunt(c, dt) {
 // driving. The trailer and taller trucks have a more distant chase camera.
 // Each pair crosses into view under its own power, following the exit line.
 function launchPack() {
-  if (rescuing && mission.wave > 1) {
+  if (mission.wave > 1) {
     const riders =
       mission.wave === 2
         ? ['razor', 'nux', 'blitz', 'pole', 'doof']
-        : ['big', 'digger', 'giga', 'carrier', 'rock', 'pole']
+        : mission.wave === 3
+          ? ['big', 'digger', 'giga', 'carrier', 'rock', 'pole']
+          : [
+              heavyPack[(mission.wave - 4) % heavyPack.length],
+              pool[next++ % pool.length],
+              pool[next++ % pool.length],
+              mission.wave % 2 ? 'doof' : 'pole',
+              pool[next++ % pool.length],
+            ]
     for (const id of riders) join(id, true)
     breakAt = distance + 110
     return
@@ -977,13 +937,13 @@ function step(dt) {
   time += dt
   drivePlayer(dt)
   gap = max(0, gap - dt)
-  if (rescuing && mission.due(time)) {
+  if ((!serial && time >= headStart - 1e-8) || mission.due(time)) {
     mission.start(time)
     deploy = 2.19
     gap = 0
     launchPack()
-  } else if (!rescuing && !serial && time >= headStart - 1e-8) launchPack()
-  const feeding = !rescuing || (mission.phase === 'chase' && time - mission.since < 10 + mission.wave * 1.6)
+  }
+  const feeding = continuous || mission.feeding(time)
   if (feeding && serial && !hazard && distance > breakAt && police.length < 12) intercept()
   const old = stats.pressure
   stats.pressure =
@@ -1016,8 +976,7 @@ function step(dt) {
     if (c.rear) bodies.push(c.rear)
     if (!c.dead) count++
   }
-  if (!rescuing || mission.remaining > 375 || ravine.walls.length)
-    drive += ravine.step(dt, time, hero, drive, distance, police, stats, combat)
+  drive += ravine.step(dt, time, hero, drive, distance, police, stats, combat)
   const blocked = combat.solve(bodies)
   speed = hero.v = hypot(hero.dx, hero.dz)
   const progress = hero.dx * sin(drive) - hero.dz * cos(drive)
@@ -1039,27 +998,22 @@ function step(dt) {
     join(pool[next++ % pool.length])
     deploy = 0.72 + rand() * 0.49
   }
-  if (rescuing) {
-    const before = mission.escaped
-    mission.track(dt, time, hero, drive, police, boost)
-    if (mission.escaped !== before) {
-      hazard = null
-      signal(false)
-    }
+  if (!continuous && mission.track(dt, time, hero, drive, police, boost)) {
+    hazard = null
+    signal()
   }
   framePack(dt)
   if (!health()) finish()
-  else if (rescuing && !mission.remaining) arrive()
-  else if (!rescuing && distance >= savedBest + 25) saveBest()
+  else if (distance >= savedBest + 25) saveBest()
 }
 function label(id, value) {
   if ($(id).textContent !== value) $(id).textContent = value
 }
 function display() {
-  label('score', (rescuing ? Math.ceil(mission.remaining) : floor(distance)) + ' M')
-  label('street', rescuing ? 'Haven' : lineup[idx][1])
-  $('hud').toggleAttribute('data-objective', rescuing && time < 3.5)
-  const direction = rescuing ? mission.cue(time) : ''
+  label('score', floor(distance) + ' M')
+  label('street', lineup[idx][1])
+  $('hud').toggleAttribute('data-objective', !continuous && time < 3.5)
+  const direction = mission.cue(time)
   let cue = ''
   if (stopped > stallWarning) cue = 'Stalled   Turn to break free'
   else if (direction) cue = direction
@@ -1069,9 +1023,8 @@ function display() {
   else if (boost > 0.14) cue = 'Boost'
   else if (hazard?.order === 1 && hazard.passed) cue = hazard.lane === 1 ? 'Passing right' : 'Passing left'
   else if (time - lastRepair < 0.85) cue = 'Repaired'
-  else if (!rescuing && recordAtLaunch && distance > recordAtLaunch && distance < recordAtLaunch + 39)
-    cue = 'New best'
-  else if (!rescuing && time < 4.1 && recordAtLaunch) cue = 'Best  ' + recordAtLaunch + ' m'
+  else if (recordAtLaunch && distance > recordAtLaunch && distance < recordAtLaunch + 39) cue = 'New best'
+  else if (continuous && time < 4.1 && recordAtLaunch) cue = 'Best  ' + recordAtLaunch + ' m'
   else if (time > 4.1 && time < 8 && !stats.boosts) cue = 'Hold drift   Release for boost'
   label('status', cue)
   dial.update(health(), time, wound, lastRepair)
@@ -1231,15 +1184,12 @@ function view(dt) {
     camera.lookAt(cx, y - Math.tan(pitch - 0.092 * storm(time) - 0.032 * accent) * len, cz)
   }
   if (ending >= 0) crane(h, camA, ending)
-  const safe = mode === 'safe'
-  if (rescuing && (mode === 'play' || safe || mode === 'paused')) {
-    if (safe) home.stage(h, mission)
-    home.show(mission, t, camA, safe)
-  } else home.hide()
+  if (mode === 'play' || mode === 'paused') guide.show(t, camA)
+  else guide.hide()
   uni.centre.value.set(h.x, 0, h.z)
   const phase = time % 104
   const dark = night ? 1 : ramp(31.3, 39.7, phase) * (1 - ramp(66, 76, phase))
-  uni.gale.value = storm(time) * (safe ? 1 - ramp(0, 1.83, mission.elapsed) : 1)
+  uni.gale.value = storm(time)
   skyFlash()
   uni.parade.value = intro ? 1 : 0
   uni.gust.value = intro ? 0 : gust(time)
@@ -1254,12 +1204,7 @@ function view(dt) {
     all = [h, ...(intro ? motorcade.pack : police)],
     wheels = []
   for (let c of all) {
-    pose(
-      c,
-      intro ? t : safe ? time + mission.elapsed : time,
-      c === h ? steer : clamp(wrap(c.a - drive) * 1.44, -1, 1),
-      intro,
-    )
+    pose(c, intro ? t : time, c === h ? steer : clamp(wrap(c.a - drive) * 1.44, -1, 1), intro)
     if (!c.dead && c.root.visible) {
       if (c.jet && c.heat > uni.stageFire.value.w) {
         const dx = c.jetpair ? 0 : c.jet[0]
@@ -1282,12 +1227,12 @@ function view(dt) {
   if (intro && refit) fitShowroom()
   uni.vehicles.value = i
   desert(h, wheels, !intro)
-  dust(h, wheels.slice(1), dt, abs(steer), !intro && ending < 0 && (!safe || mission.elapsed < 1.1))
+  dust(h, wheels.slice(1), dt, abs(steer), !intro && ending < 0)
   driftSand(h, all, t, intro, max(uni.gust.value, 0.84 * uni.gale.value))
   ravine.draw(time)
   whirl.draw(time)
   leap.draw(time)
-  hit = combat.draw(dt, !intro && ending < 0 && !safe, ending)
+  hit = combat.draw(dt, !intro && ending < 0, ending)
   draw(h.x, h.z, t, hit, mode === 'play' ? dial : null)
 }
 let last = 0,
@@ -1314,11 +1259,7 @@ function frame(now) {
     return
   }
   const elapsed = last ? max(0, now - last) : 0
-  if (
-    mode === 'paused' ||
-    (mode === 'end' && ending >= 3.86) ||
-    (mode === 'safe' && mission.elapsed >= 5.6)
-  ) {
+  if (mode === 'paused' || (mode === 'end' && ending >= 3.86)) {
     if (paint) view(0)
     paint = false
     last = 0
@@ -1348,7 +1289,7 @@ function frame(now) {
       elapsed -= 1 / 60
     }
     conclude(elapsed)
-  } else if (mode === 'safe') settle(dt)
+  }
   view(dt)
   wake()
 }
@@ -1358,9 +1299,6 @@ if (DEBUG) {
   if (location.hash === '#capture') window.manual = true
   window.md = {
     mission,
-    get rescuing() {
-      return rescuing
-    },
     ravine,
     whirl,
     leap,
@@ -1385,7 +1323,7 @@ if (DEBUG) {
         integrity,
         wound: { ...wound },
         stopped,
-        best: rescuing ? best : max(best, floor(distance)),
+        best: max(best, floor(distance)),
         speed,
       }
     },
@@ -1425,9 +1363,6 @@ if (DEBUG) {
       } else if (mode === 'end') {
         t += 1 / 120
         conclude(1 / 120)
-      } else if (mode === 'safe' && mission.elapsed < 5.6) {
-        t += 1 / 120
-        settle(1 / 120)
       }
     },
   }

@@ -137,7 +137,7 @@
       #end p {
         margin: 2.2vh 0 0;
       }
-      body:has(#end.on:not([data-wreck]):not([data-safe])) main > canvas {
+      body:has(#end.on:not([data-wreck])) main > canvas {
         filter: brightness(0.58);
       }
       #hud {
@@ -269,17 +269,12 @@
     }
     #health {position:absolute;pointer-events:none;top:max(4.9cqh,calc(env(safe-area-inset-top) + 7px));width:min(53cqw,61cqh,332px);aspect-ratio:224/34;left:50%;transform:translateX(-50%)}
     #help {margin-top:.65cqh;padding:0 1em;letter-spacing:.08em;font-size:clamp(20px,min(7cqw,4cqh),38px)}
-    #options {display:flex;gap:5cqw;align-items:baseline}
-    #run {font-size:min(5cqw,3.4cqh)}
     #objective {position:absolute;left:50%;transform:translateX(-50%);bottom:max(5cqh,env(safe-area-inset-bottom),18px);pointer-events:none;font-size:clamp(22px,min(7.8cqw,4.2cqh),42px);letter-spacing:.045em}
     #objective {opacity:0;transition:opacity .2s}
     #hud[data-objective] #panel,#hud[data-objective] #status {opacity:0}
     #hud.on[data-objective]+#objective,#hud:not([data-objective]) :is(#panel,#status) {opacity:1;transition:opacity .24s .16s}
     #intro #best {top:calc(max(2.5cqh,env(safe-area-inset-top)) + 32px);font-size:min(3.72cqw,2.32cqh);min-height:1em}
-    #bearing {position:absolute;top:28%;pointer-events:none;color:white;font:700 clamp(26px,7cqw,42px)/1 Arial;text-shadow:0 1px 3px #180f0b,0 0 9px #ffb349;transform:translateY(-50%)}
-    #end[data-safe] {justify-content:flex-end;padding-bottom:max(4cqh,env(safe-area-inset-bottom))}
-    #end[data-safe] p,#end[data-safe] #garage {margin-top:.6cqh}
-    #end[data-safe] #info:empty,#end[data-safe] #record:empty {display:none}
+    #bearing {position:absolute;top:17%;pointer-events:none;color:white;font:700 clamp(26px,7cqw,42px)/1 Arial;text-shadow:0 1px 3px #180f0b,0 0 9px #ffb349;transform:translateY(-50%)}
     #intro:not(.on) button,#end:not(.on) button {visibility:hidden}
     @media (orientation:landscape) {
       html.desktop:not(.upright) #sky {top:max(8px,calc(1.5vh + 1px))}
@@ -323,7 +318,7 @@
       <p id="record"></p>
       <p id="info"></p>
       <p id="again"></p>
-      <div id="options"><button type="button" id="garage">Change vehicle</button><button type="button" id="run"></button></div>
+      <button type="button" id="garage">Change vehicle</button>
     </section>
     </main>
     <script>

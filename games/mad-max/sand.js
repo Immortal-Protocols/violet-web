@@ -1,8 +1,6 @@
 import { T, Build, mesh, scene, mat, TAU, sin, cos, atan2, abs, hypot, clamp } from './core.js'
 export const level = (x, z) =>
-  0.52 * sin(0.106 * x + 0.087 * z) +
-  0.39 * cos(0.146 * z - 0.049 * x) +
-  0.18 * sin(0.209 * x - 0.135 * z)
+  0.52 * sin(0.106 * x + 0.087 * z) + 0.39 * cos(0.146 * z - 0.049 * x) + 0.18 * sin(0.209 * x - 0.135 * z)
 let focusX = 0,
   focusZ = 0
 export function focus(h) {
@@ -69,14 +67,7 @@ export function sand() {
     [0.33, 0.009, 0.411, 0.036],
     [0.411, 0.036, 0.5, 0.015],
   ])
-    cut.q(
-      [x, y, -0.52],
-      [x, y, 0.52],
-      [x1, y1, 0.52],
-      [x1, y1, -0.52],
-      x === -0.33 ? 0x8b6143 : 0xf9c483,
-      76,
-    )
+    cut.q([x, y, -0.52], [x, y, 0.52], [x1, y1, 0.52], [x1, y1, -0.52], x === -0.33 ? 0x8b6143 : 0xf9c483, 76)
   for (let i = 0; i < 5; i++) cut.box(0, 0.013, -0.404 + 0.201 * i, 0.754, 0.005, 0.032, 0xcd8f4e, 76)
   const grooves = new T.InstancedMesh(cut.geo(), mat, 820),
     p = new T.Object3D()
@@ -112,7 +103,11 @@ export function sand() {
                 z: (z + a.z) * 0.5,
                 d,
                 yaw: atan2(a.x - x, a.z - z),
-                width: 0.38 * c.W,
+                // The sliding rim cuts a narrow furrow. The loaded tyres
+                // plough sideways across a wider strip of soft sand.
+                width: c.blowout
+                  ? (s === c.blowout.side ? 0.16 : 0.38 + 0.39 * Math.min(1, c.blowout.age * 4)) * c.W
+                  : 0.38 * c.W,
               })
           }
           old[s] = { x, z }

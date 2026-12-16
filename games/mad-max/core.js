@@ -39,7 +39,6 @@ export const uni = {
   gale: { value: 0 },
   dustLoad: { value: 0 },
   thermal: { value: new T.Vector4() },
-  refuge: { value: new T.Vector3() },
   beacon: { value: new T.Vector4() },
   squallLight: { value: new T.Vector3() },
   sun: { value: new T.Vector3() },

@@ -52,6 +52,12 @@ function brush(c, other, nx, nz, friction) {
   if (x === undefined) return
   last.set(c, clock + 0.039 + random() * 0.042)
   const n = 3 + Math.floor(min(4, friction * 0.33) + random() * 2)
+  wheelSparks(c, x, z, r, n)
+}
+export function wheelSparks(c, x, z, r, n) {
+  const owner = c.owner || c,
+    sa = sin(c.a),
+    ca = cos(c.a)
   for (let i = 0; i < n; i++) {
     const p = pool[next]
     next = (next + 1) % limit

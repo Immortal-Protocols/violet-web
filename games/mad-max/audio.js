@@ -69,6 +69,9 @@ export function horn(c, side, range, urgent) {
 export function contactSound(a, b, x, z, approach, friction, side, depth) {
   if (!stopped) sfx?.contactSound(a, b, x, z, approach, friction, side, depth)
 }
+export function tyreSound(side, heavy) {
+  if (!stopped) sfx?.blowout(side, heavy)
+}
 export function bodyHit(side) {
   sfx?.bounce(side)
 }
@@ -288,14 +291,13 @@ export function rush(side) {
   }
 }
 
-// Two notes when the convoy falls behind, resolved at the refuge.
-export function signal(home) {
+// Two notes when the convoy falls behind.
+export function signal() {
   if (!ac || stopped) return
   const now = ac.currentTime
-  if (home) motor.gain.setTargetAtTime(0.026, now, 0.43)
-  const notes = home ? [146.83, 220, 293.66, 369.99, 440, 587.33] : [293.66, 440]
+  const notes = [293.66, 440]
   for (let i = 0; i < notes.length; i++) {
-    const at = now + (home ? 0.21 : 0.114) * i
+    const at = now + 0.114 * i
     const voice = generator(
       'triangle',
       notes[i],
@@ -305,9 +307,9 @@ export function signal(home) {
       0.58,
       stereo((i % 2 ? 1 : -1) * 0.22),
     )
-    const end = at + (home ? 3.1 : 0.81)
+    const end = at + 0.81
     voice.gain.setValueAtTime(0.00001, at)
-    voice.gain.linearRampToValueAtTime(home ? 0.125 : 0.099, at + 0.031)
+    voice.gain.linearRampToValueAtTime(0.099, at + 0.031)
     voice.gain.exponentialRampToValueAtTime(0.0001, end)
     voice.osc.stop(end + 0.01)
   }

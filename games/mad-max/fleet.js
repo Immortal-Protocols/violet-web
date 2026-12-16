@@ -292,6 +292,7 @@ export function vehicle(id, player = false) {
     fall: 0,
     engaged: false,
     hubLoss: 0,
+    blowout: null,
     grip: 1,
     impactRoll: 0,
     yawRate: 0,

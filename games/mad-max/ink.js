@@ -85,7 +85,6 @@ varying float sandKey;
 uniform float time,brake,evening,twilight,gale,ochre,parade,gust;
 varying float windward;
 uniform vec4 thermal;
-uniform vec3 refuge;
 uniform vec4 flare,strike,blast,reply,stageFire,afterglow;
 uniform vec3 twinJet;
 uniform vec4 vehicleLight[14];
@@ -453,13 +452,6 @@ void main(){
     }
     c+=squallLight.z*(.28+.23*bright)*vec3(.8,.66,.56)*(.57+.43*shade);
  }
- if(refuge.z>.0){
-   vec2 offset=pos.xz-refuge.xy;
-   float radial=length(offset);
-   float light=exp(-.135*abs(radial-4.2)-.27*abs(pos.y-1.7));
-   c+=vec3(1.,.561,.228)*refuge.z*(light*(.19+.61*twilight)+.43*exp(-.78*abs(pos.y-18.4)-.29*radial));
-   if(k==80)c=base*(.97+.03*sin(time*2.95));
- }
  if(thermal.w>.001){
    float burn=thermal.w*exp(-length(pos.xz-thermal.xz)*.135);
    c+=vec3(1.,.423,.059)*burn*(1.14+.22*sin(19.*time)+.38*grain);
@@ -478,18 +470,18 @@ uniform float impact;
 // light survives in a whiteout. Keep the white-hot core on bright sand.
 vec3 guide(vec3 c,vec2 uv){
  if(beacon.z<=.0)return c;
- vec2 p=(uv-beacon.xy)*vec2(px.y/px.x,1.);
+ vec2 p=(uv-beacon.xy)*vec2(px.y/px.x,1.)*1.36;
  float glow=beacon.z*(1.-.71*density);
  float r=length(p);
  if(r>.21)return c;
  float breath=.84+.19*beacon.z;
  float core=1.-smoothstep(.002,.0065*breath,r);
- float streak=exp(-abs(p.x)*630.-abs(p.y)*14./breath)*(1.-smoothstep(.095,.204,abs(p.y)));
+ float streak=exp(-abs(p.x)*630.-abs(p.y)*14./breath)*(1.-smoothstep(.072,.161,abs(p.y)));
  float flare=exp(-abs(p.y)*890.-abs(p.x)*52.);
  float ring=exp(-abs(r-.008)*460.);
  vec3 dusk=vec3(.57,.22,.05);
  c=mix(c,dusk,.64*exp(-r*53.)*glow);
- c+=vec3(1.,.58,.18)*glow*(.66*exp(-r*48./breath)+.15*ring);
+ c+=vec3(1.,.58,.18)*glow*(.58*exp(-r*51./breath)+.09*ring);
  return mix(c,vec3(1.,.993,.905),clamp((.93*core+.76*flare+.87*streak)*glow+.64*beacon.w*core,0.,1.));
 }
 float eyeDepth(vec2 u){

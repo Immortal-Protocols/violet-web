@@ -43,7 +43,7 @@ async function check(engine) {
         for (let i = 0; i < 190; i++) md.advance()
         if (document.querySelector('#hud[data-objective]')) throw Error('Distance hidden after launch')
         md.pause()
-        return md.rescuing && low > 0.1 && high - low > 0.4
+        return low > 0.24 && high < 0.81 && high - low > 0.15
       }),
     )
     await page.locator('#garage').tap()
@@ -53,125 +53,83 @@ async function check(engine) {
       for (let i = 0; i < 246; i++) md.advance()
       md.lift()
       md.view(0)
-      const d = md.mission.remaining
+      const d = md.state.distance
       for (let i = 0; i < 130; i++) md.advance()
-      const result = { away: md.mission.remaining > d + 5, edge: !document.getElementById('bearing').hidden }
+      const result = { progress: md.state.distance > d + 5, edge: !document.getElementById('bearing').hidden }
       md.pause()
       return result
     })
-    assert.deepEqual(wrongWay, { away: true, edge: true })
+    assert.deepEqual(wrongWay, { progress: true, edge: true })
     await page.locator('#garage').tap()
     const result = await page.evaluate(() => {
-      const el = (id) => document.getElementById(id)
-      const start = md.mission.remaining
-      md.press(1)
-      let last = 1,
-        phase = '',
-        gaps = [],
-        clear = 0,
-        pack = [],
-        late = [],
-        shown = false
-      for (let i = 0; i < 120 * 85 && md.state.mode === 'play'; i++) {
-        const r = md.mission
-        if (i % 12 === 0) {
-          const offset =
-            r.remaining > 210 && i < 48 * 120 && i % 780 >= 420 && i % 780 < 492
-              ? Math.floor(i / 780) % 2
-                ? -0.88
-                : 0.88
-              : 0
-          const delta = r.bearing - md.state.drive
-          const error = Math.atan2(Math.sin(delta), Math.cos(delta)) + offset
-          const k = Math.abs(error) > 0.144 ? Math.sign(error) : 0
-          if (k !== last) {
-            if (k) md.press(k)
-            else md.lift()
-            last = k
+      md.begin()
+      let recovered = false,
+        wheel,
+        turning = 0,
+        wave = 0,
+        start = 0
+      const gaps = [],
+        scores = []
+      let phase = '',
+        clear = 0
+      for (let i = 0; i < 120 * 103 && md.state.mode === 'play'; i++) {
+        if (i % 427 === 150) md.press(i % 854 < 427 ? 1 : -1)
+        if (i % 427 === 233) md.lift()
+        md.advance()
+        const m = md.mission
+        if (m.phase !== phase) {
+          phase = m.phase
+          if (phase === 'clear') clear = md.state.time
+          else if (phase === 'chase') {
+            if (clear) gaps.push(md.state.time - clear)
+            wave = m.wave
           }
         }
-        md.advance()
-        if (i === 225) {
-          md.view(1 / 30)
-          shown = md.uni.beacon.value.z > 0.1 && el('bearing').hidden
+        const c = md.police.find((o) => o.blowout)
+        if (c && !wheel) {
+          wheel = c
+          start = c.a
+          if (!c.hubLoss || c.wheels.every((w) => w.m.visible)) throw Error('Attached wheel')
+          if (!md.scene.children.some((p) => p.name === 'Loose wheel')) throw Error('Missing rolling debris')
         }
-        if (i === 960) {
-          md.pause()
-          md.resume()
+        if (wheel?.blowout) turning = Math.max(turning, Math.abs(wheel.a - start))
+        if (wheel && !wheel.blowout) {
+          if (!wheel.dead && wheel.grip < 1) recovered = true
+          wheel = null
         }
-        if (r.phase !== phase) {
-          phase = r.phase
-          if (phase === 'chase') {
-            if (clear) gaps.push(md.state.time - clear)
-            pack.push(r.wave)
-          } else if (phase === 'clear') clear = md.state.time
+        if (i % 120 === 0) {
+          md.view(1 / 60)
+          const score = parseInt(document.querySelector('#score').textContent)
+          if (Math.abs(score - md.state.distance) > 2 || score < scores.at(-1))
+            throw Error('Distance not increasing')
+          scores.push(score)
+          if (md.uni.beacon.value.y !== 0.83) throw Error('Horizon drift')
         }
-        if (phase === 'clear' && md.police.some((c) => !c.dead && !c.retreat)) late.push(i)
       }
-      const time = md.state.time,
-        mode = md.state.mode
-      if (mode !== 'safe') return { mode, time, pack }
-      md.press(-1)
-      for (let i = 0; i < 690; i++) {
-        md.advance()
-        if (i % 24 === 0) md.view(0.2)
-      }
-      const outcome = {
-        mode,
-        time,
-        start,
-        shown,
-        pack,
-        gaps,
-        late,
-        final: md.mission.remaining,
-        boosts: md.state.stats.boosts,
-        title: el('result').textContent,
-        alive: md.state.health > 0,
-        people: [1, 2].map((i) => md.scene.getObjectByName('Passenger ' + i).visible),
-        score: el('best').textContent,
-        light: md.uni.beacon.value.z,
-      }
-      md.press(1)
-      outcome.retry = [md.state.mode, md.mission.wave, md.mission.remaining === start, md.state.health]
+      const { distance, mode, stats } = md.state
       md.pause()
-      return outcome
+      const best = +localStorage.getItem('madmax.convoy.distance')
+      md.resume()
+      return {
+        distance: Math.floor(distance),
+        best,
+        mode,
+        wave,
+        gaps: gaps.map((x) => +x.toFixed(1)),
+        blowouts: stats.blowouts,
+        rolls: stats.tripRolls,
+        turning,
+        recovered,
+      }
     })
-    assert.equal(result.mode, 'safe', JSON.stringify(result))
-    assert(result.shown && result.alive && result.boosts > 0)
-    assert.deepEqual(result.pack, [1, 2, 3])
-    assert.equal(result.gaps.length, 2)
-    assert(result.gaps.every((seconds) => seconds > 4.7))
-    assert.deepEqual(result.late, [])
-    assert.deepEqual(result.people, [true, true])
-    assert.equal(result.final, 0)
-    assert.equal(result.title, 'Both safe')
-    assert.equal(result.light, 0)
-    assert.equal(result.score, '')
-    assert.deepEqual(result.retry, ['play', 0, true, 1])
-    await page.locator('#run').tap()
-    const endless = await page.evaluate(() => {
-      md.begin()
-      for (let i = 0; i < 490; i++) md.advance()
-      md.view(0)
-      return [
-        md.rescuing,
-        md.mission.wave,
-        md.uni.beacon.value.z,
-        document.querySelector('#street').textContent,
-        parseInt(document.querySelector('#score').textContent) > 50,
-      ]
-    })
-    assert.deepEqual(endless, [false, 0, 0, 'War Rig', true])
+    console.log(engine.name(), result)
+    assert.equal(result.mode, 'play')
+    assert(result.distance > 2000 && result.wave > 3 && result.gaps.length >= 3)
+    assert(result.gaps.every((t) => t >= 3.5 && t < 5.1))
+    assert.equal(result.best, result.distance)
+    assert(result.recovered, 'No pursuer recovered with reduced grip')
+    assert(result.blowouts > 1 && result.rolls > 0 && result.turning > 0.35)
     assert.deepEqual(errors, [])
-    console.log(
-      engine.name(),
-      result.time.toFixed(1) + 's',
-      result.pack,
-      'breaks',
-      result.gaps.map((g) => g.toFixed(1)),
-      'safe, retry, Endless OK',
-    )
   } finally {
     await browser.close()
   }

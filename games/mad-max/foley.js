@@ -298,6 +298,13 @@ export function sounds(ac, out, music) {
     duck = max(duck, 0.257)
     count('wreck')
   }
+  function blowout(pan, heavy) {
+    const rate = (heavy ? 0.78 : 1.02) + 0.12 * rand()
+    play('thud3', 0.39, pan, rate * 1.27, 0, 0.16, 0.67)
+    play(pick(clang), 0.25, pan, rate, 0.012, 0.2, 0.82)
+    play('spray' + Math.floor(rand() * 3), 0.31, pan, rate, 0.041, 0.4, 0.61)
+    play('skid' + Math.floor(rand() * 3), 0.24, pan, rate * 1.45, 0.058, 0.49, 0.55)
+  }
   function bounce(pan) {
     play(pick(clang), 0.23, pan, 0.79 + 0.35 * rand(), 0.016, 0.244)
     play('thud3', 0.231, pan * 0.38, 0.56 + 0.38 * rand())
@@ -532,5 +539,5 @@ export function sounds(ac, out, music) {
     music.gain.setTargetAtTime(1 - duck, now, duck > 0.19 ? 0.023 : 0.138)
     duck *= exp(-dt * 4.376)
   }
-  return { start, update, horn, contactSound, blast, bounce, hit, volley, answer, debug }
+  return { start, update, horn, contactSound, blast, blowout, bounce, hit, volley, answer, debug }
 }

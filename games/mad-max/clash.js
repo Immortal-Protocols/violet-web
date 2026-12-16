@@ -23,12 +23,12 @@ import { vehicleFire } from './embers.js'
 import { flashMesh, strike } from './cels.js'
 import { strobes } from './strobes.js'
 import { fireTrail } from './firebrand.js'
-import { scrape } from './rub.js'
+import { scrape, wheelSparks } from './rub.js'
 import { burst, smoke, simulateFX } from './effects.js'
 import { scatter, buckle, shearWheel, stepScrap } from './scrap.js'
 import { trailer } from './fleet.js'
 import { surface } from './sand.js'
-import { volley, replySound, ping, bodyHit, wreckSound, contactSound, movement } from './audio.js'
+import { tyreSound, volley, replySound, ping, bodyHit, wreckSound, contactSound, movement } from './audio.js'
 
 // Minimum translation axis of the two oriented hulls. Test the hub
 // extensions separately so that brushing the sides doesn't snag a bumper.
@@ -101,6 +101,7 @@ export function clash(h, pack, wear) {
       flight: null,
       delay: 1.36,
       reply: 2.64,
+      nextTyre: 0,
       aim: new T.Vector3(),
       remaining: 14,
       cycle: 0,
@@ -157,6 +158,7 @@ export function clash(h, pack, wear) {
     if (ram && direct) stats.ramKills++
     stats.wrecks++
     c.dead = 3.6
+    c.blowout = null
     c.rebound = 0.088
     c.touched = new Set()
     const sign = side < 0 ? 1 : -1
@@ -396,7 +398,7 @@ export function clash(h, pack, wear) {
     c.landed = 0
     const scale = clamp(1.04 / Math.sqrt(c.mass), 0.71, 1.02)
     c.updraft = { q, age: 0, scale, side }
-    c.rise = Math.max(8.6 * scale, c.rise)
+    c.rise = Math.max(9.4 * scale, c.rise)
     c.spin = q.side * (2.1 + scale * 2)
     if (!c.roll) stats.flips++
     c.angular = side * 1.18
@@ -511,6 +513,101 @@ export function clash(h, pack, wear) {
     fx.erupt(x, y + 0.09, z, car.dx, car.dz, scale, null, true)
     shake = max(shake, 0.43)
   }
+  // The occasional low hit follows an actual exposed wheel. Never detach
+  // the belt of a tracked vehicle or a wheel on the far side of the body.
+  function hub(c, time) {
+    if (
+      time < s.nextTyre ||
+      c.order ||
+      c.track ||
+      c.bike ||
+      c.hubLoss ||
+      c.v < 12 ||
+      c.left ||
+      c.scars < 3.9 ||
+      c.scars + 2 >= c.limit
+    )
+      return
+    const dx = h.x - c.x,
+      dz = h.z - c.z
+    const side = dx * cos(c.a) + dz * sin(c.a)
+    if (abs(side) < c.W * 0.9) return
+    const along = dz * cos(c.a) - dx * sin(c.a)
+    let pick,
+      dist = Infinity
+    for (const w of c.wheels) {
+      if (!w.m.visible || w.m.parent !== c.root || w.s * side <= 0) continue
+      const d = abs(w.m.position.z - along)
+      if (d < dist) {
+        pick = w
+        dist = d
+      }
+    }
+    return pick
+  }
+  function lowHit(c, w, pan, time) {
+    const { x, z } = w.m.position
+    const px = c.x + x * cos(c.a) - z * sin(c.a),
+      pz = c.z + x * sin(c.a) + z * cos(c.a)
+    damage(c, 1.38, px, c.y + w.r, pz, pan)
+    shearWheel(c, x, z, stats)
+    s.mark.dx = x
+    s.mark.dz = z
+    s.mark.hub = w.r
+    stats.blowouts++
+    const heavy = !!c.trailer || c.mass > 2.61 || c.axes.length > 2
+    s.nextTyre = time + 2.65 + (c.rank % 4) * 0.43
+    c.blowout = { x, z, side: w.s, heavy, age: 0, next: 0, pan }
+    c.attack = 0
+    c.bounce = 0.126
+    c.yawRate = 0
+    burst(px, c.y + w.r, pz, 9, c.dx, c.dz)
+    tyreSound(pan, heavy)
+  }
+  // Let momentum carry the shell past the missing corner. As the rim
+  // digs in, either the remaining axles catch it or the car trips over.
+  function skid(c, dt) {
+    const b = c.blowout
+    b.age += dt
+    const turn = b.side * (b.z < 0 ? 1 : -1)
+    const grip = b.heavy ? 0.42 : 1
+    const bite = clamp(b.age / 0.18)
+    const swerve = bite * (1 - clamp((b.age - 0.34) / 0.29))
+    c.a += dt * turn * grip * swerve * (1.52 + 0.042 * c.v)
+    const cs = cos(c.a),
+      sn = sin(c.a)
+    const slip = c.dx * cs + c.dz * sn
+    const resistance = exp(-dt * (0.25 + 0.34 * bite))
+    const drag = slip * (1 - exp(-dt * (b.heavy ? 2.4 : 0.77)))
+    c.dx = c.dx * resistance - cs * drag
+    c.dz = c.dz * resistance - sn * drag
+    c.impactRoll = -b.side * grip * bite * 0.22
+    const x = c.x + b.x * cs - b.z * sn,
+      z = c.z + b.x * sn + b.z * cs
+    if (b.age >= b.next) {
+      b.next += 0.061
+      smoke(x, c.y + 0.15, z, c.dx, c.dz)
+      wheelSparks(c, x, z, 0.17, 3)
+    }
+    if (!b.heavy && b.age > 0.32 && abs(slip) > 8.2 && c.v > 12) {
+      const sign = -Math.sign(slip)
+      const lean = c.impactRoll - c.wobble * 0.106
+      const energy = clamp((abs(slip) - 8) / 13)
+      damage(c, c.limit, x, c.y + 0.38, z, b.pan, true)
+      if (!c.roll) stats.flips++
+      stats.tripRolls++
+      c.bank = lean
+      c.roll = sign
+      c.angular = sign * (6.65 + energy * 2.4)
+      c.spin = turn * (1.4 + energy)
+      c.rise = 4.6 + energy * 2.1
+      c.boom = 0.43 + energy * 0.16
+      c.impactRoll = 0
+    } else if (b.age > 0.65) {
+      c.blowout = null
+      c.stun = 0.22
+    }
+  }
   function step(dt, time, bodies, leap) {
     shake *= exp(-13 * dt)
     let best = null,
@@ -518,7 +615,7 @@ export function clash(h, pack, wear) {
       close = 1e4
     for (let c of pack) {
       if (c.riderOut) c.fall = min(1, c.fall + dt * 3.8)
-      if (c.dead || c.retreat) continue
+      if (c.dead || c.retreat || c.blowout) continue
       const dx = c.x - h.x,
         dz = c.z - h.z,
         d = hypot(dx, dz)
@@ -537,8 +634,18 @@ export function clash(h, pack, wear) {
     s.delay -= dt
     s.reply -= dt
     if (s.flight && (s.flight.after -= dt) <= 0) {
-      const { c, alternate } = s.flight
-      if (!c.dead && pack.includes(c))
+      const { c, alternate, wheel } = s.flight
+      if (
+        wheel &&
+        !c.dead &&
+        pack.includes(c) &&
+        wheel.m.visible &&
+        !c.hubLoss &&
+        c.scars + 1.38 < c.limit &&
+        !c.retreat
+      )
+        lowHit(c, wheel, clamp(((c.x - h.x) * cos(h.a) + (c.z - h.z) * sin(h.a)) / 6, -1, 1), time)
+      else if (!c.dead && pack.includes(c))
         damage(
           c,
           alternate ? 9 : 1.38,
@@ -601,9 +708,18 @@ export function clash(h, pack, wear) {
           s.delay = h.alt ? 0.777 : 0.088 + rand() * 0.022
           if (!s.remaining) s.delay += 0.36
           const span = h.alt ? 0.155 + d * 0.008 : 0.021 + d * 0.00115
-          s.flight = { c: best, dx: 0, dz: 0, after: span, span, alternate: h.alt, contact: true }
+          const wheel = !h.alt && (s.count + best.rank) % 4 === 0 && hub(best, time)
+          s.flight = { c: best, wheel, dx: 0, dz: 0, after: span, span, alternate: h.alt, contact: true }
           h.kick = h.alt ? 1 : 0.65
-          if (best.mass > 1.4 && !best.riderOut && !h.alt) {
+          if (wheel) {
+            const { x, z } = wheel.m.position
+            s.aim.set(
+              best.x + x * cos(best.a) - z * sin(best.a),
+              best.y + wheel.r,
+              best.z + x * sin(best.a) + z * cos(best.a),
+            )
+            h.pitch = atan2(s.aim.y - h.y - h.seat[1] - 0.431, max(d, 1.2))
+          } else if (best.mass > 1.4 && !best.riderOut && !h.alt) {
             const [x, y, z] = best.seat
             s.aim.set(
               best.x + x * cos(best.a) - z * sin(best.a),
@@ -693,5 +809,5 @@ export function clash(h, pack, wear) {
     fire.draw()
     return shake
   }
-  return { draw, step, reset, wreck, fallout, tumble, solve, landing, hazard, loft }
+  return { draw, step, skid, reset, wreck, fallout, tumble, solve, landing, hazard, loft }
 }
