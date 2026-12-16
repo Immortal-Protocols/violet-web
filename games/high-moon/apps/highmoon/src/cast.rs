@@ -1,0 +1,641 @@
+//! Articulated paper actors. Feet are the anchor. All poses face right in model space.
+use crate::ink::*;
+use std::f32::consts::{PI, TAU};
+pub fn gun(p: &mut Pen, id: usize, load: f32, mods: u16) {
+    let t = (load * PI).sin();
+    match id {
+        0 => {
+            p.solid("-9 10 Q -9 3 -5 -2 -8 -7 -4 -8 -2 -6 8 -7 11 -6 24 -6 26 -9 28 -8 28 0 11 1 Q 7 5 0 3 -3 11 -7 12 Z",K);
+            p.stroke("-7 8 Q -6 3 -3 1 M 10 -4 26 -4 M 13 -2 22 -2", 1.05, W);
+            p.ink("0 3 Q 7 11 10 1 M 13 1 23 1", 1.2);
+            let mut med = p.pose(3., -1. + t * 3.8, 1., 1., t * TAU);
+            med.path("-4 -5 5 -5 6 2 Q 0 5 -5 3 Z", K, 1., W);
+            med.stroke("-2 -3 -2 1 M 1 -3 1 1 M 4 -3 4 1", 1., W);
+        }
+        1 => {
+            p.shape(
+                "-17 2 -8 -2 1 -3 4 -6 34 -6 35 -2 8 0 4 3 -6 2 -15 8 Z",
+                W,
+                1.8,
+            );
+            p.solid(
+                "-16 2 -7 -2 -3 -2 -4 2 -15 8 Z M 7 -4 35 -4 35 -2 7 0 Z M 31 -6 33 -8 34 -6 Z",
+                K,
+            );
+            p.ink("-2 3 C -4 11 9 8 5 2 M 3 -6 3 2 M 5 -5 5 1", 1.35);
+            p.stroke("-14 4 -8 1 M -10 4 -7 3", 0.73, W);
+            p.ink("30 -6 30 -2 M 32 -6 32 -2 M -4 0 0 0", 0.79);
+            p.solid("7 -7 29 -7 26 -3 7 -4 Z M -17 2 -14 1 -13 8 -16 9 Z", K);
+            p.stroke("9 -5 24 -5 M 28 -5 32 -5", 0.94, W);
+            let mut q = p.at(19. - t * 9., 0., 1.);
+            q.shape("-6 -2 7 -2 7 1 -6 2 Z", W, 1.35);
+            for i in 0..5 {
+                q.l(-4. + i as f32 * 2., -1., -4. + i as f32 * 2., 1., 0.7, K)
+            }
+        }
+        2 => {
+            p.shape(
+                "-13 -2 -4 -3 -4 -6 19 -6 20 -3 30 -3 30 1 18 1 15 4 4 4 0 10 -5 9 -3 2 -13 5 Z",
+                W,
+                1.6,
+            );
+            p.solid(
+                "18 -3 30 -3 30 1 18 0 Z M 27 -6 31 -6 31 3 27 3 Z M -5 8 -3 2 2 3 0 10 Z",
+                K,
+            );
+            p.ink("0 -3 5 -3 M 9 -3 9 1 M 12 -3 12 1 M 15 -3 15 1", 1.1);
+            p.shape("-3 -5 Q -7 -15 6 -11 18 -6 Z", W, 1.5);
+            p.ink("0 -9 6 -7 M -1 -7 2 -6", 0.83);
+            p.dot(9., 5. + t * 6., 7., K);
+            p.ring(9., 5. + t * 6., 3.6, 1., W);
+            p.dot(9., 5. + t * 6., 1., W);
+            let mut rotor = p.pose(9., 5. + t * 6., 1., 1., t * TAU);
+            for i in 0..6 {
+                rotor
+                    .pose(0., 0., 1., 1., i as f32 * TAU / 6.)
+                    .solid("1 -1 6 0 2 1 Z", W);
+            }
+            p.solid("0 -6 Q 6 -13 16 -5 Z", K);
+            p.stroke("3 -7 9 -7", 0.8, W);
+            p.ink("24 -3 24 1 M 19 -2 21 -2 M -12 1 -8 -1", 0.9);
+        }
+        3 => {
+            p.shape(
+                "-22 1 -13 -2 0 -4 21 -4 23 -2 43 -2 43 0 21 0 17 2 -7 2 -21 8 Z",
+                W,
+                1.65,
+            );
+            p.solid(
+                "-21 1 -8 -3 -5 2 -21 8 Z M 7 -3 22 -3 22 2 6 2 Z M 38 -4 40 -4 40 1 38 0 Z",
+                K,
+            );
+            p.ink("-4 2 Q 2 11 6 2 M 3 -4 3 -8 M 11 -4 11 -8", 1.4);
+            p.shape("-3 -11 11 -10 15 -12 15 -6 -3 -7 Z", W, 1.45);
+            p.l(1., -2., -2. - t * 5., -6. - t, 1.45, K);
+            p.dot(-2. - t * 5., -6. - t, 1.65, K);
+            p.stroke("-19 5 -13 1 M 9 -1 17 -1", 0.84, W);
+            p.ink("-1 -11 -1 -7 M 12 -10 12 -6 M 31 -2 31 0 M 41 -3 41 0", 1.1);
+            p.ink("-16 6 Q 6 17 20 2", 0.93);
+            p.shape("25 -3 37 -6 42 -4 43 -1 38 1 24 1 Z", K, 0.8);
+            p.stroke("29 -2 39 -3 M 35 0 41 -1", 0.92, W);
+            p.solid(
+                "-6 -11 16 -12 16 -6 -4 -7 Z M 16 -4 34 -5 39 -3 36 -1 16 2 Z",
+                K,
+            );
+            p.stroke("-1 -9 4 -9 M 11 -9 14 -9 M 19 -2 33 -3", 1., W);
+            p.dot(7., -9., 1.4, W);
+        }
+        _ => {
+            p.shape(
+                "-6 1 C -11 -10 10 -11 16 -4 21 -8 20 4 16 1 Q 11 5 2 4 -1 11 -6 10 -2 3 Z",
+                W,
+                1.7,
+            );
+            p.ink("-5 -4 Q 1 -8 10 -4 M 6 -2 Q 9 0 13 -2 M -4 2 0 3", 1.2);
+            p.dot(1., -2., 3., K);
+            p.star(1., -2., 2.5, 4, 0.27, 0., W, 0.);
+            p.l(21., -2., 30., -2., 2., K);
+            for i in 0..3 {
+                let x = 20. + i as f32 * 3.;
+                p.oval(x, -2., 1.4, 6. - i as f32 + t * 3., W, 1.2, K)
+            }
+            p.dot(30., -2., 2.6, K);
+            p.ink("2 4 Q 8 13 15 2 M 15 -4 16 2", 1.);
+            p.dot(30., -2., 1., W);
+            p.oval(2., -7. - t * 4., 6., 6., W, 1.55, K);
+            p.solid("-2 -8 Q 3 -5 6 -8 Q 2 1 -2 -8 Z", K);
+            p.solid("-2 -5 Q 3 -16 16 -6 14 -2 Q 4 2 -2 -5 Z", K);
+            p.oval(7., -5. - t * 4., 5., 4., W, 1., K);
+            p.oval(8., -5. - t * 4., 2., 3.6, K, 0., K);
+            p.ink("12 -6 Q 18 -14 29 -9 M 10 2 Q 16 9 27 5", 1.8);
+        }
+    }
+    if mods & 3 != 0 {
+        let y = if id == 3 { -14. } else { -9. };
+        p.oval(7., y, 4.3, 3., W, 1.3, K);
+        if mods & 1 != 0 {
+            p.dot(8., y, 1.6, K)
+        } else {
+            p.star(7., y, 2.9, 4, 0.41, 0., K, 0.)
+        }
+    }
+    if mods & 12 != 0 {
+        p.l(-2., 3., -10., 8., 1., K);
+        if mods & 8 != 0 {
+            p.star(-11., 9., 3.8, 7, 0.5, load * TAU, K, 0.)
+        } else {
+            p.shape("-13 7 -9 8 -11 14 -14 11 Z", W, 1.1)
+        }
+    }
+    if mods & 16 != 0 {
+        p.shape("8 3 14 3 14 8 9 9 Z", S, 1.4)
+    }
+    if mods & 32 != 0 {
+        p.ink("8 2 11 5 14 2 M 9 6 11 8 13 6", 1.35)
+    }
+    if mods & 64 != 0 {
+        p.shape("5 -3 10 -2 10 2 5 1 Z", W, 1.1);
+        p.dot(7., -1., 0.8, K)
+    }
+    if mods & 128 != 0 {
+        p.star(7., 0., 3.5, 6, 0.31, 0., W, 1.)
+    }
+}
+pub fn shell(p: &mut Pen, id: usize, full: bool) {
+    let c = if full { K } else { G };
+    let f = if full { K } else { W };
+    let (body, tip) = match id {
+        0 => ("-4 6 -4 -3 4 -3 4 6 Z", "-4 -3 Q 0 -11 4 -3 Z"),
+        1 => ("-5 7 -5 -8 5 -8 5 7 Z", "-5 2 5 2 5 6 -5 6 Z"),
+        2 => ("-3 5 -3 -2 3 -2 3 5 Z", "-3 -2 Q 0 -9 3 -2 Z"),
+        3 => ("-3 8 -3 -3 -2 -5 2 -5 3 -3 3 8 Z", "-2 -5 0 -10 2 -5 Z"),
+        _ => ("0 -9 5 -3 3 6 0 9 -3 6 -5 -3 Z", "0 -6 2 -1 0 5 -2 -1 Z"),
+    };
+    p.path(body, f, 1.5, c);
+    p.path(tip, W, 1.3, c);
+    if id != 4 {
+        p.l(-3., 4., 3., 4., 1.2, W);
+        p.l(-4., 7., 4., 7., 1.8, c)
+    }
+    if full && id < 4 {
+        p.l(-1.6, -1., -1.6, 2., 0.9, W)
+    }
+}
+// The brim sits on a single stroke. The larger version appears in the perk illustrations.
+pub fn hat(p: &mut Pen, white: bool) {
+    let (c, band) = if white { (W, K) } else { (K, W) };
+    p.shape(
+        "-21 -9 C -20 -24 -16 -36 -11 -35 Q -8 -36 -3 -28 C 2 -21 6 -37 12 -36 Q 20 -36 21 -9 Z",
+        c,
+        3.,
+    );
+    p.path(
+        "-20 -16 Q 1 -15 20 -17 20 -10 Q 4 -8 -20 -10 Z",
+        band,
+        1.,
+        K,
+    );
+    p.ink("-39 -17 Q -38 -8 -22 -9 Q 7 -8 21 -10 Q 37 -9 38 -18", 3.);
+}
+const WHITE: u32 = 0xffffffff;
+pub fn sheriff(p: &mut Pen, black: bool) {
+    p.shape(
+        "-12.5 -6 C -13 -12 -10 -23 -6 -23.4 Q -4 -24 0 -22 Q 1 -21 6 -23.7 C 10 -25 13 -16 13 -7 Z",
+        if black { K } else { WHITE },
+        2.25,
+    );
+    p.path(
+        "-12 -11 Q 0 -11 12 -11 12 -6 -12 -6 Z",
+        if black { W } else { K },
+        0.,
+        0,
+    );
+    p.ink("-25 -12 Q -16 -5 -1 -5.5 Q 16 -4 25 -12", 2.45);
+    let c = if black { W } else { K };
+    p.stroke(
+        "-1 -20 3 -17 7 -19 4 -15 6 -13 2 -15 0 -13 1 -16 -1 -18 3 -18 3 -20",
+        1.14,
+        c,
+    )
+}
+pub fn head(p: &mut Pen, kind: usize, blink: bool, hurt: bool, wind: f32) {
+    if kind == 0 {
+        expression(p, blink, if hurt { 0.7 } else { 0. }, 0., wind, 0., 0)
+    } else {
+        crate::shade::skull(&mut p.at(0., 0., 1.4), true, hurt as u8 as f32, 0., blink)
+    }
+}
+// Sequence starting at impact. Neck stretch peaks before the brim is airborne.
+// The second settling pose compresses the shoulders before the eyes open.
+const NECK: [f32; 11] = [2., 8., 11., 10., 7., 3., 0., -2., -0.5, 0., 0.];
+const BRIM: [f32; 11] = [0., 1., 5., 12., 17., 18., 15., 9., 1., -1., 1.];
+const TURN: [f32; 11] = [
+    -0.17, -0.49, -0.65, -0.54, -0.33, -0.17, 0.04, 0.17, 0.11, -0.04, 0.,
+];
+fn index(h: f32) -> usize {
+    (((1. - h) * 11.) as usize).min(10)
+}
+fn expression(p: &mut Pen, blink: bool, h: f32, kick: f32, wind: f32, dead: f32, variant: u32) {
+    let i = index(h);
+    let gasp = h > 0. && (2..6).contains(&i);
+    let pain = h > 0. && (i < 2 || (6..9).contains(&i));
+    let jaw = if gasp {
+        4.
+    } else if pain {
+        1.5
+    } else {
+        0.
+    };
+    let mut q = p.pose(0., -0.3, 1., 1. + jaw * 0.062, 0.);
+    q.shape(
+        "-13 -1 C -13 -11 -8 -14 2 -14 Q 14 -13 13 1 C 13 10 9 13 0 13 Q -13 13 -13 -1 Z",
+        WHITE,
+        2.35,
+    );
+    if dead > 0.24 {
+        p.ink(
+            "-4 -2 0 3 M 0 -2 -4 3 M 5 -2 10 3 M 6 3 10 -2 M 1 9 Q 4 6 8 9",
+            1.96,
+        )
+    } else {
+        if gasp && variant % 3 == 2 {
+            p.ink("-6 -1 -2 1 -5 3 M 10 -2 6 1 11 2", 2.);
+            p.shape("-5 9 Q 0 6 9 8 8 13 Q 0 10 -4 13 Z", W, 1.7);
+            p.ink("-1 9 0 11 M 4 8 4 11 M -17 -2 -21 -9", 1.);
+        } else if gasp && variant % 3 == 0 {
+            p.ink("-7 -1 -2 2 -6 3 M 5 -4 10 -5", 1.74);
+            p.oval(7., 0., 2.64, 3.41, W, 1.18, K);
+            p.dot(8., 0., 1.23, K);
+            p.oval(-0.5, 10., 3.1, 3.7, K, 0., K);
+        } else if gasp {
+            for x in [-2., 7.] {
+                p.oval(x, 0., 3.1, 3.83, WHITE, 1.31, K);
+                p.dot(x + 0.43, -1.03, 1.08, K)
+            }
+            p.oval(3.6, 10., 4., 4.7, K, 0., 0);
+            p.stroke("1 8 Q 4 7 6 8 M 3 13 5 12", 1., W);
+            p.ink("-19 6 -24 6 M -18 1 -23 -2 M 16 6 20 8", 1.04)
+        } else {
+            if pain {
+                p.ink("-5 -2 1 0 -4 2 M 10 -2 5 0 9 2", 2.04)
+            } else if kick > 0.18 {
+                p.ink("-6 -4 Q -3 -3 1 -1 M -5 1 0 0 -4 -1 M 6 -1 11 -4", 1.51);
+                p.dot(8.4, 0.33, 1.53, K);
+            } else if blink {
+                p.ink("-3 0 1 0 M 6 0 10 -1", 1.8)
+            } else {
+                p.dot(0., 0., 1.69, K);
+                p.dot(8., -0.33, 1.6, K);
+                if kick > 0. || wind > 0.83 {
+                    p.ink("-4 -4 1 -2 M 6 -2 10 -4", 1.38)
+                }
+            }
+            if kick > 0.23 && !pain {
+                if kick > 0.68 {
+                    p.shape("-2 6 Q 3 4 8 6 7 8 0 8 Z", WHITE, 1.22);
+                } else {
+                    p.ink("0 7 Q 5 8 8 5", 1.73)
+                }
+            } else if pain {
+                p.shape("-1 9 Q 2 6 9 8 9 11 0 11 Z", WHITE, 1.27);
+                p.ink("2 9 2 11 M 6 8 6 10", 0.93)
+            } else if h > 0. {
+                p.oval(4., 9., 2., 1.75, K, 0., 0)
+            } else {
+                p.ink("-1 7 Q 2 5.6 6.6 7.1", 1.78)
+            }
+        }
+
+        if h > 0.25 {
+            let x = -17. - i as f32 * 1.62;
+            p.oval(x, -4. - i as f32, 1.8, 1.13, W, 1., K);
+            p.l(x + 1., -7., x + 6., -5., 1., K)
+        }
+    }
+    let lift = if h > 0. {
+        BRIM[i]
+    } else {
+        kick * 3.8 + wind.abs() * 0.31
+    };
+    let mut hat = p.pose(
+        -lift * 0.27,
+        -lift,
+        1.,
+        1.,
+        wind * 0.036 - lift * 0.023 + dead * 0.51,
+    );
+    sheriff(&mut hat, false);
+}
+
+pub fn fallen_face(p: &mut Pen, t: f32) {
+    expression(
+        p,
+        false,
+        (1. - t * 3.8).max(0.),
+        0.,
+        0.,
+        (t * 3.7).min(1.),
+        0,
+    );
+}
+pub struct Actor {
+    pub boots: Option<[crate::graphite::P; 2]>,
+    pub style: u8,
+    pub kind: usize,
+    pub time: f32,
+    pub cycle: f32,
+    pub run: f32,
+    pub atk: f32,
+    pub angle: f32,
+    pub recoil: f32,
+    pub reload: f32,
+    pub hit: f32,
+    pub dead: f32,
+    pub lunge: f32,
+    pub variation: u32,
+    pub weapon: usize,
+    pub mods: u16,
+}
+impl Default for Actor {
+    fn default() -> Self {
+        Self {
+            style: 0,
+            boots: None,
+            kind: 0,
+            time: 0.,
+            cycle: 0.,
+            run: 0.,
+            atk: 0.,
+            angle: -0.44,
+            recoil: 0.,
+            reload: 0.,
+            hit: 0.,
+            dead: 0.,
+            lunge: 0.,
+            variation: 0,
+            weapon: 0,
+            mods: 0,
+        }
+    }
+}
+pub fn actor(p: &mut Pen, a: &Actor) {
+    let k = a.kind;
+    if k != 0 {
+        crate::rig::specimen(p, a);
+        return;
+    }
+    let t = a.time;
+    p.cel = 1 + ((t * 10.) as u32 % 3) as u8;
+    let run = a.run;
+    let view = a.angle.sin();
+    let stride_scale = 1. - view.abs() * 0.64; // Contact, compression, passing and extension drawn twice, one for each foot.
+    let u = a.cycle.rem_euclid(TAU) * 12. / TAU;
+    let frame = u as usize % 12;
+    let sample = |table: [f32; 12]| {
+        let x = u.fract();
+        let [a, b, c, d] = [11, 0, 1, 2].map(|i| table[(frame + i) % 12]);
+        b + 0.5 * x * (c - a + x * (2. * a - 5. * b + 4. * c - d + x * (3. * (b - c) + d - a)))
+    };
+    let s = sample([
+        0.86, 1., 0.77, 0.38, -0.09, -0.59, -0.86, -1., -0.77, -0.38, 0.09, 0.59,
+    ]);
+    let lift: f32 = sample([
+        0.32, 0., -0.2, -0.74, -1., -0.83, -0.32, 0., 0.20, 0.74, 1., 0.83,
+    ]);
+    let kick = impulse(a.recoil) * [1., 1.22, 0.49, 0.8, 0.68][a.weapon];
+    let hurt = a.hit;
+    let atk = a.atk;
+    let fall = a.dead;
+    let step = index(hurt);
+    let snap = if hurt > 0. { NECK[step] } else { 0. };
+    let bob = run * (-4. * lift.abs() + 1.) + (t * 3.).sin() * 0.9 + atk * 3.;
+    let tilt = run * 0.18 * stride_scale - hurt * 0.12 - snap * 0.018 - kick * 0.216 - fall * 0.61;
+    let brace = impulse((a.recoil + 0.13).min(1.)) * (a.recoil * 8.).min(1.);
+    let hip = (-2. - brace * 3., -40. + bob - snap * 0.33 + brace * 3.8);
+    let chest = (
+        1. + tilt * 30.,
+        -69. + bob + fall * 7. + brace * 4. - kick * 2.,
+    );
+    if let Some(feet) = a.boots {
+        crate::boots::legs(p, hip, feet, run, view);
+    } else {
+        for d in [-1., 1.] {
+            // Contact, passing, and flight. Feet hit the ground before the body settles.
+            let stride = run * s * d;
+            let up = (lift * d).max(0.) * run;
+            let foot = (
+                hip.0
+                    + d * (21. - run * 18.)
+                    + stride * 30. * stride_scale
+                    + d * view.abs() * run * 8.
+                    + fall * d * 19.,
+                -0.8 + view * stride * 10. - up * 17. - fall * 11. - snap * (0.45 + 0.3 * d),
+            );
+            let knee = (
+                (foot.0 + hip.0) * 0.5 + 1. + d * 4. * (1. - run) + up * 12. * stride_scale + atk * 6.,
+                (hip.1 + foot.1) * 0.5 - up * 4.,
+            );
+            p.line(hip, knee, 2.55, K);
+            p.line(knee, foot, 2.4, K);
+        }
+    }
+    let waist = (hip.0 + tilt * 11. + 0.3, (hip.1 + chest.1) * 0.5);
+    p.line(hip, waist, 2.65, K);
+    p.line(waist, chest, 2.63, K);
+    let mut q = p.at(chest.0, chest.1, 1.);
+    let gunner = fall == 0.;
+    let swing = run * s * 14. * stride_scale;
+    // Draw in, hold the hand close for two quick beats, then snap back out.
+    let ease = |t: f32| {
+        let v = t.clamp(0., 1.);
+        v * v * (3. - 2. * v)
+    };
+    let load = ease((a.reload - 0.06) / 0.25) * (1. - ease((a.reload - 0.72) / 0.27));
+    let flick = load * (a.reload * TAU * 2.).sin();
+    // Individual reload silhouettes: flip, rack, drum drop, long lever, pulse swell.
+    let lift = match a.weapon {
+        0 => -load * 1.13 + flick * 0.27,
+        1 => -load * 0.67,
+        2 => -load * 1.03,
+        3 => -load * 1.38,
+        _ => load * (a.reload * TAU).cos() * 0.61,
+    };
+    if gunner {
+        let elbow = (
+            -11. - swing * 0.54 + load * 20. - snap * 0.82 + 6. * kick,
+            14. - load * 2. - snap * 0.9,
+        );
+        let hand = (
+            -15. + load * 34. - swing * (1. - load) - snap * 1.28,
+            27. - load * 13. - snap * 1.74 + flick * 3. - kick * 9.,
+        );
+        if !(1..4).contains(&a.weapon) {
+            q.line((0., 0.), elbow, 2.45, K);
+            q.line(elbow, hand, 2.42, K)
+        }
+    } else {
+        q.ink("0 0 16 9 29 7 M 1 0 -13 12 -18 27", 2.34)
+    }
+    let blink = (t * 1.3).rem_euclid(4.6) < 0.14;
+    let head = (
+        tilt * 9. + 1. - (-a.angle).clamp(0., 1.) * 3.,
+        -14. - kick * 1.5 - snap,
+    );
+    q.line((0., 2.), head, 2.58, K);
+    let mut h = q.pose(
+        head.0,
+        head.1,
+        1.,
+        1.,
+        tilt * 0.61 + run * s * 0.07 - kick * 0.16 + TURN[step],
+    );
+    if run > 0.3 && view < -0.55 && hurt == 0. {
+        h.shape(
+            "-13 0 C -13 -18 13 -19 13 0 Q 12 13 0 13 Q -13 13 -13 0 Z",
+            WHITE,
+            2.35,
+        );
+        h.solid("-13 0 Q -6 -9 13 -4 9 2 7 -2 4 5 2 2 -5 7 -4 4 -11 6 Z", K);
+        h.shape(
+            "-13 -7 Q -10 -25 -5 -23 -1 -21 5 -24 Q 12 -24 13 -7 Z",
+            WHITE,
+            2.37,
+        );
+        h.solid("-12 -11 12 -11 13 -6 -12 -5 Z", K);
+        h.ink("-24 -12 Q -14 -4 0 -6 Q 19 -5 25 -12", 2.5)
+    } else {
+        expression(
+            &mut h,
+            blink,
+            hurt,
+            kick,
+            (t * 5.).sin() + run,
+            fall,
+            a.variation,
+        );
+    }
+    if gunner {
+        let id = a.weapon;
+        let arm_run = if a.recoil > 0.59 { 0. } else { run };
+        let ang = (-hurt * 0.92
+            + a.angle * (1. - arm_run) * (1. - load)
+            + arm_run * (0.58 + s * 0.21 + view * 0.46)
+            - kick * 0.38
+            + load * 0.83
+            + lift)
+            .max(-1.49);
+        let reach = if id == 0 || id == 4 { 26. } else { 21. };
+        let (sn, cs) = ang.sin_cos();
+        // In an upward pose the sleeve goes round the cheek. Keep the brim clear.
+        let high = ((-ang - 0.23) * 1.44).clamp(0., 1.);
+        let hand = (
+            (cs * reach + 2. - kick * 4.).max(11. + high * 11.) - load * 9.,
+            sn * (reach - high * 11.) + 8. + load * 6.,
+        );
+        let elbow = (
+            hand.0 * 0.46 - 2. + 7. * high,
+            (hand.1 + 4.) * 0.5 + 4. + kick * 2. + high * 2.,
+        );
+        q.line((0., 0.), elbow, 2.55, K);
+        q.line(elbow, hand, 2.49, K);
+        if (1..4).contains(&id) {
+            let support = (hand.0 + 9. * cs, hand.1 + 8. * sn);
+            let bend = (support.0 * 0.38, support.1 * 0.5 + 12. - load * 9.);
+            q.line((0., 0.), bend, 2.4, K);
+            q.line(bend, support, 2.42, K)
+        }
+        firing(
+            &mut q.pose(hand.0 + 1., hand.1 - 2., 1., 1., ang),
+            id,
+            a.reload,
+            a.mods,
+            a.recoil,
+        );
+        if load > 0.2 {
+            let u = (a.reload - 0.08).max(0.);
+            let mut guide = q.pose(hand.0 + 2., hand.1, 1., 1., ang);
+            if u < 0.37 {
+                guide.stroke("9 5 Q 17 6 20 2 M 16 8 20 6", 0.94, K)
+            } else if u > 0.59 {
+                guide.ink("5 6 9 10 M 9 4 15 6", 1.)
+            }
+        }
+        if a.reload > 0.13 && a.reload < 0.8 {
+            let frame = (((a.reload - 0.13) / 0.67) * if id == 0 { 2. } else { 1. }).fract() * 7.;
+            let frame = frame as usize;
+            let pos = [
+                (-15., 19.),
+                (-10., 18.),
+                (-6., 14.),
+                (-1., 10.),
+                (1., 8.),
+                (4., 5.),
+                (3., 2.),
+            ][frame];
+            let sc = if frame == 6 { 0.38 } else { 0.59 };
+            shell(
+                &mut q.pose(
+                    hand.0 + pos.0,
+                    hand.1 + pos.1,
+                    sc,
+                    sc,
+                    ang + frame as f32 * 0.28,
+                ),
+                id,
+                true,
+            )
+        }
+        q.dot(hand.0 - 1., hand.1 + 1., 1.95, K);
+        {
+            q.l(hand.0 - 2., hand.1, hand.0 - 1., hand.1 - 0.3, 0.65, W)
+        }
+    }
+}
+
+// All muzzle art is in the local space of the held drawing. The first
+// exposure is on the aim line. The second snaps up, the last one settles.
+pub const SOCKET: [Pt; 5] = [(28., -3.), (35., -4.), (31., -1.), (43., -1.), (30., -2.)];
+pub fn impulse(r: f32) -> f32 {
+    let u = (1. - r) * 8.;
+    let k = u.min(7.) as usize;
+    let a = [0., 0.09, 0.87, 1., 0.75, 0.31, 0.03, -0.11, 0.];
+    a[k] + (a[k + 1] - a[k]) * (u - k as f32)
+}
+pub fn firing(p: &mut Pen, id: usize, load: f32, mods: u16, flash: f32) {
+    gun(p, id, load, mods);
+    if flash <= 0.06 {
+        return;
+    }
+    let (x, y) = SOCKET[id];
+    let u = (1. - flash) * 8.;
+    let frame = (u as usize).min(7);
+    let mut q = p.at(x, y, [1.17, 1.39, 0.93, 1.25, 1.25][id]);
+    let spread = [0.92, 1.41, 0.64, 0.72, 1.][id];
+    let long = [0.89, 0.76, 0.93, 1.42, 0.78][id];
+    if frame < 4 {
+        let mut r = q.pose(
+            0.,
+            0.,
+            long * [0.58, 1., 0.87, 0.56][frame],
+            spread * [0.54, 1., 0.83, 0.36][frame],
+            0.,
+        );
+        r.solid(
+            "0 -2 9 -4 10 -14 16 -5 34 -12 24 -4 58 -2 32 1 41 6 19 4 14 13 9 3 0 2 Z",
+            W,
+        );
+        r.ink(
+            "1 -2 9 -5 9 -10 M 17 -5 31 -11 M 37 3 22 3 M 11 7 9 3",
+            1.24,
+        );
+        r.solid("2 0 15 -1 39 0 13 1 Z", 0xffffffff);
+        if id == 4 {
+            r.ring(14., 0., 13., 2., W);
+            r.star(20., 0., 18., 6, 0.6, u, W, 0.9);
+        }
+    }
+    if u > 1.7 {
+        for i in 0..if id == 1 { 7 } else { 4 } {
+            let a = rnd(i * 13 + id as u32 * 61);
+            let side = if i % 2 == 0 { -1. } else { 1. };
+            let d = (u - 1.7) * (3.8 + a * 4.);
+            let mut r = q.pose(
+                d * long,
+                side * (3. + d * (0.11 + a * 0.31)) * spread,
+                flash,
+                flash,
+                side * (a * 0.48 + 0.11),
+            );
+            r.solid("0 0 27 -1 4 2 Z", W);
+            r.l(4., 2., 13., 2., 1.28, K);
+        }
+        if id != 2 {
+            let mut vapour = q.pose(5. + 2. * u, -1.4 * u, flash, flash, -u * 0.065);
+            vapour.stroke(
+                "0 1 Q 1 -8 12 -4 Q 22 0 25 -9 M 10 -10 Q 16 -7 19 -13",
+                1.6,
+                0xfff7f4e8,
+            );
+        }
+    }
+}

@@ -1,0 +1,15 @@
+set -eu
+dest="$1"
+app="$(mktemp -d)/Ironclad Chess.app"
+bin="$2"
+base="$(dirname "$0")"
+mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
+clang -O2 -fobjc-arc -framework Cocoa "$base/Viewer.m" -o "$app/Contents/MacOS/Ironclad"
+cp "$base/Info.plist" "$app/Contents/"
+cp "$bin/ironclad" "$bin/libviolet_host_shim.dylib" "$app/Contents/Resources/"
+codesign -s - --force "$app/Contents/Resources/ironclad"
+codesign -s - --force "$app/Contents/Resources/libviolet_host_shim.dylib"
+if test -d "$base/../licenses"; then cp -R "$base/../licenses" "$app/Contents/Resources/"; fi
+codesign -s - --force "$app"
+codesign --verify --deep --strict "$app"
+ditto --norsrc "$app" "$dest"

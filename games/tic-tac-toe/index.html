@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Tic-tac-toe</title>
+  <link rel="stylesheet" href="../browser.css">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <main class="os-screen os-in-app"><div class="os-app" data-app="tictactoe"></div></main>
+  <script type="module">
+    import {mount} from '../browser.js'
+    import {ticTacToe} from './play.js'
+    mount(ticTacToe)
+  </script>
+</body>
+</html>

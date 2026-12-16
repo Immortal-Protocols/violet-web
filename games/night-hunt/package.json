@@ -1,0 +1,12 @@
+{
+  "name": "high-moon-violet-night-hunt",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node tools/runs.mjs",
+    "build:phone": "sh tools/device.sh",
+    "build:actors": "sh tools/actors.sh",
+    "test:device": "HOST_CHECK=yes sh tools/device.sh"
+  }
+}

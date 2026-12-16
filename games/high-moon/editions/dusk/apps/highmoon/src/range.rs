@@ -1,0 +1,1206 @@
+//! Deterministic combat. Things are positioned by their centre of mass, in phone pixels.
+//! The simulation advances at 120 Hz, independently of drawing and of sound.
+use crate::{
+    book::*,
+    ink::{noise, rnd},
+};
+use std::f32::consts::TAU;
+pub const ZOOM: f32 = 0.80;
+pub const HALF_X: f32 = 360. / ZOOM;
+pub const HALF_Y: f32 = 800. / ZOOM;
+pub const START: V = V(360., 814.);
+pub const FEET: f32 = 53.;
+pub const STEP: f32 = 1. / 120.;
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct V(pub f32, pub f32);
+impl std::ops::Add for V {
+    type Output = Self;
+    fn add(self, b: Self) -> Self {
+        Self(self.0 + b.0, self.1 + b.1)
+    }
+}
+impl std::ops::Sub for V {
+    type Output = Self;
+    fn sub(self, b: Self) -> Self {
+        Self(self.0 - b.0, self.1 - b.1)
+    }
+}
+impl std::ops::Mul<f32> for V {
+    type Output = Self;
+    fn mul(self, t: f32) -> Self {
+        Self(self.0 * t, self.1 * t)
+    }
+}
+pub const ZERO: V = V(0., 0.);
+impl V {
+    pub fn len(self) -> f32 {
+        (self.0 * self.0 + self.1 * self.1).sqrt()
+    }
+    pub fn unit(self) -> Self {
+        self * (1. / self.len().max(0.0001))
+    }
+    pub fn angle(self) -> f32 {
+        self.1.atan2(self.0)
+    }
+    pub fn dir(a: f32) -> Self {
+        Self(a.cos(), a.sin())
+    }
+    pub fn on_screen(self, center: V, border: f32) -> bool {
+        let d = self - center;
+        d.0.abs() <= HALF_X + border && d.1.abs() <= HALF_Y + border
+    }
+    pub fn normal(self) -> Self {
+        Self(-self.1, self.0)
+    }
+    pub fn side(self) -> f32 {
+        if self.0 < 0. {
+            -1.
+        } else {
+            1.
+        }
+    }
+    pub fn local_angle(self) -> f32 {
+        self.1.atan2(self.0.abs())
+    }
+}
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Cue {
+    Tap,
+    Shot(usize),
+    Reload,
+    Click,
+    Hit,
+    Crit,
+    Block,
+    Damage,
+    Alarm,
+    Rustle,
+    Snare,
+    Gulp,
+    Foe,
+    Blast,
+    Gift,
+    Buy,
+    Fail,
+    Death,
+    Clear,
+    Boss,
+    Step,
+}
+#[derive(Clone, Copy, Debug)]
+pub enum Art {
+    Dust,
+    Chip,
+    Impact(u32, bool),
+    Casing(usize),
+    Boom(f32),
+    Ring,
+    Shield,
+    Slash,
+    Print,
+    Heal,
+}
+#[derive(Clone, Copy, Debug)]
+pub struct Fx {
+    pub a: Art,
+    pub p: V,
+    pub d: V,
+    pub time: f32,
+    pub life: f32,
+    pub salt: u32,
+}
+#[derive(Clone, Copy, Debug)]
+pub struct Enemy {
+    pub motion: crate::stride::Stride,
+    pub cuts: [[V; 2]; 10],
+    pub samples: usize,
+    path_cooldown: f32,
+    progress: f32,
+    checkpoint: V,
+    detour: Option<V>,
+    pub k: usize,
+    pub id: u32,
+    pub p: V,
+    pub vel: V,
+    pub dir: V,
+    pub max: f32,
+    pub hp: f32,
+    pub wait: f32,
+    pub charge: f32,
+    pub wind: f32,
+    pub dash: f32,
+    pub hit: f32,
+    pub recoil: f32,
+    pub cycle: f32,
+    pub slow: f32,
+
+    pub step: f32,
+    pub pattern: u32,
+    pub connected: bool,
+    pub born: f32,
+    pub side: f32,
+    pub knock: V,
+    pub impulse: V,
+}
+impl Enemy {
+    pub fn scale(&self) -> f32 {
+        match crate::rig::brood(self.k, self.id) {
+            1 => return 0.93 + 0.13 * rnd(self.id + 6),
+            2 => return 1.34 + 0.10 * rnd(self.id + 3),
+            _ => {}
+        }
+        [1.34, 1.80, 2.26, 1.89, 1.81, 1.97, 1.83, 2.49, 2.71, 2.52][self.k]
+            * (1. + 0.065 * rnd(self.id + 87))
+    }
+    pub fn radius(&self) -> f32 {
+        match crate::rig::brood(self.k, self.id) {
+            1 => return 18.,
+            2 => return 25.,
+            _ => {}
+        }
+        [18., 31., 36., 31., 37., 37., 36., 51., 61., 62.][self.k]
+    }
+    pub fn aim(&self) -> f32 {
+        if self.wind > 0. {
+            1. - self.wind / self.charge
+        } else {
+            0.
+        }
+    }
+    pub fn span(&self) -> f32 {
+        match crate::rig::brood(self.k, self.id) {
+            1 => 0.39,
+            2 => 0.66,
+            _ => [0., 0.59, 0.64, 0.57, 0.89, 0.87, 0.72, 0.91, 0.93, 0.97][self.k],
+        }
+    }
+    pub fn sweep(&self) -> bool {
+        self.k >= 7 && self.pattern % 3 == 1
+    }
+    pub fn active(&self) -> bool {
+        self.born <= 0. && self.hp > 0.
+    }
+}
+#[derive(Clone, Debug)]
+pub struct Shot {
+    pub p: V,
+    pub v: V,
+    pub power: f32,
+    pub crit: bool,
+    pub left: i32,
+    pub bounce: u8,
+    pub life: f32,
+    pub hits: Vec<u32>,
+}
+pub struct Fight {
+    pub bag: crate::trail::Bag,
+    pub falls: Vec<crate::fall::Fall>,
+    pub traces: Vec<crate::stride::Trace>,
+    pub t: Ticket,
+    pub g: Gun,
+    pub time: f32,
+    pub hero: V,
+    pub camera: V,
+    pub velocity: V,
+    pub push: V,
+    pub impact: V,
+    pub ground: usize,
+    pub aim: V,
+    pub run: f32,
+    pub gait: f32,
+    pub moving: f32,
+    pub cool: f32,
+    pub recoil: f32,
+    pub ammo: i32,
+    pub reload: f32,
+    pub fired: u32,
+    pub shield: u8,
+    pub hurt: f32,
+    pub safe: f32,
+    pub frozen: f32,
+    pub shake: f32,
+    pub foes: Vec<Enemy>,
+    pub shots: Vec<Shot>,
+    pub patch: crate::plant::Patch,
+    pub caught: Option<crate::plant::Catch>,
+    pub hunt: crate::monument::Terrain,
+    pub terrain: crate::monument::Terrain,
+    pub style: u8,
+    pub wounds: u32,
+    pub fx: Vec<Fx>,
+    pub cues: Vec<Cue>,
+    pub pending: u32,
+    pub spawned: u32,
+    pub next: f32,
+    pub done: f32,
+    pub money: u32,
+    pub frags: u32,
+    pub dead: f32,
+    pub rng: u32,
+    pub boss: usize,
+    pub last: usize,
+    pub boots: crate::boots::Walk,
+    pub target: Option<u32>,
+    pub momentum: u32,
+    pub combo: f32,
+}
+fn tick(x: &mut f32, d: f32) {
+    *x = (*x - d).max(0.)
+}
+impl Fight {
+    pub fn new(t: Ticket) -> Self {
+        let g = t.stat();
+        let w = t.wave;
+        let boss = if w % 5 == 0 {
+            7 + ((w / 5 - 1) % 3) as usize
+        } else {
+            0
+        };
+        let total = if boss > 0 {
+            1
+        } else {
+            (6 + w * 2 + w / 3).min(42)
+        };
+        let shield = t.buffs[6];
+        let rng = noise(t.seed ^ w.wrapping_mul(3191));
+        let ground = crate::land::field(t.seed, w);
+        let mut f = Self {
+            falls: vec![],
+            traces: vec![],
+            t,
+            g,
+            time: 0.,
+            hero: START,
+            camera: START,
+            velocity: ZERO,
+            push: ZERO,
+            impact: ZERO,
+            ground,
+            aim: V(1., -0.34),
+            run: 0.,
+            gait: 0.,
+            moving: 0.,
+            cool: 0.,
+            recoil: 0.,
+            ammo: g.cap,
+            reload: 0.,
+            fired: 0,
+            shield,
+            hurt: 0.,
+            safe: 0.,
+            frozen: 0.,
+            shake: 0.,
+            foes: vec![],
+            shots: vec![],
+            hunt: Default::default(),
+            terrain: Default::default(),
+            patch: Default::default(),
+            caught: None,
+            style: 2,
+            bag: Default::default(),
+            wounds: 0,
+            fx: vec![],
+            cues: vec![],
+            pending: total,
+            spawned: 0,
+            next: 0.025,
+            done: 0.,
+            money: 0,
+            frags: 0,
+            dead: 0.,
+            rng,
+            boss,
+            last: 0,
+            boots: Default::default(),
+            target: None,
+            momentum: 0,
+            combo: 0.,
+        };
+        f.hunt.build(START, &f.t, ground, true);
+        f.terrain.refresh(START, &f.t, ground);
+        f.settle_roots();
+        if boss != 0 {
+            f.cues.push(Cue::Boss);
+            f.aim = V(0.65, -0.76)
+        }
+        f
+    }
+    pub fn dark(&self) -> f32 {
+        let t = self.t.clock as f32 / 120.;
+        let u = ((t - 24.) / 16.).min((88. - t) / 14.).clamp(0., 1.);
+        u * u * (3. - 2. * u)
+    }
+    pub fn light_radius(&self) -> f32 {
+        let progress = ((self.t.clock as f32 / 120. - 40.) / 34.).clamp(0., 1.);
+        592. - progress * progress * (3. - 2. * progress) * 134.
+    }
+    pub fn revealed(&self, p: V) -> bool {
+        if self.dark() < 0.01 {
+            return true;
+        }
+        let r = p - self.hero;
+        let v = V(r.0, r.1 * 0.86);
+        let limit = self.light_radius() * (0.94 + 1.58 * (1. - self.dark()));
+        v.0 * v.0 + v.1 * v.1 < limit * limit
+    }
+    pub fn region(&self) -> usize {
+        ((self.t.wave - 1) / 5 % 3) as usize
+    }
+    pub fn random(&mut self) -> f32 {
+        self.rng = noise(self.rng);
+        rnd(self.rng)
+    }
+    pub(crate) fn fx(&mut self, a: Art, p: V, d: V, life: f32) {
+        let salt = noise(self.rng ^ (self.fx.len() as u32 * 17) ^ self.time.to_bits());
+        if self.fx.len() >= 170 {
+            self.fx.remove(0);
+        }
+        self.fx.push(Fx {
+            a,
+            p,
+            d,
+            time: 0.,
+            life,
+            salt,
+        })
+    }
+    pub fn spawn(&mut self, forced: usize) {
+        let w = self.t.wave;
+        let k = if forced > 0 {
+            forced
+        } else {
+            let kinds: &[usize] = if self.dark() > 0.64 {
+                &[3, 5, 1, 3, 6, 5, 2, 4, 5, 3]
+            } else if w == 1 {
+                &[1, 2, 1, 6, 2, 4, 1, 2]
+            } else {
+                &[4, 1, 6, 2, 1, 2, 4, 6, 1, 2]
+            };
+            kinds[(self.spawned as usize
+                + if w > 2 {
+                    (self.random() * 3.) as usize
+                } else {
+                    0
+                })
+                % kinds.len()]
+        };
+        self.spawned += 1;
+        // Allocate space for the whole silhouette outside the viewport,
+        // including the boss, its shadow, motion of the camera and foot spread.
+        let ordinal = self.spawned - 1;
+        let mut p;
+        let mut attempt = 0;
+        loop {
+            let side = if (ordinal + attempt) % 2 == 0 {
+                -1.
+            } else {
+                1.
+            };
+            let v = if ordinal % 5 == 2 && attempt < 7 {
+                V((self.random() - 0.5) * 780., side * (HALF_Y + 286.))
+            } else {
+                let y = if ordinal == 0 {
+                    (self.random() - 0.5) * 585.
+                } else {
+                    (self.random() - 0.5) * 1700.
+                };
+                V(side * (HALF_X + if k >= 7 { 294. } else { 231. }), y)
+            };
+            p = self.camera + v;
+            if self.hunt.slide(p, 72.) == p
+                && (ordinal != 0 || attempt > 6 || self.terrain.trace(self.hero, p, 19.).is_none())
+                && self.foes.iter().all(|e| (e.p - p).len() > 135.)
+            {
+                break;
+            }
+            attempt += 1;
+            if attempt > 24 {
+                p = self.camera + V(side * (HALF_X + 302.), 0.);
+                break;
+            }
+        }
+        let lineage = crate::rig::brood(k, self.spawned);
+        let hp = match lineage {
+            1 => 33.,
+            2 => 48.,
+            _ => [0., 62., 54., 71., 111., 89., 57., 835., 1025., 1130.][k],
+        } * (1. + (w - 1) as f32 * 0.087 + ((w - 1) / 5) as f32 * 0.12);
+        let wait = if k >= 7 {
+            1.1
+        } else {
+            0.4 + self.random() * 0.65
+        };
+        let cycle = self.random() * TAU;
+        let side = if self.spawned % 2 == 0 { 1. } else { -1. };
+        self.foes.push(Enemy {
+            motion: Default::default(),
+            cuts: [[p; 2]; 10],
+            samples: 0,
+            path_cooldown: 0.,
+            progress: 0.,
+            checkpoint: p,
+            detour: None,
+            k,
+            id: self.spawned,
+            p,
+            vel: ZERO,
+            dir: (self.hero - p).unit(),
+            max: hp,
+            hp,
+            wait,
+            charge: 1.,
+            wind: 0.,
+            dash: 0.,
+            hit: 0.,
+            recoil: 0.,
+            cycle,
+            slow: 0.,
+
+            step: 0.,
+            pattern: 0,
+            connected: false,
+            knock: ZERO,
+            impulse: ZERO,
+            born: 0.,
+            side,
+        });
+    }
+    pub fn start_reload(&mut self) {
+        if self.caught.is_some() {
+            return;
+        }
+        if self.ammo < self.g.cap && self.reload <= 0. && self.done == 0. && self.dead == 0. {
+            self.reload = self.g.reload;
+            self.cues.push(Cue::Reload);
+        }
+    }
+    fn shoot(&mut self) {
+        let g = self.g;
+        let id = self.t.gun;
+        let b = self.t.buffs;
+        self.ammo -= 1;
+        self.fired += 1;
+        self.cool = g.gap;
+        self.recoil = 1.;
+        let crit = (id == 0 && self.fired % 6 == 0)
+            || self.random()
+                < 0.055 + 0.09 * b[5] as f32 + if self.t.mods & 2 != 0 { 0.18 } else { 0. };
+        let dmg = g.dmg
+            * (if crit { 2. } else { 1. })
+            * (if self.ammo == 0 {
+                1. + b[12] as f32
+            } else {
+                1.
+            });
+        let v = self.aim.unit();
+        let base = self.hero + V(0., -6.);
+        let lift = ((-v.local_angle() - 0.23) * 1.44).clamp(0., 1.);
+        let reach = if id == 0 || id == 4 { 26. } else { 21. };
+        let dx = (v.0.abs() * reach + 2.).max(11. + 11. * lift) + 2.;
+        let wrist = self.hero
+            + V(
+                v.side() * dx * 1.34,
+                -13.4 + 1.34 * v.1 * (reach - lift * 11.),
+            );
+        let (sx, sy) = crate::cast::SOCKET[id];
+        let tip = wrist + v * (sx * 1.34) + v.normal() * (sy * 1.34 * v.side());
+        let goal = self
+            .target
+            .and_then(|tag| self.foes.iter().find(|e| e.id == tag))
+            .map_or(290., |e| (e.p - base).len());
+        // Trace the centre to the tip as well for targets inside the reach of the drawing.
+        let start = if goal > 112. { tip } else { base + v * 7. };
+        let sight = (base + v * goal - start).unit();
+
+        self.fx(Art::Casing(id), wrist, V(-v.side(), -1.), 0.64);
+        self.cues.push(Cue::Shot(id));
+        self.shake = self.shake.max([3.75, 6.1, 2.1, 6.8, 4.1][id]);
+        if let Some(point) = self.terrain.trace(base, start, 2.) {
+            self.fx(Art::Chip, point, v * (-1.), 0.31);
+            if self.ammo == 0 {
+                self.start_reload()
+            }
+            return;
+        }
+        // Each additional pellet keeps its own flight and piercing history.
+        for j in 0..g.pellets + b[9] as i32 {
+            let side = j >= g.pellets;
+            let spread = if side {
+                (j - g.pellets + 1) as f32 * 0.055 * if j % 2 == 0 { 1. } else { -1. }
+            } else if g.pellets > 1 {
+                g.spread * ((j as f32 + self.random()) / g.pellets as f32 * 2. - 1.)
+            } else {
+                g.spread * (self.random() * 2. - 1.)
+            };
+            let vel = V::dir(sight.angle() + spread) * [1230., 1060., 1190., 1850., 890.][id];
+            self.shots.push(Shot {
+                p: start,
+                v: vel,
+                power: dmg * if side { 0.5 } else { 1. },
+                crit,
+                left: g.pierce,
+                bounce: b[15],
+                life: 2.1,
+                hits: Vec::new(),
+            })
+        }
+        if self.ammo == 0 {
+            self.start_reload()
+        }
+    }
+    fn plant_boot(&mut self, d: f32) {
+        if let Some(foot) = self.boots.step(self.hero + crate::plant::BOOTS, d) {
+            let dir = self.velocity.unit();
+            self.fx(Art::Dust, foot, dir * (-12.), 0.38);
+            self.fx(Art::Print, foot, dir, 4.86);
+            if self.velocity.len() > 136. {
+                self.cues.push(Cue::Step)
+            }
+        }
+    }
+    fn hero_step(&mut self, input: V, d: f32) {
+        let b = self.t.buffs;
+        tick(&mut self.cool, d);
+        tick(&mut self.hurt, d * 1.88);
+        tick(&mut self.safe, d);
+        tick(&mut self.recoil, d * 6.9);
+        tick(&mut self.combo, d);
+        if self.combo <= 0. {
+            self.momentum = 0
+        }
+        if self.reload > 0. {
+            tick(&mut self.reload, d);
+            if self.reload <= 0. {
+                self.ammo = self.g.cap;
+                self.cues.push(Cue::Click);
+            }
+        }
+        let amt = input.len().min(1.);
+        self.hero = self.terrain.rider(self.hero + self.push * d);
+        self.push = self.push * (1. - d * 14.);
+        if self.push.len() < 0.6 {
+            self.push = ZERO
+        }
+        let speed = 327. * (1. + b[1] as f32 * 0.14);
+        if amt > 0.001 {
+            self.moving += d;
+            let desired = input.unit() * (speed * amt);
+            self.velocity = self.velocity + (desired - self.velocity) * (d * 28.);
+            let last = self.hero;
+            self.run = (self.run + 14. * d).min(1.);
+            self.hero = self.terrain.rider(self.hero + self.velocity * d);
+            self.gait += (self.hero - last).len() * 0.067;
+            self.aim = input.unit();
+            self.target = None;
+            if self.moving > 0.16 {
+                self.start_reload()
+            }
+            return;
+        }
+        self.velocity = ZERO;
+        self.run = (self.run - 19. * d).max(0.);
+        self.moving = 0.;
+        if self.recoil > 0.42 && self.cool > 0. {
+            return;
+        }
+        if self.reload > 0.14 {
+            self.target = None;
+            return;
+        }
+        let near = self
+            .foes
+            .iter()
+            .filter(|e| {
+                e.active()
+                    && e.p.on_screen(self.camera, -4.)
+                    && self.revealed(e.p)
+                    && self
+                        .terrain
+                        .trace(self.hero + V(0., -6.), e.p, 3.)
+                        .is_none()
+            })
+            .min_by(|a, b| (a.p - self.hero).len().total_cmp(&(b.p - self.hero).len()));
+        self.target = near.map(|e| e.id);
+        if let Some(e) = near {
+            let diff = e.p - self.hero + V(0., 6.);
+            let lead =
+                e.vel * (diff.len() / [1230., 1060., 1190., 1850., 890.][self.t.gun]).min(0.4) * 0.82;
+            self.aim = (diff + lead).unit();
+            if self.aim.len() < 0.1 {
+                self.aim = V(1., 0.)
+            }
+            if self.cool <= 0. && self.reload == 0. {
+                self.shoot()
+            }
+        }
+    }
+    fn hurt(&mut self, k: usize, force: V) {
+        if self.safe > 0. || self.t.hp <= 0 {
+            return;
+        }
+        self.safe = 1.04 + self.t.buffs[18] as f32 * 0.29;
+        if self.shield > 0 {
+            self.shield -= 1;
+            self.fx(Art::Shield, self.hero, ZERO, 0.52);
+            self.cues.push(Cue::Block);
+            return;
+        }
+        self.wounds += 1;
+        self.last = k;
+        self.impact = if force.len() > 0.01 {
+            force.unit()
+        } else {
+            self.aim * -1.
+        };
+        self.push = self.impact * 433.;
+        self.hurt = 1.;
+        self.shake = 10.;
+        self.frozen = 0.065;
+        self.t.hp -= 1;
+        self.fx(Art::Slash, self.hero, self.impact, 0.31);
+        self.cues.push(Cue::Damage);
+        if self.t.buffs[17] > 0 {
+            let power = 36. * self.t.buffs[17] as f32;
+            self.fx(Art::Boom(210.), self.hero, ZERO, 0.42);
+            for e in &mut self.foes {
+                if e.active() {
+                    e.hp -= power;
+                    e.hit = 1.
+                }
+            }
+        }
+    }
+    fn enemy_step(&mut self, d: f32) {
+        let w = self.t.wave;
+        let pace = if w == 1 {
+            0.87
+        } else {
+            1. + ((w - 1) as f32 * 0.014).min(0.65)
+        };
+        let pace = pace * (1. + self.dark() * 0.175);
+        let mut collision = 0;
+        let mut impulse = ZERO;
+        for i in 0..self.foes.len() {
+            let mut e = self.foes[i];
+            if e.hp <= 0. {
+                continue;
+            }
+            if e.born > 0. {
+                tick(&mut e.born, d);
+                if e.born == 0. {
+                    self.fx(Art::Dust, e.p + V(0., 48.), V(28., 1.), 0.5)
+                }
+                self.foes[i] = e;
+                continue;
+            }
+            let rel = e.p - self.camera;
+            if !e.p.on_screen(self.camera, 389.)
+                || (e.progress > 1.6 && !e.p.on_screen(self.camera, 296.))
+            {
+                // Rejoin from the leading rim only after leaving the visible field.
+                let v = if rel.0.abs() > HALF_X + 389. {
+                    V(
+                        -rel.0.signum() * (HALF_X + 303.),
+                        (self.random() - 0.5) * 1324.,
+                    )
+                } else {
+                    V(
+                        (self.random() - 0.5) * 781.,
+                        -rel.1.signum() * (HALF_Y + 303.),
+                    )
+                };
+                e.p = self.camera + v;
+                e.dir = (self.hero - e.p).unit();
+                e.samples = 0;
+                e.progress = 0.;
+                e.detour = None;
+                e.checkpoint = e.p;
+                e.motion = Default::default();
+                e.dash = 0.;
+                e.wind = 0.;
+                e.wait = 0.74;
+                e.knock = ZERO;
+                e.hit = 0.;
+                e.recoil = 0.;
+            }
+            let pad = e.radius() + 7.;
+            // Use the outer cemetery hull on approach. Once the Kid takes
+            // cover inside, follow the gaps between the actual tombstones.
+            let out = self.hunt.slide(self.hero, 1.);
+            let field = if out == self.hero {
+                &self.hunt
+            } else {
+                &self.terrain
+            };
+            e.p = field.slide(e.p + e.knock * d, pad);
+            e.knock = e.knock * (1. - d * 14.);
+
+            tick(&mut e.hit, 2.4 * d);
+            tick(&mut e.slow, d);
+            tick(&mut e.recoil, 5.8 * d);
+            let rate = if e.slow > 0. { 0.52 } else { 1. };
+            let dt = d * rate;
+            let k = e.k;
+            let delta = self.hero - e.p;
+            let dist = delta.len();
+            let toward = delta.unit();
+            let speed = [0., 95., 126., 134., 83., 101., 134., 113., 126., 122.][k] * pace;
+            let lineage = crate::rig::brood(k, e.id);
+            let speed = speed
+                * match lineage {
+                    1 => 1.53,
+                    2 => 1.21,
+                    _ => 1.,
+                };
+            let range = crate::rig::reach(k, e.id) * e.scale() * 0.98;
+            let old = e.p;
+            let in_view = e.p.on_screen(self.camera, -12.) && self.revealed(e.p);
+            let clear = self.terrain.trace(e.p, self.hero, 5.).is_none();
+            if e.dash > 0. {
+                let u = 1. - e.dash / e.span();
+                // The second beat of the bosses' three-beat phrase is a planted sweep.
+                let sweep = k >= 7 && e.pattern % 3 == 2;
+                tick(&mut e.dash, dt);
+                let next = 1. - e.dash / e.span();
+                if sweep && u < 0.21 && next >= 0.21 {
+                    self.shake = self.shake.max(5.1);
+                    self.cues.push(Cue::Blast);
+                }
+                // Only the load-bearing step travels. The cutting arc is driven
+                // by the rig, independently of how quickly the body moves.
+                let shift = |t: f32| {
+                    let a = crate::graphite::smooth;
+                    let lean = a(0.08, 0.46, t) - 0.61 * a(0.52, 0.94, t);
+                    let cork = (t * TAU).sin() * e.side;
+                    e.dir * (lean * if sweep { 0. } else { 12. })
+                        + e.dir.normal() * (cork * if matches!(k, 3 | 5 | 6 | 8) { 9. } else { 2. })
+                };
+                e.p = field.slide(e.p + shift(next) - shift(u), pad);
+                if e.dash == 0. {
+                    e.recoil = 1.;
+                }
+            } else if e.wind > 0. {
+                tick(&mut e.wind, dt);
+                if e.wind == 0. {
+                    e.pattern += 1;
+                    e.dash = e.span();
+                    self.cues.push(Cue::Foe);
+                    e.wait = [0., 0.85, 1.1, 0.77, 1.32, 1., 1.16, 0.81, 0.84, 0.95][k] / pace;
+                    if k >= 7 && e.hp < e.max * 0.5 {
+                        e.wait *= 0.64
+                    }
+                    e.side *= -1.;
+                }
+            } else {
+                tick(&mut e.wait, dt);
+                e.progress += dt;
+                if (e.p - e.checkpoint).len() > 49. {
+                    e.checkpoint = e.p;
+                    e.progress = 0.;
+                }
+                let direct = clear && field.trace(e.p, self.hero, pad - 0.6).is_none();
+                if direct
+                    || e.detour.is_some_and(|v| {
+                        (v - e.p).len() < 8. || field.trace(e.p, v, pad - 0.7).is_some()
+                    })
+                {
+                    e.detour = None;
+                }
+                tick(&mut e.path_cooldown, dt);
+                if e.path_cooldown <= 0.
+                    && !direct
+                    && e.detour.is_none()
+                    && (e.progress > 0.24 || !clear)
+                {
+                    e.detour = field.waypoint(e.p, self.hero, pad);
+                    e.path_cooldown = 0.23;
+                    e.progress = 0.;
+                }
+                let mut mv = if let Some(v) = e.detour {
+                    (v - e.p).unit()
+                } else {
+                    field.steer(e.p, self.hero, pad, e.side)
+                };
+                if clear && dist < 570. && e.detour.is_none() {
+                    let retreat = e.wait > 0. && e.pattern > 0 && dist < range * 0.85;
+                    let flank = match k {
+                        3 => 0.46,
+                        6 | 9 => 0.63,
+                        5 => 0.24,
+                        _ => 0.08,
+                    };
+                    if retreat {
+                        mv = toward * (-0.58)
+                    }
+                    mv = mv
+                        + toward.normal()
+                            * (flank * e.side * (1. + 0.47 * (self.time * 3. + e.id as f32).sin()));
+                }
+                for other in &self.foes {
+                    if other.id == e.id || !other.active() {
+                        continue;
+                    }
+                    let diff = e.p - other.p;
+                    let space = e.radius() + other.radius() + 29.;
+                    if diff.len() < space && e.detour.is_none() {
+                        mv = mv + diff.unit() * ((space - diff.len()) / space * 2.2)
+                    }
+                }
+                if !in_view || dist > 590. {
+                    mv = mv * 1.55
+                }
+                let weight = match k {
+                    1 | 4 => 1. - 0.31 * (e.cycle * 2.).cos(),
+                    2 | 5 => 1. + 0.27 * e.cycle.sin(),
+                    _ => 1.,
+                };
+                e.p = field.slide(e.p + mv * (dt * speed * weight * (1. - 0.68 * e.hit)), pad);
+                if (e.p - old).len() > 0.01 && e.recoil < 0.26 {
+                    e.dir = (e.p - old).unit()
+                }
+                if in_view
+                    && e.wait <= 0.
+                    && clear
+                    && dist < if e.sweep() { e.radius() + 114. } else { range }
+                {
+                    e.charge = [0., 0.51, 0.54, 0.41, 0.73, 0.56, 0.61, 0.77, 0.84, 0.92][k]
+                        * (1. + self.t.buffs[19] as f32 * 0.14);
+                    e.wind = e.charge;
+                    e.samples = 0;
+                    e.progress = 0.;
+                    e.connected = false;
+                    e.dir = if toward.len() > 0.1 {
+                        toward
+                    } else {
+                        V(1., 0.)
+                    };
+                    if k >= 3 {
+                        self.cues.push(Cue::Alarm)
+                    }
+                }
+            }
+            e.vel = (e.p - old) * (1. / d);
+            // Do not lead a target with the velocity of a one-frame rebound.
+            if e.dash > 0. {
+                e.vel = e.vel.unit() * e.vel.len().min(296.);
+            }
+            crate::stride::advance(&mut e, d, &mut self.traces, &self.terrain);
+            if e.dash > 0. {
+                let tips = crate::rig::claws(&e, self.time);
+                e.cuts.rotate_right(1);
+                e.cuts[0] = tips;
+                e.samples = (e.samples + 1).min(e.cuts.len());
+                let phase = 1. - e.dash / e.span();
+                let sweep = k >= 7 && e.pattern % 3 == 2;
+                let touch = if sweep {
+                    (0.22..0.73).contains(&phase) && (self.hero - e.p).len() < e.radius() + 127.
+                } else {
+                    (0..2).any(|i| {
+                        if !crate::rig::cutting(&e, i, phase) {
+                            return false;
+                        }
+                        let rel = self.hero - e.p;
+                        let tip = tips[i] - e.p;
+                        let along =
+                            (rel.0 * tip.0 + rel.1 * tip.1) / (tip.0 * tip.0 + tip.1 * tip.1).max(1.);
+                        (rel - tip * along.clamp(0., 1.)).len() < 22. + e.radius() * 0.36
+                    })
+                };
+                if touch && !e.connected && clear && self.terrain.trace(e.p, self.hero, 5.).is_none() {
+                    collision = if lineage == 0 { k } else { 10 + lineage };
+                    impulse = (self.hero - e.p).unit();
+                    e.connected = true;
+                }
+            } else {
+                e.samples = 0;
+            }
+            self.foes[i] = e
+        }
+        if collision > 0 {
+            self.hurt(collision, impulse)
+        }
+    }
+    fn impact(&mut self, i: usize, s: &Shot) {
+        let id = self.t.gun;
+        let unit = s.v.unit();
+        let e = &mut self.foes[i];
+        let p = e.p;
+        let target = e.id;
+        e.hp -= s.power;
+        e.hit = 1.;
+
+        if self.t.mods & 128 != 0 || self.t.buffs[8] > 0 {
+            e.slow = 0.7 + self.t.buffs[8] as f32 * 0.63
+        }
+        let heavy = s.crit || e.hp <= 0. || id == 3;
+        e.impulse = unit;
+        e.knock = unit
+            * if e.k >= 7 {
+                68.
+            } else if id == 1 {
+                450.
+            } else if heavy {
+                398.
+            } else {
+                278.
+            };
+        if e.k < 7 && !heavy {
+            self.frozen = self.frozen.max(if id == 2 { 0.009 } else { 0.017 });
+            self.shake = self.shake.max(2.35);
+        }
+        if heavy {
+            self.frozen = self.frozen.max(if s.crit { 0.059 } else { 0.034 });
+            self.shake = self.shake.max(3.8)
+        }
+        // The individual pellets push the target, but share one impact drawing.
+        let existing = self
+            .fx
+            .iter_mut()
+            .rev()
+            .take_while(|fx| fx.time < 0.085)
+            .find(|fx| matches!(fx.a,Art::Impact(tag,_) if tag==target));
+        if let Some(fx) = existing {
+            if heavy {
+                fx.a = Art::Impact(target, true);
+                fx.life = 0.37
+            }
+        } else {
+            self.fx(
+                Art::Impact(target, heavy),
+                s.p,
+                unit,
+                if heavy { 0.37 } else { 0.25 },
+            );
+            self.cues.push(if s.crit { Cue::Crit } else { Cue::Hit });
+        }
+        if id == 4 {
+            self.splash(p, 102., s.power * 0.60, Some(i))
+        }
+    }
+    fn splash(&mut self, p: V, r: f32, amt: f32, exclude: Option<usize>) {
+        self.fx(Art::Boom(r), p, ZERO, 0.57);
+        for (i, e) in self.foes.iter_mut().enumerate() {
+            if Some(i) != exclude
+                && e.active()
+                && (e.p - p).len() < r + e.radius()
+                && self.terrain.trace(p, e.p, 0.).is_none()
+            {
+                e.hit = 1.;
+                e.hp -= amt;
+                e.impulse = (e.p - p).unit();
+                e.knock = e.impulse * 155.;
+                e.hit = 1.
+            }
+        }
+    }
+    fn projectile_step(&mut self, d: f32) {
+        for j in (0..self.shots.len()).rev() {
+            let mut s = self.shots.swap_remove(j);
+            s.life -= d;
+            let prev = s.p;
+            s.p = s.p + s.v * d;
+            if let Some(point) = self.terrain.trace(prev, s.p, 2.) {
+                self.fx(Art::Chip, point, s.v.unit() * (-1.), 0.29);
+                continue;
+            }
+            let r = s.p - self.camera;
+            let edge = if s.p.on_screen(self.camera, 10.) {
+                s.p
+            } else {
+                self.camera + V(r.0.clamp(-HALF_X, HALF_X), r.1.clamp(-HALF_Y, HALF_Y))
+            };
+            if edge != s.p {
+                if s.bounce > 0 {
+                    if edge.0 != s.p.0 {
+                        s.v.0 *= -1.
+                    }
+                    if edge.1 != s.p.1 {
+                        s.v.1 *= -1.
+                    }
+                    s.p = edge;
+                    s.bounce -= 1;
+                    self.fx(Art::Ring, s.p, ZERO, 0.16);
+                } else {
+                    continue;
+                }
+            }
+            for i in 0..self.foes.len() {
+                let e = &self.foes[i];
+                if !e.active()
+                    || !self.revealed(e.p)
+                    || s.hits.contains(&e.id)
+                    || (e.p - s.p).len() > e.radius() + 6.
+                    || self.terrain.trace(s.p, e.p, 0.).is_some()
+                {
+                    continue;
+                }
+                s.hits.push(e.id);
+                self.impact(i, &s);
+                s.left -= 1;
+                if s.left < 0 {
+                    break;
+                }
+            }
+            if s.left >= 0 && s.life > 0. {
+                self.shots.push(s)
+            }
+        }
+    }
+    fn reap(&mut self) {
+        while let Some(i) = self.foes.iter().position(|e| e.hp <= 0.) {
+            let e = self.foes.swap_remove(i);
+            let b = self.t.buffs;
+            self.frags += 1;
+            self.t.kills += 1;
+            self.momentum += 1;
+            self.combo = 2.18;
+            let value = [0, 100, 120, 180, 170, 200, 145, 1250, 1750, 2250][e.k];
+            self.t.score = self
+                .t
+                .score
+                .saturating_add(value + 25 * (self.momentum - 1).min(8));
+            let bounty = (if e.k >= 7 {
+                24.
+            } else if e.k == 5 {
+                4.
+            } else {
+                2.
+            }) + if self.momentum >= 3 { 1. } else { 0. };
+            let amount = (bounty * (1. + 0.35 * b[10] as f32)).round() as u32;
+            self.money += amount;
+            self.t.cash += amount;
+            self.bag.coins += amount;
+
+            let impulse = if e.impulse.len() > 0.05 {
+                e.impulse
+            } else {
+                e.dir * (-1.)
+            };
+            self.falls.push(crate::fall::Fall::start(
+                &e,
+                impulse,
+                self.time,
+                self.ground,
+            ));
+            if b[14] > 0 {
+                self.splash(e.p, 124., self.g.dmg * 0.58 * b[14] as f32, None)
+            }
+            if e.k >= 7 {
+                self.shake = 12.;
+                self.frozen = 0.13;
+                self.fx(Art::Boom(185.), e.p, ZERO, 0.84);
+                self.cues.push(Cue::Blast)
+            }
+        }
+    }
+    pub fn update(&mut self, input: V) {
+        let d = STEP;
+        if self.frozen > 0. {
+            tick(&mut self.frozen, d);
+            return;
+        }
+        self.time += d;
+        self.falls.retain_mut(|q| {
+            q.age += d;
+            q.age < q.life()
+        });
+        self.traces.retain_mut(|q| {
+            q.age += d;
+            q.age < 1.6
+        });
+        self.t.clock = (self.t.clock + 1) % DAY;
+        tick(&mut self.shake, 41. * d);
+        self.fx.retain_mut(|f| {
+            f.time += d;
+            f.time < f.life
+        });
+        if self.dead > 0. {
+            self.dead += d;
+            return;
+        }
+        if self.caught.is_some() {
+            self.swallowed();
+            return;
+        }
+        if self.done > 0. {
+            self.done += d;
+            self.run = (self.run - 12. * d).max(0.);
+            self.plant_boot(d);
+            tick(&mut self.recoil, 6. * d);
+            return;
+        }
+        if self.pending > 0 {
+            self.next -= d;
+            if self.next <= 0. && self.foes.len() < 27 {
+                let n = if self.spawned < 3 {
+                    1
+                } else if self.t.wave >= 6 || self.spawned > if self.t.wave == 1 { 6 } else { 4 } {
+                    2
+                } else {
+                    1
+                };
+                for _ in 0..self.pending.min(n) {
+                    self.spawn(self.boss);
+                    self.pending -= 1
+                }
+                self.next = match self.spawned {
+                    1 => 1.95,
+                    2 => 1.59,
+                    3 => 1.35,
+                    _ => (1.63 - self.t.wave as f32 * 0.073 - self.spawned as f32 * 0.044).max(0.7),
+                };
+            }
+        }
+        self.hunt.build(self.hero, &self.t, self.ground, true);
+        self.terrain.refresh(self.hero, &self.t, self.ground);
+        self.hero_step(input, d);
+        self.plant_boot(d);
+        if self.check_roots() {
+            return;
+        }
+        crate::trail::scavenge(self, d);
+        // The camera lags behind the direction of movement. It never clamps a step.
+        let follow = self.hero - self.velocity * 0.088;
+        self.camera = self.camera + (follow - self.camera) * (d * 8.5);
+        self.projectile_step(d);
+        self.enemy_step(d);
+
+        self.reap();
+        if self.t.hp <= 0 {
+            self.dead = d;
+            self.cues.push(Cue::Death);
+        } else if self.pending == 0 && self.foes.is_empty() {
+            self.done = d;
+
+            self.shots.clear();
+            let heal = self.t.buffs[13] as i32 + if self.boss > 0 { 2 } else { 0 };
+            if heal > 0 {
+                self.t.hp = (self.t.hp + heal).min(self.t.max());
+                self.fx(Art::Heal, self.hero, ZERO, 0.86)
+            }
+            self.cues.push(Cue::Clear);
+        }
+    }
+}
+pub fn draft(t: &Ticket) -> [usize; 3] {
+    let mut deck: Vec<usize> = (0..CARDS.len())
+        .filter(|&i| t.buffs[i] < CARDS[i].2 && (i != 11 || t.hp < t.max()))
+        .collect();
+    let mut seed = noise(t.seed ^ t.wave.wrapping_mul(5359));
+    let mut hand = [0; 3];
+    for i in 0..3 {
+        seed = noise(seed);
+        let card = if t.wave == 1 {
+            [0, 1, 9][i]
+        } else if deck.is_empty() {
+            [20, 21, 22][i]
+        } else if i == 0 && t.hp <= 2 {
+            11
+        } else {
+            deck[seed as usize % deck.len()]
+        };
+        deck.retain(|x| *x != card);
+        hand[i] = card
+    }
+    hand
+}

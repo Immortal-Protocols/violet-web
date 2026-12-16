@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+const html=readFileSync(process.argv[2]||'dist/Arrakis.html','utf8');
+async function test(pointer,points) {
+ let core,draw,events={},timer=0;
+ const hook=(t,f)=>events[t]=f;
+ const canvas={clientWidth:360,clientHeight:800,style:{},addEventListener:hook,
+   setPointerCapture(){},getContext:()=>({putImageData(){}}),
+   getBoundingClientRect:()=>({width:360,height:800,left:0,top:0})};
+ const origin='https://studio.example';
+ const parent={postMessage(data){
+  if(data.type==='violet:arrakis-boot')events.message({origin,source:parent,data:{type:'violet:arrakis-load',value:null}});
+ }};
+ let page={parent,window:{},location:{origin,search:'?violet=1'},URLSearchParams,setTimeout,clearTimeout,
+   document:{querySelector:()=>canvas,body:{classList:{add(){},remove(){}},append(){}},createElement:()=>({setAttribute(){},style:{}}),addEventListener:hook},
+   removeEventListener(){},addEventListener:hook,requestAnimationFrame:f=>draw=f,ImageData:class{},atob,btoa,
+   console:{error(e){throw e}},performance:{now:()=>timer},innerWidth:360,innerHeight:800,devicePixelRatio:1,
+   matchMedia:q=>({matches:q==='(pointer:'+pointer+')'}),navigator:{maxTouchPoints:points},
+   WebAssembly:{instantiate:async data=>{let wasm=await WebAssembly.instantiate(data);core=wasm.instance.exports;return wasm}}};
+ await runInNewContext(html.split('<script>')[1].split('</script>')[0],page);
+ const frame=(n=1)=>{for(let i=0;i<n;i++)draw(timer+=50)};
+ const key=(code,down=true)=>{const type=down?'keydown':'keyup';events[type]({type,code,preventDefault(){}})};
+ const ptr=(type,x,y,pointerType='touch')=>events['pointer'+type]({pointerType,type:'pointer'+type,clientX:x,clientY:y,pointerId:1});
+ frame();
+ let s=core.status;
+ assert.equal(s(29),pointer==='fine'?0:1);
+ if(pointer==='fine'){
+  key('Space');key('Space',false);key('KeyW');key('KeyD');frame(6);
+  assert(s(2)>.25&&s(17)>11&&s(29)===0);
+  key('KeyD',false);key('KeyW',false);
+  key('KeyA');key('KeyS');frame(11);assert(s(2)<0&&s(17)<10);
+  key('KeyA',false);key('KeyS',false);
+  key('Space');frame(16);assert(s(5)>.95);key('Space',false);frame(11);assert(s(6)>.8);
+ }
+ ptr('down',180,600);frame();assert(s(29)===1);
+ const move=(x,y)=>ptr('move',180+x,600+y);
+ move(3,1);assert(s(30)===0);
+ move(25,0);assert(s(30)>.32&&s(30)<.47);
+ move(47,24);assert(s(30)>.95&&!s(32));
+ move(4,30);assert(s(32)===1&&s(30)===0);
+ move(4,180);assert(s(30)===0&&s(32)===1);
+ move(51,180);assert(s(30)>.96&&s(32)===1);
+ move(0,134);assert(s(32)===1&&s(30)===0);
+ ptr('up',180,734);assert(s(32)===0&&s(30)===0);
+ key('KeyD');assert.equal(s(29),0);key('KeyD',false);
+ ptr('down',210,510);assert.equal(s(29),1);ptr('cancel',210,510);
+ ptr('down',210,510,'mouse');assert.equal(s(29),0);
+ console.log(pointer,points,'touch points passed');
+}
+await test('fine',0);await test('fine',10);await test('coarse',5);

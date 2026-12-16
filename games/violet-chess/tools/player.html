@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'">
+<title>Violet Chess · v0.1</title>
+<style>
+*{box-sizing:border-box}
+html,body{width:100%;height:100%;margin:0;overflow:hidden}
+body{display:grid;place-items:center;background:#fff;background-image:repeating-conic-gradient(#888 0 25%,#eee 0 50%);background-size:3px 3px;font-family:monospace}
+main{position:relative;background:white;outline:2px solid black;box-shadow:5px 5px #000;line-height:0}
+canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block;outline:0;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+canvas:focus-visible{outline:2px solid white;outline-offset:3px}
+#hint{background:white;border:1px solid black;color:black;font:13px/1.3 monospace;padding:4px 8px;position:absolute;transform:translateX(-50%);box-shadow:2px 2px black;white-space:nowrap;pointer-events:none}
+#sr{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden;white-space:nowrap}
+</style></head>
+<body><main><canvas id="board" width="360" height="286" aria-label="Violet Chess. Tap a piece, then a destination. Use arrow keys and Enter, or question mark for help." tabindex="0" role="application"></canvas><span id="hint" hidden></span><span id="sr" aria-live="polite"></span></main>
+<script>
+(async()=>{
+'use strict';
+const bytes=Uint8Array.from(atob("WASM_GAME"),s=>s.charCodeAt(0));
+const {instance:{exports:e}}=await WebAssembly.instantiate(bytes,{});
+const c=document.querySelector('canvas'),ctx=c.getContext('2d',{alpha:false}),hint=document.querySelector('#hint'),sr=document.querySelector('#sr');
+let h=286,img,dirty=true,audio,acc=0,prev=0,tt,tip='',drag=null,quiet=0;
+const st=e.stateOf,roles=['','Pawn','Knight','Bishop','Rook','Queen','King'];
+function size(first=false){
+  let ratio=devicePixelRatio||1, portrait=innerHeight>innerWidth*1.09;
+  let w=(innerWidth-(portrait?4:20))*ratio,avail=(innerHeight-(portrait?6:20))*ratio;
+  let z=Math.floor(Math.min(w/360,avail/286));
+  if(!z)z=Math.min(w/360,avail/286);
+  h=portrait?Math.min(784,Math.max(286,Math.floor(avail/z))):286;
+  if(first)e.init(h);else e.layout(h);
+  c.height=h;c.style.width=360*z/ratio+'px';c.style.height=h*z/ratio+'px';
+  img=ctx.createImageData(360,h);dirty=true;paint();
+}
+function paint(){
+  const pixels=new Uint8Array(e.memory.buffer,e.screen(),360*h),out=new Uint32Array(img.data.buffer);
+  for(let i=0;i<pixels.length;i++)out[i]=pixels[i]?0xffffffff:0xff000000;
+  ctx.putImageData(img,0,0);dirty=false;
+  const msg=st(1)?'Scene preview':(st(5)===1?'Checkmate':st(5)?'Draw':(st(4)%2?'Black':'White')+' to move'+(st(6)?', check':''))+(st(14)?', illegal move':'');
+  if(sr.textContent!==msg)sr.textContent=msg;
+}
+function sound(){
+  const n=e.samples();if(!n||!audio||audio.state!=='running')return;
+  const data=new Int16Array(e.memory.buffer,e.wave(),n),buffer=audio.createBuffer(1,n,48000),a=buffer.getChannelData(0);
+  for(let i=0;i<n;i++)a[i]=data[i]/32768;
+  const source=audio.createBufferSource();source.buffer=buffer;source.connect(audio.destination);source.start();
+}
+function wake(){
+  if(!audio&&window.AudioContext)audio=new AudioContext();
+  if(audio&&audio.state==='suspended')audio.resume().catch(()=>{});
+}
+function update(){dirty=true;sound();paint();hide();}
+function at(p){
+  const r=c.getBoundingClientRect();return [Math.floor((p.clientX-r.left)*360/r.width),Math.floor((p.clientY-r.top)*h/r.height)];
+}
+function hide(){clearTimeout(tt);hint.hidden=true;tip='';}
+function help(label,x){
+  if(label===tip)return;
+  hide();tip=label;if(!label)return;
+  tt=setTimeout(()=>{hint.textContent=label;hint.style.left=Math.max(80,Math.min(c.clientWidth-80,x*c.clientWidth/360))+'px';
+  hint.style.top=((h>=392?36:20)*c.clientWidth/360+3)+'px';hint.hidden=false;},540);
+}
+function sq(i){return 'abcdefgh'[i%8]+(1+(i>>3))}
+c.addEventListener('pointermove',p=>{
+  if(p.pointerType==='touch')return;
+  const [x,y]=at(p),cmd=e.buttonAt(x,y),t=e.target(x,y),a=e.pieceAt(t);
+  c.style.cursor=cmd>0||(!st(0)&&!st(3)&&t>=0&&(a||st(7)>=0))?'pointer':'default';
+  e.hover(x,y);dirty=true;
+  const labels=['','Game menu','Preview an encounter','Undo (U)',st(10)?'Sound on (M)':'Mute (M)',st(11)?'Normal speed (F)':'Fast play (F)','Skip (Space)','New game (N)'];
+  help(!st(3)&&y<(h>=392?36:20)?(cmd===19?'How to play (?)':labels[cmd]||''):'',x);
+});
+c.addEventListener('pointerleave',()=>{hide();e.hover(-1,-1);dirty=true});
+c.addEventListener('pointerdown',p=>{
+  if(!p.isPrimary||p.button!==0)return;
+  p.preventDefault();wake();const [x,y]=at(p);
+  const target=e.target(x,y),input=!st(3)&&!st(0)&&target>=0&&e.buttonAt(x,y)===0;
+  e.tap(x,y);drag=input&&st(7)===target?[x,y,target]:null;
+  if(drag)c.setPointerCapture(p.pointerId);
+  update();
+});
+c.addEventListener('pointerup',p=>{
+  if(!drag||!p.isPrimary)return;
+  const [x,y]=at(p),[u,v,t]=drag;drag=null;
+  if(Math.hypot(x-u,y-v)>7&&e.target(x,y)!==t&&e.target(x,y)>=0&&!e.buttonAt(x,y)){e.tap(x,y);update();}
+});
+c.addEventListener('pointercancel',()=>drag=null);
+window.addEventListener('keydown',p=>{
+  if(p.ctrlKey||p.altKey||p.metaKey)return;
+  wake();const k=p.key.toLowerCase(),dirs={arrowup:[0,1],arrowdown:[0,-1],arrowleft:[-1,0],arrowright:[1,0]};
+  if(k in dirs){e.arrow(...dirs[k]);const t=st(13);if(t>=0)sr.textContent=sq(t)+' '+roles[Math.abs(e.pieceAt(t))];}
+  else if(!e.keyAction(k==='escape'?27:k==='enter'?13:k.length===1?k.charCodeAt(0):0))return;
+  p.preventDefault();update();
+});
+function frame(t){
+  if(!document.hidden){
+    acc+=Math.min(120,t-prev);while(acc>=1000/24){
+      if((st(0)&&!st(2))||st(14)||(!st(0)&&st(12)&&st(4)%2&&!st(5))){
+        e.tick();dirty=true;sound();
+      }
+      acc-=1000/24;
+    }
+    if(dirty)paint();
+  }
+  prev=t;requestAnimationFrame(frame);
+}
+window.addEventListener('resize',()=>size());size(true);requestAnimationFrame(frame);
+})().catch(error=>{document.body.textContent='Violet Chess could not start. '+error.message});
+</script></body></html>

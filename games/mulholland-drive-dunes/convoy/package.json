@@ -1,0 +1,29 @@
+{
+  "dependencies": {
+    "esbuild": "^0.25.12",
+    "playwright": "^1.60.0",
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "prettier": "^3.5.3"
+  },
+  "name": "mulholland-drive",
+  "private": true,
+  "scripts": {
+    "build": "node build.cjs",
+    "fixture": "node build.cjs test",
+    "test": "npm run build && node mix-check.cjs && node sound-check.cjs && node release.cjs",
+    "touch": "npm run fixture && node playtime.cjs",
+    "chase": "npm run fixture && node cadence.cjs crossfire",
+    "stills": "npm run fixture && node review.cjs frame 0 4 9 15 28 38 48 53",
+    "music": "node album.cjs",
+    "effects": "node album.cjs --effects",
+    "transport": "npm run fixture && node transport.cjs && node transport.cjs wk",
+    "runs": "npm run fixture && node runs.cjs --all",
+    "record": "npm run build && npm run fixture && node movie.cjs crossfire",
+    "garage": "npm run fixture && node garage.cjs fleet drive",
+    "mix": "npm run fixture && node movie.cjs crossfire --audio",
+    "prebuild": "python3 typeface.py",
+    "prefixture": "python3 typeface.py"
+  }
+}

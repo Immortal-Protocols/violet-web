@@ -1,0 +1,6 @@
+[workspace]
+resolver = "2"
+members = ["open/ironclad"]
+
+[workspace.dependencies]
+violet = { path = "/Applications/Violet Agent.app/Contents/Resources/violet-runtime/apps/lib/violet", default-features = false }

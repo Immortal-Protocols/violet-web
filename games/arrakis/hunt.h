@@ -1,0 +1,409 @@
+// Game state. The simulation runs at 120 Hz, independent of drawing and of audio.
+enum{COVER,PLAY,PAUSE,CONFIRM,LOST};
+enum{FREMEN,HARKONNEN,SARDAUKAR,ROVER,HARVESTER,CARRIER,RIVAL};
+static const char*kind[]={"FREMEN","HARKONNEN","SARDAUKAR","SPICE TRUCK","HARVESTER","HEAVY HARVESTER","SANDWORM"};
+static const float limit[]={0,0,0,36,68,116,195},food[]={.72f,.86f,1.02f,3.35f,6.8f,12.3f};
+static float mouthSize(float size){return size*.045f;}
+typedef struct{V p;float a,walk,speed,fear,phase,fall;int type,active;U id;V home;float route;int cx,cz;} Animal;
+enum{CAP=568};
+static Animal folk[CAP];
+typedef struct {Animal actor;float age,span;} Catch;
+static Catch catch[18];static int gulp;
+static int mode,mute,eye,reduced,level,eaten[7],touch,keys;
+static float mass,girth,speed,heading,turn,elapsed,distRun;
+static float dive,charge,burst,leap,shake,chew,freeze,combo,till,shownSize;
+static float intro,headHeight,huntYaw,camY,swell,lastMass,banner,warning,stopTime,streakTime;
+static int diving,fly,chain,target=-1,recent,nextStage,tut,learned,largest;
+static V head;
+static float lastX,lastY,finger,grip,padX,padY;
+static float padRadius(void){return min(W,H)*(wide?.133f:.154f);}
+static int pressed,held;
+static void grit(V p,V speed,float r,float life,U color,int type);
+static void spray(V p,float power,int n,int debris);
+static void note(int id,float power);
+static void clearParticles(void);
+static const float step=1.f/120;
+typedef struct{V p;float along,yaw,raise;} Bend;
+static Bend path[1152];
+static int cur;
+static Bend trail(float d){
+ float f=distRun-d;
+ int a=0,b=COUNT(path)-1;
+ while(b-a>1){int i=(a+b)/2;if(path[(cur-i+COUNT(path))%COUNT(path)].along>f)a=i;else b=i;}
+ Bend x=path[(cur-a+COUNT(path))%COUNT(path)],y=path[(cur-b+COUNT(path))%COUNT(path)];
+ float k=sat((f-x.along)/(y.along-x.along-.00001f));
+ return (Bend){between(x.p,y.p,k),f,x.yaw+k*angle(y.yaw-x.yaw),mix(x.raise,y.raise,k)};
+}
+static void resetPath(void){
+ cur=distRun=0;
+ loop(i,COUNT(path)){
+  float d=i*.26f;
+  path[(COUNT(path)-i)%COUNT(path)]=(Bend){ground(along(head,dir(heading),-d)),-d,heading,.22f};
+ }
+}
+enum{REGION=334,REACH=3};
+typedef struct{
+ V p,track[52];float a,size,pace,cycle,grace,lock,swallowed,alert,run;int idx;
+} Rival;
+static Rival worms[7];
+static int threat,quarry,slayer;
+static float dying,pulse,alertDist,roar,chargeTime,momentum;
+static float groundStep;
+static int sectorX,sectorZ,placedX,placedZ;
+static U taken[320],countTaken;
+static void removed(U id){taken[countTaken%COUNT(taken)]=id;countTaken++;}
+static int missing(U id){loop(i,COUNT(taken))if(taken[i]==id)return 1;return 0;}
+static void addBeast(int type,float x,float z,float a,U id){
+ if(id&&missing(id))return;
+ loop(i,CAP)if(!folk[i].active){
+  Animal *b=folk+i;V p=land(x,z);
+  *b=(Animal){p,a,rnd()*6,type<3?1.64f:.8f,0,rnd()*6,0,type,1,id,p,a,placedX,placedZ};
+  if(id==1){b->p=b->home=land(.12f,35);b->route=b->a=0;b->phase=0;}
+  return;
+ }
+}
+static void camp(int x,int z){
+ placedX=x;placedZ=z;
+ if(x==0&&z==0){
+  loop(i,5)addBeast(FREMEN,(i%2?1:-1)*(.61f+.18f*i),43+i*2.45f,2.8f,1+i);
+  addBeast(HARVESTER,-22,76,2.21f,8);
+  return;
+ }
+ U a=hash(x*2017u+z*9209u+world);
+ if(a%10<2&&!(x==0&&z==1))return;
+ float X=(x-.31f+.62f*rand01(a+1))*REGION,Z=(z-.31f+.62f*rand01(a+11))*REGION;
+ if(x==0&&z==1){X=64;Z=317;}
+ if(blocked(land(X,Z),45)>=0)return;
+ int k=(a>>18)%3;
+ int n=3+((a>>5)%5);
+ float dir0=rand01(a+2)*TAU;
+ if(x==0&&z==1){dir0=-.85f;k=HARKONNEN;}
+ U base=(a|0x40000000u)^0x2291;
+ int t=(a>>10)%14;
+ // Broad work sites have two shifts. Sparse patrol spacing stays unchanged.
+ int gathering=(t>=8&&rand01(a+114)<.39f)||(x==0&&z==1);
+ if(t>3||x==0&&z==1){
+  addBeast(t<8?ROVER:t<12?HARVESTER:CARRIER,X,Z,dir0,base);
+  if(t>8)addBeast(ROVER,X+13,Z+4,dir0,base+1);
+ }
+ if(gathering){
+  int extra=5+(a>>13)%4;
+  loop(j,extra){
+   float l=-(j+3)*2.1f,w=(j%2?1:-1)*(4.3f+rand01(a+j)*4.6f);
+   addBeast(k,X+cs(dir0)*w+sn(dir0)*l,Z-sn(dir0)*w+cs(dir0)*l,dir0+.13f*sn(j),base+15+j);
+  }
+ }
+ loop(j,n){
+  float s=(j%3-1)*2.68f+rand01(a+j)*1.64f,t=j*2.67f+9;
+  addBeast(k,X+cs(dir0)*s+sn(dir0)*t,Z-sn(dir0)*s+cs(dir0)*t,dir0+.09f*rand01(a+j),base+3+j);
+ }
+}
+static void stream(int first){
+ int x=fl(head.x/REGION+.5f),z=fl(head.z/REGION+.5f);
+ formations(first,head);
+ if(!first&&x==sectorX&&z==sectorZ)return;
+ if(!first)loop(i,CAP)if(folk[i].active){
+  if(absf(folk[i].cx-x)>REACH||absf(folk[i].cz-z)>REACH)folk[i].active=0;
+ }
+ for(int dz=-REACH;dz<=REACH;dz++)for(int dx=-REACH;dx<=REACH;dx++)
+  if(first||absf(x+dx-sectorX)>REACH||absf(z+dz-sectorZ)>REACH)camp(x+dx,z+dz);
+ sectorX=x;sectorZ=z;
+}
+static void placeRival(int i,V p,float a,float size){
+ Rival*r=worms+i;
+ r->p=ground(p);r->a=a;r->size=size;r->pace=10;r->alert=r->run=r->lock=r->swallowed=0;
+ r->grace=2.7f;r->cycle=rnd()*TAU;r->idx=0;
+ loop(j,COUNT(r->track))r->track[(COUNT(r->track)-j)%COUNT(r->track)]=ground(along(p,dir(a),-j*(.36f+.024f*size)));
+}
+static void scatterRival(int i,int first){
+ if(first&&i==0){placeRival(i,v(87,0,244),-1.02f,14);return;}
+ if(first&&i==1){placeRival(i,v(-306,0,450),1.32f,58);return;}
+ float scale=i%2==0?.53f+.39f*rnd():1.27f+.95f*rnd();
+ V p;float a=0;
+ loop(j,14){
+  a=angle(heading+(first?(i+1)*TAU/7:rnd()*TAU));
+  p=along(head,dir(a),(first?438:509)+rnd()*357);
+  if(blocked(p,70)<0)break;
+ }
+ placeRival(i,p,angle(a+PI+(rnd()-.5f)*1.87f),bounded(mass*scale,10,650));
+}
+static float radiusOf(float size){return mouthSize(min(154,size))+max(0,size-154)*.009f;}
+// A cinematic owns the encounter from the first collapse to the settling
+// wave. The struck actor leaves the simulation once. The rest of the hunt
+// waits, while the local sand, score, camera and audio continue.
+enum{NORMAL,EAT_WORM,EAT_RIG,EATEN};
+typedef struct{
+ int type,victim;
+ Animal rig;
+ V center;
+ float t,span,R,small,bearing,phase;
+} Sequence;
+static Sequence scene;
+static float afterglow;
+static void startShot(int type,Animal *b,int victim){
+ float big=type==EATEN?radiusOf(worms[victim].size):girth;
+ float small=type==EATEN?girth:type==EAT_RIG?(b->type==CARRIER?5.43f:3.35f):radiusOf(worms[victim].size);
+ if(type==EAT_RIG)big=max(big*1.17f,small*3.43f);
+ else big=max(big*1.14f,small*1.32f);
+ V p=type==EAT_RIG?ground(b->p):ground(between(head,worms[victim].p,.46f));
+ float a=type==EAT_RIG?b->a+1.96f:type==EATEN?worms[victim].a+PI:heading+PI;
+ scene=(Sequence){type,victim,{0},p,0,type==EAT_RIG?3.24f:type==EATEN?2.79f:2.03f,big,small,angle(a),0};
+ if(b)scene.rig=*b;
+ freeze=0;shake=.48f;
+ note(7,.9f);wavefront(p,big*.62f,.63f,1.08f);
+}
+static void moment(float dt){
+ float was=scene.phase;
+ scene.t+=dt;scene.phase=sat(scene.t/scene.span);
+ now+=dt;pressure(dt);
+ float t=scene.phase,R=scene.R;V p=scene.center;
+ if(scene.type==EATEN)dying+=dt;
+ if(was<.21f&&t>=.21f){
+  note(2,1.12f);wavefront(p,R,.84f,1.47f);
+  spray(p,R*1.87f,96,0);
+ }
+ if(was<.602f&&t>=.602f){
+  note(scene.type==EAT_RIG?3:1,1.34f);
+  wavefront(p,R,.72f,1.05f);
+  spray(lift(p,R*1.18f),R*.96f,85,scene.type==EAT_RIG);
+ }
+ if(was<.77f&&t>=.77f){note(scene.type==EATEN?9:8,1.07f);spray(lift(p,.76f*R),R*1.37f,96,0);}
+ if(t<1)return;
+ if(scene.type==EATEN){mode=LOST;pressed=keys=held=0;return;}
+ if(scene.type==EAT_WORM)scatterRival(scene.victim,0);
+ afterglow=.57f;scene.type=NORMAL;
+ shake=.4f;freeze=0;chew=swell=1;leap=burst=dive=charge=0;diving=0;
+ headHeight=.14f;
+ loop(j,COUNT(catch))catch[j].span=0;
+ loop(j,COUNT(worms))if(len(sub(worms[j].p,head))<32)worms[j].grace=max(worms[j].grace,1.04f);
+ wavefront(head,girth,1.04f,.88f);note(1,.63f);
+ if(banner>3)note(4,1);
+}
+
+static void resetGame(void){
+ scene=(Sequence){0};afterglow=0;
+ solarTime=skyTurn=groundStep=0;
+ loop(i,COUNT(rut)){rut[i].h=0;lightMap[i].visibility=0;}
+ seed=world*733;heading=huntYaw=turn=0;head=land(0,0);
+ mass=shownSize=18;girth=mouthSize(mass);speed=8;
+ dive=charge=burst=leap=shake=chew=freeze=combo=till=0;
+ elapsed=intro=swell=lastMass=banner=warning=streakTime=0;chain=level=largest=learned=0;
+ eye=fly=pressed=keys=held=diving=0;padX=padY=finger=grip=0;target=-1;
+ dying=pulse=roar=momentum=chargeTime=0;threat=quarry=slayer=-1;
+ headHeight=.26f;ringBuf=0;loop(i,COUNT(fronts))fronts[i].life=0;
+ countTaken=0;loop(i,COUNT(taken))taken[i]=0;
+ loop(i,CAP)folk[i].active=0;
+ loop(i,7)eaten[i]=0;
+ clearParticles();resetPath();loop(j,COUNT(catch))catch[j].span=0;
+ stream(1);loop(i,COUNT(worms))scatterRival(i,1);
+ camY=head.y+5;stopTime=0;
+}
+static int stage(float m){return m<36?0:m<68?1:m<116?2:m<195?3:4;}
+static int total(void){int n=0;loop(i,7)n+=eaten[i];return n;}
+static void feed(int k,float amount,V p){
+ eaten[k]++;recent=k;combo=2.33f;chain++;streakTime=1.1f;
+ largest=max(largest,chain);
+ float gain=amount*(1+.038f*min(chain-1,8))*(1+.36f*leap);
+ float prev=mass;
+ mass=min(550,mass+gain/(1+max(0,mass-129)*.018f));
+ int lv=stage(mass);
+ if(lv>level){
+  level=lv;banner=3.12f;note(4,1);
+  wavefront(head,girth*1.45f,1.47f,1.58f);
+ }
+ till=1.46f;lastMass=mass-prev;
+ float power=k<3?.54f:k==ROVER?.77f:k==HARVESTER?.98f:1.21f;
+ shake=max(shake,power);chew=1;swell=1;
+ freeze=max(freeze,k<3?.045f:.095f);
+ spray(p,power*(1+girth*.64f),k<3?49:122,k>=3&&k<RIVAL);
+ note(k<3?1:3,power);
+}
+static void swallow(Animal*b){
+ int k=b->type;
+ if(k>=HARVESTER){
+  b->active=0;removed(b->id);feed(k,food[k],b->p);
+  startShot(EAT_RIG,b,-1);return;
+ }
+ catch[gulp]=(Catch){*b,0,k<3?.36f:k==ROVER?.47f:.62f};
+ gulp=(gulp+1)%COUNT(catch);
+ b->active=0;removed(b->id);feed(k,food[k],b->p);
+}
+
+static void rivals(float dt){
+ int prior=threat;threat=quarry=-1;alertDist=1e4f;
+ float huntCost=600;
+ roar=max(0,roar-dt);
+ loop(i,COUNT(worms)){
+  Rival*r=worms+i;
+  V rel=sub(head,r->p);rel.y=0;
+  float d=len(rel),w=radiusOf(r->size);
+  if(r->swallowed>0){
+   r->swallowed+=dt;
+   r->p=between(r->p,head,sat(dt*10));
+   if(r->swallowed>.81f)scatterRival(i,0);
+   continue;
+  }
+  if(d>1070){scatterRival(i,0);continue;}
+  r->grace=max(0,r->grace-dt);r->lock=max(0,r->lock-dt);
+  int big=r->size>mass,awake=d<max(146,62+w*15)&&r->grace<=0&&elapsed>6;
+  if(big&&awake&&dive<.63f){r->lock=.93f;}
+  int pursuing=big&&r->lock>0;
+  if(pursuing&&d<alertDist){threat=i;alertDist=d;}
+  float bearing=arc(rel.x,rel.z);
+  float cost=d*(1+.76f*absf(angle(bearing+PI-heading)));
+  if(!big&&r->size<mass&&cost<huntCost){quarry=i;huntCost=cost;}
+  if(big&&dive>.65f&&d<20+w*2){r->grace=4.9f;r->lock=0;}
+  float want=r->a+.37f*sn(r->cycle*.43f+i*1.41f)+.12f*cs(r->cycle*1.61f);
+  if(i==1&&big&&elapsed<56&&elapsed>7&&r->grace<=0&&dive<.58f)want=bearing;
+  if(pursuing&&dive<.63f){
+   V aim=along(rel,dir(heading),min(d*.51f,speed*.73f));
+   want=arc(aim.x,aim.z);
+  }else if(!big&&d<39+w*3&&dive<.55f)want=angle(bearing+PI+.42f*sn(r->cycle));
+  float agility=(pursuing?1.28f:.81f)/(1+w*.16f);
+  float goal=skirt(want,r->p,51,PI);
+  r->a=angle(r->a+bounded(angle(goal-r->a),-agility*dt,agility*dt));
+  float move=big?(pursuing?16.6f+w*1.57f:10+w*.79f):d<40?8.45f+w*.64f:7.2f+.72f*w;
+  r->pace=mix(r->pace,move,dt*2);
+  r->p=ground(along(r->p,dir(r->a),dt*r->pace));
+  r->cycle+=dt*(1.53f+r->pace*.033f)/(1+.11f*w);
+  r->run+=dt*r->pace;
+  float spacing=.36f+.024f*r->size;
+  if(r->run>=spacing){
+   r->idx=(r->idx+1)%COUNT(r->track);r->track[r->idx]=r->p;r->run-=spacing;
+  }
+  r->alert=mix(r->alert,pursuing?ramp(73,17,d):0,dt*3.4f);
+  if(dive>.61f||r->grace>0||!awake)continue;
+  if(!big&&mass>r->size&&d<girth*(1.31f+leap*.91f)+w+1.06f){
+   r->swallowed=.01f;feed(RIVAL,1.65f+.066f*r->size,r->p);
+   if(quarry==i)quarry=-1;startShot(EAT_WORM,0,i);return;
+  }else if(big&&d<w*1.31f+girth+.82f&&elapsed>6&&dot(norm(rel),dir(r->a))>.06f){
+   dying=.01f;slayer=i;startShot(EATEN,0,i);return;
+  }
+ }
+ if(prior!=threat&&threat>=0&&roar<=0){roar=4.3f;note(6,1);}
+}
+static void simulate(float dt){
+ if(mode!=PLAY)return;
+ solarTime=clockPhase(solarTime+dt);
+ if(scene.type){moment(dt);return;}
+ afterglow=max(0,afterglow-dt);
+ if(freeze>0){freeze-=dt;dt*=.21f;}
+ loop(j,COUNT(catch))if(catch[j].age<catch[j].span)catch[j].age+=dt;
+ now+=dt;elapsed+=dt;intro=sat(intro+dt*1.16f);pressure(dt);
+ float aim=bounded(((keys&2)?1:0)-((keys&1)?1:0)+finger,-1,1);
+ float rate=2.05f/(1+.092f*girth);
+ float gas=(keys&4)?1:(keys&8)?-1:grip;
+ turn=mix(turn,aim*rate*(1-.24f*leap),dt*(aim==0?15:10));
+ heading=skirt(angle(heading+dt*turn),head,34+6*girth,dt*3.85f);
+ huntYaw=angle(huntYaw+angle(heading-huntYaw)*dt*7.8f);
+ shownSize+=dt*(mass-shownSize)*4.8f;
+ girth=radiusOf(shownSize);
+ combo-=dt;if(combo<=0)chain=0;
+ shake=max(0,shake-dt*2.96f);chew=max(0,chew-dt*2.46f);swell=max(0,swell-dt*.69f);
+ banner=max(0,banner-dt);till=max(0,till-dt);warning=max(0,warning-dt);streakTime-=dt;
+ int down=held||(keys&16);
+ if(down&&burst<=0){
+  if(!diving){
+   note(0,.73f);wavefront(head,girth,1.36f,.92f);spray(head,.91f+.56f*girth,60,0);
+   pulse=-1;chargeTime=0;
+  }
+  diving=1;charge=sat(charge+dt*1.10f);chargeTime+=dt;
+ }else if(!down&&diving){
+  diving=0;burst=1;learned=1;scar=head;pulse=1;
+  wavefront(head,girth,1.15f+.81f*charge,1.16f);
+  shake=.27f+.38f*charge;note(2,.62f+.51f*charge);
+  spray(head,1+charge+girth*.49f,100,0);
+ }
+ pulse=approach(pulse,0,dt*1.72f);
+ momentum=mix(momentum,pulse,dt*8);
+ dive=mix(dive,diving?1:0,dt*(diving?5.1f:13.f));
+ burst=max(0,burst-dt*(1.12f-.19f*charge));
+ leap=4*burst*(1-burst)*(.43f+.57f*charge);
+ if(!diving&&burst==0)charge=0;
+ float cruise=9.36f+girth*1.44f;
+ float pace=cruise*mix(1+gas*(gas<0?.68f:.61f)+.59f*leap,2.43f+.45f*max(0,gas)+.88f*min(0,gas),dive);
+ speed+=(pace-speed)*dt*(diving?4.3f:3.28f);
+ V d=dir(heading);
+ float stride=speed*dt;
+ head=ground(along(head,d,stride));distRun+=stride;
+ headHeight=.25f+.139f*sn(distRun/(2.65f+.66f*girth))+.18f*chew-1.93f*dive+leap*2.04f;
+ if(distRun-path[cur].along>=.145f){
+  cur=(cur+1)%COUNT(path);path[cur]=(Bend){head,distRun,heading,headHeight};
+ }
+ stream(0);rivals(dt);if(scene.type)return;
+ groundStep-=dt;int print=groundStep<=0;
+ if(print){
+  groundStep=.057f;
+  trench(head,girth*1.32f,.27f*girth*(1-.39f*dive));
+  loop(j,COUNT(worms)){
+   Rival*r=&worms[j];
+   if(len(sub(head,r->p))<66)trench(r->p,radiusOf(r->size)*1.31f,.25f*radiusOf(r->size));
+  }
+ }
+ float best=1e6f;int lastTarget=target;target=-1;
+ loop(i,CAP){
+  Animal*b=folk+i;if(!b->active)continue;
+  int k=b->type;V r=sub(b->p,head);r.y=0;
+  float dist=len(r);if(dist>1080)continue;
+  float f=dot(r,d),x=dot(r,side(d));
+  float sz=k<3?.33f:k==ROVER?1.87f:k==HARVESTER?4.84f:7.32f;
+  int ok=mass>=limit[k];
+  if(ok){
+   float score=dist*(1+1.29f*(1-f/(dist+.001f)))*(k>=3?.61f:1)*(i==lastTarget?.90f:1);
+   if(f<0&&dist<10)score+=110;
+   if(score<best){best=score;target=i;}
+  }
+  if(dist>650)continue;
+  float panic=ramp(47+girth*4,16+girth*2.7f,dist)*(1-dive);
+  V away=r;
+  loop(j,COUNT(worms)){
+   Rival *w=worms+j;
+   if(w->swallowed>0)continue;
+   V off=sub(b->p,w->p);
+   if(dot(off,off)<sq(52)){
+    float fear=ramp(52,20,len(off));
+    if(fear>panic){panic=fear;away=off;}
+   }
+  }
+  b->fear=mix(b->fear,panic,dt*(panic>b->fear?4.8f:.88f));
+  V home=sub(b->home,b->p);
+  float route=b->route+.33f*sn(now*.39f+b->phase);
+  float turnBack=ramp(45,79,len(home));
+  route+=angle(arc(home.x,home.z)-route)*turnBack;
+  if(b->fear>.06f){
+   float escape=arc(away.x,away.z)+sn(b->phase)*.39f;
+   route+=angle(escape-route)*ramp(.06f,.4f,b->fear);
+  }
+  float spin=dt*(k<3?5.1f:k==ROVER?.75f:.21f);
+  route=skirt(route,b->p,21,PI);
+  b->a=angle(b->a+bounded(angle(route-b->a),-spin,spin));
+  float walk=k<3?1.55f+.20f*sn(b->phase)+3.95f*b->fear:k==ROVER?3.7f+3.16f*b->fear:1.23f;
+  b->speed=mix(b->speed,walk,dt*5);
+  b->walk+=dt*(k<3?(6.45f+.32f*cs(b->phase)+6.86f*b->fear):b->speed);
+  b->p=ground(along(b->p,dir(b->a),dt*b->speed));
+  if(print&&dist<70){
+   if(k>=ROVER){
+    float factor=k==ROVER?1.17f:k==HARVESTER?3.35f:5.43f;
+    for(int m=-1;m<=1;m+=2){
+     V p=along(along(b->p,dir(b->a),-factor*2.32f),side(dir(b->a)),m*factor*1.51f);
+     trench(p,.54f*factor,.092f*factor*(.9f+.1f*sn(b->walk*18)));
+    }
+   }else if(b->fear>.19f&&absf(cs(b->walk+b->phase))<.39f){
+    V u=mul(dir(b->a),-.83f);u.y=.98f;
+    grit(lift(b->p,.11f),u,.28f,.48f,0xf9c383,1);
+   }
+  }
+  float mouth=girth*(1.21f+leap*1.27f)+sz+.93f+.73f*leap;
+  float range=dist-mouth;
+  if(k<HARVESTER&&ok&&dive<.55f&&range<2.65f+girth&&f>0&&absf(x)<mouth*1.46f){
+   float pull=ramp(2.65f+girth,0,range);
+   b->fall=sat(b->fall+dt*pull*(k<3?4.1f:5.7f));
+   b->p=ground(along(b->p,norm(r),-pull*dt*(speed*1.16f)));
+  }
+  else b->fall=max(0,b->fall-dt*6);
+  if(dist<mouth&&dive<.6f){
+   if(ok){swallow(b);if(scene.type){target=-1;return;}if(target==i){target=-1;best=1e6f;}continue;}
+   if(f>0&&warning==0){warning=1.7f;nextStage=k;note(5,.2f);}
+  }
+ }
+}

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Fog Fight</title>
+<style>
+:root{color-scheme:dark;--margin:max(4vmin,18px,env(safe-area-inset-left));--top:max(4vmin,16px,env(safe-area-inset-top))}
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#102335;color:#fffffc;font:500 15px/1.35 -apple-system,BlinkMacSystemFont,Arial,sans-serif;overflow:hidden;touch-action:none}
+canvas,main{position:fixed;inset:0;width:100%;height:100%}
+main{pointer-events:none;text-shadow:0 1px 10px #0006;background:linear-gradient(#06142238,transparent 16%,transparent 81%,#02101c55)}
+header,footer{position:absolute;left:var(--margin);right:var(--margin);display:flex;align-items:center;justify-content:space-between}
+header{top:var(--top)}
+strong{font-weight:590;letter-spacing:-.045em;font-size:clamp(20px,2.9vmin,34px)}
+nav{display:flex;align-items:center;gap:7px}
+button{background:none;color:inherit;border:0;font:inherit;cursor:pointer;pointer-events:auto;min-height:44px;min-width:42px;padding:0 8px;display:inline-grid;place-items:center;text-shadow:inherit}
+button:focus-visible{outline:1px solid;outline-offset:3px}
+button:hover{background:#ffffff17;border-radius:22px}
+svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 4px #0004)}
+#prompt{position:absolute;bottom:max(4.6vh,env(safe-area-inset-bottom));width:100%;text-align:center;font-size:clamp(17px,2.45vmin,26px);font-weight:550;letter-spacing:-.03em}
+#prompt small{display:block;font-size:.7em;letter-spacing:0;font-weight:430;opacity:.88;margin-top:5px}
+footer{bottom:max(3vh,env(safe-area-inset-bottom));font-size:14px;letter-spacing:.012em}
+#options{display:flex;background:#0c1f3038;border-radius:24px;padding:3px;backdrop-filter:blur(12px)}
+#options button{font-size:14px;padding:0 17px;min-height:36px;border-radius:22px}
+#options button[aria-pressed=true]{background:#f4f7f6;color:#102132;text-shadow:none}
+#status{position:absolute;top:calc(var(--top) + 10px);left:50%;transform:translateX(-50%);font-size:17px;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
+#status b{font-weight:550}
+#status span{display:inline-block;opacity:.75;font-size:13px;margin-left:6px}
+#health{font-size:12px;display:flex;align-items:center;gap:26px;font-variant-numeric:tabular-nums}
+#health i{display:block;width:min(14vw,175px);height:5px;border-radius:4px;background:#172a3d45;overflow:hidden}
+#health b{display:block;height:100%;background:#fff;transition:width .17s}
+#health i:first-child{transform:scaleX(-1)}
+#cue{position:absolute;top:19%;left:50%;transform:translateX(-50%);font-size:clamp(22px,4.2vh,48px);letter-spacing:-.05em;white-space:nowrap}
+#cover{position:fixed;inset:0;display:grid;align-content:center;justify-items:center;gap:15px;text-align:center;background:#081a2d9c;backdrop-filter:blur(9px);padding:20px}
+h1{font-size:clamp(37px,7vmin,94px);font-weight:530;letter-spacing:-.065em;margin:0}
+p{margin:0 0 10px;white-space:pre-line;line-height:1.6}
+#accept{background:white;color:#112330;border-radius:26px;min-width:146px;padding:0 24px;font-weight:570}
+[hidden]{display:none!important}
+@media(max-width:780px){
+#status{top:calc(var(--top) + 62px)}#health i{width:24vw}
+#cue{top:26%}
+#options{position:fixed;top:calc(var(--top) + 58px);left:50%;transform:translateX(-50%);white-space:nowrap}
+main.ready #status{top:calc(var(--top) + 64px)}
+footer{left:15px;right:15px}
+#prompt{bottom:10%}
+}
+@media(max-height:520px){#prompt{font-size:15px;bottom:2%}#prompt small{font-size:11px;margin:2px 0}#status{top:22px}#cue{top:18%}#options{position:static;transform:none}header{top:10px}footer{bottom:2%}}
+@media(max-width:520px){nav{gap:1px}nav button{min-width:37px;padding:0 5px}}
+@media(prefers-reduced-motion:reduce){#health b{transition:none}}
+</style></head>
+<body>
+
+<canvas id="screen" aria-label="Fog Fight"></canvas>
+<main id="ui" class="ready">
+<header><strong>Fog Fight</strong>
+<nav>
+<button id="motion" aria-label="Pause fog motion" title="Pause fog motion (G)"><svg viewBox="0 0 24 24"><path d="M3 8h11a3 3 0 1 0-3-3M2 12h17a2.5 2.5 0 1 1-2 4M4 16h6a2.4 2.4 0 1 1-2 3"/><path id="still" d="M3 3 21 21" style="display:none"/></svg></button>
+<button id="sound" title="Sound (M)" aria-label="Mute"><svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3Z"/><path id="wave" d="M16 9q3 3 0 6m3-9q5 6 0 12"/></svg></button>
+<button id="full" aria-label="Fullscreen" title="Fullscreen (F)"><svg viewBox="0 0 24 24"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg></button>
+<button id="pause" title="Pause (P)" aria-label="Pause" hidden><svg viewBox="0 0 24 24"><path d="M8 4v16M16 4v16" stroke-width="3.2"/></svg></button>
+</nav>
+</header>
+<div id="status"></div><div id="cue"></div>
+<div id="prompt"></div>
+<footer><div id="options"><button id="one">Solo</button><button id="two">2 players</button></div><div id="sides" style="width:100%;display:flex;justify-content:space-between" hidden><span>A · Left</span><span>Right · L</span></div></footer>
+</main>
+<section id="cover" hidden role="dialog" aria-modal="true">
+<h1 id="headline"></h1><p id="body"></p>
+<button id="accept">Resume</button><button id="reset">Restart</button>
+</section>
+<script id="quay" type="x-shader/x-fragment">@QUAY@</script>
+<script id="surface" type="x-shader/x-fragment">@SURFACE@</script>
+<script id="mask" type="x-shader/x-fragment">@MASK@</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const {min,max,abs,hypot,sin,cos,exp,PI}=Math,clamp=(x,a,b)=>max(a,min(b,x));
+const canvas=$('screen'),gl=canvas.getContext('webgl2',{antialias:false,alpha:false,preserveDrawingBuffer:true});
+let mode='ready',W,H,prev=0,clock=0,unspent=0,freeze=0,enabled=true,audio,refresh=true;
+let lastStroke=-10;
+@ENGINE@
+@LOGIC@
+@MAIN@
+</script>
+<!--
+@NOTICE@
+-->
+</body></html>

@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Midnight Chess</title>
+  <link rel="stylesheet" href="../browser.css">
+  <link rel="stylesheet" href="../chess/chess.css">
+  <link rel="stylesheet" href="../chess/midnight.css">
+</head>
+<body>
+  <main class="os-screen os-in-app"><div class="os-app" data-app="midnight"></div></main>
+  <script type="module">
+    import {mount} from '../browser.js'
+    import {mountChess} from '../chess/chess.js'
+    import * as rules from '../chess/rules.js'
+    mount((host, os) => mountChess(host, os, rules, (x,y) => [x,y], () => false))
+  </script>
+</body>
+</html>

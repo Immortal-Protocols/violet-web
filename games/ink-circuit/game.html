@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="en" class="ink-edition"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fbfaf5">
+<link rel="icon" href="data:,">
+<title>Ink Circuit</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101218;color:#fff;font:600 15px system-ui,sans-serif;overscroll-behavior:none}
+button,summary{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible,summary:focus-visible{outline:3px solid #ffe191;outline-offset:2px}
+#shell{--stick:clamp(90px,26vmin,145px);--attack:clamp(58px,16.5vmin,90px);position:fixed;inset:0;isolation:isolate;contain:layout style;touch-action:none;user-select:none;-webkit-user-select:none}
+#arena{display:block;width:100%;height:100%;image-rendering:pixelated;touch-action:none}
+#pad,.bank{position:absolute;z-index:2;bottom:max(4%,env(safe-area-inset-bottom));touch-action:none}
+#pad{width:var(--stick);height:var(--stick);left:max(4%,env(safe-area-inset-left));border-radius:50%;background:radial-gradient(circle,#151d273d 30%,#1218207a 68%);border:2px solid #fff9;box-shadow:inset 0 0 0 3px #11151b44,0 2px 5px #1115;display:grid;place-items:center}
+#pad:before,#pad:after{content:"";position:absolute;background:#fff6;pointer-events:none}
+#pad:before{width:80%;height:1px}#pad:after{width:1px;height:80%}
+.shaft{z-index:1;width:47%;height:47%;display:block;pointer-events:none;border:2px solid #fffe;border-radius:50%;background:radial-gradient(ellipse at 34% 22%,#e7f1fad9,#aebbc9d1 54%,#51606ed1);box-shadow:0 3px 5px #12161b70;will-change:transform}
+.bank{right:max(3.2%,env(safe-area-inset-right));display:flex;align-items:flex-end;gap:clamp(8px,2vw,22px)}
+.attack{width:var(--attack);height:var(--attack);padding:0;border:2px solid #ffe6b4d9;border-radius:50%;background:#693e20a8;box-shadow:inset 0 0 0 3px #16131a44,0 2px 5px #1116;color:#fff5d7;text-shadow:0 1px 3px #211a1a;font-size:clamp(12px,3.2vmin,16px);font-weight:800;touch-action:none}
+.attack.k{margin-bottom:calc(var(--attack)*.36);background:#563548a8;border-color:#ffd8e9d9;color:#ffeaf3}
+.attack.on{background:#ffcc76df;color:#28201b;transform:scale(.95);text-shadow:none}.attack.k.on{background:#f1bad7df}
+body:not([data-phase=fight]):not([data-phase=intro]):not([data-phase=bonus]):not([data-phase=roundover]) :is(#pad,.bank){display:none}
+#start{display:none;position:absolute;left:50%;bottom:13%;transform:translateX(-50%);padding:8px 22px;min-height:44px;border:1px solid #fff9;border-radius:24px;background:#141a22c4;font-weight:750}
+body:is([data-phase=attract],[data-phase=continue]) #start{display:block}
+#menu{position:absolute;right:max(1.2%,env(safe-area-inset-right));top:max(2%,env(safe-area-inset-top));z-index:4}
+body:is([data-phase=fight],[data-phase=intro],[data-phase=roundover],[data-phase=bonus],[data-phase=paused]) #menu{top:max(22%,env(safe-area-inset-top))}
+#menu>summary{display:grid;place-items:center;width:44px;height:44px;list-style:none;border-radius:50%;background:#11172270;border:1px solid #ffffff66}
+#menu>summary::-webkit-details-marker{display:none}
+.dots{width:4px;height:4px;border-radius:50%;display:block;background:white;box-shadow:-7px 0 white,7px 0 white}
+.actions{position:absolute;right:0;top:48px;min-width:136px;background:#151922f2;border:1px solid #fff6;padding:4px;border-radius:12px;box-shadow:0 5px 16px #0006}.actions button{display:block;text-align:left;white-space:nowrap;width:100%;min-height:42px;background:none;border:0;border-radius:8px;padding:7px 13px}.actions button:hover{background:#fff2}
+.sr{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+dialog{position:absolute;inset:0;margin:auto;color:#f4eee2;background:#20242b;border:1px solid #f6d29a;max-width:min(540px,90%);max-height:88%;overflow:auto;touch-action:pan-y;padding:18px;border-radius:12px}
+dialog::backdrop{background:#0c101ad9}dialog header{display:flex;justify-content:space-between;align-items:center}dialog h2{font-size:20px;margin:0}dialog button{background:#303640;padding:7px 13px;border:1px solid #fff5;border-radius:6px}dialog dl{display:grid;grid-template-columns:auto 1fr;gap:8px 14px}dialog dd{margin:0}dialog dt{color:#ffd79c}dialog p,dialog dl{font-size:13px;line-height:1.5}
+/* The Ink edition prints its controls in hand-inked sketchbook style (HiDPI vector, crisp opaque ink borders). */
+.ink-edition body{background:#fbfaf5;color:#111111}
+.ink-edition #arena{image-rendering:auto}
+.ink-edition :is(button,summary,input):focus-visible{outline:2px solid #111111;outline-offset:2px;box-shadow:0 0 0 4px #faf9f5}
+.ink-edition body[data-phase=attract] #start{display:none}
+.ink-edition #pad{background:radial-gradient(circle,rgba(250,249,245,0.48) 55%,rgba(17,17,17,0.10) 100%),repeating-conic-gradient(from -22.5deg,transparent 0deg 43deg,rgba(17,17,17,0.22) 43deg 45deg);border:2.5px solid rgba(17,17,17,0.88);border-radius:49% 51% 48% 52% / 51% 49% 51% 49%;box-shadow:0 0 0 1.5px rgba(255,255,255,0.92),2px 3px 0 rgba(17,17,17,0.55)}
+.ink-edition #pad:before,.ink-edition #pad:after{background:rgba(17,17,17,0.28);box-shadow:0 1px 0 rgba(255,255,255,0.7)}
+.ink-edition .shaft{background:radial-gradient(circle at 35% 30%,#ffffff,#e5e4de);border:2.5px solid #111111;border-radius:48% 52% 51% 49%;box-shadow:0 0 0 1.5px rgba(255,255,255,0.92),2px 3px 0 #111111;transition:background .08s}
+.ink-edition #pad:active .shaft{background:#111111}
+.ink-edition .attack,.ink-edition .attack.k,.ink-edition .ink-btn,.ink-edition #start,.ink-edition #menu>summary{border:2.5px solid #111111;background:rgba(250,249,245,0.84);color:#111111;box-shadow:0 0 0 1.5px rgba(255,255,255,0.95),2px 3px 0 rgba(17,17,17,0.72);text-shadow:none;transition:transform .06s,background .06s,color .06s}
+.ink-edition .attack,.ink-edition .ink-btn,.ink-edition #start{font-family:"InkRye",Georgia,serif;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.ink-edition .attack{border-radius:49% 51% 47% 53% / 51% 49% 52% 48%}
+.ink-edition .attack.k{border-radius:51% 49% 52% 48% / 48% 53% 47% 52%}
+.ink-edition .bank{--ink-b:clamp(54px,16vmin,84px);--ink-s:clamp(42px,12.5vmin,66px);display:block;width:calc(var(--ink-b)*3.15);height:calc(var(--ink-b)*2.55);right:max(2.4%,env(safe-area-inset-right));bottom:max(2.6%,env(safe-area-inset-bottom));pointer-events:none}
+.ink-edition .bank button{position:absolute;padding:0;touch-action:none;pointer-events:auto}
+.ink-edition .bank .attack[data-key=mp]{width:var(--ink-b);height:var(--ink-b);right:calc(var(--ink-b)*1.12);bottom:calc(var(--ink-b)*0.12);font-size:clamp(10px,2.5vmin,14px)}
+.ink-edition .bank .attack.k[data-key=mk]{width:var(--ink-b);height:var(--ink-b);right:0;bottom:calc(var(--ink-b)*0.56);margin-bottom:0;font-size:clamp(11px,2.7vmin,15px)}
+.ink-edition .bank .ink-btn{width:var(--ink-s);height:var(--ink-s);border-radius:50% 48% 51% 49% / 49% 52% 48% 51%;font-size:clamp(9px,2.2vmin,12px);display:grid;place-items:center}
+.ink-edition .bank .ink-btn.ink-spec{right:calc(var(--ink-b)*1.08);bottom:calc(var(--ink-b)*1.32);box-shadow:inset 0 0 0 2.5px #faf9f5,inset 0 0 0 4.5px #111111,0 0 0 1.5px rgba(255,255,255,0.95),2px 3px 0 rgba(17,17,17,0.72)}
+.ink-edition .bank .ink-btn.ink-dodge{right:calc(var(--ink-b)*2.24);bottom:0}
+.ink-edition .bank .ink-btn.ink-guard{right:calc(var(--ink-b)*0.06);bottom:calc(var(--ink-b)*1.74)}
+.ink-edition body:is([data-phase=fight],[data-phase=intro],[data-phase=roundover],[data-phase=bonus],[data-phase=paused]) #menu{top:max(3%,env(safe-area-inset-top))}
+.ink-edition .attack.on,.ink-edition .attack.k.on,.ink-edition .ink-btn.on{background:#111111;color:#faf9f5;transform:scale(.93) translate(1px,2px);box-shadow:0 0 0 2px #ffffff}
+.ink-edition #start{bottom:4.5%;padding:10px 28px;background:#faf9f5;border-radius:3px 2px 3px 1px;font-size:clamp(14px,3.2vmin,18px)}
+.ink-edition #start:hover{background:#111111;color:#faf9f5}
+.ink-edition #menu>summary{background:rgba(250,249,245,0.92);border-radius:51% 49% 50% 50%}
+.ink-edition .dots{background:#111111;box-shadow:-7px 0 #111111,7px 0 #111111}
+.ink-edition .actions,.ink-edition dialog{border:2.5px solid #111111;border-radius:3px 2px 3px 1px;background:#faf9f5;color:#111111;box-shadow:0 0 0 1.5px #ffffff,4px 4px 0 #111111}
+.ink-edition .actions{min-width:188px}
+.ink-edition .actions button,.ink-edition dialog button{color:#111111;border-radius:0;font-family:"InkCondensed",system-ui,sans-serif;font-size:15px}
+.ink-edition .actions button{border-bottom:1px solid rgba(17,17,17,0.22)}
+.ink-edition .actions button:last-child{border-bottom:0}
+.ink-edition .actions button:is(:hover,:focus-visible){background:#111111;color:#faf9f5}
+.impact-setting,.ink-only{display:none}
+.ink-edition .ink-only{display:block}
+.ink-edition .impact-setting{display:block;padding:7px 9px 8px;border-top:2px solid #111111;margin-top:2px}
+.ink-edition .impact-label{font-family:"InkRye",Georgia,serif;font-size:10px;letter-spacing:.06em;color:#111111;margin-bottom:5px;text-align:center}
+.ink-edition .impact-row{display:flex;flex-direction:column;gap:4px}
+.ink-edition .impact-row button{min-height:30px;padding:4px 8px;border:1.8px solid #111111;border-bottom:1.8px solid #111111;background:#faf9f5;color:#111111;font-family:"InkCondensed",system-ui,sans-serif;font-size:12.5px;font-weight:700;letter-spacing:.05em;text-align:center}
+.ink-edition .impact-row button:last-child{border-bottom:1.8px solid #111111}
+.ink-edition .impact-row button:is(.active,[aria-pressed="true"]){background:#111111;color:#faf9f5}
+.ink-edition dialog::backdrop{background:rgba(17,17,17,0.62)}
+.ink-edition dialog h2{font-family:"InkRye",Georgia,serif;color:#111111;letter-spacing:.04em}
+.ink-edition dialog button{border:2px solid #111111;background:#faf9f5;box-shadow:2px 2px 0 #111111}
+.ink-edition dialog button:hover{background:#111111;color:#faf9f5}
+.ink-edition #pad,.ink-edition .bank{transition:opacity .25s ease}
+.ink-edition body.kbd-mode :is(#pad,.bank){opacity:0;pointer-events:none}
+@media (hover:hover) and (pointer:fine){.ink-edition body:not(.touch-mode) :is(#pad,.bank){opacity:0;pointer-events:none}}
+.ink-edition dialog dt{color:#111111;font-family:"InkRye",Georgia,serif;font-weight:700}
+/* Full 5-Tab Hand-Drawn Ink Settings Modal */
+#settingsModal{max-width:min(640px,94vw);width:min(640px,94vw);max-height:90dvh;padding:14px 16px;overflow:hidden}
+#settingsModal[open]{display:flex;flex-direction:column;gap:10px}
+.ink-edition #settingsModal{background:#faf9f5;color:#111111;border:2.5px solid #111111;box-shadow:0 0 0 2px #ffffff,5px 5px 0 #111111}
+.set-head{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #111111;padding-bottom:8px;gap:10px}
+.set-head h2{font-size:19px;margin:0}
+.set-tabs{display:flex;flex-wrap:wrap;gap:6px;border-bottom:2px solid #111111;padding-bottom:8px}
+.set-tab{flex:1 1 auto;min-width:86px;min-height:34px;padding:5px 10px;border:2px solid #111111;background:#faf9f5;color:#111111;font-family:"InkCondensed",system-ui,sans-serif;font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;box-shadow:2px 2px 0 #111111}
+.set-tab[aria-selected="true"],.set-tab.active{background:#111111;color:#faf9f5;box-shadow:none;transform:translate(1px,1px)}
+.set-body{flex:1 1 auto;overflow:auto;padding:2px 2px 4px;touch-action:pan-y}
+.set-panel{display:none;flex-direction:column;gap:10px}
+.set-panel.active{display:flex}
+.set-row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 12px;padding:7px 9px;border:1.5px solid #111111;background:#ffffff;box-shadow:2px 2px 0 rgba(17,17,17,0.85)}
+.set-label{font-family:"InkRye",Georgia,serif;font-size:12px;letter-spacing:.03em;color:#111111}
+.set-sub{display:block;font-family:"InkCondensed",system-ui,sans-serif;font-size:12px;font-weight:600;color:#5e5c56;margin-top:1px}
+.set-ctrl{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.set-pills{display:flex;flex-wrap:wrap;gap:4px}
+.set-pill{min-height:30px;padding:4px 9px;border:1.8px solid #111111;background:#faf9f5;color:#111111;font-family:"InkCondensed",system-ui,sans-serif;font-size:12.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;box-shadow:1.5px 1.5px 0 #111111}
+.set-pill:is(.active,[aria-pressed="true"]){background:#111111;color:#faf9f5;box-shadow:none;transform:translate(1px,1px)}
+.set-range{width:140px;accent-color:#111111;cursor:pointer}
+.set-val{min-width:42px;text-align:right;font-family:"InkCondensed",system-ui,sans-serif;font-size:13px;font-weight:800;color:#111111}
+.remap-bar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+.remap-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:6px}
+.remap-row{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:5px 8px;border:1.5px solid #111111;background:#ffffff;box-shadow:2px 2px 0 rgba(17,17,17,0.75)}
+.remap-act{font-family:"InkCondensed",system-ui,sans-serif;font-size:13px;font-weight:800;letter-spacing:.04em;color:#111111;text-transform:uppercase}
+.remap-slots{display:flex;gap:4px}
+.remap-key{min-width:54px;min-height:28px;padding:3px 7px;border:1.8px solid #111111;background:#faf9f5;color:#111111;font-family:"InkCondensed",system-ui,sans-serif;font-size:12px;font-weight:800;text-align:center;box-shadow:1.5px 1.5px 0 #111111}
+.remap-key.capturing{background:#111111;color:#faf9f5;box-shadow:none}
+.ink-edition #settingsModal button.set-pill:not(.active):hover,.ink-edition #settingsModal button.set-tab:not(.active):hover,.ink-edition #settingsModal button.remap-key:not(.capturing):hover{background:#eae7dd;color:#161616}
+.set-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:2px solid #111111;padding-top:8px;font-family:"InkCondensed",system-ui,sans-serif;font-size:12px;color:#5e5c56}
+.set-foot button{min-height:30px;padding:4px 10px;font-size:12.5px;font-weight:800}
+/*WW_FONTS*/
+@media(orientation:portrait){#shell{inset:auto;left:100vw;top:0;width:100dvh;height:100vw;transform:rotate(90deg);transform-origin:0 0}dialog{position:fixed;max-height:88dvh;max-width:90vw}}
+</style></head>
+<body><main id="shell">
+<canvas id="arena" width="384" height="224" aria-label="Arcade fighting game" tabindex="0"></canvas>
+<button id="start" data-key="start">Start</button>
+<div id="pad" role="group" aria-label="Eight-way thumbstick"><span class="shaft"></span></div>
+<div class="bank" aria-label="Attack controls"><button class="attack" data-key="mp" aria-label="Strike">Strike</button><button class="attack k" data-key="mk" aria-label="Kick">Kick</button><button class="ink-btn ink-only ink-spec" data-key="special" aria-label="Special">Spec</button><button class="ink-btn ink-only ink-dodge" data-key="dodge" aria-label="Dodge">Dodge</button><button class="ink-btn ink-only ink-guard" data-key="guard" aria-label="Guard">Guard</button></div>
+<details id="menu"><summary aria-label="Game menu"><span class="dots" aria-hidden="true"></span></summary><div class="actions"><button id="pause">Pause</button><button id="settingsBtn" class="ink-only">Settings</button><button id="moves">Move list</button><button id="mute" aria-pressed="false">Sound on</button><button id="musicMute" class="ink-only" aria-pressed="false">Music: On</button><button id="full">Fullscreen</button><div class="impact-setting ink-only"><div class="impact-label">CAMERA ZOOM (+ / - / 0)</div><div id="quickZoomRow" class="impact-row" role="group" aria-label="Camera zoom controls"><button type="button" id="camZoomOut">-</button><button type="button" id="camZoomReset" class="active">100%</button><button type="button" id="camZoomIn">+</button></div></div><div class="impact-setting"><div class="impact-label">IMPACT MARKER</div><div id="impactStyleRow" class="impact-row" role="group" aria-label="Impact marker style"><button type="button" data-impact="comic" class="active" aria-pressed="true">COMIC SNAP</button><button type="button" data-impact="cross" aria-pressed="false">CROSS IMPACT</button><button type="button" data-impact="minimal" aria-pressed="false">MINIMAL DEBRIS</button></div></div></div></details>
+<span class="sr" id="phase" role="status">Title screen</span></main>
+
+<dialog id="settingsModal" aria-labelledby="settingsTitle">
+  <div class="set-head">
+    <h2 id="settingsTitle">INK CIRCUIT SETTINGS</h2>
+    <button id="settingsClose" type="button">Close</button>
+  </div>
+  <div class="set-tabs" role="tablist" aria-label="Settings sections">
+    <button type="button" class="set-tab active" role="tab" data-tab="audio" aria-selected="true">Audio</button>
+    <button type="button" class="set-tab" role="tab" data-tab="controls" aria-selected="false">Controls</button>
+    <button type="button" class="set-tab" role="tab" data-tab="gameplay" aria-selected="false">Gameplay</button>
+    <button type="button" class="set-tab" role="tab" data-tab="visuals" aria-selected="false">Visuals</button>
+    <button type="button" class="set-tab" role="tab" data-tab="accessibility" aria-selected="false">Accessibility</button>
+  </div>
+  <div class="set-body">
+    <!-- TAB 1: AUDIO -->
+    <section class="set-panel active" data-panel="audio" role="tabpanel" aria-label="Audio settings">
+      <div class="set-row">
+        <div><span class="set-label">MASTER VOLUME</span><span class="set-sub">Global output level for all foley &amp; music</span></div>
+        <div class="set-ctrl"><input id="setMasterVol" class="set-range" type="range" min="0" max="100" step="1" value="88"><span id="setMasterVolVal" class="set-val">88%</span></div>
+      </div>
+      <div class="set-row">
+        <div><span class="set-label">SFX VOLUME</span><span class="set-sub">Hits, whooshes, ledge grabs, parries &amp; props</span></div>
+        <div class="set-ctrl"><input id="setSfxVol" class="set-range" type="range" min="0" max="100" step="1" value="100"><span id="setSfxVolVal" class="set-val">100%</span></div>
+      </div>
+      <div class="set-row">
+        <div><span class="set-label">MUSIC VOLUME</span><span class="set-sub">Stage soundtrack &amp; dynamic KO ducking</span></div>
+        <div class="set-ctrl"><input id="setMusicVol" class="set-range" type="range" min="0" max="100" step="1" value="85"><span id="setMusicVolVal" class="set-val">85%</span></div>
+      </div>
+      <div class="set-row">
+        <div><span class="set-label">SFX AUDIO</span><span class="set-sub">Mute or enable combat sound effects</span></div>
+        <div class="set-pills">
+          <button type="button" class="set-pill" data-cfg="audio.sfxMuted" data-val="false">ON</button>
+          <button type="button" class="set-pill" data-cfg="audio.sfxMuted" data-val="true">OFF</button>
+        </div>
+      </div>
+      <div class="set-row">
+        <div><span class="set-label">MUSIC AUDIO</span><span class="set-sub">Mute or enable background music</span></div>
+        <div class="set-pills">
+          <button type="button" class="set-pill" data-cfg="audio.musicMuted" data-val="false">ON</button>
+          <button type="button" class="set-pill" data-cfg="audio.musicMuted" data-val="true">OFF</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: CONTROLS -->
+    <section class="set-panel" data-panel="controls" role="tabpanel" aria-label="Controls settings">
+      <div class="remap-bar">
+        <div class="set-pills" role="group" aria-label="Keyboard player port">
+          <button type="button" class="set-pill active" id="remapPortP1" data-remap-port="0" aria-pressed="true">P1 KEYBOARD</button>
+          <button type="button" class="set-pill" id="remapPortP2" data-remap-port="1" aria-pressed="false">P2 KEYBOARD</button>
+        </div>
+        <button type="button" class="set-pill" id="resetControlsBtn">RESET DEFAULTS</button>
+      </div>
+      <div id="remapStatus" class="set-sub">Click any binding pill, then press any key to remap (conflicts swap cleanly; ESC cancels).</div>
+      <div id="remapGrid" class="remap-grid"></div>
+      <div class="set-row">
+        <div><span class="set-label">GAMEPAD PRESET</span><span class="set-sub">Button layout for USB/Bluetooth controllers</span></div>
+        <div class="set-pills">
+          <button type="button" class="set-pill" data-cfg="controls.gamepadPreset" data-val="standard">STANDARD</button>
+          <button type="button" class="set-pill" data-cfg="controls.gamepadPreset" data-val="smash">SMASH</button>
+          <button type="button" class="set-pill" data-cfg="controls.gamepadPreset" data-val="arcade">ARCADE</button>
+        </div>
+      </div>
+      <div class="set-row">
+        <div><span class="set-label">ANALOG DEADZONE</span><span class="set-sub">Prevent stick drift (0.15 – 0.55)</span></div>
+        <div class="set-ctrl"><input id="setGamepadDeadzone" class="set-range" type="range" min="15" max="55" step="1" value="32"><span id="setGamepadDeadzoneVal" class="set-val">0.32</span></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: GAMEPLAY -->
+    <section class="set-panel" data-panel="gameplay" role="tabpanel" aria-label="Gameplay settings">
+      <div class="set-row">
+        <div><span class="set-label">AI DIFFICULTY</span><span class="set-sub">Human reaction delay &amp; habit adaptation</span></div>
+        <div class="set-pills">
+          <button type="button" class="set-pill" data-cfg="gameplay.difficulty" data-val="easy">EASY</button>
+          <button type="button" class="set-pill" data-cfg="gameplay.difficulty" data-val="normal">NORMAL</button>
+          <button type="button" class="set-pill" data-cfg="gameplay.difficulty" data-val="hard">HARD</button>
+          <button type="button" class="set-pill" data-cfg="gameplay.difficulty" data-val="master">MASTER</button>
+        </div>
+      </div>
+      <div class="set-row">
+        <div><span class="set-label">RULESET</span><span class="set-sub">Hybrid HP+Ring-Out, Stock %, or Stamina HP</span></div>
+        <div class="set-pills">
+          <button type="button" class="set-pill" data-cfg="gameplay.ruleset" data-val="hybrid">HYBRID</button>
+          <button type="button" class="set-pill" data-cfg="gameplay.ruleset" data-val="stock">STOCK %</button>
+          <button type="button" class="set-pill" data-cfg="gameplay.ruleset" data-val="stamina">STAMINA HP</button>
+        </div>
+      </div>
+      <div class="set-row">
+        <div><span class="set-label">STOCKS / ROUNDS</span><span class="set-sub">Stocks per match or rounds to win</span></div>
+        <div class="set-pills">
+          <button type="button" class="set-pill" data-cfg="gameplay.stockCount" data-val="2">2</button>
+          <button type="button" class="set-pill" data-cfg="gameplay.stockCount" data-val="3">3</button>
+          <button type="button" class="set-pill" data-cfg="gameplay.stockCount" data-val="5">5</button>
+        </div>
+      </div>
+      <div class="set-row">
+        <div><span class="set-label">RING-OUT BLAST ZONES</span><span class="set-sub">Knock foes off void cliffs for instant KO</span></div>
+        <div class="set-pills">
+          <button type="button" class="set-pill" data-cfg="gameplay.ringOutEnabled" data-val="true">ON</button>
+          <button type="button" class="set-pill" data-cfg="gameplay.ringOutEnabled" data-val="false">OFF</button>
+        </div>
+      </div>
+      <div class="set-row">
+        <div><span class="set-label">PURIST CIRCUIT</span><span class="set-sub">Disable run-only Ink Stamps for pure skill</span></div>
+        <div class="set-pills">
+          <button type="button" class="set-pill" data-cfg="gameplay.puristCircuit" data-val="false">OFF</button>
+          <button type="button" class="set-pill" data-cfg="gameplay.puristCircuit" data-val="true">ON</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: VISUALS -->
+    <section class="set-panel" data-panel="visuals" role="tabpanel" aria-label="Visuals settings">
+      <div class="set-row">
+        <div><span class="set-label">ART STYLE</span><span class="set-sub">Switch live between Stark B&amp;W &amp; Buntstift Pencil (hotkey C on Select)</span></div>
+        <div class="set-pills">
+          <button type="button" class="set-pill" data-cfg="visuals.artMode" data-val="bw">B&amp;W INK</button>
+          <button type="button" class="set-pill" data-cfg="visuals.artMode" data-val="pencil">COLORED PENCIL</button>
+        </div>
+      </div>
+      <div class="set-row">
+        <div><span class="set-label">CAMERA FRAMING</span><span class="set-sub">Live hotkeys: <strong>+</strong> / <strong>-</strong> zoom, <strong>0</strong> reset</span></div>
+        <div class="set-pills">
+          <button type="button" class="set-pill" data-cfg="visuals.cameraZoom" data-val="close">CLOSE</button>
+          <button type="button" class="set-pill" data-cfg="visuals.cameraZoom" data-val="normal">NORMAL</button>
+          <button type="button" class="set-pill" data-cfg="visuals.cameraZoom" data-val="wide">WIDE</button>
+        </div>
+      </div>
+      <div class="set-row">
+        <div><span class="set-label">CAMERA ZOOM FINE-TUNE</span><span class="set-sub">Adjust closeness from 75% to 135% live</span></div>
+        <div class="set-slider-wrap"><input id="setCamZoom" type="range" min="75" max="135" step="5" value="100"><span id="setCamZoomVal" class="set-val">100%</span></div>
+      </div>
+      <div class="set-row">
+        <div><span class="set-label">CAMERA SHAKE</span><span class="set-sub">Trauma recoil on heavy hits &amp; Ring-Outs</span></div>
+        <div class="set-pills">
+          <button type="button" class="set-pill" data-cfg="visuals.cameraShake" data-val="off">OFF</button>
+          <button type="button" class="set-pill" data-cfg="visuals.cameraShake" data-val="subtle">SUBTLE</button>
+          <button type="button" class="set-pill" data-cfg="visuals.cameraShake" data-val="full">FULL</button>
+        </div>
+      </div>
+      <div class="set-row">
+        <div><span class="set-label">IMPACT MARKER</span><span class="set-sub">Hand-drawn hit spark style</span></div>
+        <div class="set-pills">
+          <button type="button" class="set-pill" data-cfg="visuals.impactStyle" data-val="comic">COMIC SNAP</button>
+          <button type="button" class="set-pill" data-cfg="visuals.impactStyle" data-val="cross">CROSS IMPACT</button>
+          <button type="button" class="set-pill" data-cfg="visuals.impactStyle" data-val="minimal">MINIMAL DEBRIS</button>
+        </div>
+      </div>
+      <div class="set-row">
+        <div><span class="set-label">OFF-SCREEN BUBBLES</span><span class="set-sub">Magnifying portrait arrow when launched off-camera</span></div>
+        <div class="set-pills">
+          <button type="button" class="set-pill" data-cfg="visuals.offscreenBubbles" data-val="true">ON</button>
+          <button type="button" class="set-pill" data-cfg="visuals.offscreenBubbles" data-val="false">OFF</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: ACCESSIBILITY & DISPLAY -->
+    <section class="set-panel" data-panel="accessibility" role="tabpanel" aria-label="Accessibility and Display settings">
+      <div class="set-row">
+        <div><span class="set-label">REDUCED MOTION / FLASH</span><span class="set-sub">Disables shake &amp; minimizes KO/Super flash</span></div>
+        <div class="set-pills">
+          <button type="button" class="set-pill" data-cfg="visuals.reducedMotion" data-val="false">OFF</button>
+          <button type="button" class="set-pill" data-cfg="visuals.reducedMotion" data-val="true">ON</button>
+        </div>
+      </div>
+      <div class="set-row">
+        <div><span class="set-label">HIGH-CONTRAST STAGE OUTLINES</span><span class="set-sub">Bolder cliff lips &amp; softer background lines</span></div>
+        <div class="set-pills">
+          <button type="button" class="set-pill" data-cfg="visuals.highContrast" data-val="false">OFF</button>
+          <button type="button" class="set-pill" data-cfg="visuals.highContrast" data-val="true">ON</button>
+        </div>
+      </div>
+      <div class="set-row">
+        <div><span class="set-label">RESOLUTION CAP</span><span class="set-sub">Retina backing-store DPR limit</span></div>
+        <div class="set-pills">
+          <button type="button" class="set-pill" data-cfg="visuals.dprCap" data-val="2">AUTO 2X</button>
+          <button type="button" class="set-pill" data-cfg="visuals.dprCap" data-val="1.5">1.5X</button>
+          <button type="button" class="set-pill" data-cfg="visuals.dprCap" data-val="1">1X</button>
+        </div>
+      </div>
+      <div class="set-row">
+        <div><span class="set-label">SHOW PERF / FPS OVERLAY</span><span class="set-sub">Compact frame-time &amp; cache badge on HUD</span></div>
+        <div class="set-pills">
+          <button type="button" class="set-pill" data-cfg="visuals.showPerf" data-val="false">OFF</button>
+          <button type="button" class="set-pill" data-cfg="visuals.showPerf" data-val="true">ON</button>
+        </div>
+      </div>
+    </section>
+  </div>
+  <div class="set-foot">
+    <span>Changes save automatically · ESC to close</span>
+    <button id="resetAllSettingsBtn" type="button">Reset All Defaults</button>
+  </div>
+</dialog>
+
+<dialog id="manual"><header><h2>Move list</h2><button id="close">Close</button></header>
+<p><strong>Mobile-First Two-Thumb &amp; PC Controls:</strong> Left thumb (or <strong>Arrows / WASD</strong>) steers movement, jumps, blocking, and <strong>±18° Directional Influence (DI)</strong> during knockback. Hold <strong>↓ (Down)</strong> without attacking to <strong>Block</strong> (3 shield pips), or tap <strong>↓</strong> right before impact for a razor <strong>Just-Guard Parry</strong>! Right thumb taps, slides, or <strong>HOLDS Punch / Kick to SMASH CHARGE</strong>! On Character Select, tap <strong>SKETCH [A][B][C]</strong> (or <strong>1/2/3 / Tab</strong>) for 3 hand-inked designs per fighter, and toggle <strong>B&amp;W INK / BUNTSTIFT</strong> (or press <strong>C</strong>) for Colored Pencil mode!</p>
+<dl>
+<dt class="ink-only">PC Controls (Remappable)</dt><dd class="ink-only"><strong>Arrows / WASD</strong>: Move / Jump / Block / DI. <strong>J or K</strong>: Strike (tap or Hold Smash Charge; <strong>↑+K</strong> = Up-Strike / Up-Slash!). <strong>I or L</strong>: Kick (tap or Hold Smash Charge; <strong>↑+L</strong> = Saving Up-Recovery!). <strong>Dash + K/L</strong> (or cancel Flash-Dash): <strong>Dash Attack</strong>! <strong>Shift or ;</strong>: Spot Dodge / Flash-Dash Roll (with ←/→) / Air-Dodge (midair). <strong>H or E</strong>: Special. <strong>C</strong>: Toggle B&amp;W / Buntstift on Select. <strong>1/2/3 or Tab</strong>: Sketch A/B/C. <strong>Enter</strong>: Start. <strong>P / Esc</strong>: Pause. Customize P1, P2 &amp; Gamepad anytime in <strong>Settings → Controls</strong>!</dd>
+<dt class="ink-only">Void-Edge Cliffs, Up-Recovery &amp; Ledge Grab</dt><dd class="ink-only">Every Ink Circuit arena is <strong>ONE primary void-edge surface</strong> with steep drop-offs left &amp; right into open blast zones (<strong>zero floating secondary platforms!</strong>). Knock foes past the blast zones for a dramatic <strong>RING-OUT K.O.!</strong> Off-stage, use midair <strong>↑</strong> Double Jump and <strong>↑+L (↑+Kick)</strong> or <strong>↑+Special</strong> for each fighter's unique <strong>Saving Up-Recovery Attack</strong> (while <strong>↑+K</strong> unleashes your dedicated <strong>Up-Strike / Up-Slash</strong>)! Grabbing the cliff lip grants brief ledge invulnerability and <strong>5 Ledge Options</strong>: <strong>Toward</strong> (Climb), <strong>↑</strong> (Ledge Jump), <strong>P / K</strong> (Getup Attack), <strong>Shift</strong> (Ledge Roll), or <strong>↓ / Away</strong> (Drop).</dd>
+<dt class="ink-only">Training Mode &amp; B&amp;W / Buntstift</dt><dd class="ink-only">Pick <strong>TRAINING</strong> from Title or Select for a passive lab dummy (14 presets incl. Guard After 1st Hit, DI In/Out, Recover Ledge &amp; Record/Playback), live 60f Frame Meter, Input History, and Hitbox/DI Cone viewer! Lab hotkeys: <strong>R</strong> Instant Reset, <strong>F5 / F6</strong> Save/Load State, <strong>. (Period)</strong> Frame-Step (+1f). Toggle <strong>B&amp;W INK</strong> vs. <strong>COLORED PENCIL (Buntstift)</strong> live via <strong>C</strong> on Select or <strong>Settings → Visuals</strong>.</dd>
+<dt>Hold to Smash Charge</dt><dd><strong>HOLD Punch or Kick</strong> with a direction to coil into a rock-solid <strong>Smash Charge</strong> stance (watch the contracting tension ring build up to the white-star <em>MAX CHARGE!</em> glint!). Release—or auto-fire at full charge—for massive launch and a crisp <strong>8–9f Smash hitstop</strong>!</dd>
+<dt>Directional Normals &amp; Air Meteor Spike</dt><dd><strong>Neutral P/K</strong>: 3-hit Ink Chain / advancing snap or Teep push-kick. <strong>→+P/K</strong>: Heavy forward strike (or deliberate 2-hit signature!). <strong>↑+P</strong>: <em>Launcher Uppercut</em> — follow up with an <strong>AIR ↓+P/K METEOR SPIKE</strong> to dunk airborne foes straight into the abyss! <strong>↓+P</strong>: Arcing signature projectile! <strong>←+P/K</strong>: Heavy <em>Overhead</em> (breaks Down-block!).</dd>
+<dt>2-Button Flow Combos &amp; Auto-Supers</dt><dd>Every clean landed strike charges your Super Meter! <strong>P→P→K</strong>: <em>Saloon Barrage</em>. <strong>K→K→P</strong>: <em>High-Noon Haymaker</em>. <strong>P→K→P</strong>: <em>Quick-Draw Launch</em>. <strong>K→P→K</strong>: <em>Spur Cyclone</em>. <strong>Low→Overhead</strong>: <em>Frontier Mixup</em>. At <strong>100% Super</strong>, your very <strong>next landed hit automatically unleashes your 1-hit Super Stunt</strong>!</dd>
+<dt>Master Hashi</dt><dd>Master Hashi — Bait-and-Punish swordsman with lethal chopstick tipper sweetspot! <em>Signatures:</em> <strong>→+P</strong> Twin-Chopstick Iaido Thrust, <strong>←+P</strong> Samurai Chop, <strong>↑+P</strong> Rising Draw, <strong>Air ↑+P/K</strong> Rising Crane Slash. <em>Super:</em> <strong>Iaido Flash Draw</strong>.</dd>
+<dt>The Cop / Bones</dt><dd><strong>The Cop:</strong> <strong>←+P</strong> Giant <strong>STOP Sign Slam</strong>, <strong>→+P</strong> Precinct Cross, <strong>↓+P</strong> Coffee Flick, <strong>Air ↑+P/K</strong> Baton-Copter. <em>Super:</em> <strong>High-Voltage Taser</strong>. <strong>Bones:</strong> <strong>↓+P</strong> <strong>Bowling-Ball Skull Roll</strong>, <strong>→+P</strong> Femur Smash, <strong>Air ↑+P/K</strong> Rib-Copter Spin. <em>Super:</em> <strong>Femur Home-Run</strong>.</dd>
+<dt>Sgt. Brass</dt><dd>Sgt. Brass — Heavyweight veteran with AK-47 / M4A1 / M60! <em>Signatures:</em> <strong>↓+P</strong> <strong>Arcing Hand Grenade</strong>, <strong>→+P</strong> Braced Rifle Shot, <strong>←+P</strong> Rifle-Butt Smash, <strong>Air ↑+P/K</strong> Frag Recoil Blast. <em>Super:</em> <strong>Anti-Materiel Blast</strong>.</dd>
+<dt>Xeno</dt><dd>Xeno — Lightweight agile predator! <em>Signatures:</em> <strong>↓+P</strong> <strong>Arcing Acid Glob</strong>, <strong>→+P</strong> Twin-Claw Pounce, <strong>←+P</strong> Scorpion Stab, <strong>Air ↑+P/K</strong> Predator Tail-Vault. <em>Super:</em> <strong>Apex Tail-Spear</strong>.</dd>
+<dt>El Mariachi</dt><dd>El Mariachi — All-rounder swinging 3 hand-inked guitars! <em>Signatures:</em> <strong>↓+P</strong> <strong>Sombrero Chord Toss</strong>, <strong>→+P</strong> Doble Encore Strum, <strong>←+P</strong> Kabong Slam, <strong>Air ↑+P/K</strong> Fiesta Corkscrew. <em>Super:</em> <strong>El Kabong!</strong></dd>
+<dt>Granny Pearl</dt><dd>Granny Pearl — Technical zoner with weighted pendulum bag! <em>Signatures:</em> <strong>↓+P</strong> <strong>Flying Baguette Lob</strong>, <strong>→+P</strong> 2-Hit Grocery Bag Swing, <strong>Air ↑+P/K</strong> Bakery Umbrella Updraft (non-helpless glide!). <em>Super:</em> <strong>Anvil Bag Slam</strong>.</dd>
+<dt>The Slump</dt><dd>The Slump — Super-heavy bruiser with tough-body armor! <em>Signatures:</em> <strong>↓+P</strong> <strong>Crushed Soda Cup Lob</strong>, <strong>→+P</strong> Timber Fall, <strong>←+P</strong> Bottle Overhead, <strong>Air ↑+P/K</strong> Slump Lariat Heave. <em>Super:</em> <strong>Timber-Fall Crush</strong>.</dd>
+<dt>Prof. Hawk</dt><dd>Prof. Hawk — Floaty zoner with disjointed robo-fist reach! <em>Signatures:</em> <strong>↓+P</strong> <strong>E=mc² Chalk Lob</strong>, <strong>→+P</strong> Rocket Punch, <strong>→+K</strong> Wheelie Burnout, <strong>Air ↑+P/K</strong> Wheelchair Turbo Thruster. <em>Super:</em> <strong>Twin-Piston Crush</strong>.</dd>
+<dt class="ink-only">Bored Guy</dt><dd class="ink-only">Unconventional Wildcard who NEVER smiles! <em>Signatures:</em> <strong>←+P</strong> <strong>DMV Judge Stamp (1–9)</strong> (9 unique verdicts; rolling <strong>9!</strong> rings the bell for a 12f blast-zone KO!), <strong>↓+Special / Special</strong> <strong>Take a Number</strong> (absorbs up to 3 projectiles across stocks into tickets #46–#48, then unleashes a guard-shattering <strong>NOW SERVING #48!</strong> blast!), <strong>↓+P</strong> <strong>Office Debris Flick</strong> (5-arc paperclip/staple/pen/plane!), <strong>Air ↑+P/K</strong> <strong>Going Up!</strong> frame-4 invincible elevator pop + umbrella glide! <em>Super:</em> <strong>DMV Judge Stamp</strong>.</dd>
+<dt class="ink-only">The Burglar</dt><dd class="ink-only">Bait-and-Punish thief stealing +8 Super Meter on whiff punishes! <em>Signatures:</em> <strong>↓+P</strong> <strong>Lobbed $ Money Bag</strong>, <strong>→+P</strong> Double-Heft Cash Sack Whip, <strong>↓+K</strong> Getaway Slide, <strong>Air ↑+P/K</strong> <strong>Grappling-Rope Tether</strong> (snaps directly to ledge!). <em>Super:</em> <strong>Wrecking-Ball Sack</strong>.</dd>
+</dl>
+<p><em>Classic Keyboard Fallback:</em> Arrows/WASD move, U/I/O or J/K/L attacks, Enter Start, P/Esc Pause.</p></dialog>
+<!--WW_SFX_BANK-->
+<!--WW_SCRIPTS-->
+</body></html>

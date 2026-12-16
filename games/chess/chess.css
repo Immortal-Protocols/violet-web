@@ -1,0 +1,33 @@
+.ch-scene{flex:1;display:flex;flex-direction:column;min-height:0;position:relative;font:400 16px/1.25 var(--fp-font-family-sans);color:#0b0a10}
+.ch-scene .st-head{min-height:58px;display:grid;place-items:center}
+.ch-scene .st-head-name{grid-column:1/-1}
+.ch-table{margin:auto 0;display:grid;gap:10px;padding-bottom:12px}
+.ch-wrap{isolation:isolate;margin:0 var(--fp-margin);aspect-ratio:1;position:relative}
+.ch-wrap>canvas,.ch-board{position:absolute;inset:0;width:100%;height:100%}
+.ch-board{display:grid;grid-template:repeat(8,minmax(0,1fr))/repeat(8,minmax(0,1fr));touch-action:none;user-select:none;-webkit-touch-callout:none}
+.ch-sq{border:0;padding:0;margin:0;color:#06050b;background:transparent;position:relative;cursor:pointer;border-radius:0;appearance:none;touch-action:none}
+.ch-sq[data-dark]{color:#fff}
+.ch-sq[data-from]::before,.ch-sq[data-to]::before{content:"";position:absolute;inset:3px;border:1.8px solid currentColor;pointer-events:none}
+.ch-sq[data-to][data-piece="."]::before{inset:40%;background:currentColor;opacity:.51;border:none;border-radius:50%}
+.ch-sq[data-to]:not([data-piece="."])::before{border-radius:50%;opacity:.6}
+.ch-sq[data-top]{z-index:2;overflow:visible;cursor:grabbing}
+.ch-sq[data-top] canvas{filter:drop-shadow(0 2px 1px #0004)}
+.ch-sq .ch-fig{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.ch-side{display:flex;align-items:center;gap:9px;padding:0 10px;margin:0 var(--fp-margin);min-height:48px;border-radius:16px;background:#f2f2f2}
+.ch-side .ch-fig{width:29px;height:29px}
+.ch-side b{font-weight:400}
+.ch-side span{font-size:13px;color:#626262}
+.ch-side time{font-size:14px;font-variant-numeric:tabular-nums;margin-left:auto}
+.ch-side i{display:block;border-radius:50%;width:7px;height:7px;border:1px solid #b2b2b2;margin-right:4px}
+.ch-side[data-turn] i{background:#101010;border-color:#101010}
+.ch-controls{padding:0 var(--fp-margin) 3px;display:grid;gap:var(--fp-seam);--fp-shape-key:19px;--fp-size-control-lg:63px}
+.ch-controls [data-level]{--fp-pad-md:4px;--fp-pad-lg:5px}
+.ch-pick{display:flex;gap:5px;justify-content:center;padding:10px}
+.ch-pick button{width:64px;aspect-ratio:1;border:none;background:#eee;border-radius:15px}
+.ch-pick canvas{width:100%;height:auto}
+
+.ch-sq .ch-fig{transform-origin:50% 82%}
+@media(prefers-reduced-motion:no-preference){
+ .ch-sq[data-from]:not([data-top]) .ch-fig{animation:piece-nod .88s ease-in-out infinite alternate}
+ @keyframes piece-nod{from{rotate:-4deg;translate:0 -2%}to{rotate:3deg;translate:0 -8%}}
+}

@@ -1,0 +1,11 @@
+{
+  "type": "module",
+  "name": "chesstable",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "build": "node build.mjs && node art/export.mjs",
+    "test": "node --test tests/*.mjs",
+    "start": "open ./Play.html"
+  }
+}

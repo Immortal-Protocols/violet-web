@@ -1,0 +1,29 @@
+.vg{box-sizing:border-box;position:absolute;inset:0;background:white;color:#111;padding:var(--studio-title-top,48px) 12px 22px;display:flex;flex-direction:column;text-align:center;gap:5px;font:400 15px/20px var(--fp-font-family-sans,system-ui)}
+.vg h2{font:inherit;font-size:17px;line-height:22px;margin:0}
+.vg button{border:none;padding:0;background:none;color:inherit;font:inherit;cursor:pointer;touch-action:manipulation}
+.vg button:disabled{opacity:1;cursor:default}
+.vg svg{overflow:visible;display:block;pointer-events:none}
+.vg-pen,.vg-win{stroke:currentColor;fill:none;stroke-width:7;stroke-linejoin:round;stroke-linecap:round}
+.vg-pen path+path{stroke-width:4;opacity:.53}
+.vg-board{width:310px;height:310px;position:relative;align-self:center;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);transform:rotate(-2deg)}
+.vg-board .vg-rules,.vg-win{position:absolute;inset:0;width:100%;height:100%;stroke-width:1.45}
+.vg-board .vg-rules path+path{stroke-width:.72;opacity:.44}
+
+.vg-board button{position:relative}
+.vg-board button:enabled:active{background:#f4f4f4;border-radius:45%}
+.vg-board button svg{width:90%;margin:auto;transform:rotate(var(--tilt))}
+.vg-score{margin:auto;display:flex;align-items:center;gap:28px}
+.vg-score div{display:flex;align-items:center;gap:7px}
+.vg-score svg{width:28px;height:28px;stroke-width:9}
+.vg-score output{font:300 40px/1 var(--studio-round,ui-rounded,system-ui);font-variant-numeric:tabular-nums}
+.vg p{margin:auto;color:#525252}
+.vg-pick{background:#f0f0f0;border-radius:23px;display:flex;height:56px;padding:4px;box-sizing:border-box}
+.vg-pick button{flex:1;border-radius:19px;color:#626262}
+.vg-pick button[aria-pressed=true]{background:white;color:#111}
+.vg .vg-new{height:63px;border-radius:19px;background:#080808;color:white}
+.vg .vg-new:active{background:#363636}
+@media(prefers-reduced-motion:no-preference){
+ .vg-board .vg-rules path{stroke-dasharray:1;animation:vg-line .27s ease-in-out var(--delay,.42s) both}
+ .vg-board .vg-rules path+path{animation-delay:calc(var(--delay) + .06s)}
+ @keyframes vg-line{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}

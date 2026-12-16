@@ -1,0 +1,10 @@
+[package]
+name = "highmoon"
+version = "1.9.0"
+edition = "2021"
+
+[dependencies]
+violet.workspace = true
+
+[features]
+proof = []

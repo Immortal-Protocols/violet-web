@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111a1b"><title>Breakwater — Breaker Pier Arcade</title>
+<style>
+:root{color-scheme:dark;--ink:#101719;--ivory:#f4eacf;--amber:#ffc552;--muted:#a7b4ac;--line:#354544}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;-webkit-tap-highlight-color:transparent}
+body{background:radial-gradient(ellipse at 50% 3%,#293738 0,#182426 40%,#11191a 78%);color:var(--ivory);font-family:'Arial Narrow','Helvetica Neue',Arial,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+button:focus-visible{outline:3px solid #fff0a7;outline-offset:3px}
+[hidden]{display:none!important}
+.cabinet{width:min(1060px,calc(100% - 48px));margin:0 auto;padding-top:clamp(12px,2.7vh,32px);padding-bottom:16px}
+.header{min-height:46px;display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid #687470;border-bottom:1px solid var(--line)}
+.location,.utility{display:flex;align-items:center}.location{gap:10px;white-space:nowrap;font-weight:850;font-size:13px;letter-spacing:.16em;text-transform:uppercase}
+.mark{width:34px;height:22px;fill:var(--amber)}.utility{gap:4px}
+.tool{padding:8px 10px;border:0;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:7px;color:#d6ddd2;font:700 10px/1.1 Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase}
+.tool:hover{background:#293734;color:white}.tool:disabled{opacity:.36;cursor:default}.tool svg{height:17px;width:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:square;stroke-linejoin:miter}
+#sound[aria-pressed=false] .waves{display:none}#sound[aria-pressed=true] .muteMark{display:none}
+.machine{position:relative;isolation:isolate;margin-top:13px;background:#172021;border:1px solid #4d5955;box-shadow:0 8px 32px #060c0d70}
+.screenRim{position:relative;background:#111819;padding:8px;box-shadow:inset 0 1px #68726b}
+.screen{position:relative;margin:auto;width:100%;aspect-ratio:16/9;overflow:hidden;background:#17282d;touch-action:none;isolation:isolate;outline:1px solid #040a0b}
+#arena{display:block;width:100%;height:100%;image-rendering:pixelated}
+.screen::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;background:repeating-linear-gradient(0deg,#140e090a 0 1px,transparent 1px 3px)}
+.menu{position:absolute;inset:0;z-index:2;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:5.1%;background:linear-gradient(#0c19244f 0%,#17222d1c 51%,transparent 70%)}
+.marquee{display:block;width:81%;height:auto;overflow:visible;filter:drop-shadow(0 3px 0 #483432) drop-shadow(0 5px 0 #18212b)}
+.start{margin-top:2.6%;display:inline-flex;align-items:center;gap:15px;justify-content:center;min-height:41px;padding:9px 21px;background:#ffcc61;color:#202322;border:2px solid #fff1bd;box-shadow:0 3px 0 #b16234,0 6px 0 #202728;font:bold 13px/1 Arial,sans-serif;text-transform:uppercase;letter-spacing:.13em}
+.start:hover{background:#ffe296}.start:active{transform:translateY(2px);box-shadow:0 2px #70492f}
+.triangle{width:0;height:0;border-top:5px solid transparent;border-bottom:5px solid transparent;border-left:8px solid currentColor}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;background:#0c1519a8;z-index:3}.panel{text-align:center;padding:14px 23px 22px;min-width:230px;background:#152020;border-top:3px solid var(--amber);box-shadow:0 5px #0a1316}
+.panel h1,.panel h2{margin:0;font:italic 900 clamp(24px,3.8vw,47px)/1.1 'Arial Black',Arial,sans-serif;letter-spacing:-.06em;text-transform:uppercase}
+.panel .start{margin-top:16px}.panel small{display:block;margin:7px 0 2px;color:#e3d5b7;font:700 10px Arial;letter-spacing:.15em;text-transform:uppercase}
+.deck{position:relative;z-index:4;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px clamp(18px,4vw,55px) 14px;background:repeating-linear-gradient(115deg,#ffffff02 0 1px,transparent 1px 5px),linear-gradient(#293738,#233031 56%,#1b2829);border-top:1px solid #67716b;box-shadow:inset 0 -3px #101a1c;user-select:none;-webkit-user-select:none}
+.deck:before,.deck:after{content:"";position:absolute;top:9px;width:5px;height:5px;border-radius:50%;background:linear-gradient(135deg,#77817a 35%,#152023 36% 63%,#77817a 64%);box-shadow:0 1px 2px #071112}.deck:before{left:9px}.deck:after{right:9px}
+.stickArea,.buttons{display:flex;align-items:center;gap:18px}
+.pad{position:relative;touch-action:none;width:90px;height:90px;border-radius:50%;background:#152021;box-shadow:0 1px 0 #63706a,inset 0 3px 4px #0b1416;flex:none}
+.cross,.cross:before{position:absolute;inset:8% 32%;background:#4b5958;box-shadow:inset 0 2px #97a09a,inset 0 -4px #263233}.cross:before{content:"";inset:0;transform:rotate(90deg)}.hub{position:absolute;left:37%;top:37%;width:26%;height:26%;border-radius:50%;background:radial-gradient(circle at 40% 30%,#64716b,#485451 70%);box-shadow:0 1px 2px #283330}
+.dir{position:absolute;width:24%;height:24%;display:grid;place-items:center;color:#d7daca;font:bold 15px Arial;pointer-events:none}.dir.l{left:7%;top:38%}.dir.r{right:7%;top:38%}.dir.u{top:6%;left:38%}.dir.d{bottom:8%;left:38%}.dir.l:after,.dir.r:after,.dir.u:after,.dir.d:after{content:"";border:5px solid transparent}.dir.l:after{border-right-color:currentColor;margin-left:-5px}.dir.r:after{border-left-color:currentColor;margin-right:-5px}.dir.u:after{border-bottom-color:currentColor;margin-top:-6px}.dir.d:after{border-top-color:currentColor;margin-bottom:-6px}.dir.held{color:#ffca5b}
+.padLabel,.capLabel{color:#ece6d0;font:800 11px Arial,sans-serif;text-transform:uppercase;letter-spacing:.1em}
+.padLabel span,.capLabel small{display:block;margin-top:5px;color:#a6b2ab;font:700 9px/1 Arial,sans-serif;letter-spacing:.1em}
+.buttons{gap:clamp(12px,2.5vw,27px)}.action{padding:0;display:flex;align-items:center;gap:9px;border:0;background:transparent;text-align:left;touch-action:none}
+.cap{width:52px;height:52px;flex:none;display:grid;place-items:center;border:4px solid #111d1e;border-radius:50%;color:#382c21;background:linear-gradient(135deg,#ffe5a0,#e6a13e);box-shadow:0 1px 1px #788079,inset 0 2px #ffebad,inset 0 -5px #ac702c;font:italic 900 18px 'Arial Black',Arial,sans-serif}
+.action[data-action=kick] .cap{background:linear-gradient(135deg,#ffac74,#dd7852);box-shadow:0 1px 1px #788079,inset 0 2px #ffd0a1,inset 0 -5px #9c4939}
+.action[data-action=special] .cap{background:linear-gradient(135deg,#a3e4d5,#65ad9f);box-shadow:0 1px 1px #788079,inset 0 2px #d0f5e8,inset 0 -5px #3b756d}
+.action.held .cap{transform:translateY(2px);filter:brightness(.86)}
+.footer{display:flex;align-items:center;justify-content:space-between;margin-top:11px;color:#a3b2ab;font:700 10px/1.3 Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase}
+.footer .side{display:inline-flex;align-items:center;gap:7px}.led{width:6px;height:6px;background:#81c6af;border-radius:50%}.footer strong{color:#d1d7cb}
+dialog{color:var(--ivory);background:#192726;border:1px solid #7a8070;border-top:4px solid var(--amber);width:min(435px,calc(100vw - 32px));padding:21px;box-shadow:0 12px 50px #050a0b90}
+dialog::backdrop{background:#091214bb}.sheetTop{display:flex;justify-content:space-between;align-items:center}.sheetTop h2{font:italic 900 28px/1 Arial,sans-serif;letter-spacing:-.055em;text-transform:uppercase;margin:0}
+#closeMoves{border:1px solid var(--line);width:35px;height:35px;background:#253332;font-size:20px}.sheet p{font:14px/1.4 Arial,sans-serif;color:#d3d6c8}
+.moves{margin:16px 0 0;display:grid;grid-template-columns:auto minmax(0,1fr);font:13px/1.4 Arial,sans-serif}.moves dt,.moves dd{padding:8px 0;border-top:1px solid var(--line);margin:0}.moves dt{font-weight:800;color:#ffda8b;padding-right:14px}.moves dd{color:#e4e6d9}
+@media(min-width:851px){.cabinet{width:min(1060px,calc(100vw - 48px),calc((100svh - 209px)*1.7778 + 18px));min-width:min(720px,calc(100vw - 48px))}}
+@media(max-width:850px){.cabinet{width:calc(100% - 24px)}.action{flex-direction:column;gap:5px}.capLabel small{display:none}.deck{padding:12px 22px}.padLabel{font-size:10px}}
+@media(max-width:580px) and (orientation:portrait){body{background:#182526}.cabinet{width:100%;padding-top:max(7px,env(safe-area-inset-top))}.header{padding:0 10px;min-height:48px;border-top:0}.location{gap:6px;font-size:11px;letter-spacing:.11em}.mark{width:26px}.tool{padding:8px}.tool span{display:none}.machine{margin:5px 0 0;border-left:0;border-right:0}.screenRim{padding:3px}.menu{padding-top:4%}.marquee{width:85%}.start{min-height:34px;font-size:10px;padding:7px 13px;gap:10px}.deck{padding:19px 13px;min-height:148px;gap:6px}.stickArea,.buttons{gap:6px}.pad{width:104px;height:104px}.padLabel{display:none}.cap{width:50px;height:50px}.capLabel{font-size:9px}.footer{margin:13px 12px;font-size:9px}.panel{min-width:170px;padding:10px 13px 14px}.panel .start{margin-top:9px}.action[data-action=kick]{margin-top:-16px}.action[data-action=special]{margin-top:-30px}}
+@media(orientation:landscape) and (max-height:550px){body{overflow:hidden;background:#131e20}.cabinet{width:100%;padding:0;margin:0;min-width:0;height:100vh;height:100dvh;display:flex;flex-direction:column}.header{min-height:35px;height:35px;flex:none;padding:0 max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));border:none}.location{font-size:10px}.mark{width:25px}.tool{padding:5px 8px;font-size:9px}.tool svg{height:14px;width:14px}.machine{margin:0;flex:1;min-height:0;border:0;background:#152122;box-shadow:none}.screenRim{height:100%;padding:0;display:flex;align-items:center;background:linear-gradient(135deg,#293838,#182829);box-shadow:none}.screen{width:auto;height:100%;max-width:100%;aspect-ratio:16/9}.deck{position:absolute;inset:0;display:block;padding:0;pointer-events:none;background:none;border:none;box-shadow:none;z-index:2}.deck:before,.deck:after,.padLabel,.footer{display:none}.stickArea,.buttons{position:absolute;bottom:8%;pointer-events:auto}.stickArea{left:max(5px,env(safe-area-inset-left))}.buttons{right:max(6px,env(safe-area-inset-right));width:116px;height:106px;display:block}.pad{width:94px;height:94px;background:#142021dd}.action{position:absolute;gap:0;min-width:51px;min-height:50px}.action .capLabel{background:#182324cc;font-size:8px;letter-spacing:.05em;line-height:10px;padding:0 2px;margin-top:-1px}.cap{width:45px;height:45px;font-size:14px}.action[data-action=punch]{left:0;top:48px}.action[data-action=kick]{left:41px;top:0}.action[data-action=special]{right:0;top:57px}.menu{padding-top:4%}.start{min-height:33px;font-size:11px}.machine[data-phase=attract] .deck,.machine[data-phase=paused] .deck,.machine[data-phase=matchover] .deck{visibility:hidden}.sheet{max-height:94dvh}.moves dt,.moves dd{padding:4px 0}}
+@media(max-width:580px) and (orientation:portrait){body{display:flex;min-height:100vh;min-height:100svh;align-items:center;background:radial-gradient(ellipse at 50% 45%,#2b3a3b,#152022 75%)}.cabinet{padding:0 0 max(12px,env(safe-area-inset-bottom))}.header{border-top:1px solid var(--line)}.tool{min-width:39px;min-height:43px}.deck{min-height:clamp(148px,22svh,190px)}.cap{width:clamp(47px,14.7vw,60px);height:clamp(47px,14.7vw,60px)}}
+@media(pointer:coarse){button{touch-action:manipulation}.action,.pad{touch-action:none}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style></head><body>
+<main class="cabinet"><header class="header">
+<div class="location"><svg class="mark" aria-hidden="true" viewBox="0 0 39 24"><path d="M0 22 12 2h7L7 22zm11 0L23 2h7L18 22zm11 0 12-20h5L27 22z"/></svg><span>Breaker Pier Arcade</span></div>
+<nav class="utility" aria-label="Game settings">
+<button class="tool" id="sound" type="button" aria-label="Mute sound" aria-pressed="true" title="Sound (M)"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M3 8h3l5-4v12l-5-4H3z"/><path class="waves" d="M14 7q3 3 0 6m2-9q6 6 0 12"/><path class="muteMark" d="m14 8 4 5m0-5-4 5"/></svg><span>Sound</span></button>
+<button class="tool" id="pause" type="button" aria-label="Pause game" disabled title="Pause (P)"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M6 4v12m7-12v12" stroke-width="3"/></svg><span>Pause</span></button>
+<button class="tool" id="help" type="button" aria-label="Move list" title="Move list"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M6 5h11M6 10h11M6 15h11M2 5h1M2 10h1M2 15h1"/></svg><span>Moves</span></button>
+<button class="tool" id="full" type="button" aria-label="Toggle fullscreen" title="Fullscreen"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M3 8V3h5m4 0h5v5m0 4v5h-5m-4 0H3v-5"/></svg></button>
+</nav></header>
+<section class="machine" id="machine" data-phase="attract" aria-label="Breakwater fighting game"><div class="screenRim"><div class="screen">
+<canvas id="arena" width="384" height="216" aria-label="Breakwater fighting arena"></canvas>
+<div class="menu" id="menu"><!--WORDMARK--><button class="start" type="button" id="start"><i class="triangle" aria-hidden="true"></i>Start fight</button></div>
+<div class="overlay" id="paused" hidden><div class="panel"><h2>Paused</h2><button type="button" class="start" id="resume">Resume fight</button></div></div>
+<div class="overlay" id="ended" hidden><div class="panel"><small>Match result</small><h2 id="result"></h2><button type="button" class="start" id="rematch">Rematch</button></div></div>
+</div></div>
+<div class="deck" aria-label="Touch controls">
+<div class="stickArea"><div class="pad" id="pad" role="group" aria-label="Eight-way directional pad. Slide up to jump, down to crouch, and sideways to walk."><i class="cross"></i><i class="hub"></i><i class="dir l" data-dir="left"></i><i class="dir r" data-dir="right"></i><i class="dir u" data-dir="up"></i><i class="dir d" data-dir="down"></i></div><div class="padLabel">Move<span>WASD / Arrows</span></div></div>
+<div class="buttons">
+<button type="button" class="action" data-action="punch" aria-label="Punch (J)"><span class="cap">J</span><span class="capLabel">Punch</span></button>
+<button type="button" class="action" data-action="kick" aria-label="Kick (K)"><span class="cap">K</span><span class="capLabel">Kick</span></button>
+<button type="button" class="action" data-action="special" aria-label="Flare (L)"><span class="cap">L</span><span class="capLabel">Flare</span></button>
+</div></div></section>
+<footer class="footer"><span class="side"><i class="led" aria-hidden="true"></i><span id="status" aria-live="polite">Ready to play</span></span><span><strong>1 player</strong> &nbsp;/&nbsp; First to two</span></footer>
+</main>
+<dialog id="moves" class="sheet" aria-labelledby="movesTitle"><div class="sheetTop"><h2 id="movesTitle">Move list</h2><button type="button" id="closeMoves" aria-label="Close move list">×</button></div>
+<p>Play as Vela against Brass. Win two rounds to take the match.</p>
+<dl class="moves"><dt>Move</dt><dd>Slide on the pad, use WASD or the arrow keys. Up jumps. Down crouches.</dd><dt>Guard</dt><dd>Hold away from Brass. Hold down and away to block low kicks.</dd><dt>Punch · J</dt><dd>Quick jab. Punch while crouching or airborne to change its height.</dd><dt>Kick · K</dt><dd>Longer reach. Crouch for a sweep or jump in with an aerial kick.</dd><dt>Flare · L</dt><dd>Fire a bolt for one meter segment. You can also roll down, down-forward, forward and punch.</dd><dt>Pause</dt><dd>Press P or Escape, or tap the pause button.</dd></dl></dialog>
+<script>/*__ART__*/</script><script>/*__ENGINE__*/</script><script>/*__SHELL__*/</script></body></html>

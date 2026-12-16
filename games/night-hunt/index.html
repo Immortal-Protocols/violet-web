@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>High Moon · Night Hunt</title>
+  <link rel="stylesheet" href="../browser.css">
+
+</head>
+<body>
+  <main class="os-screen os-in-app"><div class="os-app" data-app="highmoon"></div></main>
+  <script type="module">
+    import {mount} from '../browser.js'
+    import {highmoon} from './moon/index.js'
+    mount(highmoon)
+  </script>
+</body>
+</html>

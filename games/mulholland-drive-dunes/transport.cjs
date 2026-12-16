@@ -1,0 +1,74 @@
+const { chromium } = require('playwright')
+const { pathToFileURL } = require('node:url')
+const { resolve } = require('node:path')
+const assert = require('node:assert/strict')
+;(async () => {
+  const b = await chromium.launch({
+    channel: 'chrome',
+    headless: true,
+    args: ['--enable-gpu', '--ignore-gpu-blocklist'],
+  })
+  try {
+    const p = await b.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
+    const errors = []
+    p.on('pageerror', (e) => errors.push(e.message))
+    await p.addInitScript(() => {
+      window.runningMixes = 0
+      const Context = window.AudioContext
+      window.AudioContext = class extends Context {
+        constructor(...args) {
+          super(...args)
+          window.runningMixes++
+          window.soundEngine = this
+          this.scheduled = 0
+        }
+        createBufferSource() {
+          const v = super.createBufferSource(),
+            fn = v.start.bind(v)
+          v.start = (...args) => {
+            if (v.buffer?.sampleRate === 22050 && args[0] > 0) this.scheduled++
+            fn(...args)
+          }
+          return v
+        }
+      }
+    })
+    await p.goto(pathToFileURL(resolve('crossfire-test.html')).href)
+    await p.waitForFunction(() => window.md?.state.mode === 'intro')
+    const state = () =>
+      p.evaluate(() => [
+        md.state.mode,
+        soundEngine.state,
+        window.runningMixes,
+        soundEngine.scheduled,
+        md.state.stats.stars,
+        md.state.distance,
+      ])
+    await p.touchscreen.tap(87, 482)
+    await p.waitForFunction(() => md.state.time > 2)
+    const start = await state()
+    assert(start[3] > 10)
+    await p.keyboard.press('p')
+    await p.waitForFunction(() => soundEngine.state === 'suspended')
+    const paused = await state()
+    assert.equal(paused[0], 'paused')
+    await p.waitForTimeout(180)
+    assert.deepEqual(await state(), paused)
+    await p.touchscreen.tap(322, 594)
+    await p.waitForFunction(() => soundEngine.state === 'running' && md.state.mode === 'play')
+    await p.waitForFunction((n) => soundEngine.scheduled > n + 7, paused[3])
+    const again = await state()
+    await p.evaluate(() => md.finish(false))
+    await p.waitForFunction(() => soundEngine.state === 'suspended')
+    await p.waitForTimeout(480)
+    await p.touchscreen.tap(270, 591)
+    await p.waitForFunction((n) => md.state.mode === 'play' && soundEngine.scheduled > n + 16, again[3])
+    const restart = await state()
+    assert.equal(restart[2], 1)
+    assert.equal(restart[4], 1)
+    assert.deepEqual(errors, [])
+    console.log('Transport ok', JSON.stringify([start, paused, again, restart]))
+  } finally {
+    await b.close()
+  }
+})()
