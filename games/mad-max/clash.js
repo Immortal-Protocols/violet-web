@@ -23,6 +23,7 @@ import { vehicleFire } from './embers.js'
 import { flashMesh, strike } from './cels.js'
 import { strobes } from './strobes.js'
 import { fireTrail } from './firebrand.js'
+import { scrape } from './rub.js'
 import { burst, smoke, simulateFX } from './effects.js'
 import { scatter, buckle, shearWheel, stepScrap } from './scrap.js'
 import { trailer } from './fleet.js'
@@ -233,6 +234,7 @@ export function clash(h, pack, wear) {
     const approach = dx * nx + dz * nz
     const along = dx * nz - dz * nx,
       friction = abs(along)
+    if (side && approach > -0.8) scrape(a, b, nx, nz, friction)
     separate(A, B, hit, weightA, weightB)
     const grind = side && friction > 2.1
     contactSound(a, b, nx, nz, approach, friction, side, depth)

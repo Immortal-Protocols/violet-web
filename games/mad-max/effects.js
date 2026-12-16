@@ -1,4 +1,5 @@
 import { level } from './sand.js'
+import { stepSparks } from './rub.js'
 import { puff } from './windtrail.js'
 import { Build, T, scene, mesh, PI, TAU, abs, cos, sin, hypot, rng, max, min, clamp, pick } from './core.js'
 const rand = rng(240),
@@ -49,6 +50,7 @@ export function smoke(x, y, z, vx, vz, dark = false) {
   })
 }
 export function simulateFX(dt, clear = false) {
+  stepSparks(dt,clear)
   for (let i = pool.length - 1; i >= 0; i--) {
     let o = pool[i]
     o.t -= dt

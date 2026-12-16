@@ -1,4 +1,5 @@
 import { Build, T, mesh, group, sin, cos, TAU, clamp, PI } from './core.js'
+import { torchMesh, expose } from './cels.js'
 import { coal, steel, salt, brass, chrome, signs } from './hardware.js'
 
 // A slung player at the front of the sound truck. All dimensions here
@@ -148,6 +149,10 @@ export function solo(shell) {
     axe = mesh(geo[4], torso)
   belt.name = 'Suspended guitarist'
   axe.name = 'Ivory electric'
+  const fire = torchMesh(axe)
+  fire.name = 'Guitar flame'
+  fire.position.set(-1.5, 0.086, -0.017)
+  fire.visible = false
   head.position.set(0, 0.656, -0.086)
   belt.scale.setScalar(1.29)
   const sides = signs.map((s) => {
@@ -200,6 +205,23 @@ export function solo(shell) {
       0.17 * sin(phase * 0.5),
     )
     axe.rotation.set(-0.096, 0.091 * swing, -0.53 - 0.176 * cos(phase * 0.5) - 0.09 * hit + 0.73 * drop)
+    // A short lick alternating with a long accent every two bars.
+    const bar = (beat + (intro ? 6.55 : 2.55)) % 16
+    const age = bar % 8
+    const length = bar < 8 ? 1.58 : 1.02
+    const lick = dead ? 0 : clamp(age * 6) * clamp((length - age) * 1.65)
+    // Start hoisting the neck before ignition, then settle after the flare.
+    const lift = (age + 0.49) % 8
+    if (!dead)
+      axe.rotation.z -= 0.54 * Math.sin(0.5 * PI * clamp(lift / 0.66)) * clamp((length + 1.05 - lift) / 0.84)
+    fire.visible = lick > 0
+    if (fire.visible) {
+      expose(fire, t, 5)
+      const reach = (bar < 8 ? 0.82 : 0.59) * lick * (1 + 0.09 * sin(phase * 2))
+      fire.rotation.set(0, 1.43 + 0.12 * swing, -0.13 + 0.15 * age, 'ZYX')
+      fire.scale.setScalar(0.58 * Math.sqrt(lick))
+      fire.scale.z = reach
+    }
     axe.position.set(0.21, 0.097 + 0.029 * hit, -0.33)
     for (const { s, leg, cable, high, shoulder, a, b, hand } of sides) {
       leg.rotation.set(

@@ -482,13 +482,14 @@ vec3 guide(vec3 c,vec2 uv){
  float glow=beacon.z*(1.-.71*density);
  float r=length(p);
  if(r>.21)return c;
- float core=1.-smoothstep(.002,.0065,r);
- float streak=exp(-abs(p.x)*630.-abs(p.y)*14.)*(1.-smoothstep(.095,.204,abs(p.y)));
+ float breath=.84+.19*beacon.z;
+ float core=1.-smoothstep(.002,.0065*breath,r);
+ float streak=exp(-abs(p.x)*630.-abs(p.y)*14./breath)*(1.-smoothstep(.095,.204,abs(p.y)));
  float flare=exp(-abs(p.y)*890.-abs(p.x)*52.);
  float ring=exp(-abs(r-.008)*460.);
  vec3 dusk=vec3(.57,.22,.05);
  c=mix(c,dusk,.64*exp(-r*53.)*glow);
- c+=vec3(1.,.58,.18)*glow*(.66*exp(-r*48.)+.15*ring);
+ c+=vec3(1.,.58,.18)*glow*(.66*exp(-r*48./breath)+.15*ring);
  return mix(c,vec3(1.,.993,.905),clamp((.93*core+.76*flare+.87*streak)*glow+.64*beacon.w*core,0.,1.));
 }
 float eyeDepth(vec2 u){

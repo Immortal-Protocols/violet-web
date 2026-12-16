@@ -46,6 +46,15 @@ const controls = require('./controls.cjs')
         if (md.uni.ochre.value !== 1 || md.uni.twilight.value !== 0) throw Error('Incorrect garage sky')
       }
       md.select(1)
+      const guitar = md.hero.root.getObjectByName('Guitar flame')
+      const fireCells = new Set()
+      let rests = 0
+      for (let i = 0; i < 52; i++) {
+        md.idle(1 / 16)
+        if (guitar.visible) fireCells.add(guitar.geometry.uuid)
+        else rests++
+      }
+      if (fireCells.size < 5 || !rests) throw Error('Missing guitar accent or rest')
       const before = md.hero.wheels[0].m.rotation.x
       const sand = md.scene.getObjectByName('Suspended sand')
       if (!sand.visible || sand.count > sand.instanceMatrix.count) throw Error('Invalid convoy dust')
@@ -73,6 +82,8 @@ const controls = require('./controls.cjs')
       const flashes = new Set()
       let peak = 0,
         streaks = 0
+      const sparks = md.scene.getObjectByName('Wheel sparks')
+      let chips = 0
       let skyAtFive,
         airborne = false,
         flash = false
@@ -94,6 +105,9 @@ const controls = require('./controls.cjs')
             ))
         )
           throw Error('Pack did not enter behind at two seconds')
+        chips = Math.max(chips, sparks.count)
+        if (tick < 239 && sparks.count) throw Error('Sparks before contact')
+        if (sparks.count > sparks.instanceMatrix.count) throw Error('Spark budget exceeded')
         if (tick === 599) skyAtFive = md.uni.ochre.value
         if (tick % 2 === 0) {
           md.view(1 / 60)
@@ -120,6 +134,7 @@ const controls = require('./controls.cjs')
       }
       for (let i = 0; i < 120 * 2; i++) md.advance()
       md.view(1 / 60)
+      if (!chips) throw Error('Missing wheel sparks')
       if (!airborne || !(md.state.stats.evaded + md.state.stats.landings)) throw Error('No completed vault')
       if (!(md.uni.gale.value > 0.1 && md.uni.gale.value < 0.45)) throw Error('Storm not approaching')
       for (let i = 0; i < 120 * 8; i++) {
@@ -185,6 +200,8 @@ const controls = require('./controls.cjs')
       return {
         vehicles: md.lineup.length,
         poses: poses.size,
+        guitarCells: fireCells.size,
+        wheelSparks: chips,
         flashPoses: flashes.size,
         peak,
         streaks,

@@ -21,11 +21,32 @@ async function check(engine) {
     await page.goto(pathToFileURL(resolve('crossfire-test.html')).href + '#capture')
     await page.waitForFunction(() => !!window.md)
     await page.evaluate(() => document.fonts.ready)
-    const title = await page.locator('#run').innerText()
-    assert.equal(title.toLowerCase(), 'rescue')
-    await page.locator('#run').tap()
-    assert.equal(await page.evaluate(() => md.rescuing), false)
-    await page.locator('#run').tap()
+    assert(await page.locator('#run').isHidden())
+    await page.locator('#help').tap()
+    await page.waitForFunction(() => getComputedStyle(document.getElementById('objective')).opacity === '1')
+    assert.equal((await page.locator('#objective').innerText()).toLowerCase(), 'save the chicks')
+    assert(
+      await page.evaluate(() => {
+        md.view(0)
+        const star = md.uni.beacon.value
+        const height = star.y
+        let low = star.z,
+          high = star.z
+        for (let i = 0; i < 16; i++) {
+          for (let j = 0; j < 16; j++) md.advance()
+          md.view(16 / 120)
+          if (document.getElementById('bearing').hidden === false || Math.abs(star.y - height) > 0.001)
+            throw Error('Beacon lost horizon')
+          low = Math.min(low, star.z)
+          high = Math.max(high, star.z)
+        }
+        for (let i = 0; i < 190; i++) md.advance()
+        if (document.querySelector('#hud[data-objective]')) throw Error('Distance hidden after launch')
+        md.pause()
+        return md.rescuing && low > 0.1 && high - low > 0.4
+      }),
+    )
+    await page.locator('#garage').tap()
     await page.touchscreen.tap(60, 729)
     const wrongWay = await page.evaluate(() => {
       md.press(-1)
@@ -128,7 +149,6 @@ async function check(engine) {
     assert.equal(result.light, 0)
     assert.equal(result.score, '')
     assert.deepEqual(result.retry, ['play', 0, true, 1])
-    await page.locator('#garage').tap()
     await page.locator('#run').tap()
     const endless = await page.evaluate(() => {
       md.begin()

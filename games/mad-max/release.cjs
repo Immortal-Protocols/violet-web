@@ -27,7 +27,7 @@ const assert = require('node:assert/strict')
       })
       await p.goto(pathToFileURL(path.resolve('index.html')).toString())
       await p.waitForFunction(
-        () => document.querySelector('#help').innerText.toLowerCase().includes('tap'),
+        () => document.querySelector('#help').innerText.toLowerCase().includes('play'),
         null,
         { timeout: 17000 },
       )

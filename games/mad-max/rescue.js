@@ -96,7 +96,6 @@ export function rescue() {
     return error * (1 - Math.exp(-dt * (0.86 + 1.9 * near))) * clamp(3 * (1 - Math.abs(error) / reach))
   }
   function cue(t) {
-    if (t < 3.5) return 'Get both women to the light'
     if (t < run.until) return run.notice
     if (run.remaining < 90) return 'Almost there'
     return ''

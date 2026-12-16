@@ -268,10 +268,13 @@
       #end[data-wreck] {width:39cqw;justify-content:center;padding:0}
     }
     #health {position:absolute;pointer-events:none;top:max(4.9cqh,calc(env(safe-area-inset-top) + 7px));width:min(53cqw,61cqh,332px);aspect-ratio:224/34;left:50%;transform:translateX(-50%)}
-    #help {margin-top:1.1cqh;letter-spacing:.061em}
-    #run {position:absolute;right:var(--turn-right);top:max(2.5cqh,env(safe-area-inset-top));padding:6px 7px;font-size:min(4.54cqw,2.8cqh);letter-spacing:.055em}
-    main:has(.madmax-turn) #run {right:calc(var(--turn-right) + 46px)}
-    #run::after {content:' ›';font:700 1.1em/1 Arial}
+    #help {margin-top:.65cqh;padding:0 1em;letter-spacing:.08em;font-size:clamp(20px,min(7cqw,4cqh),38px)}
+    #options {display:flex;gap:5cqw;align-items:baseline}
+    #run {font-size:min(5cqw,3.4cqh)}
+    #objective {position:absolute;left:50%;transform:translateX(-50%);bottom:max(5cqh,env(safe-area-inset-bottom),18px);pointer-events:none;font-size:clamp(22px,min(7.8cqw,4.2cqh),42px);letter-spacing:.045em}
+    #objective {opacity:0;transition:opacity .2s}
+    #hud[data-objective] #panel,#hud[data-objective] #status {opacity:0}
+    #hud.on[data-objective]+#objective,#hud:not([data-objective]) :is(#panel,#status) {opacity:1;transition:opacity .24s .16s}
     #intro #best {top:calc(max(2.5cqh,env(safe-area-inset-top)) + 32px);font-size:min(3.72cqw,2.32cqh);min-height:1em}
     #bearing {position:absolute;top:28%;pointer-events:none;color:white;font:700 clamp(26px,7cqw,42px)/1 Arial;text-shadow:0 1px 3px #180f0b,0 0 9px #ffb349;transform:translateY(-50%)}
     #end[data-safe] {justify-content:flex-end;padding-bottom:max(4cqh,env(safe-area-inset-bottom))}
@@ -279,7 +282,7 @@
     #end[data-safe] #info:empty,#end[data-safe] #record:empty {display:none}
     #intro:not(.on) button,#end:not(.on) button {visibility:hidden}
     @media (orientation:landscape) {
-      html.desktop:not(.upright) #sky,html.desktop:not(.upright) #run {top:max(8px,calc(1.5vh + 1px))}
+      html.desktop:not(.upright) #sky {top:max(8px,calc(1.5vh + 1px))}
       html.desktop:not(.upright) #sky {left:calc(2vw + 56px)}
       html.desktop:not(.upright) main {--turn-right:max(2vw,env(safe-area-inset-right),9px)}
       html.desktop:not(.upright) .madmax-turn {top:max(8px,calc(1.5vh + 1px))}
@@ -304,9 +307,8 @@
         <span>Armor<span role="meter" id="armor" aria-label="Armor" aria-valuemin="0" aria-valuemax="5"><span></span><span></span></span></span>
       </div>
       <button type="button" id="sky" aria-label="Change start time"></button>
-      <button type="button" id="run" aria-label="Switch between Rescue and Endless"></button>
       <p id="best"></p>
-      <p id="help">Loading MAD MAX</p>
+      <button type="button" id="help" disabled>Loading MAD MAX</button>
     </section>
 
     <span id="bearing" aria-hidden="true" hidden></span>
@@ -315,12 +317,13 @@
       <div id="panel"><span id="street"></span><span id="score"></span></div>
       <div id="status"></div>
     </section>
+    <p id="objective">Save the chicks</p>
     <section id="end" aria-live="polite">
       <h2 id="result"></h2>
       <p id="record"></p>
       <p id="info"></p>
       <p id="again"></p>
-      <button type="button" id="garage">Change vehicle</button>
+      <div id="options"><button type="button" id="garage">Change vehicle</button><button type="button" id="run"></button></div>
     </section>
     </main>
     <script>

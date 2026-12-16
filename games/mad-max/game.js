@@ -261,7 +261,7 @@ function reset(retry = false) {
   mission.reset()
   home.hide()
   $('end').removeAttribute('data-safe')
-  $('run').textContent = rescuing ? 'Rescue' : 'Endless'
+  $('run').textContent = rescuing ? 'Switch to Endless' : 'Switch to Rescue'
   $('best').style.display = rescuing ? 'none' : ''
   ravine.reset()
   whirl.reset()
@@ -332,7 +332,8 @@ function reset(retry = false) {
   if (!retry) motorcade.open(hero)
   next = 2
   mode = 'intro'
-  $('help').textContent = 'Tap left or right to drift'
+  $('help').disabled = false
+  $('help').textContent = rescuing ? 'Play' : 'Play Endless'
   $('sky').textContent = night ? 'Night run' : 'Day run'
   $('vehicle').textContent = lineup[idx][1]
   for (const trait of ['speed', 'armor']) {
@@ -507,7 +508,9 @@ $('garage').onclick = () => {
   audioStop()
   select(idx)
 }
+$('help').onclick = begin
 $('run').onclick = () => {
+  audioStop()
   rescuing = !rescuing
   select(idx)
 }
@@ -1055,6 +1058,7 @@ function label(id, value) {
 function display() {
   label('score', (rescuing ? Math.ceil(mission.remaining) : floor(distance)) + ' M')
   label('street', rescuing ? 'Haven' : lineup[idx][1])
+  $('hud').toggleAttribute('data-objective', rescuing && time < 3.5)
   const direction = rescuing ? mission.cue(time) : ''
   let cue = ''
   if (stopped > stallWarning) cue = 'Stalled   Turn to break free'

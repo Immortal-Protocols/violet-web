@@ -189,22 +189,26 @@ export function refuge() {
       corner.hidden = true
       return
     }
-    // Lift the distant light above the dune crests. Blend down onto the
-    // physical lantern as the last ridge falls away.
+    // Far away, keep a fixed horizon and field of view independent of
+    // suspension pitch and pursuit zoom. Resolve onto the real lamp up close.
     const relative = wrap(run.bearing - camA)
-
-    camera.updateMatrixWorld()
-    point.set(haven.x, tower.position.y + 18.51 + Math.max(0, d - 110) * 0.075, haven.z).project(camera)
     const behind = Math.abs(relative) > Math.PI * 0.5
-    const u = behind ? (relative > 0 ? 1 : 0) : point.x * 0.5 + 0.5
-    const v = clamp(0.5 + 0.5 * point.y, 0.44, 0.814 + 0.15 * (1 - smooth((d - 70) / 155)))
+    const far = smooth((d - 105) / 205)
+    const bearingX = 0.5 + (Math.tan(clamp(relative, -1.53, 1.53)) * 0.86) / Math.max(0.92, camera.aspect)
+    camera.updateMatrixWorld()
+    point.set(haven.x, tower.position.y + 18.51, haven.z).project(camera)
+    const u = behind ? (relative > 0 ? 1 : 0) : mix(0.5 + point.x * 0.5, bearingX, far)
+    const v = mix(clamp(0.5 + 0.5 * point.y, 0.44, 0.814 + 0.15 * (1 - smooth((d - 70) / 155))), 0.799, far)
     const off = behind || u < 0.035 || u > 0.965
     const x = clamp(u, 0.044, 0.956)
-    const pulse = 0.5 + 0.5 * cos(t * 3.22)
+    const pulse = 0.5 + 0.5 * cos(t * 3.06)
+    const swell = 0.72 + 0.28 * cos(t * 1.37 + 0.3)
+    const brightness = 0.49 + 0.35 * pulse + 0.55 * swell * pulse ** 4
     const fade = off ? 1 : 0.18 + 0.82 * smooth((d - 26) / 50)
-    uni.beacon.value.set(x, off ? 0.686 : v, (0.74 + 0.26 * pulse) * (off ? 0.48 : fade), off ? 0.36 : fade)
+    uni.beacon.value.set(x, v, brightness * (off ? 0.48 : fade), off ? 0.36 : fade)
     if (corner.hidden === off) corner.hidden = !off
     if (off) {
+      corner.style.top = (100 * (1 - v)).toFixed(1) + '%'
       const right = u > 0.5
       if (corner.textContent === (right ? '›' : '‹')) return
       corner.textContent = right ? '›' : '‹'
