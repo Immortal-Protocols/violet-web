@@ -18,7 +18,7 @@ const assert = require('node:assert/strict')
     await page.addInitScript(() => {
       window.AudioContext = undefined
     })
-    await page.goto(pathToFileURL(resolve('crossfire-test.html')).href + '#capture')
+    await page.goto(pathToFileURL(resolve('crossfire-test.html')).href + '?mode=endless#capture')
     await page.waitForFunction(() => !!window.md)
     for (const id of ['rig', 'pursuit', 'scout']) {
       const result = await page.evaluate((id) => {

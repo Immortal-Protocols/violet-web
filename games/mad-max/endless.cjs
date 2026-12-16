@@ -14,7 +14,7 @@ async function check(engine) {
     p.on('pageerror', (e) => errors.push(e.message))
     p.on('console', (m) => { if (m.type() === 'error') errors.push(m.text().slice(-350)) })
     await p.addInitScript(() => { window.AudioContext = undefined })
-    await p.goto(pathToFileURL(resolve('crossfire-test.html')).href + '#capture')
+    await p.goto(pathToFileURL(resolve('crossfire-test.html')).href + '?mode=endless#capture')
     await p.waitForFunction(() => !!window.md)
     const run = await p.evaluate(() => {
       const gauge = document.querySelector('[role=meter]')
@@ -44,7 +44,8 @@ async function check(engine) {
       md.reset()
       md.begin()
       const restored = md.state.health
-      for (let i = 0; i < 120 * 75 && md.state.mode === 'play'; i++) md.advance()
+      // A hands-off retry can survive several cycles of the pursuit.
+      for (let i = 0; i < 120 * 300 && md.state.mode === 'play'; i++) md.advance()
       return {
         full, beyond, distance, record, repaired, empty, restored,
         end: s.mode, health: s.health, gates: s.stats.gates,

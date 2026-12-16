@@ -24,7 +24,7 @@ const controls = require('./controls.cjs')
     await p.addInitScript(() => {
       window.AudioContext = undefined
     })
-    await p.goto(pathToFileURL(resolve('crossfire-test.html')).href + '#capture')
+    await p.goto(pathToFileURL(resolve('crossfire-test.html')).href + '?mode=endless#capture')
     await p.waitForFunction(() => !!window.md)
     await p.evaluate(() => document.fonts.ready)
     await p.evaluate(() => md.idle(0.44))

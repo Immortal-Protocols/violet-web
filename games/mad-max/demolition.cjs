@@ -23,7 +23,7 @@ const controls = require('./controls.cjs')
     await page.addInitScript(() => {
       window.AudioContext = undefined
     })
-    await page.goto(pathToFileURL(resolve('crossfire-test.html')).href + '#capture')
+    await page.goto(pathToFileURL(resolve('crossfire-test.html')).href + '?mode=endless#capture')
     await page.waitForFunction(() => window.md)
     const report = await page.evaluate((controls) => {
       const check = (ok, msg) => {

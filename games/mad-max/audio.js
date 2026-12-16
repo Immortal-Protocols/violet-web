@@ -287,3 +287,28 @@ export function rush(side) {
     v.osc.stop(now + 1.12)
   }
 }
+
+// Two notes when the convoy falls behind, resolved at the refuge.
+export function signal(home) {
+  if (!ac || stopped) return
+  const now = ac.currentTime
+  if (home) motor.gain.setTargetAtTime(0.026, now, 0.43)
+  const notes = home ? [146.83, 220, 293.66, 369.99, 440, 587.33] : [293.66, 440]
+  for (let i = 0; i < notes.length; i++) {
+    const at = now + (home ? 0.21 : 0.114) * i
+    const voice = generator(
+      'triangle',
+      notes[i],
+      0.00001,
+      'lowpass',
+      1200,
+      0.58,
+      stereo((i % 2 ? 1 : -1) * 0.22),
+    )
+    const end = at + (home ? 3.1 : 0.81)
+    voice.gain.setValueAtTime(0.00001, at)
+    voice.gain.linearRampToValueAtTime(home ? 0.125 : 0.099, at + 0.031)
+    voice.gain.exponentialRampToValueAtTime(0.0001, end)
+    voice.osc.stop(end + 0.01)
+  }
+}

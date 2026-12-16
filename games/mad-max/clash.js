@@ -517,7 +517,7 @@ export function clash(h, pack, wear) {
       close = 1e4
     for (let c of pack) {
       if (c.riderOut) c.fall = min(1, c.fall + dt * 3.8)
-      if (c.dead) continue
+      if (c.dead || c.retreat) continue
       const dx = c.x - h.x,
         dz = c.z - h.z,
         d = hypot(dx, dz)

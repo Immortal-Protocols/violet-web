@@ -85,6 +85,7 @@ varying float sandKey;
 uniform float time,brake,evening,twilight,gale,ochre,parade,gust;
 varying float windward;
 uniform vec4 thermal;
+uniform vec3 refuge;
 uniform vec4 flare,strike,blast,reply,stageFire,afterglow;
 uniform vec3 twinJet;
 uniform vec4 vehicleLight[14];
@@ -452,6 +453,13 @@ void main(){
     }
     c+=squallLight.z*(.28+.23*bright)*vec3(.8,.66,.56)*(.57+.43*shade);
  }
+ if(refuge.z>.0){
+   vec2 offset=pos.xz-refuge.xy;
+   float radial=length(offset);
+   float light=exp(-.135*abs(radial-4.2)-.27*abs(pos.y-1.7));
+   c+=vec3(1.,.561,.228)*refuge.z*(light*(.19+.61*twilight)+.43*exp(-.78*abs(pos.y-18.4)-.29*radial));
+   if(k==80)c=base*(.97+.03*sin(time*2.95));
+ }
  if(thermal.w>.001){
    float burn=thermal.w*exp(-length(pos.xz-thermal.xz)*.135);
    c+=vec3(1.,.423,.059)*burn*(1.14+.22*sin(19.*time)+.38*grain);
@@ -462,9 +470,27 @@ void main(){
 export const outline = `
 ${extinction}
 uniform vec2 reveal;
+uniform vec4 beacon;
 uniform highp sampler2D pic,zbuf;
 uniform vec2 px;
 uniform float impact;
+// Project the lamp into the lens after the dust pass so only a pin of
+// light survives in a whiteout. Keep the white-hot core on bright sand.
+vec3 guide(vec3 c,vec2 uv){
+ if(beacon.z<=.0)return c;
+ vec2 p=(uv-beacon.xy)*vec2(px.y/px.x,1.);
+ float glow=beacon.z*(1.-.71*density);
+ float r=length(p);
+ if(r>.21)return c;
+ float core=1.-smoothstep(.002,.0065,r);
+ float streak=exp(-abs(p.x)*630.-abs(p.y)*14.)*(1.-smoothstep(.095,.204,abs(p.y)));
+ float flare=exp(-abs(p.y)*890.-abs(p.x)*52.);
+ float ring=exp(-abs(r-.008)*460.);
+ vec3 dusk=vec3(.57,.22,.05);
+ c=mix(c,dusk,.64*exp(-r*53.)*glow);
+ c+=vec3(1.,.58,.18)*glow*(.66*exp(-r*48.)+.15*ring);
+ return mix(c,vec3(1.,.993,.905),clamp((.93*core+.76*flare+.87*streak)*glow+.64*beacon.w*core,0.,1.));
+}
 float eyeDepth(vec2 u){
  float z=texture2D(zbuf,u).r;
  return .25*690./(690.-z*689.75);
@@ -479,7 +505,7 @@ void main(){
  vec2 p=gl_FragCoord.xy*px;
  vec4 mid=texelFetch(pic,ivec2(gl_FragCoord.xy),0);
  float field=mid.a;
- if(field>.901&&field<.92){gl_FragColor=vec4(throughStorm(mid.rgb,p,eyeDepth(p)),1.);return;}
+ if(field>.901&&field<.92){gl_FragColor=vec4(guide(throughStorm(mid.rgb,p,eyeDepth(p)),p),1.);return;}
  bool desert=field>.96||field<.17;
  float w=desert?1.:clamp(.00125/px.y,.79,1.85);
  vec2 a=vec2(px.x,0.)*w;
@@ -502,7 +528,7 @@ void main(){
    }
    hue=sum/total;
   }
-  gl_FragColor=vec4(throughStorm(hue+impact*.033*vec3(1.,.31,.089),p,z),1.);
+  gl_FragColor=vec4(guide(throughStorm(hue+impact*.033*vec3(1.,.31,.089),p,z),p),1.);
   return;
  }
  vec4 adj=vec4(eyeDepth(p-a),eyeDepth(p+a),eyeDepth(p+b),eyeDepth(p-b));
@@ -542,5 +568,5 @@ void main(){
  col=mix(col,(u.rgb+d.rgb+l.rgb+r.rgb)*.25,.085);
  col=mix(col,min(col*.59,brush),clamp(edge,0.,1.));
  col+=impact*.033*vec3(1.,.31,.089);
- gl_FragColor=vec4(throughStorm(clamp(col,0.,1.),p,z),1.);
+ gl_FragColor=vec4(guide(throughStorm(clamp(col,0.,1.),p,z),p),1.);
 }`

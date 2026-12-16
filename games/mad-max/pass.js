@@ -202,8 +202,11 @@ export function canyon() {
         const nx = x / (d || 1),
           nz = z / (d || 1)
         const hit = Math.max(0, -c.dx * nx - c.dz * nz)
-        c.x += nx * (rr - d)
-        c.z += nz * (rr - d)
+        // A reserve can enter behind a rock or approach a ledge from
+        // outside the active pass. Ease it free over successive ticks.
+        const correction = c === h ? rr - d : Math.min(rr - d, 48 * dt)
+        c.x += nx * correction
+        c.z += nz * correction
         c.dx += nx * hit * 1.12
         c.dz += nz * hit * 1.12
         if (c === h) {

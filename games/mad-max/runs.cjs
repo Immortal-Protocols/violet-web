@@ -16,7 +16,7 @@ const assert = require('node:assert/strict')
     await p.addInitScript(() => {
       window.AudioContext = undefined
     })
-    await p.goto(pathToFileURL(resolve('crossfire-test.html')).href + '#capture')
+    await p.goto(pathToFileURL(resolve('crossfire-test.html')).href + '?mode=endless#capture')
     await p.waitForFunction(() => window.md)
     const route = require('./controls.cjs')
     const n = process.argv.includes('--all') ? 30 : 2
@@ -38,11 +38,14 @@ const assert = require('node:assert/strict')
             seq.set(at * 2, k)
             seq.set(2 * (at + n), 0)
           }
+          // Continue driving after the recorded segment ends. Its last
+          // input is at 57 seconds, short of the old distance threshold.
+          const endOfRecording = Math.max(...seq.keys())
           let hits = 0,
             losses = 0,
             boosts = 0
           for (let i = 0; i < 16000 && md.state.mode === 'play'; i++) {
-            if (pick === -1) {
+            if (pick === -1 && i <= endOfRecording) {
               if (seq.has(i)) seq.get(i) ? md.press(seq.get(i)) : md.lift()
             } else {
               if (i % 427 === 150) md.press(i % 854 < 427 ? 1 : -1)

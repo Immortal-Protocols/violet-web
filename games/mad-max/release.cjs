@@ -85,7 +85,7 @@ const assert = require('node:assert/strict')
       await p.mouse.down()
       await p.waitForTimeout(545)
       await p.mouse.up()
-      await p.waitForFunction(() => parseInt(document.querySelector('#score').innerText) > 19)
+      await p.waitForFunction(() => parseInt(document.querySelector('#score').innerText) < 1361)
       assert(
         await p.evaluate(() => {
           let rect = document.querySelector('#panel').getBoundingClientRect()
@@ -104,7 +104,7 @@ const assert = require('node:assert/strict')
       assert.equal(await p.locator('#score').textContent(), dist)
       await p.mouse.click(490, 535)
       await p.waitForFunction(
-        (d) => parseInt(document.querySelector('#score').innerText) > d + 18,
+        (d) => parseInt(document.querySelector('#score').innerText) < d - 18,
         parseInt(dist),
       )
       await p.mouse.click(513, 315)
@@ -126,7 +126,7 @@ const assert = require('node:assert/strict')
       const rotated = await turn.boundingBox()
       assert(rotated.x > wide.x + wide.width - 94 && rotated.x + rotated.width < wide.x + wide.width)
       assert.equal(await turn.getAttribute('aria-pressed'), 'true')
-      await p.waitForFunction((n) => parseInt(document.querySelector('#score').textContent) > n, before)
+      await p.waitForFunction((n) => parseInt(document.querySelector('#score').textContent) < n, before)
       await p.screenshot({ path: engine.name() + '-landscape.png' })
       await turn.click()
       await p.waitForTimeout(380)

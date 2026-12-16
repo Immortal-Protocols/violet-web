@@ -6,20 +6,26 @@ The game draws the desktop turn control inside its own screen in both builds. Th
 
 ## How to play
 
+**Rescue** starts with two passengers on board. Get both women to the light on the horizon. The distance to Haven counts down as you approach. If you lose sight of the light, steer toward the small white chevron. Even in the red storm you can still see the centre of the beam.
+
+Three packs give chase. Break clear with a drift and a boost, or outlast the pack. Two notes signal a break before the next convoy. Reach the clearing with your vehicle still running and the passengers will climb out and run for shelter.
+
+Tap **Rescue** in the garage to switch to **Endless**. Tap again to switch back. You can also open the standalone game with `?mode=endless`. Rescue leaves your distance record untouched.
+
 - The hand-drawn speaker at the top left toggles all game audio. Sound starts on with your first game interaction. Press M or tap the icon to mute. The browser remembers your choice.
 
 - Tap a pursuer to bring it to the front. The white chevrons or bracket keys cycle through all 30 vehicles.
 - Tap **Day run** for **Night run** or tap again for daylight. The convoy starts close under a clear sky. Only the tyres kick up dust. The pale dunes gradually turn gold over the first eleven seconds. The first red front starts forming eight seconds into a run. Watch the low horizon for the advancing wall. The wind rises before the lightning and delayed thunder. Inside the storm, drifting banks of sand swallow the horizon and can hide even nearby vehicles. Use the next break in the dust to line up for the canyon. The red clears around 31 seconds, returning to blue on a night start. A second cell arrives around 79 seconds.
 - Tap the lead vehicle or the open sand on either side to launch. You get two seconds of open dunes before the first pursuers start closing from behind. Tap for a small drift, hold to tighten the turn, slide across the middle to change sides and release to accelerate. Keyboard controls are Left and Right or A and D.
 - Hold a drift for about half a second at speed. When **Release to boost** appears, let go. A short surge carries you past a flanker or adds force to a ram. A sharp countersteer cuts the boost short. Give the engine a few seconds between boosts.
-- Drive as far as you can. Distance in metres is your score. The garage shows your personal best. Progress is saved every 25 metres while setting a record and on pause or at the end of a run. Violet Arcade keeps its own record in this browser.
+- In **Endless**, drive as far as you can. Distance in metres is your score. The garage shows your personal best. Progress is saved every 25 metres while setting a record and on pause or at the end of a run. Violet Arcade keeps its own record in this browser.
 - The two rows of white vanes show the same health reading. They empty from the tips toward the skull. The skull kicks away from the side that took damage. A square hit on the cab costs more than one on the trailer. Boosting reduces the damage. Finish a boost at speed without taking damage to restore up to 3.5 points.
 - Slide along a rival or ram a slower car from behind without spending health. Destroying a vehicle with a ram is safe even when the wreck bounces back. A head-on crash, a hard hit from behind, or a failed charge into a cutoff can still cost health.
 - A horn warns that a heavy truck is about to cut in. If the convoy pins you, steer out quickly. The gauge drains toward a stall in just over two seconds. Getting free restores the temporary loss. A stall or an empty health bar ends the run.
 - A white cross snaps inward with a short click on each hit. The small outer marks show how much armour remains. A gold cross closes on a second metallic click when you wreck a vehicle or knock out a roof rider. A truck that loses its rider can still ram you. Wrecks and trailers stay solid until you clear them.
 - Enemy riders jump from the convoy toward your cab or trailer. Wait until they leave the deck, then drift out of the landing path. A direct hit costs 8.2% hull. If a swinging rider catches hold, drift within 0.86 seconds to shake them off before they deal 5.5% damage.
 - Watch the base of the fire whirl in the storm. It descends from the cloud bank, crosses the dunes and pulls the convoy sideways. Lighter vehicles caught inside tumble through the air and break apart on landing. In the sandstone pass, look for dust above the ledges. The rockfalls alternate sides and loose stones bounce across the gap.
-- The roof rider responds automatically. Pursuit intensity rises with distance. New pursuers enter from behind throughout the run. In Day Run, the storm, night and dawn repeat.
+- The roof rider responds automatically. Pursuit intensity rises with distance. New pursuers enter from behind during each chase. In Day Run, the storm, night and dawn repeat.
 - Use P to pause, resume or switch vehicles. Switching vehicles starts a fresh run. Leaving the tab pauses play. After a wreck, distance freezes immediately. Tap either side to retry once the results appear, or choose **Change vehicle**.
 
 Launch a specific vehicle with `?vehicle=doof` or `?vehicle=peace&night=1`. The names and URL keys are listed in `fleet.js`.
@@ -92,6 +98,7 @@ npm run transport
 node sound-check.cjs
 npm run chase
 npm run runs
+npm run rescue
 npm run endless
 npm run camera
 npm run art
@@ -103,7 +110,7 @@ npm run stills
 
 Run `npm run mix` to render only the synchronized game audio as `take.f32` and its event counts as `mix-events.json`. The input and playback clock are identical to the preview recording.
 
-The health check compares mirrored impacts, a T-bone, light and boosted impacts, a trailer hit, a scrape, a glancing blow, a separating pair, front and side rams, and the rebound from each wreck. The camera test measures framing during turns, checks the zoom rate and compares sparse and crowded stretches with three vehicle sizes. The endless test runs beyond the former finish, checks that the pursuit continues and verifies damage, restart and record persistence. The touch test measures frame intervals for up to one minute in Chrome. The transport test checks stereo decoding, pause, resume and a fresh start in both Chrome and WebKit. The chase test compares three steering patterns across seven vehicles. `npm run runs` simulates the recorded War Rig route and an alternating drift route for every vehicle. It checks where reinforcements enter, continuity of their motion, overtakes and the escape goal. The stills test replays a fixed input sequence. Run `npm run garage` to render and drive each vehicle. Run `node review.cjs sample wk 0 3 12 28 48` after `npm run fixture` to inspect WebKit frames. The debug build has its own filename, `crossfire-test.html`. Only the release HTML belongs on a website.
+The Rescue test uses touch input and a steering replay in Chromium and WebKit to verify the off-course cue, three waves and their gaps, the two passengers at the refuge, restarting and switching to Endless. The health check compares mirrored impacts, a T-bone, light and boosted impacts, a trailer hit, a scrape, a glancing blow, a separating pair, front and side rams, and the rebound from each wreck. The camera test measures framing during turns, checks the zoom rate and compares sparse and crowded stretches with three vehicle sizes. The endless test runs beyond the former finish, checks that the pursuit continues and verifies damage, restart and record persistence. The touch test measures frame intervals for up to one minute in Chrome. The transport test checks stereo decoding, pause, resume and a fresh start in both Chrome and WebKit. The chase test compares three steering patterns across seven vehicles. `npm run runs` simulates the recorded War Rig route and an alternating drift route for every vehicle. It checks where reinforcements enter, continuity of their motion, overtakes and the escape goal. The stills test replays a fixed input sequence. Run `npm run garage` to render and drive each vehicle. Run `node review.cjs sample wk 0 3 12 28 48` after `npm run fixture` to inspect WebKit frames. The debug build has its own filename, `crossfire-test.html`. Only the release HTML belongs on a website.
 
 To record the 56-second preview, install FFmpeg and run the following commands. The movie script replays the steering inputs from `controls.cjs`, saves a still and renders a separate stereo audio track.
 
