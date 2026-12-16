@@ -1319,7 +1319,10 @@ impl Game {
         }
     }
     fn wound(&mut self, k: usize, d: V, contact: V) {
-        self.contact(k, d, 1, contact);
+        // Keep the first flinch, sleeve stagger and fall on the existing
+        // five-stage animation scale. Creature attacks use impact() separately.
+        let amount = if self.guards[k].wounds == 0 { 1 } else { 2 };
+        self.contact(k, d, amount, contact);
     }
     fn impact(&mut self, k: usize, d: V, amount: u8) {
         self.contact(k, d, amount, self.guards[k].p - d * 13.);
@@ -1355,7 +1358,9 @@ impl Game {
         {
             target.last = self.player.p;
             target.seen = 1.4;
-            target.wait = 0.46 + 0.045 * target.kind as f32;
+            // Begin the normal warning immediately so a facing guard can still
+            // respond between the second stagger and the third hit.
+            target.wait = WINDUP + 0.045 * target.kind as f32;
             target.salvo = 0;
         }
         if step == GUARD_HEALTH {
@@ -1753,19 +1758,19 @@ mod suit_tests {
     #[test]
     fn each_impact_leads_the_burst_by_four_ticks() {
         let mut game = Game::new(3);
-        for hit in 1..=GUARD_HEALTH {
+        for (before, after) in [(0, 1), (1, SLEEVE_HIT), (SLEEVE_HIT, GUARD_HEALTH)] {
             let p = game.guards[0].p;
             let first = game.chips.len();
             game.wound(0, v(1., 0.), p + v(-10., 6.));
             for _ in 0..4 {
                 let guard = game.guards[0];
                 assert!(guard.stagger() > 0.);
-                assert_eq!(guard.visible_wounds(), hit - 1);
+                assert_eq!(guard.visible_wounds(), before);
                 assert!(game.splashes.last().unwrap().age < 0.);
                 assert!(game.chips[first..].iter().all(|c| c.delay > 0.));
                 game.animate_impact();
             }
-            assert_eq!(game.guards[0].visible_wounds(), hit);
+            assert_eq!(game.guards[0].visible_wounds(), after);
             assert_eq!(game.splashes.last().unwrap().age, 0.);
             assert!(game.chips[first..].iter().all(|c| c.delay == 0.));
         }
@@ -1778,7 +1783,7 @@ mod suit_tests {
             let front = g.guards[0].face.rot(V::dir(g.guards[0].suit_angle(0)));
             let out = front.perp() * side;
             let at = g.guards[0].p;
-            for _ in 0..3 {
+            for _ in 0..2 {
                 g.wound(0, -out, at + out * 13.);
             }
             let sleeve = g.chips.iter().find(|c| c.color == 1).unwrap();
@@ -1788,9 +1793,11 @@ mod suit_tests {
             assert_eq!(g.guards[0].hit_side(0), side);
             assert!(g.guards[0].lost_arm(side));
             assert!(!g.guards[0].lost_arm(-side));
+            assert_eq!(g.chips.iter().filter(|c| c.color == 1).count(), 1);
             g.wound(0, -out, at + out * 13.);
             assert_eq!(g.guards[0].hit_side(3), -side);
-            assert_eq!(g.chips.iter().filter(|c| c.color == 1).count(), 1);
+            assert_eq!(g.guards[0].state, State::Gone);
+            assert_eq!(g.chips.iter().filter(|c| c.color == 1).count(), 2);
         }
     }
 }

@@ -37,7 +37,7 @@ Passage alternates narrow halls and offset doorways with open chambers. In Annex
 
 Watch for a guard’s light to tighten and brighten. The guard can still fire back between flinches. Once the beam narrows, the volley follows that line. Step out of it or move behind cover. A hit throws off the guard’s aim briefly. Both sides cast a quick amber flash on nearby surfaces, with walls and doors cutting off the light.
 
-Damage stays visible on the yellow suit as the guard turns. The struck shoulder recoils first. One boot plants as the other steps back. Repeated hits carry the turn through the shoulders and hips until a knee buckles and the guard rolls back. The first spray is small and follows the impact by two frames at 60 fps. On the fifth hit the guard folds into the splash and stops firing immediately. Each impact leaves a larger splash on the floor. The ten rounds at the bottom refill on an automatic reload. The creature keeps its short, timed attacks and barrels still detonate in a single hit.
+Damage stays visible on the yellow suit as the guard turns. The struck shoulder recoils first. One boot plants as the other steps back. Repeated hits carry the turn through the shoulders and hips until a knee buckles and the guard rolls back. The first spray is small and follows the impact by two frames at 60 fps. On the third hit the guard folds into the splash and stops firing immediately. Each impact leaves a larger splash on the floor. The ten rounds at the bottom refill on an automatic reload. The creature keeps its short, timed attacks and barrels still detonate in a single hit.
 
 The camera follows movement and manual aim. Shots, hits, explosions and landings leave the frame steady.
 

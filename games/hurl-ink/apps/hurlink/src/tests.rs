@@ -107,38 +107,33 @@ fn walking_sweeps_the_light_and_clears_the_first_pair() {
             continue;
         }
         seen = hits;
-        assert_eq!(
-            hits,
-            g.guards[0].wounds as usize + g.guards[1].wounds as usize
-        );
-        if hits < 5 {
-            assert_eq!(g.guards[0].state, State::Patrol);
+        for (index, guard) in g.guards[..2].iter().enumerate() {
+            let count = hits.saturating_sub(index * 3).min(3);
+            assert_eq!(guard.wounds, [0, 1, 3, 5][count]);
+            assert_eq!(guard.state == State::Gone, count == 3);
+        }
+        if hits < 3 {
             assert_eq!(
                 g.chips.iter().filter(|c| c.color == 1).count(),
-                usize::from(hits >= 3)
+                usize::from(hits == 2)
             );
-        } else {
-            assert_eq!(g.guards[0].state, State::Gone);
         }
-        if hits < 10 {
-            assert_eq!(g.guards[1].state, State::Patrol);
-        }
-        if hits == 10 {
+        if hits == 6 {
             break;
         }
     }
-    assert_eq!(seen, 10);
-    for series in g.splashes.chunks_exact(5) {
-        // Each splash is 20% smaller than the previous five-hit sequence.
-        for (splash, prior) in series.iter().zip([0.3648, 0.48, 0.6336, 0.8064, 1.0656]) {
+    assert_eq!(seen, 6);
+    for series in g.splashes.chunks_exact(3) {
+        // Preserve the 20% reduction on the three retained impacts.
+        for (splash, prior) in series.iter().zip([0.3648, 0.6336, 1.0656]) {
             assert!((splash.size - prior * 0.80).abs() < 0.00001);
         }
         assert!(series.windows(2).all(|p| p[0].size < p[1].size));
     }
     assert_eq!(g.guards[1].state, State::Gone);
     assert_eq!(g.splashes[0].p, stain);
-    assert_eq!(g.player.ammo, 0);
-    assert!(g.player.reload > 0.);
+    assert_eq!(g.player.ammo, CAPACITY - 6);
+    assert_eq!(g.player.reload, 0.);
 }
 #[test]
 fn one_finger_steering_brings_a_nearby_guard_into_the_light() {
@@ -1848,14 +1843,14 @@ fn the_white_floor_only_appears_in_the_sweeping_beam() {
 }
 
 #[test]
-fn guards_flinch_on_all_four_nonlethal_hits() {
+fn guards_flinch_on_both_nonlethal_hits() {
     let mut g = Game::new(3);
-    let mut peaks = [0f32; 5];
+    let mut peaks = [0f32; 3];
     for _ in 0..75 {
         advance(&mut g, 1, walk(v(1., 0.)));
         let guard = g.guards[0];
         if guard.state == State::Patrol {
-            let peak = &mut peaks[guard.wounds as usize];
+            let peak = &mut peaks[g.splashes.len()];
             *peak = peak.max(guard.stagger());
         }
     }
@@ -1867,7 +1862,7 @@ fn guards_flinch_on_all_four_nonlethal_hits() {
 }
 
 #[test]
-fn each_of_five_hits_spreads_more_pigment_and_leaves_the_pose_visible() {
+fn each_of_three_hits_spreads_more_pigment_and_leaves_the_pose_visible() {
     let mut g = Game::new(3);
     g.guards.truncate(1);
     let mut view = View::new(800);
@@ -1897,18 +1892,18 @@ fn each_of_five_hits_spreads_more_pigment_and_leaves_the_pose_visible() {
             }
         }
         points.push(red);
-        if points.len() < 5 {
+        if points.len() < 3 {
             assert!(
                 yellow > 45,
                 "suit obscured after hit {}: {yellow}",
                 points.len()
             );
         }
-        if points.len() == 5 {
+        if points.len() == 3 {
             break;
         }
     }
-    assert_eq!(points.len(), 5);
+    assert_eq!(points.len(), 3);
     assert!(
         (205..=320).contains(&points[0]) && points.windows(2).all(|p| p[1] > p[0]),
         "{points:?}"
@@ -1916,19 +1911,21 @@ fn each_of_five_hits_spreads_more_pigment_and_leaves_the_pose_visible() {
 }
 
 #[test]
-fn a_guard_can_answer_between_hits_after_a_visible_warning() {
+fn a_guard_can_answer_after_two_hits_during_a_reload() {
     let mut g = Game::new(3);
     g.guards.truncate(1);
     let mut warned = None;
     let mut releases = vec![];
-    for frame in 0..90 {
+    g.player.ammo = 2;
+    for frame in 0..140 {
         advance(&mut g, 1, walk(v(1., 0.)));
         let guard = g.guards[0];
         if guard.warning() > 0.05 && warned.is_none() {
             warned = Some(frame);
         }
         if guard.salvo as usize > releases.len() {
-            assert!(guard.wounds >= 2 && guard.wounds < 5);
+            assert_eq!(guard.wounds, SLEEVE_HIT);
+            assert!(g.player.reload > 0.);
             assert!(frame - warned.unwrap() >= 14);
             assert!(g
                 .incoming
@@ -2020,7 +2017,7 @@ fn final_hit_has_follow_through_but_no_extra_turn_or_collision() {
     }
     let b = g.guards[0];
     assert!(b.state == State::Gone && b.stagger() > 0.);
-    assert_eq!(g.splashes.len(), 5);
+    assert_eq!(g.splashes.len(), 3);
     let mut view = View::new(800);
     view.draw(&g);
     let shown = view.pixels.clone();
@@ -2038,7 +2035,7 @@ fn final_hit_has_follow_through_but_no_extra_turn_or_collision() {
     advance(&mut g, 14, walk(v(1., 0.)));
     assert_eq!(g.guards[0].stagger(), 0.);
     assert_eq!(g.guards[0].salvo, b.salvo);
-    assert_eq!(g.player.ammo, 5);
+    assert_eq!(g.player.ammo, CAPACITY - 3);
 }
 
 #[test]
