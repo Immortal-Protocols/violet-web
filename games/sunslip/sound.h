@@ -26,6 +26,8 @@ static float fx(int k,float t,float buzz){
  if(k==GO)r=.22f*(echo(t,.49f,740)+echo(t-.06f,.26f,1109));
  if(k==READY)r=.12f*echo(t,.23f,554);
  if(k==GOOD)r=.14f*echo(t,.23f,740)+.15f*echo(t-.054f,.3f,1109)+buzz*ramp(.26f,.03f,t)*.45f;
+ if(k==FLOWER)r=.36f*buzz*ramp(.28f,.01f,t)+.1f*echo(t,.15f,286)+.046f*echo(t-.037f,.21f,568);
+ if(k==CHIME)r=.31f*buzz*ramp(.11f,0,t)+.1f*echo(t,.31f,1321)+.06f*echo(t-.018f,.24f,2076)+.07f*echo(t-.041f,.3f,978);
  if(k==PASS)r=.071f*echo(t,.22f,554)+.08f*echo(t-.07f,.25f,740);
  if(k==BOOST)r=.42f*ramp(.57f,0,t)*buzz+.085f*sn(TAU*t*(73+137*t))*ramp(.47f,.06f,t);
  if(k==CRASH)r=.73f*buzz*ramp(.48f,0,t)+.36f*sn(TAU*t*(113-94*t))*sq(ramp(.56f,0,t));

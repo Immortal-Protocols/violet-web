@@ -535,7 +535,9 @@ static void bridge(int id){
   loop(i,7)last[i]=row[i];
  }
 }
+#include "flora.h"
 static void course(void){
+ gardens();
  if(cam.z>1550){
   int first=fl(cam.z/238);
   for(int i=first-1;i<first+10;i++){mesa(i,-1);mesa(i,1);}
@@ -610,5 +612,5 @@ static void course(void){
   }
  }
  int row=fl((cam.z-516)/187);
- for(int i=max(0,(row-1)*3);i<(row+7)*3;i++)if(presentSpire(i))tower(spike(i),hash(i*757+74));
+ for(int i=max(0,(row-1)*3);i<(row+7)*3;i++)if(presentSpire(i))obstacleModel(spike(i),hash(i*757+74));
 }

@@ -121,6 +121,16 @@ static void wreckage(void){
    continue;
   }
   Frame f=pose((Crumb){d->p,d->angles.x,d->angles.y,d->angles.z});
+  if(d->type==PETAL||d->type==CRYSTAL){
+   int leaf=d->type==PETAL;
+   r*=ramp(1,.68f,t);
+   V tip=at(f,0,1.8f*r,0),stem=at(f,0,-r,0);
+   V l=at(f,-.55f*r,.34f*r,0),b=at(f,.49f*r,.47f*r,0),fold=at(f,0,.17f*r,.35f*r);
+   quad(stem,l,tip,fold,leaf?0xf88040:0x42b4b8);
+   quad(stem,fold,tip,b,leaf?0xffda65:0xc0fff5);
+   seam(l,tip,dark,.74f);seam(stem,b,dark,.68f);
+   continue;
+  }
   if(d->type==PORT||d->type==STARBOARD){
    int s=d->type==PORT?-1:1;
    bay(move(f,-1.65f*s,.36f,1.16f),s,0);

@@ -129,7 +129,23 @@ static int hasSpire(int id){
 }
 static int shattered(int id){return smashed[(U)id%COUNT(smashed)]==id;}
 static int presentSpire(int id){return hasSpire(id)&&!shattered(id);}
-static Spire spike(int i){
+// Change what grows in an existing slot, never how many gaps remain.
+// The opening rock and breakable shard stay familiar.
+enum {CHALK,SHARD,SEEDPOD,GLASS,ROLLER,CROWN};
+static int species(int i){
+ int row=i/3;
+ if(i%3==2){
+  if(!row)return SHARD;
+  return row%3==2?SEEDPOD:row%3==1?GLASS:SHARD;
+ }
+ if(row>=15&&row%5==0&&i%3==0)return ROLLER;
+ if(row>=4&&((i%3==1&&row%3!=0)||(i%3==0&&row%6==4)))return CROWN;
+ return CHALK;
+}
+static float rollOffset(int i,float time){
+ return 9*sn(time*1.38f+rand01(i+192u)*TAU);
+}
+static Spire spikeAt(int i,float time){
  U w=hash((U)i+381);int b=i%3;
  int n=i/3;
  float z=516+n*187+(b==0?0:b==1?83:123)+signedRand(w+1)*32;
@@ -147,7 +163,19 @@ static Spire spike(int i){
  if(i==9){x=-29;r=8;}
  if(i==12){x=24;r=6;}
  if(i==18){x=12;r=6;}
- return (Spire){channel(z)+x,z,r,h,(edge?-side0:(signedRand(w)>0?1:-1))*(.12f+.25f*rand01(w+17)),i,weak};
+ float tilt=(edge?-side0:(signedRand(w)>0?1:-1))*(.12f+.25f*rand01(w+17));
+ switch(species(i)){
+  case SEEDPOD:h=r*2.44f;tilt=0;break;
+  case GLASS:h=3.4f*r;tilt=0;break;
+  case CROWN:h=33+2.3f*r;tilt*=.31f;break;
+  case ROLLER:
+   r=min(r,6.6f);h=r*2;tilt=0;
+   x=bounded(x,-gap+r+18,gap-r-18)+rollOffset(i,time);
+   break;
+ }
+ return (Spire){channel(z)+x,z,r,h,tilt,i,weak};
+}
+static Spire spike(int i){return spikeAt(i,raceTime);
 }
 static void cue(int id);
 #include "race.h"

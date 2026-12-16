@@ -12,6 +12,8 @@ Fly as far as you can through the red canyons. The ship follows the surface. You
 
 Skim a tall spire for a short burst of speed. Follow another pilot closely to ride the slipstream. Low, pink shards shatter on impact. Light scrapes throw sparks and cost a little speed. An intact wing can absorb a glancing hit on a trunk and deflect the ship clear. A hard hit to an exposed side or a head-on collision still ends the flight.
 
+The low fans and flowering reeds bend out of your way. Steer around the thick trunks of the orange bell trees and branching cacti. Golden seed pods burst into petals without costing speed. Turquoise crystals shatter and slow the ship, with less drag under boost. After the first arches, watch for dark boulders that roll across the route. All of these obstacles use existing spire positions.
+
 Best distance and sound preferences save locally when available. The game retains the previous sound setting and starts a new distance record because earlier saves measured race time.
 
 ## Build and test

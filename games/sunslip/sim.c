@@ -14,6 +14,46 @@ static float courseInput(float off,float preview,float gain,float damp){
  }
  return bounded((target-ship.p.x-ship.vx*damp)*gain,-1,1);
 }
+static void ecologyChecks(void){
+ int found=0;
+ for(int i=0;i<360;i++){
+  if(!hasSpire(i))continue;
+  Spire s=spike(i);int k=species(i);
+  if(k==ROLLER){
+   assert(s.z>3000);
+   for(int t=0;t<20;t++){
+    Spire m=spikeAt(i,t*.25f);
+    assert(m.x-m.r>wall(s.z,-1)+2.8f&&m.x+m.r<wall(s.z,1)-2.8f);
+   }
+  }
+  if(found&(1<<k))continue;
+  found|=1<<k;
+  startRace();mode=RUN;raceTime=2.34f;
+  s=spike(i);
+  float x=s.x+2.5f*s.tilt;
+  spawn(0,x,s.z,290);
+  obstacles(0,along(ship.p,v(0,0,-1),2.4f));
+  if(s.fragile){
+   assert(!ship.dead&&shattered(i)&&smashes==1);
+   assert(debris[0].type==(k==SEEDPOD?PETAL:k==GLASS?CRYSTAL:ROCK));
+   if(k==SEEDPOD)assert(ship.speed==290);else assert(ship.speed<290);
+   obstacles(0,ship.p);assert(smashes==1);
+   stepParts(STEP);render();
+  }else assert(ship.dead&&!shattered(i));
+  startRace();assert(presentSpire(i));
+ }
+ assert(found==63);
+ assert(absf(rollOffset(45,0)-rollOffset(45,2))>.1f);
+ // Exercise the full flight renderer at speed, including the sparse
+ // cliff gardens, illuminated caps and deep gorge.
+ for(int z=510;z<15100;z+=279){
+  mode=RUN;raceTime=z/270.f;elapsed=raceTime;float x=channel(z);
+  spawn(0,x,z,270);trackY=ship.p.y;
+  render();
+  loop(i,W*H)assert(isfinite(depth[i])&&depth[i]>=0);
+ }
+ puts("Six obstacle types, moving clearance, breakage, debris and landscape frames passed.");
+}
 static void raceChecks(void){
  startRace();mode=RUN;
  assert(place==N);
@@ -58,7 +98,7 @@ static void raceChecks(void){
  puts("Live places, passing, wrecks, recoverable impacts and five terrain profiles passed.");
 }
 int main(){
- size(360,800);boot(1,0);raceChecks();
+ size(360,800);boot(1,0);ecologyChecks();raceChecks();
  loop(i,7){
   startRace();
   for(int j=0;j<120*125&&mode!=RESULT;j++){

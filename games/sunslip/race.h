@@ -1,5 +1,5 @@
-enum {STARTBELL=1,GO,GOOD,SHATTER,CRASH,BOOST,PASS,WRECK,DRAG,READY};
-enum {ROCK,STEEL,SPARK,SMOKE,FLASH,PORT,STARBOARD,TURBINE,BEAK};
+enum {STARTBELL=1,GO,GOOD,SHATTER,CRASH,BOOST,PASS,WRECK,DRAG,READY,FLOWER,CHIME};
+enum {ROCK,STEEL,SPARK,SMOKE,FLASH,PETAL,CRYSTAL,PORT,STARBOARD,TURBINE,BEAK};
 typedef struct {
  V p,v,angles,spin;
  float age,life,r;
@@ -29,7 +29,10 @@ static void stepParts(float dt){
   Part*d=&debris[i];if(d->age>=d->life)continue;
   d->age+=dt;
   int air=d->type==SMOKE||d->type==FLASH;
-  float wind=air?3:d->type==SPARK?1.55f:.81f;
+  float wind=air?3:d->type==PETAL?2.2f:d->type==SPARK?1.55f:.81f;
+  if(d->type==PETAL){
+   d->v.y+=dt*(34+17*sn(d->age*18+d->id));d->v.x+=dt*24*cs(d->age*10+d->id);
+  }
   d->v=mul(d->v,1-wind*dt);d->v.y+=dt*(air?5:-46);
   d->p=along(d->p,d->v,dt);d->angles=along(d->angles,d->spin,dt);
   if(air)continue;
@@ -155,6 +158,8 @@ static void obstacles(int j,V old){
   // Swept nose and wing test, including the section travelled this tick.
   float scale=min(1,3.6f/max(.01f,len(sub(p,old))));
   V sweep=sub(p,old);
+  int kind=species(i);
+  if(kind==ROLLER)sweep.x-=rollOffset(i,raceTime)-rollOffset(i,raceTime-STEP);
   float q=bounded(-(dx*sweep.x+dz*sweep.z)/(sq(sweep.x)+sq(sweep.z)+.00001f),-1,scale);
   float xx=dx+sweep.x*q,zz=dz+sweep.z*q,gap=root(xx*xx+zz*zz)-s.r;
   float sign=xx>0?1:-1;
@@ -162,10 +167,23 @@ static void obstacles(int j,V old){
   if(gap<wing){
    if(s.fragile){
     smashed[i%COUNT(smashed)]=i;
-    scatter(v(s.x,p.y,s.z),.24f*r->vx,.36f*r->speed,ROCK,17);
-    scatter(p,.42f*r->vx,r->speed*.76f,SMOKE,7);
-    r->speed*=r->thrust>.4f?.97f:.83f;
-    if(!j){smashes++;shake=.52f;kick=.24f;cue(SHATTER);}
+    if(kind==SEEDPOD){
+     // A soft husk opens in the bow wave and gives way without braking.
+     loop(k,26){
+      float a=k*2.4f;
+      V u=v(sn(a),cs(a),0);
+      V o=along(v(s.x,p.y+1,s.z),u,s.r*.8f);
+      shed(o,v(u.x*(9+22*rnd()),10+15*u.y,r->speed*(.43f+.56f*rnd())),
+           .28f+.84f*rnd(),.78f+.59f*rnd(),PETAL);
+     }
+     if(!j){smashes++;kick=.11f;cue(FLOWER);}
+    }else{
+     int glass=kind==GLASS;
+     scatter(v(s.x,p.y,s.z),.24f*r->vx,.36f*r->speed,glass?CRYSTAL:ROCK,glass?25:17);
+     scatter(p,.42f*r->vx,r->speed*.76f,SMOKE,glass?3:7);
+     r->speed*=r->thrust>.4f?.97f:glass?.9f:.83f;
+     if(!j){smashes++;shake=glass?.31f:.52f;kick=.24f;cue(glass?CHIME:SHATTER);}
+    }
     continue;
    }
    float vn=-(xx*r->vx+zz*r->speed)/max(1,s.r+gap);
@@ -194,6 +212,8 @@ static float aiTarget(int j,float z){
  for(int i=max(0,(row-1)*3);i<3*(row+2);i++){
   if(!presentSpire(i))continue;
   Spire s=spike(i);if(s.fragile)continue;
+  // Aim for the gap at the predicted crossing time.
+  if(species(i)==ROLLER)s=spikeAt(i,raceTime+max(0,s.z-team[j].p.z)/max(70,team[j].speed));
   float dx=dest-s.x;
   float push=(s.r+8-absf(dx))*ramp(153,30,absf(s.z-z));
   if(push>0)dest+=(dx<0?-push:push);
