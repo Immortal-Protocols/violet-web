@@ -5,12 +5,16 @@ use crate::{
 };
 pub const CAPACITY: u8 = 10;
 const GUARD_HEALTH: u8 = 5;
+const BLOOD_SCALE: f32 = 0.96;
 pub const SLEEVE_HIT: u8 = 3;
-pub const REACTION_TIME: f32 = 0.19;
+pub const REACTION_TIME: f32 = 0.31;
+const SETTLE_TIME: f32 = 0.78;
 const STAGGER_TIME: f32 = 0.116;
 pub const REFILL: f32 = 1.06;
 const WINDUP: f32 = 0.36;
 pub const STEP: f32 = 1. / 120.;
+// Four simulation ticks give the leading joint time to move before the burst.
+const IMPACT_LEAD: f32 = 4. * STEP;
 #[derive(Default, Clone, Copy)]
 pub struct Input {
     pub walk: V,
@@ -87,6 +91,70 @@ impl Beam {
             && diff.dot(self.face.perp()).abs() < t * self.slope + 7.
     }
 }
+// Visual momentum is separate from the collider. All displacements are in
+// world space, so turning the light cannot swing the guard through an arc.
+#[derive(Clone, Copy, Default)]
+pub struct Balance {
+    pub sway: V,
+    pub turn: f32,
+    pub hood: V,
+    pub hood_turn: f32,
+    velocity: V,
+    spin: f32,
+    pub feet: [V; 2],
+    start: [V; 2],
+    pub side: f32,
+    across: V,
+    lead: f32,
+}
+impl Balance {
+    fn strike(&mut self, dir: V, offset: V, across: V, wounds: u8) {
+        self.start = self.feet;
+        self.across = across;
+        let side = if offset.dot(across) >= 0. { 1. } else { -1. };
+        self.side = side;
+        self.lead = if self.lead == 0. { side } else { -self.lead };
+        let torque = (offset.perp().dot(dir) / 11.).clamp(-1., 1.);
+        let strength = 127. + wounds as f32 * 20.;
+        self.velocity = (self.velocity + (dir + dir.perp() * (0.22 * side)) * strength).clamp(258.);
+        self.spin = (self.spin + (side * 0.87 + torque * 0.45) * (9. + 2.1 * wounds as f32))
+            .clamp(-18., 18.);
+    }
+    fn tick(&mut self, age: f32, planted: V, dir: V, wounds: u8) {
+        // Exact damped response. A second hit adds velocity without ever
+        // resetting the position or twisting back through the resting pose.
+        let rate = 12.5;
+        let decay = (-rate * STEP).exp();
+        let drift = self.velocity + self.sway * rate;
+        let twist = self.spin + self.turn * rate;
+        self.sway = (self.sway + drift * STEP) * decay;
+        self.velocity = (self.velocity - drift * (rate * STEP)) * decay;
+        self.turn = (self.turn + twist * STEP) * decay;
+        self.spin = (self.spin - twist * (rate * STEP)) * decay;
+        self.hood = self.hood.to(self.sway, 0.19);
+        self.hood_turn += (self.turn - self.hood_turn) * 0.16;
+
+        // Alternate the foot that catches the weight. The other stays at
+        // contact until the leading boot has almost finished its step.
+        for (i, side) in [-1., 1.].into_iter().enumerate() {
+            let first = side == self.lead;
+            let start = if first { 0.025 } else { 0.104 };
+            let phase = ((age - start) / 0.108).clamp(0., 1.);
+            let lift = 4. * phase * (1. - phase);
+            let stride = if first { 11. + wounds as f32 } else { 3.5 };
+            let width = if first {
+                6. + 3. * lift
+            } else {
+                3. + 1.7 * lift
+            };
+            let step = (dir * stride + self.across * (side * width)).clamp(16.);
+            let landing = 1. - ease((age - start - 0.091) / 0.184);
+            self.feet[i] = (self.start[i] + planted)
+                .clamp(14.)
+                .to(step * landing, ease(phase));
+        }
+    }
+}
 #[derive(Clone, Copy)]
 pub struct Guard {
     pub p: V,
@@ -104,12 +172,15 @@ pub struct Guard {
     pub salvo: i32,
     pub last: V,
     pub wounds: u8,
+    pub previous_wounds: u8,
     pub shaken: f32,
     pub stun: f32,
     pub shove: V,
     pub hit_age: f32,
     pub plant: V,
-    pub turn: f32,
+    pub balance: Balance,
+    // Contact sites in suit coordinates, so the damage turns with the figure.
+    pub contacts: [V; 4],
 }
 impl Guard {
     fn new((p, face, kind): (V, V, u8)) -> Self {
@@ -129,12 +200,14 @@ impl Guard {
             salvo: 0,
             last: p,
             wounds: 0,
+            previous_wounds: 0,
             shaken: 0.,
             stun: 0.,
             shove: O,
             hit_age: REACTION_TIME,
             plant: p,
-            turn: 0.,
+            balance: Balance::default(),
+            contacts: [O; 4],
         }
     }
 }
@@ -186,15 +259,36 @@ impl Player {
     }
 }
 impl Guard {
+    pub fn suit_angle(&self, id: usize) -> f32 {
+        if self.kind == 1 {
+            -0.35
+        } else {
+            0.91 + 0.14 * (id as f32 * 2.1).sin()
+        }
+    }
+    pub fn hit_side(&self, index: usize) -> f32 {
+        if self.contacts[index].y >= 0. {
+            1.
+        } else {
+            -1.
+        }
+    }
+    pub fn lost_arm(&self, side: f32) -> bool {
+        self.wounds >= SLEEVE_HIT && side == self.hit_side(2)
+    }
+    pub fn visible_wounds(&self) -> u8 {
+        if self.hit_age < IMPACT_LEAD {
+            self.previous_wounds
+        } else {
+            self.wounds
+        }
+    }
     // Hit stop arrests the feet, while the upper body keeps moving.
     pub fn stagger(&self) -> f32 {
         let t = self.hit_age;
-        if t >= REACTION_TIME {
-            return 0.;
-        }
         let attack = 0.46 + 0.54 * ease(t / 0.032);
         let release = if self.state == State::Gone {
-            0.
+            ease((t - 0.084) / 0.105)
         } else {
             ease((t - 0.047) / 0.096)
         };
@@ -267,6 +361,7 @@ pub struct Fire {
     pub seed: u32,
 }
 pub struct Chip {
+    pub delay: f32,
     pub p: V,
     pub speed: V,
     pub height: f32,
@@ -280,13 +375,6 @@ pub struct Chip {
 pub struct Camera {
     pub pos: V,
     pub bias: V,
-    pub shock: V,
-    pub kick: V,
-    pub rumble: f32,
-    pub tilt: f32,
-    pub twist: f32,
-    pub zoom: f32,
-    pub jolt: V,
 }
 impl Camera {
     pub fn at(p: V, stage: u8) -> Self {
@@ -295,21 +383,24 @@ impl Camera {
         } else {
             v(320., 180.)
         };
-        Self {
-            pos,
-            bias: pos - p,
-            ..Self::default()
-        }
+        Self { pos, bias: pos - p }
     }
-    fn update(&mut self, p: &Player, aim: V, t: f32, rng: &mut Rng, stage: u8) {
+    fn update(&mut self, p: &Player, aim: V, t: f32, stage: u8) {
+        // A stationary runner can sweep the light and fire without
+        // disturbing the framing, including the first shot after spawn.
+        if !p.beast && aim.len2() <= 0.2 && p.vel.len2() < 0.0001 {
+            self.bias = self.pos - p.p;
+            return;
+        }
         let look = if aim.len2() > 0.2 {
             aim * 38.
         } else {
-            p.face * 15.
+            // Follow the requested heading, independent of automatic aim.
+            p.desired * 15.
         };
-        let mut target = (look + p.vel * 0.087).clamp(68.);
+        let mut target = (look + p.vel.clamp(p.speed()) * 0.087).clamp(68.);
         // Follow the path of the jump, not the direction of the shoulders
-        // as they twist around to grip a guard. Preserve impact impulses.
+        // as they twist around to grip a guard.
         if p.beast {
             target = if let Some(path) = p.leap.bound {
                 path.look_ahead(p)
@@ -325,29 +416,11 @@ impl Camera {
             let room = ease((780. - p.p.x) / 150.) * ease((310. - p.p.y) / 105.);
             target.y += (36. - target.y).max(0.) * room;
         }
-        if p.beast {
-            self.pos = self.pos.to(p.p + target, 1. - (-t * 13.2).exp());
-            self.bias = self.pos - p.p;
-        } else {
-            self.bias = self.bias.to(target, 1. - (-t * 5.8).exp());
-            self.pos = p.p + self.bias;
-        }
-        self.rebound(t, rng);
-    }
-    fn rebound(&mut self, t: f32, rng: &mut Rng) {
-        self.shock += self.kick * t;
-        self.kick -= (self.shock * 1330. + self.kick * 28.) * t;
-        self.tilt += self.twist * t;
-        self.twist -= (self.tilt * 970. + self.twist * 21.) * t;
-        self.rumble *= (1. - t * 18.).max(0.);
-        self.zoom *= (1. - t * 13.).max(0.);
-        self.jolt = rng.dir() * (self.rumble * rng.f());
-    }
-    fn punch(&mut self, d: V, power: f32) {
-        self.kick = (self.kick - d * (1170. * power)).clamp(2000.);
-        self.rumble = (self.rumble + power * 13.).min(22.);
-        self.twist = (self.twist + power * (if d.x > 0. { -4.85 } else { 4.85 })).clamp(-5.6, 5.6);
-        self.zoom = (self.zoom + power * 0.028).min(0.052);
+        // Ease toward the runner as well as the creature, so a collision
+        // moves the character first and cannot snap the whole frame.
+        let rate = if p.beast { 13.2 } else { 14. };
+        self.pos = self.pos.to(p.p + target, 1. - (-t * rate).exp());
+        self.bias = self.pos - p.p;
     }
 }
 #[path = "demolition.rs"]
@@ -377,7 +450,6 @@ pub struct Game {
     hitlag: f32,
     pass_rest: f32,
     rng: Rng,
-    shake: Rng,
     buffer: f32,
     aim_rng: Rng,
     last_target: Option<usize>,
@@ -444,7 +516,6 @@ impl Game {
             clock: 0.,
             hurt: 0.,
             rng: Rng(123901865),
-            shake: Rng(73510347),
             buffer: 0.,
             aim_rng: Rng(0xd273bc1),
             last_target: None,
@@ -535,10 +606,8 @@ impl Game {
             self.accum -= STEP;
             if self.hitlag > 0. {
                 self.hitlag -= STEP;
-                // Pause the contact pose while inertia carries the camera
-                // and airborne fragments through the impact.
+                // Keep the world fixed while the local hit effects play.
                 self.animate_impact();
-                self.cam.rebound(STEP, &mut self.shake);
                 continue;
             }
             if self.win > 0. {
@@ -588,8 +657,7 @@ impl Game {
             self.pass_rest -= STEP;
             self.fly();
             self.enemies();
-            self.cam
-                .update(&self.player, i.aim, STEP, &mut self.shake, self.stage);
+            self.cam.update(&self.player, i.aim, STEP, self.stage);
             if self.death == 0.
                 && self.player.p.x > self.world.exit.x
                 && (self.player.p.y - self.world.exit.y).abs() < 51.
@@ -727,6 +795,7 @@ impl Game {
                 p.trail = self.rng.range(9., 25.);
                 let pos = p.p - self.rng.dir() * 8.;
                 self.chips.push(Chip {
+                    delay: 0.,
                     p: pos,
                     speed: O,
                     height: 0.,
@@ -866,14 +935,13 @@ impl Game {
         p.ammo -= 1;
         self.mark = None;
         self.buffer = 0.;
-        let (delay, power) = match p.gun {
-            Gun::Whisper => (0.191, 0.105),
-            Gun::Fan => (0.43, 0.27),
-            Gun::Lance => (0.53, 0.33),
+        let delay = match p.gun {
+            Gun::Whisper => 0.191,
+            Gun::Fan => 0.43,
+            Gun::Lance => 0.53,
         };
         p.recoil = 1.;
         p.cooldown = delay;
-        self.cam.punch(shot, power);
         self.audio.play(match p.gun {
             Gun::Whisper => Sound::Whisper,
             Gun::Fan => Sound::Fan,
@@ -923,7 +991,7 @@ impl Game {
                 {
                     if gun == Gun::Lance {
                         // The light lance can cross multiple figures in one flash.
-                        self.wound(k, axis);
+                        self.wound(k, axis, p + axis * t);
                         hits += 1;
                     } else {
                         victim = Some(k);
@@ -935,7 +1003,7 @@ impl Game {
             if let Some(k) = victim {
                 if !struck.contains(&k) {
                     struck.push(k);
-                    self.wound(k, axis);
+                    self.wound(k, axis, end);
                     if self.guards[k].state == State::Gone {
                         // The bright remnant of the final streak ends on the scenery.
                         end = p + axis * self.world.ray(p, axis, range.min(len + 130.)).0;
@@ -1146,7 +1214,6 @@ impl Game {
             1.,
         );
         let tip = g.lamp(&self.world).tip;
-        self.cam.punch(d, if spread { 0.115 } else { 0.08 });
         self.traces.push(Trace {
             start: tip,
             end: tip + d * self.world.ray(tip, d, 13.).0,
@@ -1196,7 +1263,7 @@ impl Game {
             if !airborne && ray_circle(start, ray, self.player.p, 12.) < t {
                 self.hurt_player(ray)
             } else if let Some(j) = victim {
-                self.wound(j, ray)
+                self.wound(j, ray, start + ray * t)
             } else if let Some(j) = rock {
                 if self.world.rocks[j].fuel {
                     self.ignite(j)
@@ -1226,31 +1293,32 @@ impl Game {
             self.incoming.swap_remove(i);
         }
     }
-    fn wound(&mut self, k: usize, d: V) {
-        self.impact(k, d, 1);
+    fn wound(&mut self, k: usize, d: V, contact: V) {
+        self.contact(k, d, 1, contact);
     }
     fn impact(&mut self, k: usize, d: V, amount: u8) {
+        self.contact(k, d, amount, self.guards[k].p - d * 13.);
+    }
+    fn contact(&mut self, k: usize, d: V, amount: u8, contact: V) {
         let target = &mut self.guards[k];
         if target.state != State::Patrol {
             return;
         }
         let previous = target.wounds;
+        target.previous_wounds = previous;
         target.wounds = (previous + amount).min(GUARD_HEALTH);
         let step = target.wounds;
         let at = target.p;
         target.hit_age = 0.;
         target.plant = at;
-        // The angle of contact decides which side folds. Alternate the
-        // shoulder taking a square hit, using no simulation randomness.
-        let across = target.face.perp().dot(d).clamp(-1., 1.);
-        let side = match step {
-            1 => 0.64,
-            2 => -0.82,
-            3 => 0.92,
-            4 => -0.71,
-            _ => 0.87,
-        };
-        target.turn = side * (1. - across.abs()) + across;
+        let front = target.face.rot(V::dir(target.suit_angle(k)));
+        let local = contact - at;
+        let site = v(local.dot(front), local.dot(front.perp()));
+        for i in previous..step.min(4) {
+            target.contacts[i as usize] = site;
+        }
+        target.balance.strike(d, local, front.perp(), step);
+        let side_axis = front.perp() * target.hit_side(2);
         target.stun = STAGGER_TIME;
         target.shaken = 2.25;
         if self.player.beast {
@@ -1271,11 +1339,11 @@ impl Game {
         }
         // Vary the lateral spread and release so the next hit is legible
         // even if the guard is pinned against a wall on an existing stain.
-        let (size, side, push, jolt, pause) = match step {
-            1 => (0.55, 0.44, 94., 0.22, 0.012),
-            2 => (0.69, -0.52, 108., 0.27, 0.016),
-            3 => (0.82, 0.64, 124., 0.34, 0.021),
-            _ => (0.96, -0.39, 133., 0.39, 0.024),
+        let (size, side, push, pause) = match step {
+            1 => (0.38, 0.44, 94., 0.012),
+            2 => (0.50, -0.52, 108., 0.016),
+            3 => (0.66, 0.64, 124., 0.021),
+            _ => (0.84, -0.39, 133., 0.024),
         };
         target.shove = d * push;
         let pause = if amount > 1 {
@@ -1298,19 +1366,33 @@ impl Game {
             at - self.player.p,
             1. + 0.046 * step as f32,
         );
+        // Start under the struck side and carry the spray through the pose.
+        let size = size * BLOOD_SCALE;
+        let origin = at + front.perp() * (site.y.clamp(-9., 9.) * 0.7) + flow * 4.;
         self.splashes.push(Splash {
-            p: at + flow * 7.,
-            age: 0.,
+            p: origin,
+            age: -IMPACT_LEAD,
             size,
             dir: flow,
             seed: self.rng.word(),
         });
-        self.debris(at, flow, if step < SLEEVE_HIT { 8 } else { 15 }, 0);
-        if tear {
-            let away = -self.guards[k].face.perp();
-            self.debris(at + away * 6., (away + d * 0.46).unit(), 1, 1);
+        let start = self.chips.len();
+        self.debris(origin, flow, if step < SLEEVE_HIT { 8 } else { 15 }, 0);
+        for c in &mut self.chips[start..] {
+            c.delay = IMPACT_LEAD;
+            c.r *= size;
+            c.speed = c.speed * size.sqrt();
         }
-        self.cam.punch(d, jolt);
+        if tear {
+            // Release from the damaged shoulder. Keep the sleeve close to
+            // its previous joint while its own momentum takes over.
+            let socket = at + side_axis * 9. - front * 2.;
+            self.debris(socket + side_axis * 4., (side_axis + d * 0.38).unit(), 1, 1);
+            let sleeve = self.chips.last_mut().unwrap();
+            sleeve.delay = IMPACT_LEAD;
+            sleeve.angle = side_axis.y.atan2(side_axis.x) - 0.36;
+            sleeve.speed = sleeve.speed * 0.74;
+        }
         self.hitlag = self.hitlag.max(pause);
     }
     fn splat(&mut self, k: usize, d: V, blast: bool, lost_sleeve: bool) {
@@ -1329,15 +1411,20 @@ impl Game {
         self.splashes.push(Splash {
             p,
             dir: d,
-            age: 0.,
-            size: if blast { 1.16 } else { 1.22 },
+            age: if blast { 0. } else { -IMPACT_LEAD },
+            size: BLOOD_SCALE * if blast { 1.16 } else { 1.11 },
             seed: self.rng.word(),
         });
+        let start = self.chips.len();
         // A finishing blow can skip the intermediate sleeve hit.
         self.debris(p, d.perp(), if lost_sleeve { 1 } else { 2 }, 1);
         self.debris(p, -d, 2, 3);
         self.debris(p, d, 21, 0);
-        self.cam.punch(d, 1.1);
+        if !blast {
+            for c in &mut self.chips[start..] {
+                c.delay = IMPACT_LEAD;
+            }
+        }
         self.hitlag = 0.043;
     }
     fn hurt_player(&mut self, d: V) {
@@ -1355,7 +1442,6 @@ impl Game {
         self.player.vel += d * 360.;
         self.hurt = 0.112;
         self.hitlag = 0.04;
-        self.cam.punch(d, 0.89);
         let pos = self.player.p;
         self.debris(pos, d, 18, 0);
         if self.player.hp == 0 {
@@ -1364,7 +1450,7 @@ impl Game {
                 p: pos,
                 dir: d,
                 age: 0.,
-                size: 1.24,
+                size: 1.24 * BLOOD_SCALE,
                 seed: self.rng.word(),
             });
             self.debris(pos, d, 12, 3);
@@ -1385,7 +1471,6 @@ impl Game {
         let delta = self.player.p - p;
         let d = delta.unit();
         self.debris(p, d, 36, 5);
-        self.cam.punch(-d, 0.82);
         self.blast_doors(p);
         if delta.len() < 68. && self.world.clear(p, self.player.p) {
             self.hurt_player(d)
@@ -1421,6 +1506,7 @@ impl Game {
                 };
             let limb = matches!(color, 1 | 3);
             self.chips.push(Chip {
+                delay: 0.,
                 p,
                 speed: speed * if color == 0 { 0.64 } else { 1. },
                 height: if color == 0 {
@@ -1474,9 +1560,23 @@ impl Game {
         }
     }
     fn animate_impact(&mut self) {
+        // Round away any sub-tick residue so pigment and detached parts
+        // appear on the exact tick the pose exposes the new damage.
+        let remaining = |t: f32| if t <= 1.5 * STEP { 0. } else { t - STEP };
         for guard in &mut self.guards {
-            if guard.hit_age < REACTION_TIME {
-                guard.hit_age = (guard.hit_age + STEP).min(REACTION_TIME);
+            if guard.balance.side != 0. {
+                guard.hit_age += STEP;
+                guard.balance.tick(
+                    guard.hit_age,
+                    guard.plant - guard.p,
+                    guard.shove.unit(),
+                    guard.wounds,
+                );
+                if guard.hit_age >= SETTLE_TIME
+                    || (guard.state == State::Gone && guard.hit_age >= REACTION_TIME)
+                {
+                    guard.balance = Balance::default();
+                }
             }
         }
         self.traces.retain_mut(|t| {
@@ -1484,9 +1584,17 @@ impl Game {
             t.age < 0.21
         });
         for s in &mut self.splashes {
-            s.age += STEP
+            s.age = if s.age < 0. {
+                -remaining(-s.age)
+            } else {
+                s.age + STEP
+            };
         }
         for c in &mut self.chips {
+            if c.delay > 0. {
+                c.delay = remaining(c.delay);
+                continue;
+            }
             let limb = matches!(c.color, 1 | 3);
             if c.height == 0. && c.vz == 0. {
                 if c.speed.len2() < 1. {
@@ -1538,6 +1646,94 @@ impl Game {
         }
         if self.chips.len() > 1400 {
             self.chips.drain(..self.chips.len() - 1400);
+        }
+    }
+}
+
+#[cfg(test)]
+mod suit_tests {
+    use super::*;
+
+    #[test]
+    fn stagger_carries_momentum_between_hits_and_settles() {
+        let mut g = Game::new(3);
+        let dir = v(1., 0.);
+        let at = g.guards[0].p;
+        let contact = at + v(-10., 5.);
+        g.wound(0, dir, contact);
+        for _ in 0..4 {
+            g.animate_impact();
+        }
+        let early = g.guards[0].balance;
+        assert!(early.sway.x > early.hood.x && early.hood.x > 0.);
+        for _ in 4..12 {
+            g.animate_impact();
+        }
+        let peak = g.guards[0].balance;
+        assert!(peak.sway.x > early.sway.x);
+        assert_eq!(peak.feet.iter().filter(|p| p.len2() > 1.).count(), 1);
+        for _ in 12..24 {
+            g.animate_impact();
+        }
+        let moving = g.guards[0].balance;
+        assert!(moving.sway.x > 1. && moving.turn.abs() > 0.04);
+        g.wound(0, dir, contact);
+        let next = g.guards[0].balance;
+        assert_eq!(moving.sway, next.sway);
+        assert_eq!(moving.turn, next.turn);
+        assert_eq!(moving.feet, next.feet);
+        assert_eq!(moving.lead, -next.lead);
+        assert!(next.velocity.x > moving.velocity.x);
+        for _ in 0..100 {
+            g.animate_impact();
+        }
+        let rest = g.guards[0].balance;
+        assert_eq!(rest.sway, O);
+        assert_eq!(rest.turn, 0.);
+        assert_eq!(rest.feet, [O; 2]);
+    }
+
+    #[test]
+    fn each_impact_leads_the_burst_by_four_ticks() {
+        let mut game = Game::new(3);
+        for hit in 1..=GUARD_HEALTH {
+            let p = game.guards[0].p;
+            let first = game.chips.len();
+            game.wound(0, v(1., 0.), p + v(-10., 6.));
+            for _ in 0..4 {
+                let guard = game.guards[0];
+                assert!(guard.stagger() > 0.);
+                assert_eq!(guard.visible_wounds(), hit - 1);
+                assert!(game.splashes.last().unwrap().age < 0.);
+                assert!(game.chips[first..].iter().all(|c| c.delay > 0.));
+                game.animate_impact();
+            }
+            assert_eq!(game.guards[0].visible_wounds(), hit);
+            assert_eq!(game.splashes.last().unwrap().age, 0.);
+            assert!(game.chips[first..].iter().all(|c| c.delay == 0.));
+        }
+    }
+
+    #[test]
+    fn a_turn_keeps_the_worn_sleeve_on_its_original_side() {
+        for side in [-1., 1.] {
+            let mut g = Game::new(3);
+            let front = g.guards[0].face.rot(V::dir(g.guards[0].suit_angle(0)));
+            let out = front.perp() * side;
+            let at = g.guards[0].p;
+            for _ in 0..3 {
+                g.wound(0, -out, at + out * 13.);
+            }
+            let sleeve = g.chips.iter().find(|c| c.color == 1).unwrap();
+            assert!((sleeve.p - at).dot(out) > 8.);
+            assert!(sleeve.speed.dot(out) > 0.);
+            g.guards[0].face = -g.guards[0].face;
+            assert_eq!(g.guards[0].hit_side(0), side);
+            assert!(g.guards[0].lost_arm(side));
+            assert!(!g.guards[0].lost_arm(-side));
+            g.wound(0, -out, at + out * 13.);
+            assert_eq!(g.guards[0].hit_side(3), -side);
+            assert_eq!(g.chips.iter().filter(|c| c.color == 1).count(), 1);
         }
     }
 }

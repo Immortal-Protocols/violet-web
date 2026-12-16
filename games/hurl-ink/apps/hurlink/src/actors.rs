@@ -19,42 +19,53 @@ impl View {
         let w = (g.stride * 1.1).sin() * pace;
         let age = g.hit_age;
         let gone = g.state == State::Gone;
-        let fall = if gone {
-            ease((age - 0.022) / 0.102)
-        } else {
-            0.
-        };
+        let fall = if gone { ease(age / 0.258) } else { 0. };
         let snap = g.stagger();
-        // A small counter-rotation brings the shoulders back over the feet.
-        // Let the hood and cuffs arrive a frame behind the chest.
-        let catch = if gone {
-            0.
-        } else {
-            ease((age - 0.091) / 0.046) * (1. - ease((age - 0.137) / 0.053))
-        };
-        let follow = ease(age / 0.048) * (1. - ease((age - 0.064) / 0.109));
-        let kick = snap - 0.19 * catch;
-        let flinch = ease(g.recoil / 0.13).max(snap);
+        let follow = ease((age - 0.007) / 0.055) * (1. - ease((age - 0.074) / 0.122));
+        let balance = &g.balance;
+        let sway = balance.sway.rot(self.axis) * s;
+        let hood = balance.hood.rot(self.axis) * s;
+        let recoil = ease(g.recoil / 0.13);
         let aim = lamp.face.rot(self.axis);
         let rest = aim.rot(V::dir((time * 4.2 + id as f32).sin() * 0.026 + w * 0.09));
-        let turn = g.turn * (kick * 0.61 + follow * 0.14 + fall * 0.67);
-        let heading = rest.rot(V::dir(turn));
-        let twist = if g.kind == 1 {
-            -0.35
-        } else {
-            0.91 + 0.14 * (id as f32 * 2.1).sin()
+        // The struck shoulder turns first. Weight transfers to the hips
+        // later and stays there between hits, even after the impulse fades.
+        let visible = g.visible_wounds();
+        let transfer = |stage| {
+            if g.previous_wounds >= stage {
+                1.
+            } else if g.wounds >= stage {
+                ease((age - 0.012) / 0.10)
+            } else {
+                0.
+            }
         };
+        let fold = transfer(2);
+        let sink = transfer(3);
+        let buckle = transfer(4);
+        let lean = g.hit_side(1) * (0.13 * fold) + g.hit_side(2) * (0.26 * sink + 0.22 * buckle);
+        let struck = g.hit_side(g.wounds.saturating_sub(1).min(3) as usize);
+        let chest = if g.wounds == 2 { snap } else { 0. };
+        let twist = g.suit_angle(id) + lean + balance.turn + struck * chest * 0.10;
+        let roll = balance.side * fall * 1.60;
+        let heading = rest.rot(V::dir(lean * 0.34 + balance.hood_turn * 0.82 + roll));
         let f = heading.rot(V::dir(twist)) * s;
         let n = f.perp();
         let d = heading * s;
         let impact = g.shove.unit().rot(self.axis) * s;
-        let throw = impact * (kick * 7.8 + fall * 3.8) + impact.perp() * (turn * 3.1);
+        let throw = sway
+            + impact * (chest * 1.7 + fall * 15.)
+            + n * (lean * 6.5)
+            + f * (fold * 1.1 + buckle * 2.);
         // Keep the shoulders out of the masonry. A diagonal hit can still
         // slide along the wall, even with no space behind the guard.
-        let throw = if throw.len2() > 0.001 {
-            let world_offset = throw.rot(v(self.axis.x, -self.axis.y)) * (1. / s);
-            let clipped = world.resolve(g.p + world_offset, 10.);
+        let clip = |offset: V, radius| {
+            let world_offset = offset.rot(v(self.axis.x, -self.axis.y)) * (1. / s);
+            let clipped = world.resolve(g.p + world_offset, radius);
             (clipped - g.p).rot(self.axis) * s
+        };
+        let throw = if throw.len2() > 0.001 {
+            clip(throw, 10.)
         } else {
             O
         };
@@ -62,8 +73,37 @@ impl View {
         let shape = 0.94;
         let ink = if g.kind == 1 { 0xffffbf20 } else { 0xffffdb32 };
         let cloth = if g.kind == 1 { 0xffe6a11b } else { 0xfff3c02b };
-        let left = p + n * (9.2 * shape) - f * (2.8 + turn * 2.4);
-        let right = p - n * (9.2 * shape) - f * (2.5 - turn * 2.4);
+        // The upper sleeve gives first. The cuff trails the elbow, then
+        // hangs lower after the first impact, even in the next idle pose.
+        let damage = |side: f32| {
+            if g.wounds > 0 && g.hit_side(0) == side {
+                if g.wounds == 1 {
+                    ease((age + 0.018) / 0.112)
+                } else {
+                    1.
+                }
+            } else {
+                0.
+            }
+        };
+        let missing = |side| visible >= SLEEVE_HIT && g.lost_arm(side);
+        let local = |side| {
+            if matches!(g.wounds, 1 | SLEEVE_HIT) && side == struck {
+                1.
+            } else {
+                0.
+            }
+        };
+        let hit = |side| local(side) * snap;
+        let loose = |side| local(side) * follow;
+        let shoulder = |side: f32| {
+            p + n * side * (9.2 * shape - 2.5 * chest + 0.8 * damage(side))
+                - f * (if side > 0. { 2.8 } else { 2.5 })
+                + impact * (hit(side) * 4.7)
+                + f * (damage(side) * 1.55)
+        };
+        let left = shoulder(1.);
+        let right = shoulder(-1.);
         let crown = p - f * (6.6 - 0.6 * w) + n * 0.55;
         let tip = (self.pos(lamp.tip) - center).to(p + d * 10., fall);
         let offset = if g.kind == 1 {
@@ -71,55 +111,118 @@ impl View {
         } else {
             5.1 + (id as f32 * 1.8).sin() * 2.18
         };
-        // The hands lag behind the centre of mass and stay near the lamp.
-        let hand = (p - throw * (0.50 * (1. - fall)))
-            + d * (14. - flinch * 3.).min((tip.len() / s - 4.).max(6.))
-            + d.perp() * (offset * 0.46 - g.turn * 3. * follow);
-        let elbow = p + f * (1.1 + w * 1.1 - turn * 4.) + n * (10.52 * shape + follow * 4.);
-        let arm = p + f * (5.5 + turn * 3.) - n * (10.5 * shape + follow * 3.2);
+        // The torso hit pulls both hands in. The sleeve impacts
+        // instead swing a single elbow out and let the cuff follow.
+        let hand = p - throw * (0.44 * (1. - fall))
+            + d * (14. - recoil * 4. - chest * 5.).min((tip.len() / s - 4.).max(6.))
+            + d.perp() * (offset * 0.46);
+        let elbow = p + f * (chest * 3.6) - n * (chest * 2.)
+            + f * (1.1 + w * 1.1 + damage(1.) * 3.)
+            + n * (10.52 * shape + hit(1.) * 5.6 + damage(1.) * 2.)
+            + impact * (loose(1.) * 6.8);
+        let arm = p + f * (5.5 + damage(-1.) * 2. + chest * 2.) + n * (chest * 2.)
+            - n * (10.5 * shape + hit(-1.) * 5.6 + damage(-1.) * 2.)
+            + impact * (loose(-1.) * 6.8);
+        let wrist = |side: f32, joint: V| {
+            if missing(-side) {
+                return hand;
+            }
+            let low = joint + f * (6. + loose(side) * 1.65) + n * side * (1. + loose(side) * 3.6);
+            hand.to(
+                low,
+                (damage(side) * 0.72 + loose(side) * 0.78).min(1.) * (1. - 0.8 * chest),
+            )
+        };
+        let glove_l = wrist(1., elbow);
+        let glove_r = wrist(-1., arm);
         let exposure = self.exposure(center);
         let m = &mut self.figure;
         let base = m.bounds(
             center,
             tip,
             self.density,
-            (23. + 16. * (kick.abs() + fall).min(1.) + follow * 5.) * s,
+            (24. + 8. * snap
+                + 12. * fall
+                + sink * 5.
+                + buckle * 5.
+                + balance.sway.len()
+                + balance.feet[0].len().max(balance.feet[1].len()))
+                * s,
             &self.stock,
             heading,
         );
-        m.fall = fall;
+        m.fall = fall.max(fold * 0.07 + sink * 0.15 + buckle * 0.28 + balance.sway.len() * 0.036);
         if gone {
-            m.opacity = 1. - ease((age - 0.095) / (REACTION_TIME - 0.095));
+            m.opacity = 1. - ease((age - 0.164) / (REACTION_TIME - 0.164));
         }
-        m.fill = -0.025 + exposure * 0.041 + flinch * 0.034;
+        m.fill = -0.025 + exposure * 0.041 + recoil * 0.034;
         m.key = v(-0.46, -0.65);
         let walk = g.vel.unit().rot(self.axis) * s;
-        let hips = rest.rot(V::dir(twist + turn * 0.19)).perp() * s;
-        let planted = if age < REACTION_TIME {
-            (g.plant - g.p).clamp(9.).rot(self.axis) * s
-        } else {
-            O
-        };
-        let pelvis = p - throw * 0.68;
+        let hips = n.rot(V::dir(-balance.turn * 0.82 - balance.hood_turn * 0.44));
+        let pelvis = p - throw * 0.79 + hood * 0.18;
         // Anchor the far boot first. The second foot makes a short
         // catching step as the hips take the weight of the impact.
-        for side in [-1., 1.] {
+        for (i, side) in [-1., 1.].into_iter().enumerate() {
             // On the final hit the detached boots already have their own motion.
-            if gone {
+            if gone && visible == g.wounds {
                 break;
             }
-            let lead = side * g.turn > 0.;
-            let release = ease((age - if lead { 0.036 } else { 0.073 }) / 0.103);
+            // The knee kicks back on contact while the hips are still high.
+            let kick = if g.wounds == 4 && side == g.hit_side(3) {
+                snap
+            } else {
+                0.
+            };
+            let knee_hit = if side == g.hit_side(3) {
+                (buckle + 0.52 * kick).min(1.)
+            } else {
+                0.
+            };
+            let catch = if side == g.hit_side(2) { sink } else { 0. };
             let thigh = pelvis + hips * (side * 4.3);
-            let foot = thigh
-                + walk * (side * w * 9.7)
-                + (planted - throw * 0.32) * (1. - release)
-                + hips * (side * (if lead { 3.8 } else { 1.7 }) * follow)
-                - impact * (if lead { 1.4 } else { 4.8 }) * follow;
-            if snap > 0. || follow > 0. {
-                let knee = thigh.to(foot, 0.44) + hips * (side * 2.2 * follow) + d * (3.2 * follow);
-                m.bone(thigh, knee, 9., 7., 4.2 * s, 3.8 * s, cloth);
-                m.bone(knee, foot, 7., 4., 3.8 * s, 3.12 * s, cloth);
+            let reach = balance.feet[i].rot(self.axis) * (s * (1. - 0.67 * knee_hit));
+            let foot = thigh - sway * 0.21 - hood * 0.18
+                + walk * (side * w * 9.7) * (1. - knee_hit)
+                + reach
+                + hips * side * (7.3 * knee_hit + 3. * catch)
+                - f * (10.4 * knee_hit + 5.8 * catch * (1. - knee_hit));
+            let foot = if reach.len2() > 0.01 {
+                clip(foot, 3.)
+            } else {
+                foot
+            };
+            if knee_hit > 0. {
+                let knee = thigh
+                    + hips * side * 8.7 * knee_hit
+                    + f * (5.3 * knee_hit)
+                    + impact * (3.4 * kick);
+                m.bone(thigh, knee, 9., 7., 4.2 * s, 4. * s, cloth);
+                m.bone(knee, foot, 7., 4., 4. * s, 3.12 * s, cloth);
+                if visible >= 4 {
+                    m.bone(
+                        knee - f * 1.5,
+                        knee + hips * side * 1.9,
+                        11.,
+                        11.,
+                        2.3 * s,
+                        1.32 * s,
+                        self.red,
+                    );
+                    m.bone(
+                        knee - f * 2.,
+                        knee - f * 4.,
+                        10.,
+                        10.,
+                        1.23 * s,
+                        0.42 * s,
+                        0xff531821,
+                    );
+                }
+            } else if balance.feet[i].len2() > 1. {
+                let bend = ease(balance.feet[i].len() / 9.);
+                let knee = thigh.to(foot, 0.46) + (hips * (side * 3.1) + d * 3.8) * bend;
+                m.bone(thigh, knee, 9., 7., 4.1 * s, 3.7 * s, cloth);
+                m.bone(knee, foot, 7., 4., 3.7 * s, 3.12 * s, cloth);
             } else {
                 m.bone(thigh, foot, 7., 4., 4.1 * s, 3.12 * s, cloth);
             }
@@ -133,7 +236,7 @@ impl View {
                 0xff221f18,
             );
         }
-        if snap > 0. || follow > 0. {
+        if snap > 0. || balance.sway.len2() > 0.5 || fold > 0. || gone {
             m.bone(pelvis, p - f * 2., 11., 17., 6.7 * s, 7.4 * s, cloth);
         }
         m.bone(
@@ -183,15 +286,17 @@ impl View {
                 ink,
             );
         }
-        m.bone(left, elbow, 19., 17., 5.95 * s * shape, 4.3 * s, ink);
-        m.bone(elbow, hand + f * 1.5, 17., 20., 3.16 * s, 2.3 * s, ink);
-        if g.wounds < SLEEVE_HIT {
+        if !missing(1.) {
+            m.bone(left, elbow, 19., 17., 5.95 * s * shape, 4.3 * s, ink);
+            m.bone(elbow, glove_l + f * 1.5, 17., 20., 3.16 * s, 2.3 * s, ink);
+        }
+        if !missing(-1.) {
             m.bone(right, arm, 19., 17., 5.45 * s * shape, 3.4 * s, ink);
-            m.bone(arm, hand - d * 1.9, 17., 20., 3.95 * s, 3.3 * s, ink);
+            m.bone(arm, glove_r - d * 1.9, 17., 20., 3.95 * s, 3.3 * s, ink);
         }
         // Puckered seams track the two shoulder joints independently.
         for (joint, lower, sign) in [(left, elbow, 1.), (right, arm, -1.)] {
-            if sign < 0. && g.wounds >= SLEEVE_HIT {
+            if missing(sign) {
                 continue;
             }
             let fore = (lower - joint).unit() * s;
@@ -235,25 +340,118 @@ impl View {
             );
         }
         m.ball(p - f * 4., 27., 4.93 * s, ink);
-        if g.wounds > 0 {
+        // Ragged edges wrap the local seams. They stay on the same arm
+        // as it bends, staying below the raised hood in the depth buffer.
+        if visible > 0 {
+            let sign = g.hit_side(0);
+            if !missing(sign) {
+                let (joint, bend) = if sign > 0. {
+                    (left, elbow)
+                } else {
+                    (right, arm)
+                };
+                let cut = joint.to(bend, 0.47) + n * sign * 1.22;
+                let along = (bend - joint).unit() * s;
+                let nick = along.perp();
+                m.bone(
+                    cut - nick * 2.9,
+                    cut + nick * 2.5,
+                    24.4,
+                    24.6,
+                    1.9 * s,
+                    1.24 * s,
+                    0xff4d2119,
+                );
+                m.bone(
+                    cut - along * 1.3,
+                    cut + along * 3.7,
+                    25.,
+                    24.7,
+                    2.43 * s,
+                    1.13 * s,
+                    self.red,
+                );
+                m.bone(
+                    cut + nick * 2.,
+                    cut + nick * 3.75 - along * 2.,
+                    25.,
+                    24.,
+                    0.91 * s,
+                    0.22 * s,
+                    0xffffda62,
+                );
+                m.ball(bend + n * sign * 1.9, 22., 1.28 * s, self.red);
+            }
+        }
+        if visible >= 2 {
+            let side = g.hit_side(1);
+            let cut = p + f * 4.2 + n * side * 3.;
             m.bone(
-                right - f * 2.,
-                right + f * (1. + flinch * 2.),
+                cut - f * 2.8,
+                cut + f * 2.5,
+                25.,
                 24.,
-                24.,
-                2.24 * s,
-                3.93 * s,
+                3.3 * s,
+                2.35 * s,
+                0xff591819,
+            );
+            m.bone(
+                cut - n * 2.,
+                cut + n * 2.9,
+                26.,
+                26.,
+                2.1 * s,
+                1.7 * s,
                 self.red,
             );
-            m.ball(right + n * 3.5 - f * 3., 25., 1.36 * s, self.red);
+            m.bone(
+                cut,
+                cut + f * 4.4 - n * side * 1.9,
+                26.,
+                23.,
+                1.83 * s,
+                0.47 * s,
+                self.red,
+            );
         }
-        // The crown stays over the spine while the visor tracks the lamp.
-        // Short overlapping volumes keep the worn brim above the collar.
+        if visible >= SLEEVE_HIT {
+            let side = g.hit_side(2);
+            let socket = shoulder(side);
+            m.bone(
+                socket - n * side * 2.,
+                socket + n * side * 2.,
+                24.,
+                24.,
+                4.7 * s,
+                3.65 * s,
+                0xff441619,
+            );
+            m.bone(
+                socket - f * 2.8,
+                socket + f * 3.3,
+                25.,
+                25.,
+                3.2 * s,
+                2.5 * s,
+                self.red,
+            );
+            m.bone(
+                socket + n * side * 2.,
+                socket + n * side * 4. - f * 3.,
+                25.3,
+                24.,
+                1.48 * s,
+                0.32 * s,
+                cloth,
+            );
+        }
         let head = p - f * 3.85
             + n * 0.55
-            + impact * (4.5 * follow - 1.9 * snap + 3.8 * fall)
-            + n * (g.turn * follow * 2.1);
-        let d = d.rot(V::dir(g.turn * (0.44 * follow - 0.21 * snap + 0.33 * fall)));
+            + (hood - sway) * 0.78
+            + hood * 0.32
+            + impact * (4.1 * fall)
+            + f * (chest * 3.1 + sink * 1.6 + buckle * 2.5)
+            + n * (lean * 2.7);
         let side = d.perp();
         // Sealed hood, welded collar and the rubber lip of the faceplate.
         m.bone(
@@ -337,7 +535,8 @@ impl View {
                 0xffffefa3,
             );
             // Ribbed cuffs at the gauntlets.
-            if sign > 0. || g.wounds < SLEEVE_HIT {
+            if !missing(sign) {
+                let hand = if sign > 0. { glove_l } else { glove_r };
                 let fore = if sign > 0. { elbow } else { arm };
                 let cuff = fore.to(hand, 0.64);
                 let dir = (hand - fore).unit() * s;
@@ -353,10 +552,16 @@ impl View {
                 m.bone(cuff, hand, 21.5, 22., 2.11 * s, 2.2 * s, 0xff232126);
             }
         }
-        let d = heading * s;
         let edge = 0xff0f1522;
         m.bone(
-            p - f * 2.7 + n * (if g.kind == 1 { 0.45 } else { 5.76 }),
+            p - f * 2.7
+                + n * (if g.kind == 1 {
+                    0.45
+                } else if missing(1.) {
+                    -5.76
+                } else {
+                    5.76
+                }),
             hand,
             31.,
             25.,

@@ -96,7 +96,7 @@ fn walking_sweeps_the_light_and_clears_the_first_pair() {
     advance(&mut g, 9, walk(v(1., 0.)));
     assert_eq!(g.guards[0].state, State::Patrol);
     assert_eq!(g.guards[0].wounds, 1);
-    assert!(g.cam.shock.len() > 0.5 && g.player.recoil > 0.);
+    assert!(g.player.recoil > 0.);
     assert!(g.traces[0].flash);
     let stain = g.splashes[0].p;
     let mut seen = 1;
@@ -129,7 +129,7 @@ fn walking_sweeps_the_light_and_clears_the_first_pair() {
     }
     assert_eq!(seen, 10);
     for series in g.splashes.chunks_exact(5) {
-        assert!(series[0].size > 0.5);
+        assert!((0.32..=0.42).contains(&series[0].size));
         assert!(series.windows(2).all(|p| p[0].size < p[1].size));
     }
     assert_eq!(g.guards[1].state, State::Gone);
@@ -397,10 +397,7 @@ fn touch_frames(g: &mut Game, c: &mut Controls, n: usize, dt: f32, height: f32) 
 }
 
 fn touch_point(g: &Game, dest: V, height: f32) -> V {
-    let cam = &g.cam;
-    view_center(height)
-        + world_to_display((dest - cam.pos - cam.shock - cam.jolt).rot(V::dir(cam.tilt)))
-            * (1. + cam.zoom)
+    view_center(height) + world_to_display(dest - g.cam.pos)
 }
 
 fn tap(c: &mut Controls, spot: V, height: f32) {
@@ -414,7 +411,7 @@ fn floor_tap_walks_to_the_world_point_during_camera_motion() {
         for height in [560., 640., 800., 900.] {
             let mut c = Controls::default();
             let mut g = Game::new(0);
-            // Keep the opening shake, but isolate arrival from a later
+            // Keep the opening exchange, but isolate arrival from a later
             // hit by a guard in the next room.
             g.guards.truncate(2);
             let dest = v(483., 208.);
@@ -459,13 +456,13 @@ fn finger_tracks_past_initial_touch_and_stops_on_release() {
     assert!(g.player.vel.len() < 0.01);
 }
 #[test]
-fn tap_around_corner_and_redirect_during_shake() {
+fn tap_around_corner_and_redirect_during_an_impact() {
     let mut c = Controls::default();
     let mut g = Game::new(0);
     let dest = v(423., 340.);
     tap(&mut c, touch_point(&g, v(570., 197.), 800.), 800.);
     touch_frames(&mut g, &mut c, 6, 1. / 60., 800.);
-    assert!(g.cam.shock.len() > 1.);
+    assert!(!g.splashes.is_empty());
     tap(&mut c, touch_point(&g, dest, 800.), 800.);
     // Check the arrival itself. A later impact can knock the stationary
     // runner away from the point after the tap has already completed.
@@ -1967,4 +1964,40 @@ fn final_hit_has_follow_through_but_no_extra_turn_or_collision() {
     assert_eq!(g.guards[0].stagger(), 0.);
     assert_eq!(g.guards[0].salvo, b.salvo);
     assert_eq!(g.player.ammo, 5);
+}
+
+#[test]
+fn stationary_exchange_keeps_wall_pixels_fixed_through_the_last_hit() {
+    let mut g = Game::new(3);
+    g.guards.truncate(1);
+    let start = g.player.p;
+    let anchor = g.cam.pos;
+    let mut view = View::new(800);
+    view.draw(&g);
+    let corner = g.world.walls[0].points[0];
+    let pixel = view.pos(corner);
+    let mut returned = false;
+    for _ in 0..95 {
+        advance(
+            &mut g,
+            1,
+            Input {
+                trigger: true,
+                ..Default::default()
+            },
+        );
+        returned |= !g.incoming.is_empty();
+        assert_eq!(g.player.p, start);
+        assert_eq!(g.cam.pos, anchor);
+        if !g.traces.is_empty() || g.guards[0].state == State::Gone {
+            view.draw(&g);
+            assert_eq!(view.pos(corner), pixel);
+            assert_eq!(scene_point(&g, pixel, 800.), corner);
+        }
+        if g.guards[0].state == State::Gone && g.guards[0].hit_age >= REACTION_TIME {
+            break;
+        }
+    }
+    assert!(returned);
+    assert_eq!(g.guards[0].state, State::Gone);
 }

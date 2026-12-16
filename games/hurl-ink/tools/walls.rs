@@ -66,10 +66,7 @@ fn main() {
         ] {
             if f == when {
                 let camera = &g.cam;
-                spot = view_center(800.)
-                    + world_to_display(
-                        (target - camera.pos - camera.shock - camera.jolt).rot(V::dir(camera.tilt)),
-                    ) * (1. + camera.zoom);
+                spot = view_center(800.) + world_to_display(target - camera.pos);
                 eprintln!(
                     "src {target:?} actual {:?}",
                     controls::scene_point(&g, spot, 800.)

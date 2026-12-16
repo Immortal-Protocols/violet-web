@@ -1,6 +1,6 @@
 # Hurl Ink for Violet
 
-Open **Hurl Ink.app** on Mac or open **dist/Hurl-Ink.html** in a browser. The page runs offline. The Violet app uses its own ID, `hurlink`, so it can sit beside Hurl on the phone.
+Open [Hurl Ink](index.html) in a browser to play offline. The game starts in Passage as the masked runner. The build scripts also produce a Mac app and a Violet executable. The Violet app uses its own ID, `hurlink`, so it can sit beside Hurl on the phone.
 
 ## Play
 
@@ -33,9 +33,9 @@ Passage alternates narrow halls and offset doorways with open chambers. In Annex
 
 Watch for a guard’s light to tighten and brighten. The guard can still fire back between flinches. Once the beam narrows, the volley follows that line. Step out of it or move behind cover. A hit throws off the guard’s aim briefly. Both sides cast a quick amber flash on nearby surfaces, with walls and doors cutting off the light.
 
-The first four hits twist the guard’s shoulders and force a short recovery step. On the fifth hit the guard folds into the splash and stops firing immediately. Each impact leaves a larger splash on the floor. The ten rounds at the bottom refill on an automatic reload. The creature keeps its short, timed attacks and barrels still detonate in a single hit.
+Damage stays visible on the yellow suit as the guard turns. The struck shoulder recoils first. One boot plants as the other steps back. Repeated hits carry the turn through the shoulders and hips until a knee buckles and the guard rolls back. The first spray is small and follows the impact by two frames at 60 fps. On the fifth hit the guard folds into the splash and stops firing immediately. Each impact leaves a larger splash on the floor. The ten rounds at the bottom refill on an automatic reload. The creature keeps its short, timed attacks and barrels still detonate in a single hit.
 
-The 60 fps preview in `dist/Hurl-Ink.mp4` uses simulated touch input on all six maps and a sequence of creature rebounds in the Vault. It includes 48 kHz stereo game sound.
+The camera follows movement and manual aim. Shots, hits, explosions and landings leave the frame steady.
 
 ## Rebuild
 

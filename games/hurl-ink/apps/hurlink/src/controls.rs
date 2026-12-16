@@ -51,11 +51,7 @@ pub struct Controls {
     last_stage: u8,
 }
 pub fn scene_point(g: &Game, screen: V, height: f32) -> V {
-    let c = &g.cam;
-    c.pos
-        + c.shock
-        + c.jolt
-        + display_to_world(screen - view_center(height)).rot(V::dir(-c.tilt)) * (1. / (1. + c.zoom))
+    g.cam.pos + display_to_world(screen - view_center(height))
 }
 impl Controls {
     #[cfg(not(target_arch = "wasm32"))]
@@ -138,8 +134,7 @@ impl Controls {
         if (p.id.is_some() || p.lifted) && p.tracking() && (p.dragged || self.action != 8) {
             self.trip.clear();
             if !p.lifted {
-                // A sustained contact steers in screen space. Use only the
-                // slow camera offset so impacts don't jolt the steering.
+                // Steer relative to the player’s position in the view.
                 let offset = display_to_world(p.point - center) + g.cam.bias;
                 input.walk = offset.unit() * ((offset.len() - 11.) / 43.).clamp(0., 1.);
             }

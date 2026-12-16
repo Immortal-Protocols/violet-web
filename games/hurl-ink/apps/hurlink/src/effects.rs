@@ -1,6 +1,9 @@
 use crate::{game::*, material::*, math::*, render::*};
 impl View {
     pub fn chip(&mut self, c: &Chip) {
+        if c.delay > 0. {
+            return;
+        }
         let p = self.pos(c.p) + (self.pos(c.p) - self.eye) * (c.height * 0.0014);
         if !self.on(p, 18.) {
             return;
@@ -163,7 +166,8 @@ impl View {
         // Momentum carries small clusters beyond the radial stain. A quick
         // front breaks into beads, then a few slower drops catch up. Keep
         // each strand in world space, so recoil never drags it across the floor.
-        let burst = s.size.sqrt() * self.scale;
+        // Small impacts break into a short fan. Only deeper hits throw long strands.
+        let burst = s.size.sqrt() * self.scale * (0.65 + 0.35 * ease((s.size - 0.34) / 0.34));
         for strand in 0..9 {
             let fan = if strand < 6 { 0.89 } else { 1.76 };
             let axis = flow.rot(V::dir(rng.range(-fan, fan)));

@@ -1,5 +1,5 @@
 // One tap chooses one landing. Keep each target in world coordinates so
-// a quick sequence doesn't drift with the camera or the landing shake.
+// a quick sequence doesn't drift as the camera follows the jump.
 use super::*;
 
 const GRIP: f32 = 0.116;
@@ -459,10 +459,8 @@ impl Game {
                 a.crush = 0.68;
                 self.audio.at(Sound::Bound, -w.normal * 120., 1.23);
                 self.audio.at(Sound::Stone, -w.normal * 80., 0.54);
-                self.cam.punch(-w.normal, 0.084);
             } else {
                 self.audio.at(Sound::Land, O, 0.72);
-                self.cam.punch(a.facing, 0.078);
                 p.cooldown = 0.137;
                 p.can_bank = true;
                 p.desired = a.facing;

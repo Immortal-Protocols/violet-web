@@ -316,7 +316,6 @@ impl Game {
             }
             if t >= 1. {
                 self.audio.at(Sound::Land, O, 0.64);
-                self.cam.punch(a.facing, 0.068);
                 p.cooldown = 0.116;
                 p.vel = a.facing * 74.;
                 a.hop = false;
@@ -354,7 +353,6 @@ impl Game {
             if b.state == State::Gone && (a.landed || a.timer + STEP >= a.duration) {
                 if !a.landed && a.lift > 0. {
                     self.audio.at(Sound::Land, O, 0.61);
-                    self.cam.punch(a.facing, 0.057);
                 }
                 p.vel = p.vel.clamp(112.);
                 a.victim = None;
@@ -444,7 +442,6 @@ impl Game {
                 if a.timer >= w.touch && a.timer - STEP < w.touch {
                     self.audio.at(Sound::Bound, -w.normal * 120., 1.16);
                     self.audio.at(Sound::Stone, -w.normal * 80., 0.52);
-                    self.cam.punch(-w.normal, 0.067);
                 }
                 look = launch.turn(d, 3.14 * ease((u - 0.72) * 1.9 + planted * 0.55));
             } else if since < 0. {
@@ -480,14 +477,6 @@ impl Game {
                             if kind == Attack::Drive { 1.18 } else { 0.91 },
                         );
                     }
-                    self.cam.punch(
-                        d,
-                        match kind {
-                            Attack::Drive | Attack::Bank => 0.185,
-                            Attack::Pass | Attack::Hook => 0.05,
-                            _ => 0.105,
-                        },
-                    );
                     p.inv = p.inv.max(beats[beats.len() - 1] + 0.125);
                 }
                 let progress = ease(since / beats[beats.len() - 1]);

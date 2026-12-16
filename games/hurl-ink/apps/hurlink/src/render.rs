@@ -92,10 +92,9 @@ impl View {
         }
         self.detail = 1;
         self.pixels.resize(self.width * self.height, 0);
-        let c = &g.cam;
-        self.scale = 1. + c.zoom;
-        self.pivot = c.pos + c.shock + c.jolt;
-        self.axis = world_to_display(V::dir(c.tilt));
+        self.scale = 1.;
+        self.pivot = g.cam.pos;
+        self.axis = world_to_display(v(1., 0.));
         self.trans = view_center(self.height as f32);
         self.eye = self.pos(g.player.p) + v(3., 0.);
         self.stage = g.stage;
@@ -118,7 +117,8 @@ impl View {
             self.stains.resize(self.height * self.detail, (0, 0));
             self.stains.fill((usize::MAX, 0));
             for s in &g.splashes {
-                if self.on(self.pos(s.p), 178. * s.size + 16.)
+                if s.age >= 0.
+                    && self.on(self.pos(s.p), 178. * s.size + 16.)
                     && !self.hidden(&g.world, s.p, 181. * s.size + 12.)
                 {
                     self.pooling = Some((255. * ease((0.84 - s.age) / 0.43)) as u8);
@@ -210,8 +210,7 @@ impl View {
             }
         }
     }
-    // Use world coordinates to keep the pigments in place through turns,
-    // zoom and camera recoil. Wall coverage is shaded after the last occlusion test.
+    // Sample in world coordinates so the pigment stays fixed during a pan.
     fn ground_row(&mut self, y: usize) {
         let (left, right) = self.spans[y];
         let row = &mut self.pixels[y * self.width..(y + 1) * self.width];
