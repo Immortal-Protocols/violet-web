@@ -354,7 +354,7 @@ export function clash(h, pack, wear) {
   // moves its tractor. Iterate only positional constraints after impact.
   function solve(bodies) {
     let blocked = false
-    for (let pass = 0; pass < 10; pass++) {
+    for (let pass = 0; pass < 18; pass++) {
       let worst = 0
       for (let j = 0; j < bodies.length; j++)
         for (let k = j + 1; k < bodies.length; k++) {
@@ -383,8 +383,47 @@ export function clash(h, pack, wear) {
     }
     return blocked
   }
+  // Keep the actual hull and its momentum. A short rotating updraft pulls it
+  // off the ground before it breaks free on a tangent and falls under gravity.
+  function loft(c, q, x, z) {
+    const side = x * cos(q.angle) + z * sin(q.angle) > 0 ? 1 : -1
+    const live = !c.dead
+    if (live) damage(c, c.limit, c.x, c.y + 1, c.z, side, true)
+    c.whirled = true
+    c.dead = 3.6
+    c.landed = 0
+    const scale = clamp(1.04 / Math.sqrt(c.mass), 0.71, 1.02)
+    c.updraft = { q, age: 0, scale, side }
+    c.rise = Math.max(8.6 * scale, c.rise)
+    c.spin = q.side * (2.1 + scale * 2)
+    if (!c.roll) stats.flips++
+    c.angular = side * 1.18
+    // Leave the silhouette clear in flight. Break up on first ground impact.
+    if (live) c.boom = 3.4
+  }
   function tumble(c, dt) {
     c.rebound -= dt
+    const lift = c.updraft
+    if (lift) {
+      const { q, side, scale } = lift
+      const x = q.x - c.x,
+        z = q.z - c.z,
+        d = Math.max(1, hypot(x, z))
+      const sn = sin(q.angle),
+        cs = cos(q.angle)
+      lift.age += dt
+      // Let the inner tyres clear the dune before a wide body starts rolling.
+      c.angular = damp(c.angular, side * (3.38 + scale * 1.59), 6.5, dt)
+      const bend = clamp((lift.age - 0.23) / 0.42)
+      const tangent = side * (11 + 5 * scale)
+      const forward = 23 + 6 * scale
+      const tx = ((x * 0.94 - z * 0.66 * q.side) * 19) / d,
+        tz = ((z * 0.94 + x * 0.66 * q.side) * 19) / d
+      c.dx = damp(c.dx, tx * (1 - bend) + tangent * cs * bend + forward * sn, 3.6, dt)
+      c.dz = damp(c.dz, tz * (1 - bend) + tangent * sn * bend - forward * cs, 3.6, dt)
+      c.rise += dt * (28 * scale + 6) * (1 - 0.56 * bend)
+      if (lift.age > 0.65) c.updraft = null
+    }
     const age = 3.6 - c.dead
     c.dead = max(0.00001, c.dead - dt)
     c.a += c.spin * dt
@@ -400,6 +439,7 @@ export function clash(h, pack, wear) {
       c.lift = floor
       if (energy > 3.5 && c.landed < 3) {
         c.landed++
+        if (c.whirled && c.boom > 0) c.boom = dt
         burst(c.x, c.y + 0.27, c.z, 13, c.dx, c.dz)
         smoke(c.x, c.y + 0.33, c.z, c.dx, c.dz)
         if (hypot(h.x - c.x, h.z - c.z) < 17) bodyHit(clamp((c.x - h.x) / 7, -0.86, 0.86))
@@ -652,5 +692,5 @@ export function clash(h, pack, wear) {
     fire.draw()
     return shake
   }
-  return { draw, step, reset, wreck, fallout, tumble, solve, landing, hazard }
+  return { draw, step, reset, wreck, fallout, tumble, solve, landing, hazard, loft }
 }

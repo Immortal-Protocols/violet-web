@@ -300,6 +300,8 @@ export function vehicle(id, player = false) {
     kick: 0,
     hurt: 0,
     dead: 0,
+    whirled: false,
+    updraft: null,
     age: 0,
     scars: 0,
     stage: 0,

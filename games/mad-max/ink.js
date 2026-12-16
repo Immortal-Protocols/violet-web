@@ -210,7 +210,12 @@ void main(){
  vec3 eye=toEye/d;
  vec3 n=normalize(cross(dFdx(pos),dFdy(pos)));
  if(dot(n,eye)<0.)n=-n;
- if(k==78){gl_FragColor=vec4(1.,1.,1.,.91);return;}
+ if(k==78){
+    float light=.5+.5*dot(n,normalize(vec3(-.66,.92,-.57)));
+    vec3 ivory=mix(vec3(.732,.722,.708),vec3(.953,.944,.926),light);
+    gl_FragColor=vec4(ivory*(1.-.14*twilight-.085*gale),.91);
+    return;
+ }
  if(k==69){gl_FragColor=vec4(sky(-eye),.99);return;}
  float bright=dot(n,normalize(vec3(-.66,.92,-.57)));
  float lit=smoothstep(-.09,.14,bright);
@@ -421,6 +426,7 @@ void main(){
     float inside=smoothstep(.49,.94,gale);
     float forwardDist=length(pos.xz-centre.xz);
     float distanceWash=smoothstep(mix(89.,12.,inside),mix(260.,67.,inside),forwardDist);
+    if(k==79)distanceWash*=1.-.34*smoothstep(4.,28.,pos.y);
     float front=inside*(.67+.33*smoothstep(.0,27.,forwardDist));
     vec3 windPos=pos*vec3(.056,.47,.19)+vec3(-1.44,.076,.39)*time;
     float roll=inkNoise(windPos)+.53*inkNoise(windPos*2.37);
@@ -441,7 +447,7 @@ void main(){
       vec3 flow=pos*vec3(.058,.24,.11)+vec3(-.93,.136,.42)*time;
       float drift=inkNoise(flow)+.51*inkNoise(flow*2.33)+.28*inkNoise(flow*5.1);
       vec3 bank=mix(vec3(.34,.108,.057),vec3(.98,.426,.127),.64+.51*drift);
-      c=mix(c,bank,curtain*(.74+.22*roll));
+      c=mix(c,bank,curtain*(.74+.22*roll)*(k==79?1.-.58*smoothstep(1.,23.,pos.y):1.));
     }
     c+=squallLight.z*(.28+.23*bright)*vec3(.8,.66,.56)*(.57+.43*shade);
  }
@@ -453,6 +459,7 @@ void main(){
 }`
 
 export const outline = `
+uniform vec2 reveal;
 uniform highp sampler2D pic,zbuf;
 uniform vec2 px;
 uniform float impact;
@@ -526,6 +533,8 @@ void main(){
  }
  if(z>72.)line*=.55;
  float edge=max(outline,line);
+ if(abs(field-.39)<.004)edge*=reveal.x*(1.-smoothstep(55.,151.,z));
+ if(abs(field-.854)<.004)edge*=reveal.y*(1.-smoothstep(46.,135.,z));
  vec3 brush=vec3(.095,.089,.118)+.062*mid.rgb;
  vec3 col=mid.rgb;
  col=mix(col,(u.rgb+d.rgb+l.rgb+r.rgb)*.25,.085);

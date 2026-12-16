@@ -1,6 +1,6 @@
 // The hot side of the front carries a column of ash, inside-out flame
 // and scraps. The axis moves across the ground independently of the chase.
-import { T, scene, uni, clamp, rng, cos, sin, hypot } from './core.js'
+import { T, scene, camera, uni, throughDust, clamp, rng, cos, sin, hypot } from './core.js'
 import { pigment } from './pigment.js'
 import { level } from './sand.js'
 import { thunder } from './audio.js'
@@ -19,7 +19,8 @@ const material = new T.ShaderMaterial({
  }`,
   fragmentShader: `
  ${pigment}
- uniform float time;
+ uniform float time,gale,twilight;
+ uniform vec3 centre;
  varying vec3 cell,paint,world,normalEye;
  void main(){
   float tick=floor(time*16.)*.0625;
@@ -33,6 +34,11 @@ const material = new T.ShaderMaterial({
   soot+=vec3(.15,.069,.022)*smoothstep(.0,.45,normalEye.y+roll);
   vec3 color=mix(soot,flame(t,dry),smoothstep(-.045,.125,t));
   if(paint.z>.5)color=paint.z>1.5?vec3(.101,.061,.062):vec3(1.,.82,.41);
+  // The head of the funnel is buried in the same moving dust front.
+  float farBank=smoothstep(27.,155.,length(world.xz-centre.xz));
+  vec3 bank=mix(vec3(.74,.5,.32),vec3(.56,.185,.074),gale);
+  bank=mix(bank,vec3(.09,.13,.18),twilight*(1.-gale));
+  color=mix(color,bank+.09*roll,farBank*.74);
   gl_FragColor=vec4(color,.854);
  }`,
 })
@@ -44,6 +50,7 @@ export function vortex() {
   cells.visible = false
   cells.instanceMatrix.setUsage(T.DynamicDrawUsage)
   scene.add(cells)
+  const reveal = throughDust(cells, -6, 'y')
   const o = new T.Object3D(),
     tint = new T.Color(),
     rand = rng(534)
@@ -51,17 +58,17 @@ export function vortex() {
   let spot, next
   function reset() {
     spot = null
-    next = 12.3
-    cells.visible = false
+    next = 9.4
+    reveal(0)
     uni.thermal.value.w = 0
   }
   function step(dt, t, h, heading, cars, combat, stats) {
     if (t >= next) {
       const side = stats.whirls % 2 ? 1 : -1
-      const lead = clamp(h.v, 15, 29) * 4.6
+      const lead = 106
       spot = {
-        x: h.x + lead * sin(heading) + side * cos(heading) * 16,
-        z: h.z - lead * cos(heading) + side * sin(heading) * 16,
+        x: h.x + lead * sin(heading) + side * cos(heading) * 10,
+        z: h.z - lead * cos(heading) + side * sin(heading) * 10,
         angle: heading,
         start: t,
         side,
@@ -73,43 +80,61 @@ export function vortex() {
     if (!spot) return
     const q = spot,
       u = t - q.start
-    if (u > 9.4) {
+    if (u > 15.4) {
       spot = null
       return
     }
-    q.x -= q.side * cos(q.angle) * dt * 2.35
-    q.z -= q.side * sin(q.angle) * dt * 2.35
+    // Travel with the storm across the driver's path rather than materialising on it.
+    const sn = sin(q.angle),
+      cs = cos(q.angle)
+    q.x += (sn * 8.25 - q.side * cs * 2.55) * dt
+    q.z += (-cs * 8.25 - q.side * sn * 2.55) * dt
     const r = hypot(q.x - h.x, q.z - h.z)
-    q.strength = smooth(u / 2.2) * (1 - smooth((u - 7.1) / 2.3))
+    q.strength = smooth(u / 5.3) * (1 - smooth((u - 10.8) / 4.6))
+    q.cover = smooth(u / 3.7) * (1 - smooth((u - 11.25) / 4.15)) * (1 - smooth((r - 72) / 122))
     if (r < 46 && !q.heard) {
       thunder(q.side * 0.73, 0.63)
       q.heard = true
     }
-    if (r > 37 || q.strength < 0.6) return
+    if (r > 65 || q.strength < 0.62) return
     for (const c of [h, ...cars]) {
-      if (c.dead || q.touched.has(c)) continue
+      const key = c === h ? h : c.rank
+      if (q.touched.has(key) || c.whirled) continue
       const x = q.x - c.x,
         z = q.z - c.z,
         d = hypot(x, z)
-      if (d < 10 && d > 0.8) {
-        const wind = ((10 - d) * dt * (c === h ? 0.68 : 1.78)) / d
-        c.dx += wind * (x * 0.51 - z * 0.86)
-        c.dz += wind * (z * 0.51 + x * 0.86)
-      }
-      if (d < 3.1) {
-        q.touched.add(c)
-        combat.hazard(c, h, q.side, 0.058, true)
+      const player = c === h
+      const radius = player ? 11 : 23
+      if (d >= radius) continue
+      const gust = smooth(1 - d / radius) * q.strength
+      const wind = (dt * gust * (player ? 7 : 47 / Math.sqrt(c.mass))) / Math.max(0.6, d)
+      c.dx += wind * (x * 0.86 - z * 0.51 * q.side)
+      c.dz += wind * (z * 0.86 + x * 0.51 * q.side)
+      if (!player && !c.dead) c.impactRoll += q.side * gust * dt * 0.94
+      if (player || c.rear) {
+        if (d < (player ? 3.1 : 6.4)) {
+          q.touched.add(key)
+          combat.hazard(c, h, q.side, 0.058, true)
+          stats.scorched++
+        }
+      } else if (d < 8.6 + Math.min(2, c.W) && (!c.dead || c.dead > 1.1)) {
+        // Only actual cars crossing the wind field can be caught.
+        q.touched.add(key)
+        combat.loft(c, q, x, z)
         stats.scorched++
+        stats.thrown++
       }
     }
   }
   function draw(t) {
     uni.thermal.value.w = 0
-    cells.visible = !!spot && spot.strength > 0.005
-    if (!cells.visible) return
+    if (!spot || spot.cover <= 0.001) {
+      reveal(0)
+      return
+    }
     const { x, z, strength: w } = spot,
       base = level(x, z)
-    uni.thermal.value.set(x, base, z, w)
+    uni.thermal.value.set(x, base, z, w * spot.cover * smooth((w - 0.4) / 0.6))
     const tick = Math.floor(t * 24) / 24
     let count = 0
     for (let i = 0; i < seeds.length; i++) {
@@ -124,15 +149,17 @@ export function vortex() {
       const r = width * (heel ? 1.1 + b * 0.45 : ember ? 1.34 + d * 1.48 : 0.68 + b * 0.49)
       const spin = (i % 3) * 2.094 + u * 9.57 + tick * 2.93 + (c - 0.5) * (ember ? 5.1 : 1.54)
       const live = heel ? 1 : smooth(u * 24) * (1 - smooth((u - 0.84) / 0.16))
+      // Condense down from the cloud deck, then break the contact at the foot first.
+      const column = smooth((w + 0.65 * u - 0.52) / 0.48)
       const size =
-        w *
+        column *
         live *
         (ember ? 0.03 + 0.107 * d : heel ? 0.78 + 0.6 * c : (0.89 + 0.43 * width) * (0.54 + 0.66 * d))
       if (size < 0.012) continue
       o.position.set(
-        x + axisX + w * r * cos(spin),
+        x + axisX + (0.5 + 0.5 * column) * r * cos(spin),
         base - 0.27 + rise + Number(heel) * b,
-        z + axisZ + w * r * sin(spin),
+        z + axisZ + (0.5 + 0.5 * column) * r * sin(spin),
       )
       o.scale.set(size * (ember ? 4 : 1.28), size * (heel ? 0.72 : ember ? 0.52 : 1.65), size)
       o.rotation.set(0.25, -spin + 1.57, ember ? 0.38 : -0.56, 'YXZ')
@@ -142,6 +169,14 @@ export function vortex() {
       cells.setColorAt(count++, tint.setRGB(heat, 182 * b, ember ? (b > 0.75 ? 2 : 1) : 0))
     }
     cells.count = count
+    const toEye = uni.centre.value
+    const ax = camera.position.x - toEye.x,
+      az = camera.position.z - toEye.z
+    const span = Math.max(0.01, hypot(ax, az))
+    const behind = ((x - toEye.x) * ax + (z - toEye.z) * az) / span
+    const cross = Math.abs((x - toEye.x) * az - (z - toEye.z) * ax) / span
+    // Thin the curtain if the moving funnel is between the camera and truck.
+    reveal(spot.cover * (1 - 0.86 * smooth((behind + 3) / 12) * (1 - smooth((cross - 3) / 10))))
     cells.instanceMatrix.needsUpdate = true
     if (cells.instanceColor) cells.instanceColor.needsUpdate = true
   }

@@ -32,6 +32,7 @@ noise.magFilter = noise.minFilter = T.LinearFilter
 noise.needsUpdate = true
 export const uni = {
   centre: { value: new T.Vector3() },
+  reveal: { value: new T.Vector2() },
   parade: { value: 0 },
   gust: { value: 0 },
   gale: { value: 0 },
@@ -74,6 +75,44 @@ export function mesh(geo, parent, material = mat) {
   let o = new T.Mesh(geo, material)
   if (parent) parent.add(o)
   return o
+}
+// Depth-prime the nearest surface before fading a whole formation through dust.
+// Otherwise each overlapping face adds opacity and the distant silhouette pops.
+// Keep the alpha channel for the ink pass, independent of RGB coverage.
+export function throughDust(body, order, axis) {
+  const src = body.material
+  const params = {
+    uniforms: uni,
+    vertexShader: src.vertexShader,
+    fragmentShader: src.fragmentShader,
+    side: src.side,
+    transparent: true,
+    forceSinglePass: true,
+  }
+  const veil = new T.ShaderMaterial({
+    ...params,
+    blending: T.CustomBlending,
+    blendSrc: T.ConstantAlphaFactor,
+    blendDst: T.OneMinusConstantAlphaFactor,
+    blendSrcAlpha: T.OneFactor,
+    blendDstAlpha: T.ZeroFactor,
+  })
+  const depth = new T.InstancedMesh(body.geometry, new T.ShaderMaterial({ ...params, colorWrite: false }), 0)
+  depth.frustumCulled = depth.visible = false
+  depth.instanceMatrix = body.instanceMatrix
+  depth.layers.set(3)
+  depth.renderOrder = order
+  body.renderOrder = order + 1
+  scene.add(depth)
+  return (a) => {
+    uni.reveal.value[axis] = a
+    body.visible = a > 0.001 && body.count > 0
+    depth.visible = body.visible && a < 0.999
+    depth.count = body.count
+    depth.instanceColor = body.instanceColor
+    veil.blendAlpha = a
+    body.material = depth.visible ? veil : src
+  }
 }
 export class Build {
   constructor() {
@@ -251,6 +290,7 @@ export function setup(canvas) {
     defines: { SAMPLES: mobile ? 4 : 6 },
     uniforms: {
       pic: { value: frame.texture },
+      reveal: uni.reveal,
       tight: { value: null },
       broad: { value: null },
       zbuf: { value: frame.depthTexture },
@@ -274,11 +314,8 @@ export function setup(canvas) {
     let w = max(1, canvas.clientWidth),
       h = max(1, canvas.clientHeight)
     const scale =
-      min(
-        devicePixelRatio,
-        (mobile ? 1152 : 1560) / max(w, h),
-        sqrt((mobile ? 615000 : 1460000) / (w * h)),
-      ) * quality
+      min(devicePixelRatio, (mobile ? 1152 : 1560) / max(w, h), sqrt((mobile ? 615000 : 1460000) / (w * h))) *
+      quality
     camera.aspect = w / h
     camera.updateProjectionMatrix()
     w = max(1, round(w * scale))

@@ -122,6 +122,12 @@ const controls = require('./controls.cjs')
         rider = 0
       const count = (name) => m.scene.children.filter((c) => c.visible && c.name === name).length
       const seen = new Map()
+      const lofted = new Set(),
+        landed = new Set()
+      let cliffMatrix,
+        firstWall,
+        firstWhirl,
+        high = 0
       const sampled = new Set()
       const lessMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
       for (let i = 0; i < 26 * 120 && m.state.mode === 'play'; i++) {
@@ -129,6 +135,24 @@ const controls = require('./controls.cjs')
         m.advance()
         if (i % 23 === 0) {
           m.view(5 / 120)
+          const wall = m.scene.getObjectByName('Sandstone')
+          const whirl = m.scene.getObjectByName('Fire whirl')
+          if (wall.visible) {
+            firstWall ??= m.uni.reveal.value.x
+            const matrix = wall.instanceMatrix.array
+            cliffMatrix ??= matrix.slice(0, 16)
+            check(
+              cliffMatrix.every((v, i) => v === matrix[i]),
+              'Canyon moved during approach',
+            )
+          }
+          if (whirl.visible) firstWhirl ??= m.uni.reveal.value.y
+          for (const c of m.police)
+            if (c.whirled) {
+              lofted.add(c.rank)
+              high = Math.max(high, c.clearance)
+              if (c.landed) landed.add(c.rank)
+            }
           for (const cue of m.feedback.children) {
             if (!cue.visible) {
               seen.delete(cue)
@@ -188,7 +212,22 @@ const controls = require('./controls.cjs')
         check(sampled.has(key + ' fade'), 'Missing fade on ' + key)
         if (!lessMotion) check(sampled.has(key + ' snap'), 'Missing snap on ' + key)
       }
-      const result = { peak, sliding, maxDepth, near, wheel, panels, visible, rider, stats: s }
+      check(firstWall < 0.08 && firstWhirl < 0.08, 'Abrupt reveal on the horizon')
+      check(high > 6 && lofted.size > 0 && landed.size === lofted.size, 'Incomplete vehicle flight')
+      const result = {
+        peak,
+        sliding,
+        maxDepth,
+        near,
+        wheel,
+        panels,
+        visible,
+        rider,
+        high,
+        firstWall,
+        firstWhirl,
+        stats: s,
+      }
       check(
         visible && rider && wheel && panels > 6 && s.ricochets > 0 && s.confirmations >= 2,
         'Missed effects ' + JSON.stringify(result),

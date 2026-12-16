@@ -1,6 +1,6 @@
 // A chain of sandstone buttresses, fixed in the desert once the pass is
 // in view. Every other ledge sheds its outer face into the ravine.
-import { T, Build, mat, scene, cos, sin, rng, TAU, clamp, hypot, wrap, atan2 } from './core.js'
+import { T, Build, mat, throughDust, scene, cos, sin, rng, TAU, clamp, hypot, wrap, atan2 } from './core.js'
 import { level } from './sand.js'
 import { smoke, burst } from './effects.js'
 import { thunder, bodyHit } from './audio.js'
@@ -78,6 +78,7 @@ function batch(geo, name, n) {
 const smooth = (x) => clamp(x) ** 2 * (3 - 2 * clamp(x))
 export function canyon() {
   const stone = batch(sandstone(125, false), 'Sandstone', 94)
+  const reveal = throughDust(stone, -8, 'x')
   const fragments = batch(sandstone(297, true), 'Falling shale', 80)
   const obj = new T.Object3D()
   let walls = [],
@@ -87,10 +88,12 @@ export function canyon() {
     rand,
     warning,
     hitAt,
-    ordinal
+    ordinal,
+    nearest
   function reset() {
     walls.length = chips.length = 0
-    next = 451
+    next = 309
+    reveal(0)
     ordinal = 0
     warning = hitAt = 0
     stone.visible = fragments.visible = false
@@ -104,7 +107,7 @@ export function canyon() {
     for (let i = 0; i < 5; i++) {
       const bend = sin(i * 1.15) * 2.1
       for (const side of [-1, 1]) {
-        const u = 81 + i * 15 + rand() * 2
+        const u = 223 + i * 15 + rand() * 2
         const off = (i === 0 ? 22 : 18 + rand() * 2) * side + bend
         const x = h.x + off * cs + sn * u,
           z = h.z + off * sn - cs * u
@@ -177,15 +180,15 @@ export function canyon() {
       next = distance + 773
     }
     if (!walls.length) return 0
-    let near = 0,
-      change = 0
+    nearest = Infinity
+    let change = 0
     const convoy = [h, ...cars]
     for (const w of walls) {
       const dx = w.x - h.x,
         dz = w.z - h.z
       const ahead = dx * w.sn - dz * w.cs
       const lateral = dx * w.cs + dz * w.sn
-      if (Math.abs(lateral) < 58 && ahead > -64 && ahead < 210) near++
+      nearest = Math.min(nearest, hypot(dx, dz))
       if (!w.triggered && w.falling && ahead < 47 && ahead > 14 && Math.abs(lateral) < 36)
         crumble(w, t, stats)
       if (Math.abs(lateral) > 55 || Math.abs(ahead) > 52) continue
@@ -204,10 +207,14 @@ export function canyon() {
         c.dx += nx * hit * 1.12
         c.dz += nz * hit * 1.12
         if (c === h) {
-          const target = atan2(-nz, -nx)
-          const bend = wrap(target - heading)
-          const towards = Math.abs(bend) > Math.PI / 2 ? wrap(bend + Math.PI) : bend
-          change = clamp(towards, -2.1 * dt, 2.1 * dt)
+          // Follow the line of the pass on the inside wall. Switching to
+          // the nearest tangent on every round pillar can turn the rig back.
+          const inside = (nx * w.cs + nz * w.sn) * w.side < -0.18
+          const bend = wrap(atan2(-nz, -nx) - heading)
+          const tangent = Math.abs(bend) > Math.PI / 2 ? wrap(bend + Math.PI) : bend
+          const exit = w.a + (Math.cos(heading - w.a) < -0.38 ? Math.PI : 0)
+          const away = wrap(exit - heading) - w.side * 0.23 * Math.cos(exit - w.a)
+          change = clamp(inside ? away : tangent, -2.1 * dt, 2.1 * dt)
           if (hit > 8 && t > hitAt) {
             hitAt = t + 0.83
             bodyHit(w.side)
@@ -268,26 +275,27 @@ export function canyon() {
         p.spin += 3
       }
     }
-    if ((!near && t - entered > 4) || t - entered > 32) {
+    if (nearest > 249 && t - entered > 4 && !chips.length) {
       walls.length = chips.length = 0
     }
     return change
   }
   function draw(t) {
     let count = 0
-    const open = smooth((t - entered) / 1.12)
+    // Fixed world coordinates from first sight to last. Air clears as we approach.
+    const open = walls.length ? smooth((t - entered) / 3.4) * (1 - smooth((nearest - 56) / 184)) : 0
     for (const w of walls) {
       for (const f of w.faces) {
-        obj.position.set(f.x, -9 - (1 - open) * (f.height + 3), f.z)
+        obj.position.set(f.x, -9, f.z)
         obj.scale.set(f.radius, f.height + 9, f.radius)
         obj.rotation.set(0, f.rot, 0)
         obj.updateMatrix()
         stone.setMatrixAt(count++, obj.matrix)
       }
     }
-    stone.visible = count > 0
+    stone.count = count
+    reveal(open)
     if (count) {
-      stone.count = count
       stone.instanceMatrix.needsUpdate = true
     }
     count = 0

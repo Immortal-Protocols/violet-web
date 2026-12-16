@@ -288,6 +288,7 @@ function reset(retry = false) {
     falls: 0,
     rockHits: 0,
     whirls: 0,
+    thrown: 0,
     scorched: 0,
     vaults: 0,
     swings: 0,
@@ -716,6 +717,13 @@ function move(c, dt) {
   surface(c)
   if (c.rear) surface(c.rear)
 }
+// A long lens can still see the outside of a turn after a vehicle has
+// left its pursuit lane. Wait for the whole car to pass the trailing edge.
+function clearOfShot(c) {
+  const behind = (c.z - hero.z) * cos(camA) - (c.x - hero.x) * sin(camA)
+  const tail = hero.rear ? hero.trailer.hitch + 2 * hero.trailer.L : 0
+  return behind > tail + 11 + 10 * zoom + c.L
+}
 function hunt(c, dt) {
   const cs = cos(drive),
     sn = sin(drive),
@@ -777,7 +785,7 @@ function hunt(c, dt) {
   }
   if (c.left) {
     c.exiting -= dt
-    if (front < -32 || (front < -13 && abs(side) > 24)) return false
+    if ((front < -32 || (front < -13 && abs(side) > 24)) && clearOfShot(c)) return false
     if (c.exiting < 0) {
       c.left = false
       c.next = c.age + 1.64
@@ -788,7 +796,7 @@ function hunt(c, dt) {
     return true
   }
   // Retire a laggard only after it is outside the rear of the view.
-  if (front < -92 || (front < -43 && c.passed)) return false
+  if ((front < -92 || (front < -43 && c.passed)) && clearOfShot(c)) return false
   if (abs(side) > 3.6 && !c.order) c.lane = side < 0 ? -1 : 1
   if (c.age >= c.next && abs(front) < 10 && !c.attack && !c.order && !gap && !hazard) {
     c.attack = 1.61 + stats.pressure * 0.089
@@ -816,11 +824,26 @@ function hunt(c, dt) {
     desired = flank + 0.51
     ahead = 36
   }
+  // As the front closes in, the lighter pursuers accelerate up the
+  // exposed flanks, leaving room for the heavy convoy behind them.
+  const funnel = whirl.spot
+  const surge =
+    !funnel || c.rear || c.order || c.mass > 2.7
+      ? 0
+      : ramp(0, 2.05, time - funnel.start) * (1 - ramp(6, 8.6, time - funnel.start))
+  if (surge) {
+    ahead = mix(ahead, 14 + (c.rank % 3) * 4.5, surge)
+    desired = mix(desired, flank + 1.25 * (c.rank % 3), surge)
+  }
   if (front < -7.1) desired = max(desired, flank - 0.35)
   const target = c.lane * (desired + 0.54 * sin(c.age * 2.46 + c.phase))
   const blocking = c.attack && c.cut && front > 3.85 && front < hero.L + c.L + 2.19 && abs(side) < 2.38
-  const chase = clamp(speed + (ahead - front) * 1.13, 7, c.order ? 37.6 : c.pace + 0.58 * stats.pressure)
-  const v = blocking ? max(1, speed - 15.2) : min(chase, (c.order ? 40 : 36.5) * c.grip)
+  const chase = clamp(
+    speed + (ahead - front) * 1.13,
+    7,
+    c.order ? 37.6 : c.pace + 0.58 * stats.pressure + 6 * surge,
+  )
+  const v = blocking ? max(1, speed - 15.2) : min(chase, (c.order ? 40 : 36.5 + 4 * surge) * c.grip)
   const lateral = clamp((target - side) * 1.527, -10.3, 10.3)
   const tx = sin(c.heading) * v + cs * lateral,
     tz = -cos(c.heading) * v + sn * lateral
@@ -871,8 +894,8 @@ function step(dt) {
     if (
       c.dead
         ? c.dead < 0.05 &&
-          ((c.x - hero.x) * sin(drive) - (c.z - hero.z) * cos(drive) < -29 ||
-            hypot(c.x - hero.x, c.z - hero.z) > 65)
+          (!c.whirled || c.clearance < 0.1) &&
+          (clearOfShot(c) || hypot(c.x - hero.x, c.z - hero.z) > 225)
         : !hunt(c, dt)
     ) {
       if (hazard === c) hazard = null
@@ -973,7 +996,7 @@ function framePack(dt) {
   let crowd = 0,
     flank = 0
   for (const c of police) {
-    if (c.dead) continue
+    if (c.dead && !(c.whirled && c.clearance > 0.1)) continue
     const x = c.x - hero.x,
       z = c.z - hero.z
     const side = abs(x * cs + z * sn)
@@ -1094,7 +1117,7 @@ function view(dt) {
   uni.parade.value = intro ? 1 : 0
   uni.gust.value = intro ? 0 : gust(time)
   // Carry the chalk light over the first few seconds of driving.
-  uni.ochre.value = night ? 0 : 1 - ramp(0.18, 4.25, time)
+  uni.ochre.value = night ? 0 : 1 - ramp(0.55, 11.65, time)
   uni.twilight.value = dark * (1 - 0.68 * uni.gale.value)
   uni.evening.value = ramp(6, 15, phase) * (1 - ramp(72, 82, phase))
   let bearing = mix(2.61, -0.102, cut)

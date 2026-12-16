@@ -189,7 +189,7 @@ const controls = require('./controls.cjs')
     assert.equal(stats.poses, 12)
     assert(stats.flashPoses >= 9)
     assert(stats.peak >= 60 && stats.streaks >= 24)
-    assert.equal(stats.skyAtFive, 0)
+    assert(stats.skyAtFive > 0.55 && stats.skyAtFive < 0.8)
     assert.deepEqual(errors, [])
     console.log(wk ? 'WebKit' : 'Chromium', stats)
   } finally {
