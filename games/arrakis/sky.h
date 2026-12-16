@@ -2,10 +2,12 @@
 // The cut across the sun and the penumbra on the moon have separate orbits.
 static float solarTime,skyTurn,night,amber,dusk,solar,lunar,atten,az,alt;
 static int phaseOfDay;
+static float skyClock;
 static const char *skyName[]={"DAYLIGHT","SOLAR ECLIPSE","SUNSET","NIGHT","LUNAR ECLIPSE","DAWN"};
 static float clockPhase(float t){return t-184*fl(t/184);}
 static void illumination(int cover){
  float t=cover?0:solarTime;
+ skyClock=t;
  solar=ramp(11,1.3f,absf(t-33));lunar=ramp(15,3,absf(t-123));
  // Full amber across NIGHT and LUNAR ECLIPSE. Always pale on the cover.
  amber=ramp(58,84,t)*ramp(181,160,t);
@@ -15,9 +17,10 @@ static void illumination(int cover){
  phaseOfDay=t<22?0:t<44?1:t<58?0:t<84?2:t<108?3:t<138?4:t<160?3:t<181?5:0;
  az=angle((cover?0:skyTurn)+(night>.5f?.33f+.16f*sn((t-123)*.031f):-.416f-.51f*sn((t-33)*.03415f)));
  alt=night>.5f?.188f*ramp(76,96,t)*ramp(163,147,t):.174f*ramp(82,49,t)+.174f*ramp(158,182,t);
- horizonColor=blend(0xebb585,0xe67e48,dusk);
- horizonColor=blend(horizonColor,0x524153,solar);
- horizonColor=blend(horizonColor,blend(0xc4551c,0x774035,lunar),night);
+ alt+=(wide?-.026f:.062f)*solar;
+ horizonColor=blend(0xece1ce,0xe99246,dusk);
+ horizonColor=blend(horizonColor,0xd75015,solar);
+ horizonColor=blend(horizonColor,blend(0xba4e0b,0x943009,lunar),night);
 }
 // Solar eclipse darkens the pale desert too, so brightness alone is
 // insufficient. Transports fly exclusively in the fully amber interval.
@@ -28,31 +31,40 @@ static void nextSky(float yaw){
  int p=(phaseOfDay+1)%6;solarTime=marks[p];skyTurn=0;illumination(0);
  skyTurn=angle(yaw-az-.26f);illumination(0);checkSky();
 }
-// Material response under the moving light. Preserve reflected colour in the
-// highlights, warm the lee slopes, and keep the scotopic floor above black.
+// Evaluate the same light on separate materials. Pale sand reflects the sky
+// even in shade, while the shell and metal retain their dark occlusion.
+static inline float valueOf(V c){return .4f*c.x+.48f*c.y+.12f*c.z;}
 static inline V relight(V day){
- float l=(day.x*.44f+day.y*.44f+day.z*.12f)/255;
- V gold=mul(day,1-dusk*.15f);gold.y*=1-.21f*dusk;gold.z*=1-.38f*dusk;
- if(atten<=.0001f)return gold;
- float lit=l*l;
- V moon=v(14+114*l+116*lit,6+27*l+82*lit,9+6*l+26*lit);
- V iron=v(10+119*l+35*lit,9+54*l+32*lit,17+54*l+19*lit);
- V reflected=between(moon,iron,.52f*lunar+.29f*solar);
- return between(gold,reflected,atten);
+ float l=valueOf(day);
+ V pale=between(v(1.079f*l,.998f*l,.87f*l),day,.085f);
+ if(dusk+atten<=0)return pale;
+ V warm=v(1.12f*l,.65f*l,.32f*l);
+ V c=between(pale,warm,dusk);
+ float a=l/255,b=a*a*a;
+ V amberLight=v(13+75*a+171*b,6+16*a+116*b,5+9*a+21*b);
+ V copper=v(10+121*a+140*b,10+36*a+105*b,13+11*a+42*b);
+ return between(c,between(amberLight,copper,solar),max(night,solar));
 }
-static U worldLight(U c){
- if(atten+dusk<.0001f)return c|0xff000000;
- return tone(relight(pigment(c)));
+static inline V sandLight(V albedo){
+ float f=sat((valueOf(albedo)-40)/188);
+ V pale=between(v(107,89,66),v(237,221,190),f);
+ if(dusk+atten<=0)return pale;
+ V ochre=between(v(85,31,13),v(248,145,58),f);
+ V c=between(pale,ochre,dusk);
+ V rust=v(48+147*f,12+30*f+54*f*f,5+12*f);
+ V copper=v(91+201*f,22+64*f+56*f*f,7+33*f);
+ return between(c,between(mul(rust,1-.21f*lunar),copper,solar),max(night,solar));
 }
+static U worldLight(U c){return tone(relight(pigment(c)));}
 static void stars(float t,float cutoff){
- float fade=max(solar*.82f,night)*ramp(.31f,.81f,atten);
+ float fade=max(solar*.31f,night*(.04f+.17f*lunar))*ramp(.31f,.81f,atten);
  if(fade<=0)return;
  loop(i,3700){
   float a=angle(rand01(i+234)*TAU+.00085f*t-camYaw);
   if(absf(a)>1.51f)continue;
   float h=rand01(i+399)*1.57f+.022f;
   float x=CX+F*sn(a)/cs(a),y=HZ-F*h/cs(a);
-  if(x<1||y<1||x>=W-2||y>=cutoff||y>=H-2||absf(angle(a+camYaw-az))<.065f&&absf(h-alt)<.069f)continue;
+  if(x<1||y<1||x>=W-2||y>=cutoff||y>=H-2||absf(angle(a+camYaw-az))<.098f&&absf(h-alt)<.098f)continue;
   int u=fl(x),b=fl(y);float light=fade*ramp(.081f,.19f,h)*(.16f+.84f*sq(rand01(i+741)))*(.88f+.12f*cs(now*2.5f+i));
   float size=bounded(unit,.65f,2);
   for(int j=-1;j<=2;j++)for(int k=-1;k<=2;k++){
@@ -65,42 +77,48 @@ static void stars(float t,float cutoff){
 }
 static V starLight(V sky,float x,float h,float t){
  float y=h-alt;
- float r=night>.5f?.051f:.043f;
+ float r=night>.5f?.051f:.043f+(wide?.017f:.041f)*solar;
  float d2=x*x+y*y,d=root(d2)/r;
  if(night<=.5f){
-  float off=bounded((t-33)*.23f,-3.6f,3.6f);
-  float md=root(sq(x/r-off)+sq(y/r+.058f*off));
-  float total=ramp(1.45f,.08f,absf(off));
-  float angle0=arc(x,y);
-  float corona=.43f+.095f*sn(17*angle0+.6f)+.09f*cs(angle0*7)+.12f*sn(angle0*4+.3f);
-  float glow=(1+.75f*total)/(1+5.6f*sq(d-.96f));
-  V c=between(sky,v(255,206,127),sat(glow*(corona*total+.32f)));
-  float pix=1.12f/(F*r);
-  float light=ramp(1+pix,1-pix,d)*ramp(82,72,t)+ramp(1+pix,1-pix,d)*ramp(157,167,t);
-  c=between(c,v(255,249,201),light);
-  if(t>17&&t<49){
-   float occ=ramp(.95f+pix,.95f-pix,md)*ramp(3.3f,1.85f,absf(off));
-   c=between(c,between(sky,v(26,16,29),ramp(1.68f,.69f,absf(off))),occ);
-   c=between(c,v(255,228,164),.61f*total*ramp(.14f,0,absf(d-.977f)));
-  }
-  return c;
+  float off=bounded((33-t)*.30f,-3.6f,3.6f);
+  float md=root(sq(x/r-off)+sq(y/r+.35f*off));
+  float total=ramp(1.37f,.08f,absf(off));
+  float pix=1.02f/(F*r);
+  float light=ramp(1+pix,1-pix,d)*(ramp(82,72,t)+ramp(157,167,t));
+  V disc=between(v(255,252,240),v(255,203,165),solar);
+  if(solar<=0)return between(sky,disc,light);
+  // The diffuse corona extends beyond the limb. The last bright bead
+  // moves with the occluder and blooms briefly on either side of totality.
+  float limb=absf(d-1);
+  float halo=(.26f+.47f*total)/(1+13*limb*limb);
+  V c=between(sky,v(255,100,30),solar*halo);
+  c=between(c,disc,light);
+  float occ=ramp(1.007f+pix,1.007f-pix,md)*ramp(3.3f,1.85f,absf(off));
+  c=between(c,between(sky,v(34,14,11),ramp(1.43f,.11f,absf(off))),occ);
+  float ring=ramp(.22f,.018f,absf(off))/(1+sq(limb/(.027f+pix*.70f)));
+  c=between(c,v(255,136,55),.94f*ring);
+  float side=bounded(-off*38,-1,1);
+  float bead=sq(x/r-.84f*side)+sq(y/r+.54f*side);
+  float flare=total*ramp(0,.032f,absf(off))/(1+9*bead);
+  c=along(c,v(1,.42f,.18f),167*flare);
+  return between(c,v(255,248,211),sat(3*flare*flare));
  }
  float u=x/r,w=y/r;
- V c=between(sky,between(v(204,204,216),v(232,78,35),lunar),.25f/(1+sq(d)*.57f));
+ V c=between(sky,between(v(255,161,45),v(232,78,35),lunar),.25f/(1+sq(d)*.57f));
  if(d>1.1f)return c;
  float nz=root(max(0,1-d*d)),f=field(44*u+16*nz,49*w-14*nz);
  float mineral=.56f*f+.37f*field(u*112+f*.09f,w*138);
- V lit=v(239,214,166);
+ V lit=between(v(227,112,19),v(249,180,77),lunar);
  lit=mul(lit,.73f+.26f*nz+mineral*.0038f);
  float sweep=root(sq(u-(t-123)*.192f)+sq(w+.32f));
  float shadow=ramp(1.86f,1.24f,sweep);
- lit=between(lit,mul(v(204,78,38),.51f+.37f*nz+.23f*w+mineral*.004f),shadow);
+ lit=between(lit,mul(v(159,47,11),.51f+.37f*nz+.23f*w+mineral*.004f),shadow);
  return between(c,lit,ramp(1+.8f/(F*r),1-.8f/(F*r),d));
 }
 // Projection of an unbroken celestial sphere. All directional noise is
 // periodic through the rear meridian and both layers fade into the same air.
 static void sky(void){
- float t=solarTime;
+ float t=skyClock;
  int end=bounded(HZ+H*.108f,0,H);
  for(int k=W*end;k<H*W;k++)page[k]=horizonColor;
  V air=pigment(horizonColor);
@@ -114,25 +132,26 @@ static void sky(void){
   float high=.018f+.064f*noise(sa*6,ca*6)+.015f*noise(sa*24,ca*24)+rag;
   float low=.009f+.033f*noise(sa*12+4,ca*12)+.004f*noise(sa*87,ca*87)+rag*.54f;
   float d=1/(F*sec);
-  V top=between(pigment(0x8a4332),pigment(0xf5c595),.22f+light*.71f);
-  V bottom=between(pigment(0xf1c692),pigment(0xffedc0),.21f+light*.8f);
-  top=between(top,v(91,39,49),dusk);
-  bottom=between(bottom,v(255,150,67),dusk);
-  top=between(top,v(17,11,26),solar);bottom=between(bottom,v(108,56,47),solar);
-  top=between(top,v(69,19,12),night);bottom=between(bottom,between(v(220,97,19),v(94,43,49),lunar),night);
-  V far=relight(between(pigment(0xbd7957),pigment(0xfad7a3),.45f*light));
-  V mid=relight(between(pigment(0x945539),pigment(0xeaba85),.42f*light));
+  V top=between(v(218,209,196),v(237,235,229),light);
+  V bottom=between(v(239,232,218),v(250,246,237),light);
+  top=between(top,v(126,42,8),dusk);
+  bottom=between(bottom,v(249,150,58),dusk);
+  top=between(top,v(9,14,21),solar);bottom=between(bottom,v(224,72,12),solar);
+  top=between(top,between(v(169,62,6),v(61,16,4),lunar),night);
+  bottom=between(bottom,between(v(213,94,12),v(177,56,5),lunar),night);
+  V far=between(air,relight(between(pigment(0xbd7957),pigment(0xfad7a3),.45f*light)),.53f);
+  V mid=between(air,relight(between(pigment(0x945539),pigment(0xeaba85),.42f*light)),.69f);
   for(int y=0;y<end;y++){
    float h=(HZ-y)*d;
    if(h<-.031f){page[y*W+x]=horizonColor;continue;}
    float n=field(at*2+now*.14f+h*25,h*211+ca*25);
-   float fall=1/(1+h*h*(16+36*night));
-   V c=between(top,bottom,fall+.0029f*n);
+   float fall=1/(1+h*h*(10+9*night+238*solar));
+   V c=between(top,bottom,sat(fall+.0008f*n));
    float veil=field(4*at+.56f*now+18*h,518*h-23*sa+n*.59f);
    float drift=sat(.39f+.021f*veil-.015f*n);
-   c=along(c,v(1,.90f,.78f),(drift-.31f)*(13.6f-9.62f*atten)*ramp(.033f,.225f,h));
+   c=along(c,v(1,.90f,.78f),(drift-.31f)*(4.7f-2.3f*solar)*ramp(.033f,.225f,h));
    float gap=sq(a)+sq(h-alt);
-   c=between(c,v(255,231,175),(.73f-.66f*atten)*ramp(.003f,.052f,alt)/(1+44*gap));
+   c=between(c,between(v(255,253,246),v(255,141,24),night),(.58f-.37f*night)*(1-solar)*ramp(.003f,.052f,alt)/(1+44*gap));
    if(gap<.147f&&alt>.002f)c=between(c,starLight(c,a,h,t),ramp(.147f,.058f,gap)*ramp(.002f,.042f,alt));
    if(h<high+d)c=between(c,far,ramp(high+d,high-d,h)*.65f);
    if(h<low+d)c=between(c,mid,ramp(low+d,low-d,h)*.65f);

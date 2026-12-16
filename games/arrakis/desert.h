@@ -55,9 +55,9 @@ static inline float field(float x,float z){
 }
 // Micro-relief on the solid itself, indexed by world-space intersection.
 static float materialGain;
+#include "sky.h"
 #include "carapace.h"
 #include "foundry.h"
-#include "sky.h"
 static inline U shade(U c,int x,int y,float q){
  float d=1/q;
  if(material==HIDE)return chitin(c,x,y,d);
@@ -88,9 +88,9 @@ static inline U shade(U c,int x,int y,float q){
   float strata=ramp(-18,9,face+.49f*j-.342f*cut+.27f*bed);
   float ridge=sat(1-absf(4+face+.41f*bed+.72f*cut)*.084f);
   V rock=pigment(c);
-  rock=between(rock,v(78,35,34),.23f*(1-strata)*reach*materialGain*(1-atten));
+  rock=between(rock,v(78,65,49),.23f*(1-strata)*reach*materialGain*(1-atten));
   float heat=strata*ramp(1,34,h)*reach;
-  rock=along(rock,v(53,23,5),heat*sq(1-atten));
+  rock=along(rock,v(34,27,19),heat*sq(1-atten));
   n+=reach*(ridge*16-12*(1-strata));
   return tone(along(rock,v(1,.77f,.57f),n*materialGain));
  }else if(material==ALLOY){
@@ -233,7 +233,7 @@ static Ridge dune(float x,float z,float q,float y,float dx,float dz,float haze){
  float grazing=sat((dx*fwd.x+dz*fwd.z)*-1.95f);
  float scatter=sq(grazing)*(.29f+.71f*sat(dot(sun,fwd)));
  c=between(c,v(255,194,113),.26f*scatter+.07f*ramp(.26f,.07f,occ));
- c=between(relight(c),pigment(horizonColor),haze);
+ c=between(sandLight(c),pigment(horizonColor),haze);
  return (Ridge){HZ+(cam.y-y)*F*q,y,c.x,c.y,c.z,bend,ridge};
 }
 static void landscape(void){

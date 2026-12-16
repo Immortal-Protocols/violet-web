@@ -35,7 +35,7 @@ static inline U chitin(U base,int x,int y,float dist){
                            -31*groove+17*rim-19*vein);
  V c=pigment(base);
  k*=sat(.12f+c.x*.0076f);
- V tint=k>0?v(1,.843f,.57f):v(.98f,.82f,.70f);
+ V tint=between(v(1,.93f,.80f),v(1,.56f,.21f),max(amber,solar));
  return tone(along(c,tint,k));
 }
 // Side light from the sky and the thin reflection of the sun on worn edges.

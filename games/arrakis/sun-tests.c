@@ -8,11 +8,32 @@ static int visibleShip(void){
  loop(i,W*H)if(media[i]==COCKLE||media[i]==KEEL)return 1;
  return 0;
 }
+static void checkColour(void){
+ // Compare the same slope and material under each light, without HUD.
+ V slope=v(210,148,94);
+ solarTime=95;illumination(1);
+ V day=sandLight(slope),skyDay=pigment(horizonColor);
+ assert(skyDay.z>195&&skyDay.x-skyDay.z<38);
+ assert(day.z>125&&day.x-day.z<52);
+ illumination(0);
+ V dark=sandLight(slope),haze=pigment(horizonColor);
+ assert(haze.x>155&&haze.y>60&&haze.z<30);
+ assert(dark.x<day.x&&dark.x>dark.y*2&&dark.z<24);
+ assert(valueOf(relight(slope))<valueOf(dark));
+ solarTime=33;illumination(0);
+ V copper=sandLight(slope);
+ assert(copper.x>day.x&&copper.z<55);
+ V shadow=starLight(v(10,14,20),0,alt,33);
+ V rim=starLight(v(10,14,20),0,alt+.084f,33);
+ assert(rim.x>210&&rim.y>95&&shadow.x<48);
+ solarTime=0;illumination(0);
+}
 int main(void){
  size(360,764);boot(1,0);begin(0);
  // Open chase in Pale Sand. Only dune pixels may catch spice light.
  walkFor(197);
  assert(!vessel.active&&!visibleShip());
+ checkColour();
  loop(i,W*H)before[i]=page[i];
  spiceBeds();
  int count=0;

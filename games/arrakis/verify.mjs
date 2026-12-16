@@ -55,6 +55,7 @@ async function mobilePage(){
   innerWidth:390,innerHeight:844,devicePixelRatio:3,matchMedia:()=>({matches:false}),
   navigator:{maxTouchPoints:5},console:{error(e){throw e}}
  };
+ page.window=page;
  await runInNewContext(html.split('<script>')[1].split('</script>')[0],page);
  function frames(n){for(let i=0;i<n;i++){clock+=50;tick(clock)}}
  function send(type,x,y,id=1){events[type]({type,pointerId:id,clientX:x,clientY:y+47})}

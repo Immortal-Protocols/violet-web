@@ -1,6 +1,6 @@
 # Arrakis · Cinematic
 
-Cinematic keeps the original desert lighting, sculpted shell, blowing dust and detailed dunes. It shares controls, spice, encounters and saves with [Arrakis Ink](../arrakis-ink/index.html). Open [Cinematic](index.html) to play.
+Cinematic lights its sculpted shell, blowing dust and detailed dunes in pale sand by day and amber haze by night. A solar eclipse casts copper light across the dunes under a dark sky. It shares controls, spice, encounters and saves with [Arrakis Ink](../arrakis-ink/index.html). Open [Cinematic](index.html) to play.
 
 Select **Begin** to play. It opens your saved hunt automatically if you have one. **Resume** appears only on the pause menu. The standalone HTML file uses local browser storage.
 
