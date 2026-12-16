@@ -34,11 +34,13 @@ pub enum Sound {
     Growl,
     Focus,
     Pass,
+    Shatter,
+    Clatter,
 }
 use Sound::*;
 const SOUNDS: &[Sound] = &[
     Step, Bound, Whisper, Fan, Lance, Guard, Heavy, Stone, Hit, Tear, Finish, Eject, Insert, Ready,
-    Blast, Leap, Land, Slash, Hurt, Fall, Door, Exit, Change, Growl, Focus, Pass,
+    Blast, Leap, Land, Slash, Hurt, Fall, Door, Exit, Change, Growl, Focus, Pass, Shatter, Clatter,
 ];
 
 // Also read by the browser as one index and four floats.
@@ -220,6 +222,33 @@ impl Clip {
                 } else {
                     (0.89, 0.29)
                 }
+            }
+            Shatter => {
+                c.grit(0., 3600., 12400., 0.18, 32., 0.49);
+                for (i, f) in [2170., 3140., 4360., 2650., 1520., 3620., 2320., 4760.]
+                    .into_iter()
+                    .enumerate()
+                {
+                    let at = i as f32 * (3.1 + i as f32 * 3.3);
+                    c.click(at, f, 0.47 / (1. + at * 0.014));
+                    c.tone(
+                        at,
+                        f * 1.015,
+                        f,
+                        0.22,
+                        21. + at * 0.09,
+                        0.18 / (1. + at * 0.01),
+                    );
+                }
+                (0.42, 0.32)
+            }
+            Clatter => {
+                c.thump(0., 87., 0.62);
+                for (t, f) in [(0., 620.), (12., 1170.), (62., 770.), (153., 530.)] {
+                    c.click(t, f, 0.54);
+                    c.tone(t, f * 1.04, f, 0.53, 36., 0.14);
+                }
+                (0.51, 0.28)
             }
             Stone => {
                 c.grit(0., 980., 9500., 0.22, 9., 0.59);

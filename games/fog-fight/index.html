@@ -1,0 +1,726 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Fog Fight</title>
+<style>
+:root{color-scheme:dark;--margin:max(4vmin,18px,env(safe-area-inset-left));--top:max(4vmin,16px,env(safe-area-inset-top))}
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#102335;color:#fffffc;font:500 15px/1.35 -apple-system,BlinkMacSystemFont,Arial,sans-serif;overflow:hidden;touch-action:none}
+canvas,main{position:fixed;inset:0;width:100%;height:100%}
+main{pointer-events:none;text-shadow:0 1px 10px #0006;background:linear-gradient(#06142238,transparent 16%,transparent 81%,#02101c55)}
+header,footer{position:absolute;left:var(--margin);right:var(--margin);display:flex;align-items:center;justify-content:space-between}
+header{top:var(--top)}
+strong{font-weight:590;letter-spacing:-.045em;font-size:clamp(20px,2.9vmin,34px)}
+nav{display:flex;align-items:center;gap:7px}
+button{background:none;color:inherit;border:0;font:inherit;cursor:pointer;pointer-events:auto;min-height:44px;min-width:42px;padding:0 8px;display:inline-grid;place-items:center;text-shadow:inherit}
+button:focus-visible{outline:1px solid;outline-offset:3px}
+button:hover{background:#ffffff17;border-radius:22px}
+svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 4px #0004)}
+#prompt{position:absolute;bottom:max(4.6vh,env(safe-area-inset-bottom));width:100%;text-align:center;font-size:clamp(17px,2.45vmin,26px);font-weight:550;letter-spacing:-.03em}
+#prompt small{display:block;font-size:.7em;letter-spacing:0;font-weight:430;opacity:.88;margin-top:5px}
+footer{bottom:max(3vh,env(safe-area-inset-bottom));font-size:14px;letter-spacing:.012em}
+#options{display:flex;background:#0c1f3038;border-radius:24px;padding:3px;backdrop-filter:blur(12px)}
+#options button{font-size:14px;padding:0 17px;min-height:36px;border-radius:22px}
+#options button[aria-pressed=true]{background:#f4f7f6;color:#102132;text-shadow:none}
+#status{position:absolute;top:calc(var(--top) + 10px);left:50%;transform:translateX(-50%);font-size:17px;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
+#status b{font-weight:550}
+#status span{display:inline-block;opacity:.75;font-size:13px;margin-left:6px}
+#health{font-size:12px;display:flex;align-items:center;gap:26px;font-variant-numeric:tabular-nums}
+#health i{display:block;width:min(14vw,175px);height:5px;border-radius:4px;background:#172a3d45;overflow:hidden}
+#health b{display:block;height:100%;background:#fff;transition:width .17s}
+#health i:first-child{transform:scaleX(-1)}
+#cue{position:absolute;top:19%;left:50%;transform:translateX(-50%);font-size:clamp(22px,4.2vh,48px);letter-spacing:-.05em;white-space:nowrap}
+#cover{position:fixed;inset:0;display:grid;align-content:center;justify-items:center;gap:15px;text-align:center;background:#081a2d9c;backdrop-filter:blur(9px);padding:20px}
+h1{font-size:clamp(37px,7vmin,94px);font-weight:530;letter-spacing:-.065em;margin:0}
+p{margin:0 0 10px;white-space:pre-line;line-height:1.6}
+#accept{background:white;color:#112330;border-radius:26px;min-width:146px;padding:0 24px;font-weight:570}
+[hidden]{display:none!important}
+@media(max-width:780px){
+#status{top:calc(var(--top) + 62px)}#health i{width:24vw}
+#cue{top:26%}
+#options{position:fixed;top:calc(var(--top) + 58px);left:50%;transform:translateX(-50%);white-space:nowrap}
+main.ready #status{top:calc(var(--top) + 64px)}
+footer{left:15px;right:15px}
+#prompt{bottom:10%}
+}
+@media(max-height:520px){#prompt{font-size:15px;bottom:2%}#prompt small{font-size:11px;margin:2px 0}#status{top:22px}#cue{top:18%}#options{position:static;transform:none}header{top:10px}footer{bottom:2%}}
+@media(max-width:520px){nav{gap:1px}nav button{min-width:37px;padding:0 5px}}
+@media(prefers-reduced-motion:reduce){#health b{transition:none}}
+</style></head>
+<body>
+
+<canvas id="screen" aria-label="Fog Fight"></canvas>
+<main id="ui" class="ready">
+<header><strong>Fog Fight</strong>
+<nav>
+<button id="motion" aria-label="Pause fog motion" title="Pause fog motion (G)"><svg viewBox="0 0 24 24"><path d="M3 8h11a3 3 0 1 0-3-3M2 12h17a2.5 2.5 0 1 1-2 4M4 16h6a2.4 2.4 0 1 1-2 3"/><path id="still" d="M3 3 21 21" style="display:none"/></svg></button>
+<button id="sound" title="Sound (M)" aria-label="Mute"><svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3Z"/><path id="wave" d="M16 9q3 3 0 6m3-9q5 6 0 12"/></svg></button>
+<button id="full" aria-label="Fullscreen" title="Fullscreen (F)"><svg viewBox="0 0 24 24"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg></button>
+<button id="pause" title="Pause (P)" aria-label="Pause" hidden><svg viewBox="0 0 24 24"><path d="M8 4v16M16 4v16" stroke-width="3.2"/></svg></button>
+</nav>
+</header>
+<div id="status"></div><div id="cue"></div>
+<div id="prompt"></div>
+<footer><div id="options"><button id="one">Solo</button><button id="two">2 players</button></div><div id="sides" style="width:100%;display:flex;justify-content:space-between" hidden><span>A · Left</span><span>Right · L</span></div></footer>
+</main>
+<section id="cover" hidden role="dialog" aria-modal="true">
+<h1 id="headline"></h1><p id="body"></p>
+<button id="accept">Resume</button><button id="reset">Restart</button>
+</section>
+<script id="quay" type="x-shader/x-fragment">#version 300 es
+precision highp float;
+precision highp int;
+uniform vec2 uResolution;
+
+out vec4 fragColor;
+const float tau=6.2831853;
+float sq(float x){return x*x;}
+float sat(float x){return clamp(x,0.,1.);}
+vec3 rand3(vec2 p){
+ uvec3 q=uvec3(ivec3(p.xyx))*uvec3(1597334677u,3812015801u,2798796415u);
+ q=(q^q.zxy^(q.yzx>>3))*2246822519u;
+ q=(q^(q>>16))*3266489917u;
+ return vec3(q^(q>>15))/4294967296.;
+}
+float noise2(vec2 p){
+ vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);
+ return mix(mix(rand3(i).x,rand3(i+vec2(1,0)).x,f.x),
+ mix(rand3(i+vec2(0,1)).x,rand3(i+1.).x,f.x),f.y)-.5;
+}
+vec3 film(vec3 c){return sqrt(clamp((c*(2.51*c+.03))/(c*(2.43*c+.59)+.14),0.,1.));}
+// Circle of confusion with a slightly brighter pupil edge
+vec3 lamp(vec2 p,vec2 pos,float radius,vec3 c,float haze){
+ vec2 q=(p-pos)/radius;
+ float r=length(q),b=.11+haze*1.9;
+ return c*((1.-smoothstep(1.-b,1.+b,r))*(.72+.35*r*r)/(1.+4.*haze)
+ +.16*exp(-r*r*.28));
+}
+vec3 night(vec2 p,float haze){
+ vec3 c=vec3(.004,.012,.022);
+ // Lamps along the quay, receding to the left
+ vec3 amber=vec3(1.,.31,.068),blue=vec3(.09,.61,.87);
+ c+=lamp(p,vec2(-.246,.102),.055,vec3(2.,.85,.32),haze);
+ c+=lamp(p,vec2(-.181,.087),.033,amber*.86,haze);
+ c+=lamp(p,vec2(-.104,.067),.018,amber*.47,haze);
+ c+=lamp(p,vec2(-.052,.074),.012,amber*.75,haze);
+ c+=lamp(p,vec2(.221,.094),.044,blue*1.18,haze);
+ c+=lamp(p,vec2(.292,.078),.029,blue*.36,haze);
+ c+=lamp(p,vec2(-.395,.032),.029,vec3(.98,.102,.028),haze);
+ c+=lamp(p,vec2(-.461,.025),.018,amber*.88,haze);
+ c+=lamp(p,vec2(.448,.018),.055,amber*1.2,haze);
+ c+=lamp(p,vec2(.381,.013),.021,amber*.9,haze);
+ c+=lamp(p,vec2(.056,.19),.029,amber*.64,haze);
+ c+=lamp(p,vec2(.097,.196),.014,amber*.68,haze);
+ c+=lamp(p,vec2(-.022,.257),.022,blue*.26,haze);
+ return c;
+}
+
+
+vec3 waterfront(vec2 p,float haze){
+ vec3 a=night(p,haze);
+ vec3 ice=vec3(.12,.51,.90),orange=vec3(1.,.35,.085);
+ a+=lamp(p,vec2(-.628,.018),.060,orange*.99,haze);
+ a+=lamp(p,vec2(-.746,.024),.032,ice*.52,haze);
+ a+=lamp(p,vec2(.621,.118),.043,orange*.89,haze);
+ a+=lamp(p,vec2(.722,.131),.022,ice*.46,haze);
+ a+=lamp(p,vec2(.575,-.038),.024,vec3(.92,.10,.025),haze);
+ a+=lamp(p,vec2(-.538,.105),.021,ice*.59,haze);
+ a+=lamp(p,vec2(-.827,.126),.047,orange*.95,haze);
+ a+=lamp(p,vec2(-.70,.141),.012,orange*.76,haze);
+ a+=lamp(p,vec2(-.652,.128),.012,orange*.82,haze);
+ a+=lamp(p,vec2(.812,.012),.051,ice*.71,haze);
+ a+=lamp(p,vec2(.689,-.014),.013,orange*.84,haze);
+ a+=lamp(p,vec2(.55,.097),.019,ice*.49,haze);
+ a+=lamp(p,vec2(.164,.042),.015,orange*.4,haze);
+ a+=lamp(p,vec2(.024,.038),.025,orange*.45,haze);
+ return a;
+}
+void main(){
+ vec2 uv=gl_FragCoord.xy/uResolution;
+ float aspect=uResolution.x/uResolution.y;
+ vec2 p=(uv-.5)*vec2(aspect,1.)*min(1.,1.85/aspect);
+ vec2 scene=p*max(1.,.94/aspect);
+ float m=noise2(p*6.)+.52*noise2(p*17.)+.29*noise2(p*42.)+.18*noise2(p*122.);
+ float grit=noise2(p*360.);
+ float grain=rand3(floor(gl_FragCoord.xy)).z-.5;
+ 
+ vec2 cityUV=scene+vec2(.002*m,.064+.001*grit);
+ vec3 light=waterfront(cityUV,.073);
+ // Square-root encoding preserves the darkest values of the quay in RGBA8.
+ float grainOnPane=.42*m+.11*grit+.09*grain+.13*noise2(p*vec2(120,5));
+ fragColor=vec4(sqrt(light*.48),.5+grainOnPane);
+}
+</script>
+<script id="surface" type="x-shader/x-fragment">#version 300 es
+precision highp float;
+precision highp int;
+uniform vec2 uResolution;
+uniform sampler2D trace,quay;
+uniform float uTime;
+out vec4 fragColor;
+const float tau=6.2831853;
+float sq(float x){return x*x;}
+float sat(float x){return clamp(x,0.,1.);}
+vec3 rand3(vec2 p){
+ uvec3 q=uvec3(ivec3(p.xyx))*uvec3(1597334677u,3812015801u,2798796415u);
+ q=(q^q.zxy^(q.yzx>>3))*2246822519u;
+ q=(q^(q>>16))*3266489917u;
+ return vec3(q^(q>>15))/4294967296.;
+}
+float noise2(vec2 p){
+ vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);
+ return mix(mix(rand3(i).x,rand3(i+vec2(1,0)).x,f.x),
+ mix(rand3(i+vec2(0,1)).x,rand3(i+1.).x,f.x),f.y)-.5;
+}
+vec3 film(vec3 c){return sqrt(clamp((c*(2.51*c+.03))/(c*(2.43*c+.59)+.14),0.,1.));}
+// Circle of confusion with a slightly brighter pupil edge
+vec3 lamp(vec2 p,vec2 pos,float radius,vec3 c,float haze){
+ vec2 q=(p-pos)/radius;
+ float r=length(q),b=.11+haze*1.9;
+ return c*((1.-smoothstep(1.-b,1.+b,r))*(.72+.35*r*r)/(1.+4.*haze)
+ +.16*exp(-r*r*.28));
+}
+vec3 night(vec2 p,float haze){
+ vec3 c=vec3(.004,.012,.022);
+ // Lamps along the quay, receding to the left
+ vec3 amber=vec3(1.,.31,.068),blue=vec3(.09,.61,.87);
+ c+=lamp(p,vec2(-.246,.102),.055,vec3(2.,.85,.32),haze);
+ c+=lamp(p,vec2(-.181,.087),.033,amber*.86,haze);
+ c+=lamp(p,vec2(-.104,.067),.018,amber*.47,haze);
+ c+=lamp(p,vec2(-.052,.074),.012,amber*.75,haze);
+ c+=lamp(p,vec2(.221,.094),.044,blue*1.18,haze);
+ c+=lamp(p,vec2(.292,.078),.029,blue*.36,haze);
+ c+=lamp(p,vec2(-.395,.032),.029,vec3(.98,.102,.028),haze);
+ c+=lamp(p,vec2(-.461,.025),.018,amber*.88,haze);
+ c+=lamp(p,vec2(.448,.018),.055,amber*1.2,haze);
+ c+=lamp(p,vec2(.381,.013),.021,amber*.9,haze);
+ c+=lamp(p,vec2(.056,.19),.029,amber*.64,haze);
+ c+=lamp(p,vec2(.097,.196),.014,amber*.68,haze);
+ c+=lamp(p,vec2(-.022,.257),.022,blue*.26,haze);
+ return c;
+}
+
+
+// A broad, slowly advected layer over a fixed texture on the pane.
+// No camera movement. No time dependent random sampling.
+float breath(vec2 p,float t){
+ vec2 flow=vec2(.051*t,-.018*t);
+ vec2 curl=vec2(noise2(p*3.2+flow*.74),noise2(p*3.6-flow.yx+7.));
+ vec2 air=p+.115*curl;
+ float a=noise2(air*4.1-flow*3.1);
+ float b=noise2(air*8.3+flow.yx*2.1);
+ float c=noise2((p+curl*.04)*16.7-flow*.92);
+ return a+.5*b+.18*c;
+}
+void main(){
+ vec2 uv=gl_FragCoord.xy/uResolution;
+ float aspect=uResolution.x/uResolution.y;
+ vec2 p=(uv-.5)*vec2(aspect,1.)*min(1.,1.85/aspect);
+ vec2 scene=p;
+ vec4 mark=texture(trace,uv);
+ float dist=(mark.r-.5)*42.;
+ float wake=mark.g;
+ float finger=mark.b;
+ vec4 lamps=texture(quay,uv);
+ float textureOnGlass=lamps.a-.5;
+ float m=textureOnGlass*1.65;
+ float grit=rand3(floor(gl_FragCoord.xy)).z-.5;
+ float air=breath(p,uTime);
+
+ float mist=clamp(.59+.41*air+.14*m+.09*p.y,.21,.96);
+ // The light positions stay locked to the window. Only local transmission changes.
+ vec3 city=lamps.rgb*lamps.rgb/.48;
+ vec3 cool=vec3(.19,.41,.56),warm=vec3(1.,.47,.19);
+ float key=exp(-length((scene-vec2(-.32,.48))*vec2(2.,2.5)));
+ vec3 fog=(.065+1.85*key+.18*p.y)*cool+warm*.52*exp(-length((scene-vec2(.49,.21))*3.9));
+ fog*=.62+.73*air+.68*textureOnGlass;
+ fog+=vec3(.023,.057,.076)+.038*vec3(.44,.58,.7)*max(0.,air);
+ float fingerClear=smoothstep(.045,.95,finger+.045*m);
+ float track=.53*smoothstep(0.,1.,wake)+.87*fingerClear;
+ float density=clamp(mist*(1.-track),.04,.96);
+ vec3 sky=mix(city*.51,fog,.28+.60*density);
+ sky+=city*.19*(1.-density);
+ vec3 base=film(max(vec3(.001),sky*(1.-.61*dot(scene,scene))))+.017*grit;
+ if(dist>9.){fragColor=vec4(base,1.);return;}
+ // Rescaled contact and fingerprint ridges from the linked study. All marks
+ // clear the same pane. No opaque outlines or character textures.
+ float edge=.00246*dist+.005*m+.0013*grit;
+ float s=dot(p,vec2(.71,.53));
+ float d=.118+edge;
+ float wipe=1.-smoothstep(-.013,.002,edge);
+ float ridges=noise2(vec2((d+.002*m)*392.,s*6.));
+ float rings=sin(1060.*(d+.001*m)+ridges*2.);
+ float drag=smoothstep(.034,.12,d)*(.5+ridges);
+ wipe*=.991-.19*drag+.008*rings;
+ 
+ float coverage=sat(wipe*1.14);
+ float rim=edge+.0015*noise2(vec2(s*70.,p.y*6.))+.001*grit;
+ float bank=exp(-abs(rim)*360.);
+ float lip=exp(-abs(rim-.0028)*710.);
+ vec3 clearLight=texture(quay,uv+vec2(0.,.003*bank)).rgb;
+ vec3 through=film(clearLight*clearLight*.097*(1.-.48*dot(scene,scene)))+vec3(.016,.035,.056);
+ vec3 result=mix(base,through,coverage);
+ result*=1.-.37*bank;
+ result+=.103*lip;
+ fragColor=vec4(result,1.);
+}
+</script>
+<script id="mask" type="x-shader/x-fragment">#version 300 es
+precision highp float;
+uniform vec2 uResolution,origin;
+uniform sampler2D recent;
+uniform float scale,seconds,motion;
+uniform vec4 gesture[8];
+uniform int gestureCount;
+out vec4 fragColor;
+float stroke(vec2 p, vec2 a, vec2 b, float r){
+ vec2 v=b-a;
+ float k=clamp(dot(p-a,v)/max(dot(v,v),.0001),0.,1.);
+ return length(p-a-v*k)-r;
+}
+uniform vec2 joint[22];
+float person(vec2 q,int i,float side){
+ vec2 head=joint[i+2];
+ if(abs(q.x-joint[i].x)>242.||q.y>50.)return 300.;
+ vec2 a=normalize(head-joint[i+1]+vec2(.0001));
+ vec2 face=vec2(dot(q-head,vec2(-a.y,a.x))*side,dot(q-head,-a));
+ float k=length(face*vec2(.97,1.03));
+ float d=abs(k-37.)-6.8;
+ // Two small fingertip contacts inside the ring.
+ d=min(d,length(face-vec2(-2.,-3.))-4.8);
+ d=min(d,length(face-vec2(18.,-3.))-4.7);
+ float body=stroke(q,joint[i],joint[i+1],8.8);
+ body=min(body,stroke(q,joint[i+1],head-a*36.,7.));
+ for(int j=3;j<=9;j+=2){
+  vec2 start=joint[i+(j<7?1:0)],bend=joint[i+j],end=joint[i+j+1];
+  body=min(body,stroke(q,start,bend,7.6));
+  body=min(body,stroke(q,bend,end,7.1));
+  if(j<7)body=min(body,length(q-end)-14.);
+  else body=min(body,stroke(q,end,end+vec2(10.*side,1.),6.));
+ }
+ return min(d,body);
+}
+float shape(vec2 q){return min(person(q,0,1.),person(q,11,-1.));}
+
+void main(){
+ vec2 uv=gl_FragCoord.xy/uResolution;
+ vec2 plane=vec2(gl_FragCoord.x,uResolution.y-gl_FragCoord.y);
+ vec2 q=(plane-origin)/scale;
+ float dist=shape(q);
+ vec4 old=texture(recent,uv);
+ // Different recovery times for fast limbs and a warm finger.
+ float wake=max(1.-smoothstep(-5.,4.,dist),old.g-seconds*2.12);
+ float touch=max(0.,old.b-seconds*.38);
+ vec2 pos=gl_FragCoord.xy/min(uResolution.x,uResolution.y);
+ for(int j=0;j<8;j++){
+  if(j>=gestureCount)break;
+  float sd=stroke(pos,gesture[j].xy,gesture[j].zw,.033);
+  touch=max(touch,1.-smoothstep(-.011,.003,sd));
+ }
+ fragColor=vec4(clamp(.5+dist/42.,0.,1.),mix(1.-smoothstep(-5.,4.,dist),wake,motion),touch,1.);
+}
+</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const {min,max,abs,hypot,sin,cos,exp,PI}=Math,clamp=(x,a,b)=>max(a,min(b,x));
+const canvas=$('screen'),gl=canvas.getContext('webgl2',{antialias:false,alpha:false,preserveDrawingBuffer:true});
+let mode='ready',W,H,prev=0,clock=0,unspent=0,freeze=0,enabled=true,audio,refresh=true;
+let lastStroke=-10;
+let game,surface,quay,lights,buffers=[],current=0,pen=null,segments=[],lastFrame=0;
+let motion=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+try{
+ const saved=localStorage.getItem('fogfight.motion');
+ if(saved!==null)motion=saved==='1'
+}catch{}
+function program(id){
+ const handle=gl.createProgram();
+ const vertex='#version 300 es\nvoid main(){gl_Position=vec4(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.,0.,1.);}';
+ for(const [type,code] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,$(id).textContent]]){
+  const shader=gl.createShader(type);
+  gl.shaderSource(shader,code);
+  gl.compileShader(shader);
+  if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader));
+  gl.attachShader(handle,shader);
+ }
+ gl.linkProgram(handle);
+ if(!gl.getProgramParameter(handle,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(handle));
+ const uniform={};
+ for(let i=0;i<gl.getProgramParameter(handle,gl.ACTIVE_UNIFORMS);i++){
+  const {name}=gl.getActiveUniform(handle,i);
+  uniform[name.split('[')[0]]=gl.getUniformLocation(handle,name);
+ }
+ return {handle,...uniform}
+}
+function texture(unit){
+ const tex=gl.createTexture();
+ gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,tex);
+ for(let key of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,key,gl.CLAMP_TO_EDGE);
+ for(let key of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,key,gl.LINEAR);
+ return tex
+}
+
+function setup(){
+ if(!gl)throw Error('WebGL 2 is required');
+ game=program('mask');surface=program('surface');quay=program('quay');
+ lights={tex:texture(1),fbo:gl.createFramebuffer()};
+ buffers=[0,1].map(()=>({tex:texture(0),fbo:gl.createFramebuffer()}));
+ resize()
+}
+let budget=1920000,slowFrames=0;
+function adapt(delta){
+ // Decrease pixel density once sustained GPU load starts delaying play.
+ if(document.hidden||mode==='end'||mode==='pause'||(!motion&&mode==='ready'))return;
+ slowFrames=delta>.05?slowFrames+1:max(0,slowFrames-2);
+ if(slowFrames>12&&W*H>360000&&!pen){
+  budget=max(350000,Math.floor(W*H*.58));slowFrames=0;resize()
+ }
+}
+function resize(){
+ let r=min(devicePixelRatio||1,2,Math.sqrt(budget/(innerWidth*innerHeight)));
+ W=canvas.width=Math.round(innerWidth*r);H=canvas.height=Math.round(innerHeight*r);
+ gl.viewport(0,0,W,H);
+ for(let {tex,fbo} of [...buffers,lights]){
+  gl.bindTexture(gl.TEXTURE_2D,tex);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,W,H,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);
+  if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('No glass buffer');
+ }
+ gl.bindFramebuffer(gl.FRAMEBUFFER,lights.fbo);
+ gl.useProgram(quay.handle);gl.uniform2f(quay.uResolution,W,H);
+ gl.drawArrays(gl.TRIANGLES,0,3);
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+ gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,lights.tex);gl.activeTexture(gl.TEXTURE0);
+ erase()
+}
+function erase(){
+ for(let {fbo} of buffers){
+  gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.clearColor(1,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT)
+ }
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);refresh=true;segments=[];lastFrame=clock
+}
+let fogClock=0;
+function draw(){
+ const delta=min(.2,clock-lastFrame);lastFrame=clock;
+ if(motion)fogClock+=delta;
+ // Only the previous moisture field is retained. The scene is recomputed
+ // whenever fog is moving, including while waiting for the first tap.
+ const prev=buffers[current]; current=1-current;
+ const target=buffers[current];
+ gl.bindFramebuffer(gl.FRAMEBUFFER,target.fbo);
+ gl.bindTexture(gl.TEXTURE_2D,prev.tex);
+ gl.useProgram(game.handle);
+ gl.uniform2f(game.uResolution,W,H);
+ gl.uniform1i(game.recent,0);
+ gl.uniform1f(game.seconds,delta);
+ gl.uniform1f(game.motion,motion?1:0);
+ gl.uniform1i(game.gestureCount,segments.length);
+ if(segments.length){
+  gl.uniform4fv(game.gesture,new Float32Array(segments.flat()));
+  segments=[]
+ }
+ geometry();
+ gl.drawArrays(gl.TRIANGLES,0,3);
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+ gl.useProgram(surface.handle);
+ gl.bindTexture(gl.TEXTURE_2D,target.tex);
+ gl.uniform2f(surface.uResolution,W,H);gl.uniform1f(surface.uTime,fogClock);gl.uniform1i(surface.trace,0);gl.uniform1i(surface.quay,1);
+ gl.drawArrays(gl.TRIANGLES,0,3);
+ refresh=false
+}
+function tone(a,b,d=.17,v=.065,type='sine'){
+ if(!audio||!enabled)return;
+ let o=audio.createOscillator(),g=audio.createGain(),n=audio.currentTime;
+ o.type=type;o.frequency.setValueAtTime(a,n);o.frequency.exponentialRampToValueAtTime(b,n+d);
+ g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.0001,n+d);o.connect(g).connect(audio.destination);o.start();o.stop(n+d)
+}
+function unlock(){
+ if(!enabled)return;
+ try{audio??=new AudioContext();if(audio.state==='suspended')audio.resume()}catch{}
+}
+
+// Position-based dolls. Constraints preserve limb lengths while the pose pulls them back onto their feet.
+let dolls,round,delay,bot,win,over,match;
+const bones=[[0,1,64],[1,2,41],[1,3,58],[3,4,64],[1,5,58],[5,6,64],[0,7,53],[7,8,52],[0,9,53],[9,10,52]];
+function doll(d){
+ const x=-d*159;
+ return {d,x,v:0,hp:5,a:9,cool:0,stun:0,hit:false,hand:4,flash:0,swing:0,
+  p:[[0,-87],[14,-151],[25,-191],[48,-106],[83,-144],[-16,-103],[38,-128],[50,-52],[59,-2],[-36,-56],[-64,-2]].map(([u,y])=>({x:x+d*u,y,px:x+d*u,py:y}))}
+}
+function resetBox(newGame=true){
+ dolls=[doll(1),doll(-1)];round=0;bot=.87;delay=0;win=null;over=false;
+ if(newGame)match=[0,0]
+}
+function jab(index){
+ let b=dolls[index];if(!b||over||b.cool>0||b.stun>.045)return;
+ b.hand=b.hand===4?6:4;b.cool=.45;b.a=0;b.hit=false;b.v+=b.d*238;
+ b.p[8].py+=4;b.p[0].py+=2;tone(190,53,.128,.045,'triangle')
+}
+function evolve(b,h,menu){
+ let {p,d}=b;b.a+=h;b.cool-=h;b.flash-=h;b.stun=max(0,b.stun-h);
+ let beat=round*5+d*1.7,loose=clamp(1-b.stun*3,0,1),reach=b.a<.38?sin(PI*b.a/.38):0;
+ let aim=-d*(menu?155:100+12*sin(beat*.46));
+ b.v+=((aim-b.x)*18-b.v*5.1)*h;b.x=clamp(b.x+b.v*h,-270,270);
+ let u=sin(beat)*(menu?5:9),lean=reach*35+sin(beat*.73)*(menu?9:19);
+ if(!menu){u-=reach*12;lean-=max(0,1-abs(b.a-.46)*7)*23}
+ let X=17+lean,Y=-149+u-reach*7;
+ let target=[[-reach*6,-87+u],[X,Y],[X+10,Y-42],[X+34,Y+45],[X+73,Y-10+u],[-6,-104+u],[X+34,-133-u],[49,-52],[58,-1],[-40,-55],[-66,-2]];
+ let a=b.hand;
+ if(!menu){
+  target[10][1]-=reach*45;
+  target[10][0]-=reach*18;
+  target[2][0]+=12*cos(beat);
+  target[2][1]+=7*sin(beat*.8);
+  target[8][0]+=13*sin(beat);
+  target[a===4?6:4][0]-=reach*75;
+ }
+ if(reach>0){
+  target[a]=[X+60+reach*80,Y+(a===4?-40:-13)*reach+35*cos(PI*b.a/.28)];
+  target[a-1]=[X+23+reach*40,Y+48-reach*57]
+ }
+ for(let i=0;i<p.length;i++){
+  let k=p[i],x=k.x,y=k.y,dead=b.hp===0,legs=i>=7;
+  let spring=dead?0:(legs?430:i===a&&reach>0?1400:i===2?131:242)*loose;
+  let damping=dead?.992:exp(-h*(loose*(legs?15:10)+2));
+  k.x+=(x-k.px)*damping+(b.x+target[i][0]*d-x)*h*h*spring;
+  k.y+=(y-k.py)*damping+((target[i][1]-y)*spring+(dead?1130:630))*h*h;
+  k.px=x;k.py=y
+ }
+ for(let z=0;z<6;z++){
+  for(let [i,j,len] of bones){
+   let l=p[i],r=p[j],x=r.x-l.x,y=r.y-l.y,k=.5*(1-len/(hypot(x,y)||1));
+   l.x+=x*k;l.y+=y*k;r.x-=x*k;r.y-=y*k
+  }
+  for(let i=0;i<p.length;i++){
+   let k=p[i],floor=i===2?-33:i===4||i===6?-16:-2;
+   if(k.y>floor){k.y=floor;k.px+=(k.x-k.px)*.25}
+   let limit=W<H?(i===2?217:237):343;k.x=clamp(k.x,-limit,limit)
+  }
+ }
+}
+function updateFight(h,menu){
+ round+=h;
+ if(!menu&&!duo&&!over){
+  bot-=h;
+  if(bot<=0){if(abs(dolls[1].x-dolls[0].x)<279)jab(1);bot=.47+.44*Math.random()-.05*match[0]}
+ }
+ for(let b of dolls)evolve(b,h,menu);
+ if(menu)return;
+ if(over){
+  delay-=h;
+  if(delay<=0){if(max(...match)<2)resetBox(false);else finishFight()}
+  return
+ }
+ for(let i=0;i<2;i++){
+  let b=dolls[i],foe=dolls[1-i],f=b.p[b.hand],q=foe.p;
+  if(b.a>.325||b.a<.085||b.hit)continue;
+  let head=hypot(f.x-q[2].x,f.y-q[2].y)<59;
+  if(!head&&hypot(f.x-q[1].x,f.y-q[1].y)>37)continue;
+  b.hit=true;foe.hp--;foe.flash=.12;foe.stun=.29;foe.v+=b.d*485;b.v-=b.d*195;
+  for(let j=0;j<q.length;j++){let k=j===2?8.1:j===1?5.8:j===4||j===6?-2:2.6;q[j].px-=b.d*k;q[j].py+=k*(foe.hp?(b.hand===4?.65:.95):1.16)}
+  tone(139,28,.22,.3,'triangle');tone(760,85,.095,.06,'sawtooth');freeze=.047;
+  if(foe.hp===0){
+   win=i;match[i]++;delay=1.63;over=true;
+   tone(340,58,.72,.135);break
+  }
+ }
+}
+
+let duo=false;
+const coords=new Float32Array(44);
+function geometry(){
+ const tall=W<H,scale=min(W/(tall?510:674),H/420);
+ gl.uniform1f(game.scale,scale);gl.uniform2f(game.origin,W*.5,H*.51+scale*106);
+ for(let i=0;i<2;i++){
+  dolls[i].p.forEach(({x,y},j)=>{coords[i*22+j*2]=x;coords[i*22+j*2+1]=y})
+ }
+ gl.uniform2fv(game.joint,coords)
+}
+function select(two){
+ duo=two;
+ $('one').setAttribute('aria-pressed',!two);$('two').setAttribute('aria-pressed',two);
+ $('prompt').innerHTML=two?'Tap your side to strike<small>Left · A &nbsp;&nbsp;&nbsp; Right · L</small>':'Tap to strike<small>Or press space · First to two rounds</small>'
+}
+$('one').onclick=()=>select(false);$('two').onclick=()=>select(true);
+function ready(){
+ resetBox();$('options').hidden=false;$('status').hidden=true;
+ $('sides').hidden=true;select(duo)
+}
+function begin(){
+ resetBox();erase();$('options').hidden=true;$('status').hidden=false;
+ $('sides').hidden=!duo;
+ $('status').innerHTML='<div id="health"><i><b id="left"></b></i><div id="points"></div><i><b id="right"></b></i></div>';
+ hud()
+}
+function first(right){action(duo&&right?1:0)}
+function action(side){jab(duo?side:0)}
+function tick(h){updateFight(h,false)}
+function hud(){
+ $('left').style.width=dolls[0].hp*20+'%';$('right').style.width=dolls[1].hp*20+'%';
+ let score=match.join('　–　');
+ if($('points').textContent!==score)$('points').textContent=score;
+ let cue=over?'K.O.':'';
+ if($('cue').textContent!==cue)$('cue').textContent=cue
+}
+function finishFight(){
+ mode='end';
+ message(duo?(win?'Right wins':'Left wins'):(win?'You lost':'You won'),match.join('  –  '),'Rematch')
+}
+function instructions(){return duo?'Tap your side or use A and L.':'Tap or press space to strike. You’re on the left.'}
+
+function message(title,body,button){
+ $('cover').hidden=false;$('ui').inert=true;
+ $('headline').textContent=title;$('body').textContent=body;
+ $('accept').textContent=button;$('reset').textContent=mode==='pause'?'Start over':'Back';
+ $('accept').focus()
+}
+function dismiss(){
+ $('cover').hidden=true;$('ui').inert=false;
+ document.activeElement?.blur();prev=performance.now()
+}
+function start(){
+ dismiss();unlock();mode='play';$('ui').classList.remove('ready');$('pause').hidden=false;
+ $('prompt').textContent='';$('cue').textContent='';freeze=unspent=0;
+ begin();refresh=true
+}
+function pause(){
+ if(mode==='pause'){dismiss();mode='play';return}
+ if(mode!=='play')return;
+ mode='pause';message('Paused',instructions(),'Resume')
+}
+function opening(){
+ dismiss();mode='ready';$('ui').classList.add('ready');$('pause').hidden=true;
+ $('cue').textContent='';ready();erase()
+}
+function press(right){
+ unlock();
+ if(mode==='ready'){start();first(right)}
+ else if(mode==='play')action(right?1:0)
+}
+$('pause').onclick=pause;
+$('accept').onclick=()=>mode==='pause'?pause():start();
+$('reset').onclick=opening;
+$('sound').onclick=()=>{
+ enabled=!enabled;
+ $('sound').setAttribute('aria-label',enabled?'Mute':'Unmute');
+ $('wave').setAttribute('d',enabled?'M16 9q3 3 0 6m3-9q5 6 0 12':'M16 9l6 6m-6 0 6-6');
+ if(enabled){unlock();tone(440,550)}
+};
+$('full').hidden=!document.fullscreenEnabled&&!document.webkitFullscreenEnabled;
+$('full').onclick=async()=>{
+ try{
+ if(document.fullscreenElement||document.webkitFullscreenElement)await (document.exitFullscreen||document.webkitExitFullscreen).call(document);
+ else await (document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen).call(document.documentElement)
+ }catch{$('full').hidden=true}
+};
+function motionLabel(){
+ const label=(motion?'Pause':'Resume')+' fog motion';
+ $('motion').title=label+' (G)';
+ $('motion').setAttribute('aria-label',label);
+ $('still').style.display=motion?'none':'block'
+}
+motionLabel();
+$('motion').onclick=()=>{
+ motion=!motion;motionLabel();refresh=true;
+ try{localStorage.setItem('fogfight.motion',motion?'1':'0')}catch{}
+};
+function pos(e){
+ let k=min(innerWidth,innerHeight);
+ return [e.clientX/k,(innerHeight-e.clientY)/k]
+}
+canvas.onpointerdown=e=>{
+ if(e.button!==0)return;
+ e.preventDefault();canvas.setPointerCapture(e.pointerId);
+ const right=e.clientX>innerWidth*.5;
+ if(mode==='play')press(right);
+ pen={xy:pos(e),right,id:e.pointerId,waiting:mode==='ready',drag:false}
+};
+canvas.onpointermove=e=>{
+ if(!pen||pen.id!==e.pointerId||mode==='pause'||mode==='end')return;
+ const xy=pos(e);
+ if(hypot(xy[0]-pen.xy[0],xy[1]-pen.xy[1])<(pen.drag?.002:.016))return;
+ pen.drag=true;
+ if(segments.length<8)segments.push([...pen.xy,...xy]);
+ else segments[7]=[segments[7][0],segments[7][1],...xy];
+ pen.xy=xy;lastStroke=clock;refresh=true
+};
+canvas.onpointerup=e=>{
+ if(pen?.id!==e.pointerId)return;
+ if(pen.waiting&&!pen.drag&&mode==='ready')press(pen.right);
+ pen=null
+};
+canvas.onpointercancel=e=>{if(pen?.id===e.pointerId)pen=null};
+// A pointer choice should not capture the next Space strike. Preserve tab focus
+// for players who selected a button with their keyboard.
+$('ui').addEventListener('click',event=>{
+ if(event.detail>0)event.target.closest('button')?.blur()
+});
+onkeydown=e=>{
+ if(e.repeat||e.metaKey||e.altKey||e.ctrlKey)return;
+ let k=e.key.toLowerCase();
+ if((k===' '||k==='enter')&&document.activeElement?.matches('button:focus-visible'))return;
+ if(k==='p'||k==='escape')pause();
+ else if(k==='g')$('motion').click();
+ else if(k==='m')$('sound').click();
+ else if(k==='f')$('full').click();
+ else if([' ','arrowup','a','l','enter'].includes(k)){
+  if(mode==='end'||mode==='pause')$('accept').click();
+  else press(k==='l')
+ }else return;
+ e.preventDefault()
+};
+onblur=()=>{if(mode==='play')pause()};
+document.onvisibilitychange=()=>{if(document.hidden&&mode==='play')pause()};
+onresize=resize;
+canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();if(mode==='play')pause()});
+canvas.addEventListener('webglcontextrestored',setup);
+function run(now){
+ let delta=min(.09,max(0,(now-prev)/1000));prev=now;
+ if(mode==='play'||mode==='ready'){
+  clock+=delta;adapt(delta);
+  if(mode==='play'){
+   unspent+=delta;
+   while(unspent>=1/120&&mode==='play'){
+    if(freeze>0)freeze-=1/120;else tick(1/120);
+    unspent-=1/120
+   }
+   hud()
+  }
+  if(mode==='play'||refresh||((motion||clock-lastStroke<3.1)&&clock-lastFrame>=1/31))draw()
+ }else if(refresh)draw();
+ requestAnimationFrame(run)
+}
+try{setup();opening();requestAnimationFrame(run)}
+catch(e){console.error(e);$('cover').hidden=false;$('headline').textContent='WebGL 2 required';$('body').textContent='Open this game in a browser with hardware acceleration enabled.';$('reset').hidden=$('accept').hidden=true}
+
+</script>
+<!--
+A Finger through Fogged Glass by Gökay Aydoğan
+https://github.com/gokayfem/glsl-studies/blob/main/memory/lib/01_a_finger_through_fogged_glass.glsl
+Git blob 37dbd61eb6b3e20c90c1c5227bdf5d5632913a5f
+MIT License
+
+Copyright (c) 2026 Gökay Aydoğan
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+-->
+</body></html>

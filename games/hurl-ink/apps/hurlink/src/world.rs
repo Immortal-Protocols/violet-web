@@ -118,7 +118,10 @@ pub struct Rock {
     pub seed: u32,
     pub live: bool,
 }
-pub const MAPS: u8 = 3;
+pub const MAPS: u8 = 6;
+#[path = "hazard.rs"]
+mod interiors;
+pub use interiors::white_bay;
 pub struct World {
     pub exit: V,
     pub walls: Vec<Wall>,
@@ -156,7 +159,9 @@ impl World {
             rocks: vec![],
             units: vec![],
         };
-        if stage == 2 {
+        if stage >= 3 {
+            w.interiors(stage);
+        } else if stage == 2 {
             // Vault opens onto a long gallery. Stagger the stone piers
             // so the middle lane and both flanking routes stay connected.
             w.pier(407, 38, 491, 106);

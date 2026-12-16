@@ -1,5 +1,7 @@
 use crate::{game::*, material::*, math::*, world::*};
 const MAX_HEIGHT: usize = 960;
+#[path = "fixtures.rs"]
+mod fixtures;
 #[path = "snow.rs"]
 mod snow;
 use self::snow::Snow;
@@ -22,11 +24,12 @@ pub struct View {
     stains: Vec<(usize, usize)>,
     pooling: Option<u8>,
     freshness: Vec<u8>,
-    lit_details: bool,
+
     field: Vec<u32>,
     pub(crate) spans: Vec<(usize, usize)>,
     pub figure: crate::figure::Figure,
     winter: Snow,
+    stage: u8,
     pub cream: u32,
     pub red: u32,
 }
@@ -51,11 +54,12 @@ impl View {
             stains: vec![],
             pooling: None,
             freshness: vec![],
-            lit_details: false,
+
             field: vec![],
             spans: vec![],
             figure: Default::default(),
             winter: Snow::default(),
+            stage: 0,
             cream: 0xffdbe4ee,
             red: BLOOD,
         }
@@ -68,7 +72,7 @@ impl View {
     }
     // Cull only complete convex occlusions. The last wall pass still clips
     // partially visible shoulders, lights and debris at the exact boundary.
-    fn hidden(&self, w: &World, pos: V, extent: f32) -> bool {
+    pub(crate) fn hidden(&self, w: &World, pos: V, extent: f32) -> bool {
         let eye = self.pivot
             + (self.eye - self.trans).rot(v(self.axis.x, -self.axis.y)) * (1. / self.scale);
         let d = pos - eye;
@@ -94,6 +98,7 @@ impl View {
         self.axis = world_to_display(V::dir(c.tilt));
         self.trans = view_center(self.height as f32);
         self.eye = self.pos(g.player.p) + v(3., 0.);
+        self.stage = g.stage;
         self.light_scene(g);
         self.base();
         self.stamps(g);
@@ -124,11 +129,8 @@ impl View {
             self.finish_stains(g);
         }
         self.resolve_light();
-        self.etch_floor();
-        self.lit_details = true;
-        self.chips_of_ice(g);
-        self.flurries(g);
-        self.lit_details = false;
+        self.tile_joints();
+
         for drum in g.world.rocks.iter().filter(|r| r.live && r.fuel) {
             if self.on(self.pos(drum.p), 54.) && !self.hidden(&g.world, drum.p, 48.) {
                 self.drum(drum);
@@ -144,12 +146,13 @@ impl View {
                 self.fire(f)
             }
         }
+
         for (i, b) in g.guards.iter().enumerate() {
-            if b.state == State::Patrol
+            if (b.state == State::Patrol || b.hit_age < REACTION_TIME)
                 && self.on(self.pos(b.p), 52.)
                 && !self.hidden(&g.world, b.p, 44.)
             {
-                self.guard(b, i, g.clock, b.lamp(&g.world));
+                self.guard(b, i, g.clock, &g.world);
             }
         }
         // Airborne paws can curl over the wall lip. Keep the ground
@@ -176,11 +179,12 @@ impl View {
                 self.fire(f)
             }
         }
+
         for w in &g.world.walls {
             self.wall(w)
         }
 
-        self.crags(g);
+        self.panels(g);
         if above && g.death == 0. {
             self.runner(&g.player, g.clock, g.player.lamp(&g.world));
         }
@@ -218,6 +222,7 @@ impl View {
         row[..left].fill(0xff000000);
         row[right..].fill(0xff000000);
         let src = &self.stock.pixels[..AREA];
+        let stage = self.stage;
         let inv = v(self.axis.x, -self.axis.y) * (1. / self.scale);
         let origin = self.pivot + v(226., -56.) + (v(0., y as f32) - self.trans).rot(inv);
         // Preserve subpixel movement during the camera spring. All
@@ -238,7 +243,18 @@ impl View {
             let t = (src[a + u] & 255) * (256 - fx) + (src[a + r] & 255) * fx;
             let s = (src[b + u] & 255) * (256 - fx) + (src[b + r] & 255) * fx;
             let value = (t * (256 - fy) + s * fy + 32768) >> 16;
-            *p = 0xff000000 + value * 0x10101;
+            let panel = if white_bay(stage, v(x as f32 / 16384. - 226., 0.)) {
+                value
+            } else {
+                // Phosphate steel reflects a fraction of the beam. Short
+                // scores across the brushed surface catch grazing light.
+                let metal = &self.stock.steel;
+                let line =
+                    |i: usize| (metal[i + u] as u32) * (256 - fx) + (metal[i + r] as u32) * fx;
+                (line(a) * (256 - fy) + line(b) * fy + 32768) >> 16
+            };
+            *p = 0xff000000 + panel * 0x10101;
+
             x += dx;
             y += dy;
         }
@@ -442,7 +458,7 @@ impl View {
                 for j in 0..n {
                     inner = inner.min(dist[j] - q.dot(normals[j]) + tilt.dot(normals[j]).max(0.))
                 }
-                let grain = self.stock.noise(q.x as i32, q.y as i32);
+                let grain = self.stock.tooth(q.x, q.y);
                 let inner = inner + grain * 0.56;
                 if inner <= -0.8 {
                     continue;
@@ -681,18 +697,6 @@ impl View {
                     let rise = depth.max(0.) / (z * z);
                     tint(c, ((rise - 0.54) * 4. + grain * 10.) as i32)
                 };
-                let ink = if self.lit_details {
-                    let i = (y / self.detail) * self.width + (lo + j) / self.detail;
-                    let gain = self.visibility[i] as u32;
-                    if gain == 0 || crate::material::wet(*px) {
-                        continue;
-                    }
-                    self.stock
-                        .wash
-                        .snow(((ink & 255) * gain >> 8) as usize, self.lux[i])
-                } else {
-                    ink
-                };
                 *px = if alpha > 0.997 {
                     ink
                 } else {
@@ -818,13 +822,13 @@ impl View {
         let rack = player.reload > 0.;
         for j in 0..CAPACITY {
             let progress = if rack {
-                ease((reload * 1.43 - 0.19 - j as f32 * 0.117) * 6.)
+                ease((reload * 1.43 - 0.19 - j as f32 * (0.936 / (CAPACITY - 1) as f32)) * 6.)
             } else if j < player.ammo {
                 1.
             } else {
                 0.
             };
-            let x0 = center + (j as f32 - 4.) * 8.;
+            let x0 = center + (j as f32 - 0.5 * (CAPACITY - 1) as f32) * 8.;
             let y0 = self.height as f32 - AMMO_INSET;
             for y in ((y0 - 10.) * k) as usize..((y0 + 11.) * k) as usize {
                 for x in ((x0 - 3.8) * k) as usize..((x0 + 3.8) * k) as usize {
@@ -880,10 +884,10 @@ impl View {
     fn switches(&mut self, g: &Game) {
         let rate = self.detail as f32;
         let stride = self.width * self.detail;
-        for j in 0..3u8 {
-            let cx = self.width as f32 * 0.5 + (j as f32 - 1.) * 11.;
+        for j in 0..MAPS {
+            let cx = self.width as f32 * 0.5 + (j as f32 - (MAPS - 1) as f32 * 0.5) * 11.;
             let cy = MAP_Y;
-            let radius = if j == g.stage { 3.3 } else { 2.6 };
+            let radius = if j == g.stage { 3.94 } else { 2.8 };
             for y in ((cy - radius - 2.) * rate) as usize..((cy + radius + 2.) * rate) as usize {
                 for x in ((cx - radius - 2.) * rate) as usize..((cx + radius + 2.) * rate) as usize
                 {
@@ -896,11 +900,15 @@ impl View {
                     let tooth = self.stock.tooth(a * 10. + 12. * j as f32, b * 10.);
                     let rho = rho + tooth * 0.088;
                     let paint = if j == g.stage {
-                        0xfffff0de
+                        if rho > 0.52 {
+                            0xff1b1815
+                        } else {
+                            0xffffc146
+                        }
                     } else if rho > 0.43 {
-                        0xff89a7c6
+                        0xffbebbb1
                     } else {
-                        0xff0b1422
+                        0xff1b1919
                     };
                     let ink = tint(paint, (tooth * 14. - 6. * rho) as i32);
                     let px = &mut self.pixels[y * stride + x];

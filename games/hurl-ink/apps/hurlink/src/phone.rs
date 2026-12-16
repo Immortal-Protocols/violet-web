@@ -14,7 +14,7 @@ pub fn run() {
     let mut canvas = screen.canvas();
     let mut view = View::new(HEIGHT);
     view.density = 2;
-    let mut game = Game::new(0);
+    let mut game = Game::new(3);
     let audio = speaker();
     let mut control = Controls::default();
     let mut active = true;
@@ -101,7 +101,7 @@ pub fn run() {
             violet::haptic("warning");
         } else if game.fires.len() > before.2 {
             violet::haptic("commit");
-        } else if game.splashes.len() > before.1 && game.player.beast {
+        } else if game.splashes.len() > before.1 {
             violet::haptic("press");
         } else if (!was_braced && game.player.leap.hop && game.player.leap.landed)
             || game.player.ammo < before.0

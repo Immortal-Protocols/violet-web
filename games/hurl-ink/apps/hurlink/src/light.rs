@@ -22,6 +22,11 @@ impl Lux {
         l
     }
 }
+#[derive(Clone, Copy)]
+pub(crate) enum Emitter {
+    Runner,
+    Guard,
+}
 impl View {
     fn pool(&mut self, p: V, diameter: f32, power: f32) {
         self.radiate(p, diameter, power, false)
@@ -47,14 +52,15 @@ impl View {
             }
         }
     }
-    fn lamp(&mut self, world: &World, beam: Beam, player: bool, power: f32) {
+    pub(crate) fn lamp(&mut self, world: &World, beam: Beam, kind: Emitter, power: f32) {
         let p = self.pos(beam.apex());
         let range = (beam.range + 8.) * self.scale;
         if !self.on(p, range) {
             return;
         }
         let dir = beam.face.rot(self.axis);
-        let slope = beam.slope * 1.085;
+        // Keep the soft edge aligned with the gameplay cone.
+        let slope = beam.slope * 0.98;
         let side = dir.perp() * slope;
         let a = p + (dir - side) * range;
         let b = p + (dir + side) * range;
@@ -120,7 +126,13 @@ impl View {
             let mut side = v0.dot(dir.perp());
             for x in x0..x1 {
                 let t = along;
-                let q = side;
+                // The hand lamp sits to the right of the crossed sleeves.
+                // Merge the near field into the simulated cone by 48 units.
+                let q = if matches!(kind, Emitter::Runner) && t < 48. {
+                    side - 4.8 * self.scale * ease((48. - t) / 36.)
+                } else {
+                    side
+                };
                 along += dir.x;
                 side -= dir.y;
                 if t < 6. || t > range || q.abs() > t * slope {
@@ -141,41 +153,89 @@ impl View {
                 }
                 let penumbra = ease((1. - u.abs()) * (t * slope * 0.35).min(8.5));
                 let edge = ease((reach - radius + 1.5) * 0.33);
-                let taper = 1. - ease((radius / range - 0.62) * 2.64);
-                let core = 1. - u * u;
+                let taper = 1. - ease((radius / range - 0.595) * 2.68);
+                let core = 1. - 0.81 * u * u;
                 let glow = (0.40 + 0.60 * core * core + 0.6 * (1. - ease(radius / 75.)))
                     * penumbra
                     * edge
                     * taper
                     * (1. - 0.30 * radius / range);
                 let lux = &mut self.lux[offset + x];
-                if player {
-                    lux.direct += glow * power;
-                } else {
-                    lux.spill += glow * power;
+                match kind {
+                    Emitter::Runner => lux.direct += glow * power,
+                    Emitter::Guard => lux.spill += glow * power,
                 }
+            }
+        }
+    }
+    // Project the short-lived amber bounce into the same light field as the
+    // lamps. Trace a diamond around the source so rays stay equally spaced
+    // in each quadrant without needing an angle lookup for every pixel.
+    fn flash_light(&mut self, world: &World, t: &Trace) {
+        let gain = t.incandescence();
+        if gain < 0.001 {
+            return;
+        }
+        let source = self.pos(t.start);
+        let radius = 144. * self.scale;
+        if !self.on(source, radius) {
+            return;
+        }
+        let forward = (t.end - t.start).unit().rot(self.axis);
+        let inv = v(self.axis.x, -self.axis.y);
+        const N: usize = 48;
+        let mut depth = [0.; 4 * N + 1];
+        for (j, d) in depth[..4 * N].iter_mut().enumerate() {
+            let u = (j % N) as f32 / N as f32;
+            let dir = match j / N {
+                0 => v(1. - u, u),
+                1 => v(-u, 1. - u),
+                2 => v(u - 1., -u),
+                _ => v(u, u - 1.),
+            };
+            *d = world.ray(t.start, dir.unit().rot(inv), 144.).0 * self.scale;
+        }
+        depth[4 * N] = depth[0];
+        for y in (source.y - radius) as usize..((source.y + radius) as usize).min(self.height) {
+            for x in (source.x - radius) as usize..((source.x + radius) as usize).min(self.width) {
+                let q = v(x as f32 + 0.5, y as f32 + 0.5) - source;
+                let radial = 1. - q.len2() / (radius * radius);
+                if radial <= 0. {
+                    continue;
+                }
+                let f = q.y.abs() / (q.x.abs() + q.y.abs()).max(0.0001);
+                let sector = match (q.x >= 0., q.y >= 0.) {
+                    (true, true) => f,
+                    (false, true) => 2. - f,
+                    (false, false) => 2. + f,
+                    _ => 4. - f,
+                };
+                let limit = depth[(sector * N as f32 + 0.5) as usize];
+                let visibility = (limit - q.len() + 0.6).clamp(0., 1.);
+                let lobe = 0.44 + 0.99 * ease(0.48 + q.dot(forward) / 80.);
+                self.lux[y * self.width + x].heat += gain * lobe * visibility * radial.powi(3);
             }
         }
     }
     pub fn light_scene(&mut self, g: &Game) {
         self.lux.resize(self.pixels.len(), Lux::default());
         self.lux.fill(Lux::default());
-        self.pool(self.pos(g.world.exit + v(34., 0.)), 123., 1.5);
         if g.death == 0. {
             if g.player.beast {
                 self.pool(self.pos(g.player.p), 75., 0.036);
             } else {
                 let lamp = g.player.lamp(&g.world);
-                self.lamp(&g.world, lamp, true, 0.70);
+                self.lamp(&g.world, lamp, Emitter::Runner, 0.70);
                 self.pool(self.pos(g.player.p), 51., 0.034);
-                self.pool(self.pos(lamp.tip), 18., 0.15);
+                self.pool(
+                    self.pos(lamp.tip + lamp.face.perp() * 4.8 - lamp.face * 3.),
+                    17.,
+                    0.15,
+                );
             }
         }
         for t in &g.traces {
-            if t.flash && t.age < 0.106 {
-                let bounce = ease(1. - t.age / 0.106);
-                self.radiate(self.pos(t.start), 97., bounce * bounce * 0.59, true);
-            }
+            self.flash_light(&g.world, t);
         }
         for b in &g.guards {
             if b.state == State::Gone || !self.on(self.pos(b.p), 280.) {
@@ -187,9 +247,9 @@ impl View {
             let power = if g.player.beast {
                 0.34 + focus * 0.70
             } else {
-                0.26 + focus * 0.54
+                0.31 + focus * 0.49
             };
-            self.lamp(&g.world, lamp, false, power);
+            self.lamp(&g.world, lamp, Emitter::Guard, power);
             self.pool(self.pos(lamp.tip), 15. + focus * 11., 0.18 + focus * 0.63);
         }
         for shot in &g.incoming {
@@ -219,7 +279,7 @@ impl View {
                 continue;
             }
             let l = Lux::filtered(&self.lux, i, width);
-            // No ambient pedestal. Keep the snow's own value range where
+            // No ambient pedestal. Keep the floor's own value range where
             // lights cross and leave room for a brief flash on impact.
             let light = l.direct * 1.10 + l.spill * 0.91;
             let key = (1.26 * light / (light + 0.48) + l.heat * 0.86).min(1.);
@@ -289,7 +349,7 @@ impl View {
             *px = if g == 0 {
                 0xff000000
             } else {
-                self.stock.wash.snow(g as usize, self.lux[i])
+                self.stock.wash.ceramic(g as usize, self.lux[i])
             };
         }
     }

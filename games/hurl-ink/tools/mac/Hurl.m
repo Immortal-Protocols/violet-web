@@ -52,7 +52,7 @@ extern const uint32_t *tick(float dt,float dx,float dy,float mx,float my,int fla
 - (instancetype)initWithFrame:(NSRect)rect {
     if ((self=[super initWithFrame:rect])) {
         keys=[NSMutableSet new];
-        init(800,CREATURE?4:0);
+        init(800,CREATURE?11:3);
         audio=createAudio();
         space=CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
         NSTimer *timer=[NSTimer timerWithTimeInterval:1./60. target:self selector:@selector(step:) userInfo:nil repeats:YES];
@@ -185,8 +185,8 @@ extern const uint32_t *tick(float dt,float dx,float dy,float mx,float my,int fla
     [bar addItemWithTitle:@"Game" action:nil keyEquivalent:@""].submenu=game;
     [game addItemWithTitle:@"Pause or Resume" action:@selector(pausePlay:) keyEquivalent:@"p"].target=view;
     NSInteger stage=-1;
-    for(NSString *name in @[@"Restart Maze",@"The Corridor",@"The Junction",@"The Vault"]){
-        NSMenuItem *item=[game addItemWithTitle:name action:@selector(stage:) keyEquivalent:@[@"\b",@"o",@"j",@"k"][stage+1]];
+    for(NSString *name in @[@"Restart Maze",@"The Corridor",@"The Junction",@"The Vault",@"The Passage",@"The Annex",@"The Atrium"]){
+        NSMenuItem *item=[game addItemWithTitle:name action:@selector(stage:) keyEquivalent:@[@"\b",@"o",@"j",@"k",@"l",@"i",@"u"][stage+1]];
         item.target=view;item.tag=stage++;
     }
     [game addItem:[NSMenuItem separatorItem]];

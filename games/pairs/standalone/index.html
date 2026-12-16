@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Pairs</title>
+  <style>:root {
+  --fp-margin: 16px;
+  --fp-pad: 12px;
+  --fp-pad-lg: 20px;
+  --fp-seam: 8px;
+  --fp-space-2: 2px;
+  --fp-space-4: 4px;
+  --fp-space-8: 8px;
+  --fp-shape-key: 18px;
+  --fp-shape-tile: 26px;
+  --fp-shape-round: 50%;
+  --fp-size-control-md: 48px;
+  --fp-duration-quick: .14s;
+  --fp-duration-base: .25s;
+  --fp-ease-standard: ease;
+  --fp-spring-snap-duration: .25s;
+  --fp-spring-snap: ease-out;
+  --fp-type-caption: 14px system-ui;
+  --fp-font-family-sans: system-ui, sans-serif;
+  --fp-key: #fff;
+  --fp-ink-1: #101011;
+  --fp-ink-3: #69696b;
+  --fp-recess: #eeeef0;
+  --fp-line-strong: #c4c4c8;
+  --fp-fault: #d33d32;
+}
+* { box-sizing: border-box }
+body { margin: 0; background: #171717; color: #101011; font: 16px system-ui; overflow: hidden; user-select: none; -webkit-user-select: none }
+.os-screen { width: 360px; height: 800px; position: absolute; top: 50%; left: 50%; margin: -400px -180px; overflow: hidden; background: white; touch-action: none }
+.os-app { position: absolute; inset: 0 }
+fp-screen, fp-display { flex: 1; min-height: 0; display: flex; flex-direction: column }
+fp-screen { height: 100%; padding: 18px 0 }
+fp-sheet { display: none; position: absolute; bottom: 0; width: 100%; background: var(--fp-key); padding: 16px; z-index: 10 }
+fp-sheet[open] { display: grid; gap: 16px }
+fp-button, button { appearance: none; cursor: pointer; font: inherit; border: 0; text-align: center; background: transparent; color: inherit; padding: 0 }
+fp-button { padding: 18px; border-radius: 18px; color: white; background: #111 }
+fp-segmented { display: flex; background: #eee; padding: 4px; border-radius: 18px }
+fp-segmented button { flex: 1; padding: 10px 0; font-size: 14px; border-radius: 14px }
+fp-segmented button[aria-pressed=true] { background: white }
+.st-head { padding: 0 16px; display: flex; align-items: center; justify-content: space-between; font-weight: 600 }
+.app-lg { font: 500 36px system-ui }
+.app-fine { color: var(--fp-ink-3); font-size: 14px }
+[hidden] { display: none !important }
+</style>
+  <style>.p8{position:absolute;inset:0;display:flex;flex-direction:column;padding:61px 9px 28px;gap:5px;font:400 17px var(--fp-font-family-sans,system-ui);text-align:center;color:#111;background:white}
+.p8 h2{font:inherit;margin:0}
+.p8 output{font-size:19px;margin:auto}
+.p8 main{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:0 0 auto;perspective:800px}
+.p8 button{border:0;background:#111;color:white;border-radius:21px;min-height:73px;cursor:pointer;font:inherit;touch-action:manipulation}
+.p8 main button{position:relative;background:none;aspect-ratio:1;transform-style:preserve-3d;transition:transform .38s cubic-bezier(.22,.7,.3,1)}
+.p8 button i,.p8 button span{border-radius:22px;position:absolute;inset:0;display:grid;place-items:center;backface-visibility:hidden;background:#141414;color:white}
+.p8 button i:before{content:"";width:22%;height:20%;border-radius:58% 42% 51% 49%;border:2px solid #fff;transform:rotate(-28deg)}
+.p8 button span{background:#eee;color:#111;transform:rotateY(180deg)}
+.p8 main button[data-up]{transform:rotateY(180deg)}
+.p8 button[data-found] span{background:white}
+.vi-ink{display:block;flex:none;overflow:visible;pointer-events:none}
+.vi-ink .vi-pass:not(:first-child){opacity:0}
+@keyframes vi-a{0%,100%{opacity:1}33.33%{opacity:0}}
+@keyframes vi-b{0%,66.66%,100%{opacity:0}33.33%{opacity:1}}
+@keyframes vi-c{0%,100%{opacity:0}66.66%{opacity:1}}
+@media(prefers-reduced-motion:no-preference){
+ .vi-ink .vi-pass{animation:vi-a .44s step-end 2}
+ .vi-ink .vi-pass:nth-child(2){animation-name:vi-b}
+ .vi-ink .vi-pass:nth-child(3){animation-name:vi-c}
+ :is(button:hover,button:focus-visible,:host(:hover)) .vi-ink .vi-pass{animation-iteration-count:infinite}
+}
+</style>
+</head>
+<body>
+  <main class="os-screen os-in-app"><div class="os-app" data-app="pairs"></div></main>
+  <script type="module">var m=document.querySelector(".os-app"),Q=m.parentElement;function g(){let t=Math.min(innerWidth/360,innerHeight/800);Q.style.transform="scale("+t+")"}addEventListener("resize",g);g();customElements.define("fp-sheet",class extends HTMLElement{show(){this.setAttribute("open","")}hide(){this.removeAttribute("open")}});customElements.define("fp-button",class extends HTMLElement{connectedCallback(){this.setAttribute("role","button"),this.tabIndex=0,this.onkeydown=t=>{(t.key===" "||t.key==="Enter")&&(t.preventDefault(),this.click())}}});customElements.define("fp-segmented",class extends HTMLElement{static observedAttributes=["value"];connectedCallback(){let t=this.getAttribute("options").split(",");this.replaceChildren(...t.map((e,o)=>{let s=document.createElement("button");return s.textContent=e,s.onclick=()=>{this.setAttribute("value",e),this.dispatchEvent(new CustomEvent("change",{detail:{index:o}}))},s})),this.attributeChangedCallback()}attributeChangedCallback(){for(let t of this.children)t.setAttribute("aria-pressed",t.textContent===this.getAttribute("value"))}});var k="violet."+m.dataset.app,d={};try{d=JSON.parse(localStorage.getItem(k))||{}}catch{}var E={settings:d,set(t,e){d[t]=e;try{localStorage.setItem(k,JSON.stringify(d))}catch{}}};function C(t){let e=t(m,E);e?.onOpen?.(),addEventListener("pagehide",()=>e?.onClose?.()),addEventListener("pageshow",o=>{o.persisted&&e?.onOpen?.()})}var x={palette:"M51 9C3 5 -1 62 24 81C39 92 57 93 55 75C49 60 63 53 76 56C101 60 96 11 51 9ZM25 38L28 36M45 25L48 25M66 31L68 32M28 60L31 62",chess:"M22 80H79L71 64L85 34L62 47L50 28L36 48L14 35L29 64ZM29 64H71M51 8V25M41 17H60M19 88H82",hop:"M53 22C7 12-9 78 43 85C96 94 108 37 61 23 M9 38Q41 24 94 50 M53 22Q39 13 57 10Q78 12 63 24 M25 41L50 55L68 46 M29 47Q24 61 45 56M52 57Q66 69 69 53 M41 69L56 71",piano:"M9 19 L90 17 91 82 10 83 9 19 M29 56 L29 81 M50 82 L50 55 M70 18 L70 81 M25 21 L25 55 34 54 34 21 M46 20 L46 55 55 54 55 21",mail:"M10 25 Q43 26 90 21 L89 78 Q40 81 11 77 L10 24 M12 27 Q37 46 50 58 Q66 45 89 23 M12 76 Q26 61 39 52 M61 51 L88 76",sketch:"M13 76 Q22 59 31 48 L66 11 Q71 6 79 13 L86 21 Q89 24 84 30 L43 73 Q37 79 18 81 L9 88 M29 51 Q35 51 44 65 M58 20 L75 37 M16 75 L22 79 M34 90 Q65 85 90 89"},f=new Map;function w(t,e){let o=e*1193,s=r=>t.replace(/-?[\d.]+/g,c=>(+c+((o=o*16807%2147483647)/1073741824-1)*r).toFixed(1));return[s(1.42),s(3.25)]}function H(t,e,o){let[s,r]=w(t,e);return'<path stroke-width="'+o+'" d="'+s+'"/><path opacity=".86" stroke-width="3.4" d="'+r+'"/>'}function v(t,e=24,o='aria-hidden="true"',s=x[t]){let r=t==="pause"?14:t==="more"?12:7.7;if(!f.has(t)){let c=[1,2,3].map(i=>'<g class="vi-pass">'+H(s,i,r)+"</g>").join("");f.set(t,c)}return'<svg class="line vi-ink" width="'+e+'" height="'+e+'" viewBox="0 0 100 100" '+o+' fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round">'+f.get(t)+"</svg>"}function y(t){t.innerHTML='<section class="p8"><h2>Pairs</h2><output></output><main></main><button>New deal</button></section>';let e=t.querySelector("main"),o=t.querySelector("output"),s=["palette","chess","hop","mail","piano","sketch"],r;function c(){clearTimeout(r);let i=s.concat(s);for(let n=i.length-1;n;n--){let a=Math.floor(Math.random()*(n+1));[i[n],i[a]]=[i[a],i[n]]}e.innerHTML=i.map((n,a)=>'<button aria-label="Card '+(a+1)+'"><i></i><span>'+v(n,45)+"</span></button>").join("");let l,p=0,u=0,h=!1;function b(){o.textContent=p===6?"All six pairs in "+u+" turns":p+" / 6 pairs \xB7 "+u+(u===1?" turn":" turns")}b(),[...e.children].forEach((n,a)=>n.onclick=()=>{if(h||n.dataset.up)return;if(n.dataset.up="1",n.ariaLabel=i[a],l==null){l=a;return}let M=l,L=e.children[M];l=null,u++,i[M]===i[a]?(L.dataset.found=n.dataset.found="1",p++):(h=!0,r=setTimeout(()=>{delete n.dataset.up,delete L.dataset.up,L.ariaLabel="Card "+(M+1),n.ariaLabel="Card "+(a+1),h=!1},780)),b()})}t.querySelector("section>button").onclick=c,c()}C(y);
+</script>
+</body>
+</html>

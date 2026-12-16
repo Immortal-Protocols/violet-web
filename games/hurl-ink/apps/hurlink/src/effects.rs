@@ -7,9 +7,9 @@ impl View {
         }
         let ink = match c.color {
             0 => self.red,
-            1 => self.cream,
+            1 => 0xffffdb32,
             2 => 0xff29314a,
-            3 => 0xffadc4d7,
+            3 => 0xfff3c02b,
             4 => 0xffe3a061,
             _ => 0xff161825,
         };
@@ -33,9 +33,12 @@ impl View {
         let d = V::dir(c.angle).rot(self.axis);
         if c.color == 1 || c.color == 3 {
             let leg = c.color == 3;
-            let h = if leg { 1.16 } else { 1. };
-            let a = p - d * (8.4 * h);
-            let end = p + d * 7.4 * h + d.perp() * 4.8;
+            let h = if leg { 1.02 } else { 0.86 };
+            let a = p - d * (7.45 * h);
+            let end = p + d * 5.6 * h + d.perp() * (4.0 + c.height * 0.53);
+            let rim = lit(0xff251e16);
+            self.volume(a, p, 3.58 * h, 3.1 * h, rim, 0.36);
+            self.volume(p, end, 3.12 * h, 2.12 * h, rim, 0.36);
             let shade = mix(ink, lit(0xff1e2638), 80);
             self.volume(a, p, 3.02 * h, 2.54 * h, shade, 0.8);
             self.volume(p, end, 2.55 * h, 1.56 * h, ink, 0.66);
@@ -89,7 +92,7 @@ impl View {
                 ink,
                 0.3,
             );
-        } else if c.color == 0 && c.height > 0. {
+        } else if c.color == 0 && c.speed.len2() > 5. {
             let tail = c.speed.rot(self.axis) * 0.022;
             self.volume(p - tail, p, c.r * 0.14, c.r * 0.88, ink, 0.44);
         } else {
@@ -157,6 +160,44 @@ impl View {
                 self.volume(pt - d * (wet * 3.4 + 0.83 * r), pt, r * 0.48, r, ink, 0.78)
             }
         }
+        // Momentum carries small clusters beyond the radial stain. A quick
+        // front breaks into beads, then a few slower drops catch up. Keep
+        // each strand in world space, so recoil never drags it across the floor.
+        let burst = s.size.sqrt() * self.scale;
+        for strand in 0..9 {
+            let fan = if strand < 6 { 0.89 } else { 1.76 };
+            let axis = flow.rot(V::dir(rng.range(-fan, fan)));
+            let arc = axis.perp() * rng.range(-6., 6.);
+            let run = rng.range(64., 114.) * burst;
+            let t = ease((age + 0.017) / rng.range(0.078, 0.142)).sqrt();
+            let width = rng.range(0.87, 1.92) * burst;
+            let thin = 1. - ease((age - 0.046) / 0.122);
+            let front = center + axis * (run * t);
+            if thin > 0. {
+                self.volume(
+                    front - axis * (run * 0.42 * thin),
+                    front,
+                    width * 0.33,
+                    width * thin,
+                    ink,
+                    0.68,
+                );
+            }
+            for j in 0..4 {
+                let speed = 1. - j as f32 * 0.11;
+                let reach = rng.range(0.93, 1.09) * speed * run;
+                let point = center + axis * (t * reach) + arc * (t * t * j as f32 * 0.48);
+                let r = width * rng.range(0.55, 1.29);
+                self.volume(
+                    point - axis * (r * (0.61 + thin * 4.6)),
+                    point,
+                    r * 0.42,
+                    r,
+                    ink,
+                    0.61,
+                );
+            }
+        }
     }
     // A hot moving core above the pool of light on the stone. The
     // exposure ends exactly at the collision point, even during hit lag.
@@ -165,12 +206,12 @@ impl View {
         if !self.on(head, 40.) || shot.distance < 12. {
             return;
         }
-        let r = if shot.fan { 0.73 } else { 1. };
+        let r = if shot.fan { 0.77 } else { 1. };
         let axis = shot.d.rot(self.axis);
-        let tail = head - axis * ((shot.distance - 12.).min(34. * r) * self.scale);
+        let tail = head - axis * ((shot.distance - 12.).min(52. * r) * self.scale);
         self.volume(tail, head, 0.18, 2.55 * r, 0xff220c16, 1.12);
         self.volume(tail.to(head, 0.17), head, 0.22, 1.97 * r, 0xfff07346, 0.74);
-        self.volume(tail.to(head, 0.39), head, 0.23, 1.4 * r, 0xfffff4b7, 0.48);
+        self.volume(tail.to(head, 0.39), head, 0.23, 1.4 * r, 0xfffff9cd, 0.48);
     }
     // Two exposures on different clocks. A short turbulent luminous plume
     // lights the surroundings. The fine streak remains after it dissipates.
@@ -236,75 +277,80 @@ impl View {
                 *px = mix(*px, 0xfffff9d7, (thin * strength.sqrt() * 256.) as u32);
             }
         }
-        if !t.flash || t.age > 0.113 {
+        let power = t.incandescence();
+        if power <= 0.001 {
             return;
         }
-        let burst = ease(1. - t.age / 0.076);
-        let seed = rng.f() * 51.;
-        let hot = start + axis * (2. + t.age * 69.);
-        let size = (0.58 + 0.42 * burst) * rng.range(0.84, 1.15);
-        if burst > 0.01 {
-            let radius = 30. * rate;
-            let c = hot * rate;
-            let span = length.clamp(12., 25.) * size;
-            for y in ((c.y - radius).max(0.) as usize)
-                ..((c.y + radius) as usize).min(self.height * self.density)
-            {
-                for x in ((c.x - radius).max(0.) as usize)..((c.x + radius) as usize).min(stride) {
-                    let q = (v(x as f32 + 0.5, y as f32 + 0.5) - c) * (1. / rate);
-                    let u = q.dot(axis) / span;
-                    if !(-0.18..1.22).contains(&u) {
-                        continue;
-                    }
-                    let w = q.dot(side) / size;
-                    if w.abs() > 12. {
-                        continue;
-                    }
-                    let turbulence = (u * 32. + w * 1.03 + seed).sin()
-                        * (w * 1.98 - u * 17. + seed).cos()
-                        + 0.45 * (w * 3.68 + u * 43. + seed).sin();
-                    let diffusion = 1. - (u - 0.35).abs() * 1.16;
-                    let intensity =
-                        (1.18 - ((u - 0.37) * 1.68).powi(2) - (w / (5.4 + diffusion * 2.)).powi(2)
-                            + turbulence * 0.32)
-                            * ease((u + 0.13) * 7.2);
-                    let core = (1. - ((u - 0.40) * 1.53).powi(2) - (w / 2.45).powi(2)).max(0.);
-                    let a = (intensity.max(0.) + core * 0.8) * burst;
-                    if a < 0.01 {
-                        continue;
-                    }
-                    let px = &mut self.pixels[y * stride + x];
-                    let boundary = intensity + core * 0.68;
-                    let color = mix(
-                        0xfff4743e,
-                        0xffffffe0,
-                        (ease((boundary - 0.22) * 4.4) * 256.) as u32,
-                    );
-                    *px = mix(
-                        *px,
-                        color,
-                        (ease(boundary * 8.) * burst.sqrt() * 256.) as u32,
-                    );
+        // Advect a handful of gas pockets. Their projected densities merge
+        // on ignition, then thin at different rates, opening gaps of ink.
+        let split = ease((t.age - 0.036) / 0.061);
+        let size = rng.range(0.90, 1.08) * (0.8 + 0.20 * ease(t.age / 0.021));
+        let mut pockets = [(O, 0.); 8];
+        for (i, cell) in pockets.iter_mut().enumerate() {
+            let x = 3. + i as f32 * 5.1 + rng.range(-1., 1.);
+            let spread = if i == 0 { 0.9 } else { 3.4 };
+            let y = rng.range(-spread, spread);
+            let radius = [4.9, 8.1, 10.2, 9.2, 10.8, 8.3, 7.9, 5.3][i] * rng.range(0.87, 1.15);
+            let burn = if i % 3 == 1 { 0.58 } else { 0.98 };
+            let r = radius * (1. - split * burn);
+            *cell = (
+                v(x + split * (x * 0.23 + 4.), y * (1. + split * 1.26)),
+                1. / (r * r),
+            );
+        }
+        let seed = rng.range(1., 70.);
+        let center = start + axis * (25. * size);
+        let pad = v(axis.x.abs(), axis.y.abs()) * (32. * size)
+            + v(side.x.abs(), side.y.abs()) * (17. * size);
+        let lo = (center - pad) * rate;
+        let hi = (center + pad) * rate;
+        for y in lo.y as usize..(hi.y.ceil() as usize).min(self.height * self.density) {
+            for x in lo.x as usize..(hi.x.ceil() as usize).min(stride) {
+                let q = (v(x as f32 + 0.5, y as f32 + 0.5) - start * rate) * (1. / (size * rate));
+                let local = v(q.dot(axis), q.dot(side));
+                if local.y.abs() > 17. || local.x < -3. {
+                    continue;
                 }
+                let mut mass = 0.;
+                for &(p, inv) in &pockets {
+                    let h = (1. - (local - p).len2() * inv).max(0.);
+                    mass += h * h;
+                }
+                if mass < 0.007 {
+                    continue;
+                }
+                let flow = local.x - t.age * 98.;
+                let tooth = self.stock.tooth(flow + seed, local.y);
+                let ripple = (flow * 1.86 + local.y * 0.8 + seed).sin()
+                    * (local.y * 1.55 - flow * 0.35).cos();
+                let depth = mass.sqrt() + 0.115 * ripple + 0.07 * tooth;
+                let white = ease((depth - 0.84) * 1.75)
+                    * (1. - split)
+                    * (0.38 + 0.62 * ease(1. - local.y.abs() / 5.));
+                let hot = mix(
+                    0xffff6420,
+                    0xffffdc56,
+                    (ease((depth - 0.095) * 2.6) * 256.) as u32,
+                );
+                let color = mix(hot, 0xfffffff3, (white * 256.) as u32);
+                let alpha = ease((depth - 0.045) * 6.4) * power.sqrt();
+                let px = &mut self.pixels[y * stride + x];
+                *px = mix(*px, color, (alpha * 256.) as u32);
             }
         }
-        for _ in 0..17 {
-            let spread = rng.range(-0.74, 0.74);
-            let dir = axis.rot(V::dir(spread));
-            let far = rng.range(9., 32.) + t.age * 130.;
-            let start = hot + dir * (far - rng.range(1., 11.));
-            let power = (1. - t.age / 0.115).clamp(0., 1.);
+        for i in 0..10 {
+            let dir = axis.rot(V::dir(rng.range(-0.67, 0.67)));
+            let far = rng.range(15., 41.) * size + t.age * rng.range(105., 205.);
+            let r = rng.range(0.57, 1.75) * power.sqrt();
+            let tip = start + dir * far;
+            let tint = if i % 3 == 0 { 0xffff8930 } else { 0xffffdb70 };
             self.volume(
-                start,
-                hot + dir * far,
-                0.31 * power,
-                0.08 * power,
-                if spread.abs() > 0.31 {
-                    0xfff07346
-                } else {
-                    0xffffd781
-                },
-                0.35,
+                tip - dir * rng.range(1.2, 5.9),
+                tip,
+                r * 0.24,
+                r,
+                tint,
+                0.55,
             );
         }
     }

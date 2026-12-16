@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Tic-tac-toe</title>
+  <style>:root {
+  --fp-margin: 16px;
+  --fp-pad: 12px;
+  --fp-pad-lg: 20px;
+  --fp-seam: 8px;
+  --fp-space-2: 2px;
+  --fp-space-4: 4px;
+  --fp-space-8: 8px;
+  --fp-shape-key: 18px;
+  --fp-shape-tile: 26px;
+  --fp-shape-round: 50%;
+  --fp-size-control-md: 48px;
+  --fp-duration-quick: .14s;
+  --fp-duration-base: .25s;
+  --fp-ease-standard: ease;
+  --fp-spring-snap-duration: .25s;
+  --fp-spring-snap: ease-out;
+  --fp-type-caption: 14px system-ui;
+  --fp-font-family-sans: system-ui, sans-serif;
+  --fp-key: #fff;
+  --fp-ink-1: #101011;
+  --fp-ink-3: #69696b;
+  --fp-recess: #eeeef0;
+  --fp-line-strong: #c4c4c8;
+  --fp-fault: #d33d32;
+}
+* { box-sizing: border-box }
+body { margin: 0; background: #171717; color: #101011; font: 16px system-ui; overflow: hidden; user-select: none; -webkit-user-select: none }
+.os-screen { width: 360px; height: 800px; position: absolute; top: 50%; left: 50%; margin: -400px -180px; overflow: hidden; background: white; touch-action: none }
+.os-app { position: absolute; inset: 0 }
+fp-screen, fp-display { flex: 1; min-height: 0; display: flex; flex-direction: column }
+fp-screen { height: 100%; padding: 18px 0 }
+fp-sheet { display: none; position: absolute; bottom: 0; width: 100%; background: var(--fp-key); padding: 16px; z-index: 10 }
+fp-sheet[open] { display: grid; gap: 16px }
+fp-button, button { appearance: none; cursor: pointer; font: inherit; border: 0; text-align: center; background: transparent; color: inherit; padding: 0 }
+fp-button { padding: 18px; border-radius: 18px; color: white; background: #111 }
+fp-segmented { display: flex; background: #eee; padding: 4px; border-radius: 18px }
+fp-segmented button { flex: 1; padding: 10px 0; font-size: 14px; border-radius: 14px }
+fp-segmented button[aria-pressed=true] { background: white }
+.st-head { padding: 0 16px; display: flex; align-items: center; justify-content: space-between; font-weight: 600 }
+.app-lg { font: 500 36px system-ui }
+.app-fine { color: var(--fp-ink-3); font-size: 14px }
+[hidden] { display: none !important }
+</style>
+  <style>.vg{box-sizing:border-box;position:absolute;inset:0;background:white;color:#111;padding:var(--studio-title-top,48px) 12px 22px;display:flex;flex-direction:column;text-align:center;gap:5px;font:400 15px/20px var(--fp-font-family-sans,system-ui)}
+.vg h2{font:inherit;font-size:17px;line-height:22px;margin:0}
+.vg button{border:none;padding:0;background:none;color:inherit;font:inherit;cursor:pointer;touch-action:manipulation}
+.vg button:disabled{opacity:1;cursor:default}
+.vg svg{overflow:visible;display:block;pointer-events:none}
+.vg-pen,.vg-win{stroke:currentColor;fill:none;stroke-width:7;stroke-linejoin:round;stroke-linecap:round}
+.vg-pen path+path{stroke-width:4;opacity:.53}
+.vg-board{width:310px;height:310px;position:relative;align-self:center;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);transform:rotate(-2deg)}
+.vg-board .vg-rules,.vg-win{position:absolute;inset:0;width:100%;height:100%;stroke-width:1.45}
+.vg-board .vg-rules path+path{stroke-width:.72;opacity:.44}
+
+.vg-board button{position:relative}
+.vg-board button:enabled:active{background:#f4f4f4;border-radius:45%}
+.vg-board button svg{width:90%;margin:auto;transform:rotate(var(--tilt))}
+.vg-score{margin:auto;display:flex;align-items:center;gap:28px}
+.vg-score div{display:flex;align-items:center;gap:7px}
+.vg-score svg{width:28px;height:28px;stroke-width:9}
+.vg-score output{font:300 40px/1 var(--studio-round,ui-rounded,system-ui);font-variant-numeric:tabular-nums}
+.vg p{margin:auto;color:#525252}
+.vg-pick{background:#f0f0f0;border-radius:23px;display:flex;height:56px;padding:4px;box-sizing:border-box}
+.vg-pick button{flex:1;border-radius:19px;color:#626262}
+.vg-pick button[aria-pressed=true]{background:white;color:#111}
+.vg .vg-new{height:63px;border-radius:19px;background:#080808;color:white}
+.vg .vg-new:active{background:#363636}
+@media(prefers-reduced-motion:no-preference){
+ .vg-board .vg-rules path{stroke-dasharray:1;animation:vg-line .27s ease-in-out var(--delay,.42s) both}
+ .vg-board .vg-rules path+path{animation-delay:calc(var(--delay) + .06s)}
+ @keyframes vg-line{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+</style>
+</head>
+<body>
+  <main class="os-screen os-in-app"><div class="os-app" data-app="tictactoe"></div></main>
+  <script type="module">var O=document.querySelector(".os-app"),F=O.parentElement;function Q(){let t=Math.min(innerWidth/360,innerHeight/800);F.style.transform="scale("+t+")"}addEventListener("resize",Q);Q();customElements.define("fp-sheet",class extends HTMLElement{show(){this.setAttribute("open","")}hide(){this.removeAttribute("open")}});customElements.define("fp-button",class extends HTMLElement{connectedCallback(){this.setAttribute("role","button"),this.tabIndex=0,this.onkeydown=t=>{(t.key===" "||t.key==="Enter")&&(t.preventDefault(),this.click())}}});customElements.define("fp-segmented",class extends HTMLElement{static observedAttributes=["value"];connectedCallback(){let t=this.getAttribute("options").split(",");this.replaceChildren(...t.map((e,a)=>{let s=document.createElement("button");return s.textContent=e,s.onclick=()=>{this.setAttribute("value",e),this.dispatchEvent(new CustomEvent("change",{detail:{index:a}}))},s})),this.attributeChangedCallback()}attributeChangedCallback(){for(let t of this.children)t.setAttribute("aria-pressed",t.textContent===this.getAttribute("value"))}});var D="violet."+O.dataset.app,x={};try{x=JSON.parse(localStorage.getItem(D))||{}}catch{}var I={settings:x,set(t,e){x[t]=e;try{localStorage.setItem(D,JSON.stringify(x))}catch{}}};function N(t){let e=t(O,I);e?.onOpen?.(),addEventListener("pagehide",()=>e?.onClose?.()),addEventListener("pageshow",a=>{a.persisted&&e?.onOpen?.()})}var $=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]],R=t=>$.find(([e,a,s])=>t[e]&&t[e]===t[a]&&t[e]===t[s]);function j(t){let e=t.flatMap((f,h)=>f?[]:[h]);for(let f of["O","X"])for(let h of e){let c=t.slice();if(c[h]=f,R(c))return h}let a=e.filter(f=>!(f%2)&&f!==4);if(!t[4]&&Math.random()<.76)return 4;let s=a.length?a:e;return s[Math.floor(Math.random()*s.length)]}function q(t,e=""){return'<svg class="vg-pen '+e+'" viewBox="0 0 100 100" aria-hidden="true">'+t.map((a,s)=>'<g style="--delay:'+s*108+'ms"><path pathLength="1" d="'+a+'"/></g>').join("")+"</svg>"}var V=q(["M34 4 C33 19 33.7 26 33 46 Q32 83 33 97","M67 3 C66 12 66.6 54 66.9 72 L67 96","M3 34 Q25 32 50 33 T96 33","M4 68 C21 66 45 66 62 66 L97 65"],"vg-rules"),S={X:q(["M21 21 Q36 31 80 81","M78 18 Q45 53 19 78"]),O:q(["M57 18 C21 9 5 69 37 81 C76 97 101 28 53 20 Q48 19 42 21"])};function z(t){let e=c=>parent.postMessage({type:"violet:game",...c},"*"),a,s,f=c=>{c.source===parent&&c.data?.pencilReady&&s?.()};async function h(c){let r=[...c.querySelectorAll("path")];if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;for(let o of r)o.style.strokeDasharray="1",o.style.strokeDashoffset="1",o.style.visibility="hidden";let d=!1,p=0,m,k=new Promise(o=>{s=o}),y=setTimeout(()=>s?.(),2600);if(window.addEventListener("message",f),a=()=>{d=!0,s?.(),cancelAnimationFrame(p),m?.(),e({done:!0})},e({check:!0}),parent!==window&&await k,window.removeEventListener("message",f),clearTimeout(y),s=null,d)return;let v=t.closest(".os-screen")?.getBoundingClientRect()||{left:0,top:0,width:360,height:800},M=r.map(o=>{let n=o.getScreenCTM(),i=o.getTotalLength();return l=>{let u=o.getPointAtLength(l*i).matrixTransform(n);return[(u.x-v.left)*360/v.width,(u.y-v.top)*800/v.height]}});function w(o,n){return new Promise(i=>{m=i;let l=0,u=0;function g(C){if(!t.isConnected||t.hidden){a();return}l&&(u+=Math.min(55,C-l)),l=C;let b=Math.min(1,u/o);n(b*b*(3-2*b)),u>=o?i():p=requestAnimationFrame(g)}p=requestAnimationFrame(g)})}for(let o=0;o<r.length&&!d;o++){let n=M[o](0),i=o&&M[o-1](1);if(await w(o?137:246,l=>e({travel:o?1:l,lift:.34*Math.sin(l*Math.PI),point:o?n.map((u,g)=>i[g]+(u-i[g])*l):n})),d)break;await w(r.length===2?206:c.classList.contains("vg-win")?493:472,l=>{let u=r[o];u.style.visibility="visible",u.style.strokeDashoffset=1-l,e({point:M[o](l),travel:1,lift:0})})}d||(a=null,e({done:!0}))}return{write:h,stop:()=>a?.()}}function B(t){t.innerHTML=`<section class="vg"><h2>Tic-tac-toe</h2>
+  <div class="vg-score"><div>${S.X}<output>0</output></div><div>${S.O}<output>0</output></div></div>
+  <div class="vg-board">${V}${Array.from({length:9},(n,i)=>'<button data-cell="'+i+'"></button>').join("")}</div>
+  <p role="status"></p>
+  <div class="vg-pick"><button>Play Violet</button><button>Two players</button></div>
+  <button class="vg-new">New round</button></section>`;let e=n=>t.querySelector(n),a=z(t),s=[...t.querySelectorAll("[data-cell]")],f=[...t.querySelectorAll(".vg-pick button")],h=[...t.querySelectorAll("output")],c,r,d=!0,p,m,k,y=0;function v(){e("[role=status]").textContent=d?r==="X"?"Your turn":"Violet\u2019s turn":r+" to play";for(let[n,i]of s.entries())i.disabled=p||m||!!c[n]||d&&r==="O",i.setAttribute("aria-label","Row "+(1+Math.floor(n/3))+", column "+(1+n%3)+", "+(c[n]||"empty"))}async function M(n){if(m||p||c[n]||n==null)return;let i=y;if(m=!0,c[n]=r,v(),e("[role=status]").textContent="Drawing "+r+"\u2026",s[n].style.setProperty("--tilt",(n*7+y*17)%15-7+"deg"),s[n].dataset.ink=r,s[n].innerHTML=S[r].replace(/ d="([^"]+)"/g,(u,g)=>' d="'+g.replace(/\d+/g,(C,b)=>(Number(C)+Math.sin(n*6.97+y*3.2+b)*3.7).toFixed(1))+'"'),await a.write(s[n].firstChild),i!==y)return;let l=R(c);if(m=!1,p=!!l||c.every(Boolean),p||(r=r==="X"?"O":"X"),v(),l){let u=h[r==="X"?0:1];u.value=String(Number(u.value)+1),e("[role=status]").textContent=d?r==="X"?"You win!":"Violet wins!":r+" wins!";let[g,,C]=l,b=P=>[P%3*100+50,Math.floor(P/3)*100+50],[A,E]=b(g),[T,L]=b(C),X=(T-A)*.16,H=(L-E)*.16;e(".vg-board").insertAdjacentHTML("beforeend",'<svg class="vg-win" viewBox="0 0 300 300" aria-hidden="true"><path pathLength="1" d="M'+(A-X)+" "+(E-H)+" Q"+((A+T)/2-3)+" "+((E+L)/2+4)+" "+(T+X)+" "+(L+H)+'"/></svg>'),await a.write(e(".vg-win"))}else p?e("[role=status]").textContent="A draw.":d&&r==="O"&&(k=setTimeout(()=>M(j(c)),360))}function w(){clearTimeout(k),a.stop(),c=Array(9).fill(""),p=m=!1,r="X",y++,e(".vg-win")?.remove(),s.forEach(n=>n.replaceChildren()),f.forEach((n,i)=>n.setAttribute("aria-pressed",d===(i===0))),v()}s.forEach((n,i)=>n.onclick=()=>M(i)),f.forEach((n,i)=>n.onclick=()=>{d!==(i===0)&&(d=i===0,h.forEach(l=>l.value="0"),w())}),e(".vg-new").onclick=w;function o(){parent.postMessage({type:"violet:nib",mode:"game"},"*")}return w(),o(),{onOpen:o,onClose(){m||!p&&r==="O"?w():a.stop()}}}N(B);
+</script>
+</body>
+</html>

@@ -1,17 +1,16 @@
 # Hurl Ink for Violet
 
-This is the color edition. You start in the Corridor as the runner with the silenced pistol. Tap the character to switch to the white creature.
-
-From this source folder, run `./tools/web.sh` with Python 3 and Rust’s `wasm32-unknown-unknown` target installed. Open `dist/Hurl-Ink.html` to play offline. The [build instructions](#rebuild) also cover Mac and VioletOS. The Violet app uses its own ID, `hurlink`, so it can sit beside Hurl on the phone.
+Open **Hurl Ink.app** on Mac or open **dist/Hurl-Ink.html** in a browser. The page runs offline. The Violet app uses its own ID, `hurlink`, so it can sit beside Hurl on the phone.
 
 ## Play
 
-Tap a point on the floor to walk there or hold and drag to steer. Sound begins with the first gesture.
+You start in Passage, a narrow hallway leading into a dark square. Tap a point on the floor to walk there or hold and drag to steer. Sound begins with the first gesture.
 
 - **Tap the character** to switch between the runner and the creature.
-- **Tap the three dots** before moving to cycle from Corridor to Junction to Vault. In the browser, add `#vault` or `#vault-creature` to the address to start in the Vault.
+- **Tap the dots** before moving to advance one room. Passage, Annex and Atrium lead into Corridor, Junction and Vault. On the web, append `#passage`, `#annex`, `#atrium`, `#corridor`, `#junction` or `#vault` to the URL before loading. Add `-creature` to start in creature form.
+- **Tap an exposed barrel** to detonate it. Nearby doors swing with the blast.
 - **Runner** — Move to sweep the white beam across the passage. Shots fire automatically. Tap the rounds at the bottom to reload early. A second finger can aim separately or tap to change equipment.
-- **Creature** — Tap a reachable wall to leap onto it, then tap the floor, a guard, or another wall to direct the rebound. Tap the bottom center to pounce. In the Vault you can chain jumps between the first two pillars.
+- **Creature** — Tap a reachable wall to leap onto it, then tap the floor, a guard or another wall to direct the rebound. Tap the bottom center to pounce. In the Vault you can chain jumps between the first two pillars.
 
 | Keyboard | Action |
 | --- | --- |
@@ -21,17 +20,22 @@ Tap a point on the floor to walk there or hold and drag to steer. Sound begins w
 | R | Reload |
 | E or 1–3 | Cycle or choose equipment |
 | N | Next maze |
+| L, I, U | Passage, Annex, Atrium |
 | O, J, K | Corridor, Junction, Vault |
 | Backspace | Restart |
 | P or Escape | Pause or resume |
 
-## Art and motion
+## Rooms and light
 
-Hurl Ink uses the original overhead projection, three map layouts, camera motion, light occlusion, character movement, sound and 120 Hz simulation. The runner’s beam reveals pearl and lavender snow. The guards cast cooler blue cones over slate shadows. Flashes briefly warm nearby surfaces to amber. The unlit floor stays black. Splashes use Hurl’s original grain, red pigment and light response. The outer drops remain visible briefly when they cross the edge of a beam. Settled stains reappear when the beam returns.
+The masked runner faces guards in yellow protective suits. The light at the crossed wrists moves with the character. Follow the other flashlights to find guards around corners. All six maps are dark with occasional white rooms. Those rooms reflect the light from the beams and go dark when you turn away.
 
-The floor has short cuts, clusters of stone and fine halftone shading. The grain moves with each surface. Puckered seams follow the shoulders and elbows, and each character casts a hatched shadow from the articulated pose. Snow catches on the projected wall edges. The runner and creature leave different prints at the same stride phases used for their footfalls. Footprints, snowflakes and ice fragments belong to the renderer and cannot move actors or change collisions.
+Passage alternates narrow halls and offset doorways with open chambers. In Annex, choose a route around the central block. Atrium opens around four columns and closes down into a single narrow lane. The original Corridor, Junction and Vault follow.
 
-The 60 fps preview in `dist/Hurl-Ink.mp4` uses simulated touch input on all three maps and a sequence of creature rebounds in the Vault. It includes 48 kHz stereo game sound.
+Watch for a guard’s light to tighten and brighten. The guard can still fire back between flinches. Once the beam narrows, the volley follows that line. Step out of it or move behind cover. A hit throws off the guard’s aim briefly. Both sides cast a quick amber flash on nearby surfaces, with walls and doors cutting off the light.
+
+The first four hits twist the guard’s shoulders and force a short recovery step. On the fifth hit the guard folds into the splash and stops firing immediately. Each impact leaves a larger splash on the floor. The ten rounds at the bottom refill on an automatic reload. The creature keeps its short, timed attacks and barrels still detonate in a single hit.
+
+The 60 fps preview in `dist/Hurl-Ink.mp4` uses simulated touch input on all six maps and a sequence of creature rebounds in the Vault. It includes 48 kHz stereo game sound.
 
 ## Rebuild
 

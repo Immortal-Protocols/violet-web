@@ -1,7 +1,7 @@
 use crate::math::*;
 
 // Reflected colours at each exposure, ranging from unlit paper to the
-// brightest flecks of snow. The distant lamps stay bluer than the runner's.
+// white highlights in the glaze.
 pub struct Wash {
     dusk: [u32; 256],
     pearl: [u32; 256],
@@ -10,9 +10,10 @@ pub struct Wash {
 }
 impl Wash {
     #[inline]
-    pub fn snow(&self, value: usize, light: crate::light::Lux) -> u32 {
+    pub fn ceramic(&self, value: usize, light: crate::light::Lux) -> u32 {
         let beam = (light.direct * 445.).min(256.) as u32;
         let cold = mix(self.dusk[value], self.pearl[value], beam);
+
         if light.heat <= 0. {
             return cold;
         }
@@ -32,29 +33,29 @@ impl Wash {
         };
         Self {
             dusk: ramp(&[
-                0, 0x04152c, 0x082e57, 0x104e85, 0x326da7, 0x6296c5, 0xa2c1e0, 0xd5deef, 0xfffbf2,
+                0, 0x191918, 0x444440, 0x767770, 0xa4a59e, 0xc5c7bf, 0xdfe1d9, 0xefefe8, 0xfffffb,
             ]),
             pearl: ramp(&[
-                0, 0x081931, 0x0f345c, 0x2b5683, 0x657ca7, 0xa29fc4, 0xd7c7e1, 0xf9e1e6, 0xfffaec,
+                0, 0x222220, 0x565753, 0x898a83, 0xbdbeb6, 0xe2e2db, 0xf2f2ee, 0xfafaf5, 0xffffff,
             ]),
             flare: ramp(&[
-                0, 0x221937, 0x54304e, 0x975260, 0xd17565, 0xf99b6c, 0xffc588, 0xffe3b1, 0xffffeb,
+                0, 0x331c19, 0x683121, 0xa44a24, 0xd66725, 0xf98f34, 0xffbf5e, 0xffdf97, 0xffffdf,
             ]),
             slate: ramp(&[
-                0, 0x091528, 0x172b47, 0x2e4569, 0x52608a, 0x7c85a4, 0xa7abc4, 0xd5d0dc, 0xfcefe3,
+                0, 0x1c1b17, 0x383932, 0x5d605a, 0x82847b, 0xabada4, 0xd1d1c3, 0xe8e8db, 0xfffff9,
             ]),
         }
     }
 }
 // Each entry represents a sample of solid pigment. The strata have separate
-// transfer curves for the floor and the rubble.
+// transfer curves for porcelain and wet pigment.
 pub struct Stock {
     pub wash: Wash,
     pub pixels: Vec<u32>,
+    pub steel: Vec<u8>,
     pub rough: Vec<f32>,
     blood_fibre: Vec<f32>,
     paper_fibre: Vec<i16>,
-    pub frost: Vec<i8>,
 }
 // One horizontal period exceeds even the widest viewport.
 pub const STRIDE: usize = 1024;
@@ -63,11 +64,11 @@ pub const AREA: usize = STRIDE * ROWS;
 // Keep the original Hurl pigment for spray, stains and the figure rig.
 pub const BLOOD: u32 = 0xffa50011;
 
-// Red-violet liquid has a different ink response to the surrounding snow.
+// Red-violet liquid has a different ink response to the surrounding ceramic.
 #[inline]
 pub fn wet(c: u32) -> bool {
     let g = (c >> 8) & 255;
-    ((c >> 16) & 255) > g + 26 && (c & 255) > g
+    g < 67 && ((c >> 16) & 255) > g + 26 && (c & 255) > g
 }
 
 // Ink absorption at the current surface sample. The axes of the printing
@@ -158,15 +159,16 @@ impl Stock {
         let b = (a + STRIDE) & (AREA - 1);
         let fx = ((x >> 6) & 255) as u32;
         let fy = ((y >> 6) & 255) as u32;
-        let src = &self.pixels[2 * AREA..];
+        let src = &self.pixels[AREA..];
         let sample = |at| (src[at + u] & 255) * (256 - fx) + (src[at + r] & 255) * fx;
         (sample(a) * (256 - fy) + sample(b) * fy + 32768) >> 16
     }
     pub fn new() -> Self {
         let mut rng = Rng(7159691);
         let grid: Vec<f32> = (0..AREA).map(|_| rng.range(-1., 1.)).collect();
-        let mut pixels = vec![0; AREA * 3];
-        let mut frost = vec![0i8; AREA];
+        let mut pixels = vec![0; AREA * 2];
+        let mut steel = vec![0u8; AREA];
+
         let mut rough = vec![0.; 128 * 128];
         let mut blood_fibre = vec![0.; 128 * 128];
         for y in 0..ROWS {
@@ -187,7 +189,7 @@ impl Stock {
                 let ink = ease((-wash + swipe * 0.34 - 0.24) * 4.);
                 let tooth = n(1) * 4.8 + n(2) * 2.3;
                 let dry = pull * (10. + grain * 8. + rake * 4.) - ink * (11. + swipe * 5.);
-                pixels[i + 2 * AREA] = tint(
+                pixels[i + AREA] = tint(
                     0xff808080,
                     (wash * 6.1 + dry + small * 5. + tooth * 0.8).round() as i32,
                 );
@@ -202,103 +204,37 @@ impl Stock {
                     rough[y * 128 + x] = small * 0.85 + grid[i] * 0.37;
                 }
                 let tooth = n(1) * 4. + n(2) * 2.3;
-                // Broad windblown banks follow the long axis of the maze.
-                let bank = field(&grid, 6 * x + y, y, 64) * 0.48
-                    + large
-                    + field(&grid, 9 * x + y, 2 * y, 64) * 0.18;
-                let glint = field(&grid, 19 * x + 3 * y, y, 16);
-                let crinkle = small + glint * 0.14;
-                let wash = ease((bank + crinkle * 0.25 - 0.12) * 2.3);
-                let drift = ease((-bank + crinkle * 0.56 - 0.29) * 7.5);
-                let shadow = drift * (33. + glint * 10.);
-                // Shallow beds of wind-cut snow. Their lips break into
-                // dry pen strokes where the brush crosses the grain.
-                let ridge = 0.55 * bank + 0.29 * body + 0.24 * crinkle + 0.071 * rake;
-                let lip = (ridge + 0.216).abs();
-                let scarp = ease((0.039 - lip) * 36.) * ease((0.41 + grain) * 2.2);
-                let bank_tone = if ridge < -0.22 {
-                    -22.
-                } else if ridge > 0.32 {
-                    10.
-                } else {
-                    0.
-                };
-                let paper = (221.
-                    + body * 10.
-                    + broken * 0.73
-                    + small * 10.
-                    + grain * 3.
-                    + tooth * 0.98
-                    + bank_tone * 0.65
-                    + wash * 8.
-                    - shadow * 0.40
-                    - scarp * 41.)
-                    .clamp(57., 254.) as u32;
+                // A fired porcelain body with a dragged slip and occasional flecks
+                // in the glaze. Seams and joints are resolved at display density.
+                let paper = (238.
+                    + body * 5.1
+                    + broken * 0.42
+                    + small * 7.
+                    + tooth * 1.07
+                    + large * 4.1
+                    + grain * 2.6
+                    - if grid[i] < -0.987 && small < -0.18 {
+                        64.
+                    } else {
+                        0.
+                    })
+                .clamp(92., 254.) as u32;
                 pixels[i] = rgb(paper, paper, paper);
-                // Distances to adjacent fault planes give each rock a
-                // separate sloping flank and a shelf that can hold snow.
-                let u = x as f32 / 85.333336 + large * 0.11 + small * 0.048;
-                let v = y as f32 / 64. - x as f32 / 512. + large * 0.06 + small * 0.034;
-                let mut best = 2.;
-                let mut other = 2.;
-                let mut slope = 0.;
-                let mut height = 0.;
-                let mut pivot = 0.;
-                for dx in -1..=1 {
-                    for dy in -1..=1 {
-                        let a = (u.floor() as i32) + dx;
-                        let b = (v.floor() as i32) + dy;
-                        // Counter-shear the wrap when crossing the long axis.
-                        let ix = a.rem_euclid(12) + 12 * (b + 2 * a.div_euclid(12)).rem_euclid(8);
-                        let k = ix as usize * 7;
-                        let g = u - a as f32 - 0.5 - grid[k] * 0.44;
-                        let h = v - b as f32 - 0.5 - grid[k + 1] * 0.45;
-                        let d = g * g + h * h;
-                        if d < best {
-                            other = best;
-                            best = d;
-                            slope = h * 0.62 - g * 0.74;
-                            height = grid[k + 2];
-                            pivot = g * grid[k + 4] - h * grid[k + 5];
-                        } else if d < other {
-                            other = d;
-                        }
-                    }
-                }
-                let edge = (other - best) * 39.;
-                let rise = field(&grid, 3 * x + y, y, 128) * 0.13 + large * 0.21 + small * 0.034;
-                let snow = 0.54 * slope + 0.12 * height + rise + 0.06 * pivot;
-                let phase = pivot + small * 0.04 + 0.09 * slope;
-                let rim = (snow - 0.173).abs();
-                let shade = if phase < -0.19 {
-                    -24.
-                } else if phase > 0.15 {
-                    22.
-                } else {
-                    0.
-                };
-                let hatch = if phase.abs() < 0.008 && slope < -0.2 {
-                    46.
-                } else {
-                    0.
-                };
-                let side = 125. + 32. * height + 36. * slope + shade + small * 14. - hatch;
-                let face = if edge < 0.94 + small * 0.48 {
-                    21.
-                } else if snow > 0.173 {
-                    238. + 9. * large + small * 3.
-                } else if rim < 0.014 {
-                    32.
-                } else if edge < 2.48 && slope < 0.14 {
-                    side * 0.53
-                } else if (phase + 0.19).abs() < 0.009 && large < 0.1 {
-                    side * 0.39
-                } else {
-                    side
-                };
-                let sample = (face + tooth * 1.44).clamp(9., 250.) as u32;
-                frost[i] = (large * 57. + small * 23. + n(4) * 3. + tooth * 0.32) as i8;
-                pixels[i + AREA] = rgb(sample, sample, sample);
+                // Curl the brushing with the irregularities left by rolling
+                // rather than applying a grain pass across the finished frame.
+                let brush = field(&grid, x + y * 2, y * 8, 16);
+                let scuff = field(&grid, x + 3 * y, y + 2 * x, 32);
+                let bite = ease((scuff - 0.25) * 4.) * ease((brush + 0.13) * 3.);
+                let polish = ease((0.47 - body + grain * 0.1) * 1.35);
+                steel[i] = (103.
+                    + polish * 22.
+                    + large * 15.
+                    + dry * 0.42
+                    + brush * 2.
+                    + bite * 6.
+                    + small * 6.
+                    + tooth * 0.42)
+                    .clamp(76., 211.) as u8;
             }
         }
         // The original four-neighbour integration, applied once to the
@@ -326,18 +262,13 @@ impl Stock {
         }
         Self {
             pixels,
+            steel,
             wash: Wash::new(),
             paper_fibre: rough.iter().map(|r| (r * 128.) as i16).collect(),
             rough,
             blood_fibre,
-            frost,
         }
     }
-    #[inline(always)]
-    pub fn noise(&self, x: i32, y: i32) -> f32 {
-        self.rough[((y as usize & 127) << 7) + (x as usize & 127)]
-    }
-
     // Sample continuous local coordinates on a moving surface. A patch
     // follows the material through a turn and never changes with the clock.
     #[inline(always)]

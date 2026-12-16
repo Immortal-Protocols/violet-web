@@ -18,6 +18,8 @@ fn opening_waits_for_the_player() {
     let mut g = Game::new(0);
     advance(&mut g, 600, Input::default());
     assert_eq!(g.time, 0.);
+    assert_eq!(g.player.gun, Gun::Whisper);
+    assert!(!g.player.beast);
     assert_eq!(g.player.p, v(305., 190.));
     assert!(g.traces.is_empty());
 }
@@ -97,19 +99,43 @@ fn walking_sweeps_the_light_and_clears_the_first_pair() {
     assert!(g.cam.shock.len() > 0.5 && g.player.recoil > 0.);
     assert!(g.traces[0].flash);
     let stain = g.splashes[0].p;
-    advance(&mut g, 13, walk(v(1., 0.)));
-    assert_eq!(g.guards[0].wounds, 2);
-    assert!(g.chips.iter().any(|c| c.color == 1));
-    assert_eq!(g.guards[0].state, State::Patrol);
-    advance(&mut g, 16, walk(v(1., 0.)));
-    assert_eq!(g.guards[0].state, State::Gone);
-    assert!(g.splashes[0].size < g.splashes[1].size && g.splashes[1].size < g.splashes[2].size);
-    assert_eq!(g.guards[1].state, State::Patrol);
-    advance(&mut g, 42, walk(v(1., 0.)));
+    let mut seen = 1;
+    for _ in 0..180 {
+        advance(&mut g, 1, walk(v(1., 0.)));
+        let hits = g.splashes.len();
+        if seen == hits {
+            continue;
+        }
+        seen = hits;
+        assert_eq!(
+            hits,
+            g.guards[0].wounds as usize + g.guards[1].wounds as usize
+        );
+        if hits < 5 {
+            assert_eq!(g.guards[0].state, State::Patrol);
+            assert_eq!(
+                g.chips.iter().filter(|c| c.color == 1).count(),
+                usize::from(hits >= 3)
+            );
+        } else {
+            assert_eq!(g.guards[0].state, State::Gone);
+        }
+        if hits < 10 {
+            assert_eq!(g.guards[1].state, State::Patrol);
+        }
+        if hits == 10 {
+            break;
+        }
+    }
+    assert_eq!(seen, 10);
+    for series in g.splashes.chunks_exact(5) {
+        assert!(series[0].size > 0.5);
+        assert!(series.windows(2).all(|p| p[0].size < p[1].size));
+    }
     assert_eq!(g.guards[1].state, State::Gone);
-    assert_eq!(g.splashes.len(), 6);
     assert_eq!(g.splashes[0].p, stain);
-    assert_eq!(g.player.ammo, 3);
+    assert_eq!(g.player.ammo, 0);
+    assert!(g.player.reload > 0.);
 }
 #[test]
 fn one_finger_steering_brings_a_nearby_guard_into_the_light() {
@@ -162,6 +188,9 @@ fn no_auto_fire_in_the_dark_or_through_a_wall() {
         },
     );
     assert!(g.traces.is_empty() && g.splashes.is_empty());
+    // Start the wall case with an idle guard, not a pending volley
+    // from the first room that would follow the guard to its new position.
+    let mut g = Game::new(0);
     g.guards.truncate(1);
     g.guards[0].p = v(305., 390.);
     g.player.face = v(0., 1.);
@@ -289,7 +318,7 @@ fn the_lamps_have_distinct_reflections_and_keep_unlit_paper_black() {
     .enumerate()
     {
         for level in 0..=255 {
-            let value = stock.wash.snow(level, light);
+            let value = stock.wash.ceramic(level, light);
             if level == 0 {
                 assert_eq!(value, 0xff000000);
             }
@@ -305,8 +334,8 @@ fn the_lamps_have_distinct_reflections_and_keep_unlit_paper_black() {
             if level == 192 {
                 let [r, g, b] = ch;
                 match i {
-                    0 => assert!(b > g + 20 && g > r + 20),
-                    1 => assert!(b > r && r > g && g > 180),
+                    0 => assert!(g.abs_diff(b) < 12 && g.abs_diff(r) < 5),
+                    1 => assert!(b.abs_diff(r) < 9 && g > 225),
                     _ => assert!(r > g + 40 && g > b + 40),
                 }
             }
@@ -316,7 +345,7 @@ fn the_lamps_have_distinct_reflections_and_keep_unlit_paper_black() {
     assert!(wet(BLOOD));
 }
 #[test]
-fn blue_snow_and_ink_preserve_the_overhead_silhouette() {
+fn porcelain_and_ink_preserve_the_overhead_silhouette() {
     let mut view = View::new(800);
     for stage in 0..3 {
         let g = Game::new(stage);
@@ -330,10 +359,10 @@ fn blue_snow_and_ink_preserve_the_overhead_silhouette() {
                 let (r, g, b) = ((c >> 16) & 255, (c >> 8) & 255, c & 255);
                 assert_eq!(c >> 24, 255);
                 black += usize::from(c == 0xff000000);
-                blue += usize::from(b > g + 28 && g > r + 18);
+                blue += usize::from(b > g + 12 && g > r + 9);
                 paper += usize::from(crate::material::luma(c) > 100);
             }
-            assert!(blue > 1800, "blue shadow {blue} at {stage} / {height}");
+            assert!(blue < 500, "blue shadow {blue} at {stage} / {height}");
             assert!(
                 paper > 1500,
                 "beam lost at stage {stage} / {height}: {paper}"
@@ -391,7 +420,8 @@ fn floor_tap_walks_to_the_world_point_during_camera_motion() {
             let dest = v(483., 208.);
             tap(&mut c, touch_point(&g, dest, height), height);
             let dt = 1. / hz as f32;
-            touch_frames(&mut g, &mut c, hz * 2, dt, height);
+            // Ten contacts with recoil and recovery before the final steps.
+            touch_frames(&mut g, &mut c, hz * 3, dt, height);
             assert_eq!(g.player.gun, Gun::Whisper);
             assert_eq!(
                 g.guards[1].state,
@@ -416,10 +446,10 @@ fn finger_tracks_past_initial_touch_and_stops_on_release() {
     g.guards.clear();
     let above = touch_point(&g, v(370., 190.), 800.);
     c.event(7, 1, above, 800.);
-    touch_frames(&mut g, &mut c, 48, 1. / 60., 800.);
+    touch_frames(&mut g, &mut c, 60, 1. / 60., 800.);
     assert!(g.player.p.x > 421., "{:?}", g.player.p);
     c.event(7, 2, v(338., 440.), 800.);
-    touch_frames(&mut g, &mut c, 42, 1. / 60., 800.);
+    touch_frames(&mut g, &mut c, 53, 1. / 60., 800.);
     let lift = g.player.p;
     assert!(lift.y > 285., "{:?}", lift);
     c.event(7, 3, v(338., 440.), 800.);
@@ -437,8 +467,15 @@ fn tap_around_corner_and_redirect_during_shake() {
     touch_frames(&mut g, &mut c, 6, 1. / 60., 800.);
     assert!(g.cam.shock.len() > 1.);
     tap(&mut c, touch_point(&g, dest, 800.), 800.);
-    touch_frames(&mut g, &mut c, 135, 1. / 60., 800.);
-    assert!((g.player.p - dest).len() < 5., "{:?}", g.player.p);
+    // Check the arrival itself. A later impact can knock the stationary
+    // runner away from the point after the tap has already completed.
+    for _ in 0..168 {
+        touch_frames(&mut g, &mut c, 1, 1. / 60., 800.);
+        if (g.player.p - dest).len() < 5. && g.player.vel.len() < 1. {
+            return;
+        }
+    }
+    panic!("did not settle at the redirected tap {:?}", g.player.p);
 }
 #[test]
 fn tap_on_the_player_switches_without_moving() {
@@ -495,7 +532,7 @@ fn short_stationary_release_finishes_the_tap_even_after_idle() {
     slots.event(&mut c, 0.187, 0, 3, spot, 800.);
     touch_frames(&mut g, &mut c, 2, 1. / 60., 800.);
     slots.flush(&mut c, 0.228, 800.);
-    touch_frames(&mut g, &mut c, 96, 1. / 60., 800.);
+    touch_frames(&mut g, &mut c, 168, 1. / 60., 800.);
     assert!((g.player.p - v(500., 189.)).len() < 4.5, "{:?}", g.player.p);
 }
 
@@ -818,7 +855,7 @@ fn repeated_maze_select_on_violet_wraps_both_versions() {
     for beast in [false, true] {
         g.player.beast = beast;
         let mut c = Controls::default();
-        for expected in [1, 2, 0] {
+        for expected in [1, 2, 3, 4, 5, 0] {
             touch_frames(&mut g, &mut c, 5, 0.055, 800.);
             c.event(2, 1, v(180., MAP_Y), 800.);
             touch_frames(&mut g, &mut c, 6, 0.055, 800.);
@@ -1129,7 +1166,7 @@ fn white_coat_stays_readable_in_shadow() {
 
 #[test]
 fn ground_pace_on_a_long_straight_is_controlled_in_both_forms() {
-    for (beast, min, max) in [(false, 168., 181.), (true, 182., 204.)] {
+    for (beast, min, max) in [(false, 134.4, 144.8), (true, 182., 204.)] {
         let mut g = Game::new(2);
         g.guards.clear();
         g.player.beast = beast;
@@ -1384,11 +1421,12 @@ fn pistol_cone_and_limb_throw_are_reduced_but_the_shot_still_lands() {
     let direct = view.lux.iter().map(|l| l.direct).fold(0f32, f32::max);
     assert!(direct > 0.61 && direct <= 1.13, "{direct}");
     let mut seen = 0;
-    for _ in 0..80 {
+    g.guards.truncate(1);
+    for _ in 0..160 {
         g.advance(STEP, walk(v(1., 0.)));
         for c in &g.chips[seen..] {
             if c.color == 1 || c.color == 3 {
-                assert!(c.speed.len() < 481. && c.vz < 80.);
+                assert!(c.speed.len() < 139. && c.vz < 21. && c.spin.abs() < 5.);
             }
         }
         seen = g.chips.len();
@@ -1399,7 +1437,7 @@ fn pistol_cone_and_limb_throw_are_reduced_but_the_shot_still_lands() {
             .iter()
             .filter(|c| c.color == 1 || c.color == 3)
             .count()
-            >= 5
+            == 4
     );
 }
 
@@ -1610,4 +1648,323 @@ fn a_door_between_the_wall_and_the_tap_stops_the_rebound() {
         assert!(g.player.p.y < 180.);
     }
     assert!(g.player.p.y > 160. && !g.player.leap.hop);
+}
+
+#[test]
+fn yellow_suit_stays_visible_and_air_is_clear_at_phone_scale() {
+    let mut g = Game::new(0);
+    let mut view = View::new(800);
+    view.density = 2;
+    view.draw(&g);
+    let yellow = view
+        .pixels
+        .iter()
+        .filter(|&&c| {
+            let (r, g, b) = ((c >> 16) & 255, (c >> 8) & 255, c & 255);
+            r > 165 && g > 117 && b + 72 < g && r > g + 9
+        })
+        .count();
+    assert!(yellow > 440, "yellow suit {yellow}");
+    let mist = |v: &View| {
+        let at = v.pos(crate::math::v(450., 235.)) * 2.;
+        (at.y as usize - 41..at.y as usize + 56)
+            .flat_map(|y| {
+                let start = y * 720 + at.x as usize - 39;
+                v.pixels[start..start + 66].iter().copied()
+            })
+            .collect::<Vec<_>>()
+    };
+    let before = mist(&view);
+    view.draw(&g);
+    assert_eq!(mist(&view), before);
+    g.clock += 2. * std::f32::consts::PI / 2.86;
+    view.draw(&g);
+    let changed = mist(&view)
+        .iter()
+        .zip(&before)
+        .filter(|&(&a, &b)| (a & 255).abs_diff(b & 255) > 14)
+        .count();
+    assert!(changed < 50, "unexpected particles {changed}");
+}
+
+#[test]
+fn pigment_stays_on_the_floor_and_detached_parts_stop_nearby() {
+    let mut g = Game::new(0);
+    g.guards.truncate(1);
+    for _ in 0..115 {
+        advance(&mut g, 1, walk(v(1., 0.)));
+        for c in &g.chips {
+            if c.color == 0 {
+                assert_eq!((c.height, c.vz), (0., 0.));
+            } else if matches!(c.color, 1 | 3) {
+                assert!(c.height < 3.5);
+            }
+        }
+    }
+    let parts: Vec<_> = g
+        .chips
+        .iter()
+        .filter(|c| matches!(c.color, 1 | 3))
+        .collect();
+    assert_eq!(parts.len(), 4);
+    for c in parts {
+        assert_eq!(c.height, 0.);
+        assert_eq!(c.speed, O);
+        assert!(g.splashes.iter().any(|s| (s.p - c.p).len() < 32.));
+    }
+}
+
+#[test]
+fn all_six_interiors_go_black_with_the_lamps_off() {
+    let mut view = View::new(800);
+    for stage in 0..crate::world::MAPS {
+        let mut g = Game::new(stage);
+        g.guards.clear();
+        g.death = 0.1;
+        for p in [g.player.p, g.world.exit, v(560., 190.), v(1320., 200.)] {
+            g.cam.pos = p;
+            view.draw(&g);
+            assert!(
+                view.visibility.iter().all(|&v| v == 0),
+                "light in room {stage} at {p:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn narrow_approaches_open_into_wide_halls() {
+    for (stage, neck, hall) in [
+        (3, v(365., 190.), v(550., 190.)),
+        (4, v(878., 70.), v(660., 190.)),
+        (5, v(316., 190.), v(686., 190.)),
+    ] {
+        let g = Game::new(stage);
+        let span = |at| g.world.ray(at, v(0., 1.), 800.).0 + g.world.ray(at, v(0., -1.), 800.).0;
+        assert!((62.0..85.).contains(&span(neck)), "neck {stage}");
+        assert!(span(hall) > 340., "hall {stage}");
+        assert!(g.world.rocks.iter().all(|r| r.fuel));
+        assert!(g.guards.len() >= 14);
+        for guard in &g.guards {
+            assert!(
+                (g.world.resolve(guard.p, 12.) - guard.p).len() < 0.01,
+                "guard inside a wall {stage} {:?}",
+                guard.p
+            );
+        }
+    }
+}
+
+#[test]
+fn the_white_floor_only_appears_in_the_sweeping_beam() {
+    let mut view = View::new(800);
+    let mut g = Game::new(4);
+    g.guards.clear();
+    g.player.face = v(1., 0.);
+    let sample = |view: &View, p: V| {
+        let a = view.pos(p);
+        crate::material::luma(view.pixels[a.y as usize * W + a.x as usize])
+    };
+    let white = v(520., 190.);
+    let black = v(416., 190.);
+    view.draw(&g);
+    assert!(sample(&view, white) > sample(&view, black) + 55);
+    g.player.face = v(-1., 0.);
+    view.draw(&g);
+    assert_eq!(sample(&view, white), 0);
+    assert_eq!(sample(&view, black), 0);
+}
+
+#[test]
+fn guards_flinch_on_all_four_nonlethal_hits() {
+    let mut g = Game::new(3);
+    let mut peaks = [0f32; 5];
+    for _ in 0..75 {
+        advance(&mut g, 1, walk(v(1., 0.)));
+        let guard = g.guards[0];
+        if guard.state == State::Patrol {
+            let peak = &mut peaks[guard.wounds as usize];
+            *peak = peak.max(guard.stagger());
+        }
+    }
+    assert!(
+        peaks[1] > 0.85 && peaks.windows(2).all(|p| p[1] > p[0]),
+        "{peaks:?}"
+    );
+    assert_eq!(g.guards[0].state, State::Gone);
+}
+
+#[test]
+fn each_of_five_hits_spreads_more_pigment_and_leaves_the_pose_visible() {
+    let mut g = Game::new(3);
+    g.guards.truncate(1);
+    let mut view = View::new(800);
+    let mut points = vec![];
+    for _ in 0..110 {
+        advance(&mut g, 1, walk(v(1., 0.)));
+        if g.splashes.len() <= points.len() || g.splashes.last().unwrap().age < 0.072 {
+            continue;
+        }
+        view.draw(&g);
+        let center = view.pos(g.guards[0].p);
+        let mut red = 0;
+        let mut yellow = 0;
+        for (i, &c) in view.pixels.iter().enumerate() {
+            let r = (c >> 16) & 255;
+            let green = (c >> 8) & 255;
+            let blue = c & 255;
+            let d = v((i % W) as f32, (i / W) as f32) - center;
+            if d.len2() > 140. * 140. {
+                continue;
+            }
+            if r > 58 && r > green * 2 && r > blue * 2 {
+                red += 1;
+            }
+            if d.len2() < 24. * 24. && r > 130 && green > 70 && green > blue + 32 {
+                yellow += 1;
+            }
+        }
+        points.push(red);
+        if points.len() < 5 {
+            assert!(
+                yellow > 45,
+                "suit obscured after hit {}: {yellow}",
+                points.len()
+            );
+        }
+        if points.len() == 5 {
+            break;
+        }
+    }
+    assert_eq!(points.len(), 5);
+    assert!(
+        points[0] > 320 && points.windows(2).take(3).all(|p| p[1] > p[0]),
+        "{points:?}"
+    );
+}
+
+#[test]
+fn a_guard_can_answer_between_hits_after_a_visible_warning() {
+    let mut g = Game::new(3);
+    g.guards.truncate(1);
+    let mut warned = None;
+    let mut releases = vec![];
+    for frame in 0..90 {
+        advance(&mut g, 1, walk(v(1., 0.)));
+        let guard = g.guards[0];
+        if guard.warning() > 0.05 && warned.is_none() {
+            warned = Some(frame);
+        }
+        if guard.salvo as usize > releases.len() {
+            assert!(guard.wounds >= 2 && guard.wounds < 5);
+            assert!(frame - warned.unwrap() >= 14);
+            assert!(g
+                .incoming
+                .iter()
+                .any(|s| s.shooter == 0 && s.distance < 10.));
+            assert!(g
+                .traces
+                .iter()
+                .any(|t| t.incandescence() > 0.6 && (t.start - guard.p).len() < 30.));
+            releases.push(frame);
+        }
+        if guard.state == State::Gone {
+            break;
+        }
+    }
+    assert_eq!(g.guards[0].state, State::Gone);
+    assert_eq!(releases.len(), 2);
+    assert!(releases[1] - releases[0] >= 9);
+}
+#[test]
+fn flash_is_blocked_by_the_wall_and_cools_before_the_streak() {
+    let mut g = Game::new(0);
+    g.guards.clear();
+    g.world.rocks.clear();
+    let mut view = View::new(800);
+    let start = v(305., 225.);
+    let near = v(331., 225.);
+    let hidden = v(305., 340.);
+    assert!(!g.world.clear(start, hidden) && g.world.clear(start, near));
+    let heat = |view: &View, p: V| {
+        let q = view.pos(p);
+        view.lux[q.y as usize * view.width + q.x as usize].heat
+    };
+    let mut pulse = Trace {
+        start,
+        end: start + v(50., 0.),
+        age: 0.02,
+        flash: true,
+    };
+    for (age, lit) in [(0.02, true), (0.08, true), (0.125, false)] {
+        pulse.age = age;
+        g.traces = vec![pulse];
+        view.draw(&g);
+        assert_eq!(heat(&view, hidden), 0.);
+        assert_eq!(heat(&view, near) > 0.2, lit);
+        if age == 0.02 {
+            assert!(heat(&view, near) > 1.);
+        }
+    }
+    pulse.age = 0.02;
+    pulse.flash = false;
+    g.traces = vec![pulse];
+    view.draw(&g);
+    assert_eq!(heat(&view, near), 0.);
+}
+
+#[test]
+fn hit_motion_continues_during_contact_pause_then_recovers() {
+    let mut g = Game::new(3);
+    g.guards.truncate(1);
+    for _ in 0..120 {
+        g.advance(STEP, walk(v(1., 0.)));
+        if g.guards[0].wounds > 0 {
+            break;
+        }
+    }
+    let first = g.guards[0];
+    let frozen_at = g.time;
+    assert!(first.stagger() > 0.3);
+    g.advance(STEP, walk(v(1., 0.)));
+    assert_eq!(g.time, frozen_at);
+    assert_eq!(g.guards[0].p, first.p);
+    assert!(g.guards[0].stagger() > first.stagger());
+    let mut pose = first;
+    pose.hit_age = 0.04;
+    assert!(pose.stagger() > 0.94);
+    pose.hit_age = REACTION_TIME;
+    assert_eq!(pose.stagger(), 0.);
+}
+#[test]
+fn final_hit_has_follow_through_but_no_extra_turn_or_collision() {
+    let mut g = Game::new(3);
+    g.guards.truncate(1);
+    for _ in 0..100 {
+        advance(&mut g, 1, walk(v(1., 0.)));
+        if g.guards[0].state == State::Gone {
+            break;
+        }
+    }
+    let b = g.guards[0];
+    assert!(b.state == State::Gone && b.stagger() > 0.);
+    assert_eq!(g.splashes.len(), 5);
+    let mut view = View::new(800);
+    view.draw(&g);
+    let shown = view.pixels.clone();
+    g.guards[0].hit_age = REACTION_TIME;
+    view.draw(&g);
+    assert!(
+        view.pixels
+            .iter()
+            .zip(shown)
+            .filter(|(a, b)| **a != *b)
+            .count()
+            > 100
+    );
+    g.guards[0] = b;
+    advance(&mut g, 14, walk(v(1., 0.)));
+    assert_eq!(g.guards[0].stagger(), 0.);
+    assert_eq!(g.guards[0].salvo, b.salvo);
+    assert_eq!(g.player.ammo, 5);
 }

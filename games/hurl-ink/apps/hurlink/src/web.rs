@@ -13,8 +13,8 @@ pub extern "C" fn init(height: usize, level: u8) {
     SESSION.with(|cell| {
         *cell.borrow_mut() = Some(Browser {
             g: {
-                let mut game = Game::new((level & 3) % crate::world::MAPS);
-                game.player.beast = level & 4 != 0;
+                let mut game = Game::new((level & 7) % crate::world::MAPS);
+                game.player.beast = level & 8 != 0;
                 game
             },
             v: View::new(height.clamp(400, 900)),

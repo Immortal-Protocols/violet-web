@@ -20,6 +20,8 @@ pub struct Figure {
     pitch: usize,
     rows: usize,
     pub(super) fill: f32,
+    pub(super) fall: f32,
+    pub(super) opacity: f32,
 }
 impl Default for Figure {
     fn default() -> Self {
@@ -33,6 +35,8 @@ impl Default for Figure {
             origin: O,
             key: O,
             fill: 0.,
+            fall: 0.,
+            opacity: 1.,
         }
     }
 }
@@ -57,6 +61,8 @@ impl Figure {
         self.rows = ((self.origin.y + extent.max(tip.y + 8.)) * k).ceil() as usize;
         self.density = density;
         self.cast.clear();
+        self.fall = 0.;
+        self.opacity = 1.;
         self.cast.push((v(-20., 8.), v(-10., 4.), 6.5, 5.5));
         self.samples
             .resize(self.pitch * self.rows, Sample::default());
@@ -83,7 +89,7 @@ impl Figure {
     // The normal also carries through the round caps at the ends of the bone.
     pub(super) fn bone(&mut self, a: V, b: V, za: f32, zb: f32, ra: f32, rb: f32, color: u32) {
         if ra.max(rb) > 1.1 {
-            let sun = v(-1.09, 0.43);
+            let sun = v(-1.09, 0.43) * (1. - 0.84 * self.fall);
             self.cast.push((a + sun * za, b + sun * zb, ra, rb));
         }
         let delta = b - a;
@@ -225,7 +231,8 @@ impl Figure {
                 let tooth = (u * 1.197 + v * 0.552).sin() * (v * 1.932 - u * 0.611).sin();
                 let strength = 1. - ease(((line - 0.5).abs() - 0.068 + tooth * 0.051) * 6.8);
                 let near = ease(1. - (u * u + v * v) / 930.);
-                let alpha = (coverage as f32
+                let alpha = (self.opacity
+                    * coverage as f32
                     * (0.14 + near * 0.097 + strength * (0.63 + tooth * 0.112)))
                     as u32;
                 let col = &mut dst[y * width + x];
@@ -311,7 +318,7 @@ impl Figure {
                 };
                 let g = (value * fold * tone).min(255.) as u32;
                 // The same folds carry different reflected light from the
-                // snow in shade and from the momentary amber flash.
+                // tile in shade and from the momentary amber flash.
                 let mut dye = mix(0xff000000, px.ink, (256. * fold * tone).min(256.) as u32);
                 if px.ink != BLOOD {
                     let sky = (1. - key)
@@ -320,7 +327,7 @@ impl Figure {
                         } else {
                             0.17 * (1. - ease((value - 108.) / 116.))
                         };
-                    let cool = rgb(g * 3 / 5, g * 9 / 10, (g * 5 / 4).min(255));
+                    let cool = rgb(g, g, g * 9 / 10);
                     dye = mix(dye, cool, (sky * 256.) as u32);
                     if light.heat > 0. {
                         let warm = rgb((g * 5 / 4).min(255), g * 7 / 8, g * 5 / 8);
@@ -337,16 +344,20 @@ impl Figure {
                     let line = (0.5 + (nib - (phase - 0.5).abs()) * 4.2 * self.density as f32)
                         .clamp(0., 1.);
                     let pressure = ease((200. - g as f32) / 65.) * ease((px.grain + 0.62) * 2.3);
-                    dye = mix(dye, 0xff070d1b, (line * pressure * 169.) as u32);
+                    dye = mix(dye, 0xff171411, (line * pressure * 169.) as u32);
                 }
                 if outline > 0. {
                     dye = mix(
                         dye,
-                        0xff060812,
+                        0xff131110,
                         (outline * (231. + px.grain * 53.).clamp(152., 256.)) as u32,
                     );
                 }
-                let ink = mix(under, dye, (px.coverage * 2).min(256));
+                let ink = mix(
+                    under,
+                    dye,
+                    ((px.coverage * 2).min(256) as f32 * self.opacity) as u32,
+                );
                 dst[index] = ink;
             }
         }
@@ -359,9 +370,9 @@ impl View {
         let face = lamp.face.rot(self.axis);
         let d = face * s;
         let n = d.perp();
-        let tip = self.pos(lamp.tip) - center;
+        let tip = self.pos(lamp.tip) - center - n * 3.9;
         let draw = (lamp.tip - p.p).len();
-        let reach = (draw - 10.4).clamp(8.6, 15.6);
+        let reach = (draw - 6.7).clamp(10.2, 19.3);
         let kick = ease(p.recoil);
         let reload = (p.reload / REFILL * std::f32::consts::PI).sin();
         let stride = p.stride.sin() * p.pace;
@@ -406,7 +417,7 @@ impl View {
         // The supporting arm leads as the shoulders rotate about the spine.
         let shoulders = rib - d * 0.35;
         let sleeve = 0xfffff2dc;
-        let skin = 0xffe2a77d;
+        let lining = 0xffccc8b9;
         let leather = 0xff3d2720;
         let vest = 0xff995236;
         model.bone(hips, rib, 15., 19., 7.5 * s, 9.1 * s, trouser);
@@ -420,18 +431,64 @@ impl View {
             0xff151625,
         );
         let back = shoulders - d * 5.4;
+        // The forearms cross in front of the mask. Separate elevations
+        // keep the upper wrist continuous through the overlapping pose.
+        let upper = d * reach - n * (4.35 - 2.9 * reload);
+        let lower = d * (reach - 0.35 + 0.74 * kick - 3.6 * reload) + n * (5.32 - 9.5 * reload);
         // Relaxed shoulders counter-rotate across the hips. Individual
         // elbows bend when the arms come in and extend on the next beat.
         for side in [-1., 1.] {
             let shoulder = shoulders + n * (side * 11.22) - d * (side * (stride * 1.35 + 1.27));
-            let hand = d * (reach + side * 0.65 - 1.12 * kick - reload * 2.)
-                + n * (side * (2.1 + reload * 4.85) - 1.3);
+            let hand = if side > 0. { upper } else { lower };
+            let z = if side > 0. { 26. } else { 20. };
             let elbow = shoulder
-                + d * (5.75 - 1.85 * side - kick * 1.9 + lift * 0.28)
-                + n * side * (1.2 + kick * 1.65);
+                + d * (9.6 + side * 0.7 - kick * 1.4 + lift * 0.4 - reload * 2.3)
+                + n * side * (0.6 + kick * 1.32);
             let cuff = shoulder.to(elbow, 0.84);
             model.bone(shoulder, elbow, 22., 19., 5.4 * s, 3.48 * s, sleeve);
-            model.bone(elbow, hand, 19.3, 22., 3.32 * s, 1.96 * s, skin);
+            model.bone(
+                elbow,
+                hand,
+                z - 1.8,
+                z,
+                3.45 * s,
+                2.26 * s,
+                if side > 0. {
+                    lining
+                } else {
+                    mix(lining, 0xff352c27, 67)
+                },
+            );
+            let sleeve_axis = (hand - elbow).unit() * s;
+            let rim = sleeve_axis.perp();
+            let fold = elbow.to(hand, 0.42);
+            model.bone(
+                elbow + rim * 0.72,
+                fold + rim * 0.66,
+                z + 0.15,
+                z + 1.12,
+                1.57 * s,
+                1.21 * s,
+                sleeve,
+            );
+            model.bone(
+                fold - rim * 1.84,
+                fold + rim * 2.31 + sleeve_axis * 0.75,
+                z + 2.19,
+                z + 2.3,
+                0.22 * s,
+                0.42 * s,
+                0xff493932,
+            );
+            model.bone(
+                hand - sleeve_axis * 4.6,
+                hand - sleeve_axis * 3.24,
+                z + 0.26,
+                z + 0.67,
+                2.62 * s,
+                2.36 * s,
+                0xff413a31,
+            );
             model.bone(cuff, elbow, 21.8, 21.1, 3.62 * s, 3.42 * s, sleeve);
             let fore = (elbow - shoulder).unit() * s;
             let seam = fore.perp() * side;
@@ -472,13 +529,13 @@ impl View {
                 0xfffdf0d1,
             );
             let wrist = hand.to(elbow, 0.20);
-            model.bone(wrist, hand, 22., 22.4, 2.09 * s, 2.5 * s, 0xff2f2323);
-            model.ball(hand, 22.8, 2.5 * s, 0xff2f2323);
+            model.bone(wrist, hand, z, z + 0.4, 2.09 * s, 2.55 * s, 0xff2f2323);
+            model.ball(hand, z + 0.74, 2.64 * s, 0xff513830);
             model.bone(
                 hand - d * 1.4 - n * side * 0.9,
                 hand + d * 1.45 - n * side * 0.9,
-                24.1,
-                24.45,
+                z + 2.,
+                z + 2.35,
                 1.19 * s,
                 0.91 * s,
                 0xff2f2323,
@@ -601,7 +658,7 @@ impl View {
             5.35 * s,
             0xffe74530,
         );
-        // Open collar, neck, face, and the uneven hairline on the crown.
+        // The head tracks the beam over the collar as the shoulders settle.
         let head = rib + d * (1.15 + 0.32 * lift + 0.21 * breath) + n * (0.33 + stride * 0.33);
         model.bone(
             head - d * 5. - n * 3.6,
@@ -612,19 +669,8 @@ impl View {
             3.3 * s,
             sleeve,
         );
-        model.ball(head - d * 2., 29., 4.9 * s, skin);
-        model.ball(head + d * 1.95, 31.2, 5.81 * s, 0xffdda07e);
-        for side in [-1., 1.] {
-            model.ball(
-                head + n * side * 6.36 + d * 0.65,
-                32.3,
-                1.61 * s,
-                0xffca896c,
-            );
-        }
-        model.ball(head + d * 7.05, 32.4, 1.64 * s, 0xffeaad83);
         {
-            let crown = head - d * 0.86;
+            let crown = head - d * 1.38;
             model.ball(crown, 34.6, 6.65 * s, 0xff251921);
             // Tapering overlapping locks follow the curve of the crown.
             for j in -3i32..=3 {
@@ -670,24 +716,93 @@ impl View {
                 if j % 3 == 0 { 0xffd18e59 } else { 0xff7d4233 },
             );
         }
+        // Full-face respirator. The projected lenses sit proud of the
+        // harness and the twin filter cartridges clear the jacket on turns.
+        let seal = head + d * (4.3 + breath * 0.13);
+        let rubber = 0xff151c22;
+        model.bone(
+            seal - n * 4.54,
+            seal + n * 4.54,
+            40.,
+            40.,
+            3.82 * s,
+            3.82 * s,
+            rubber,
+        );
+        for sign in [-1., 1.] {
+            let side = n * sign;
+            let strap = head + side * 5.85;
+            model.bone(
+                strap - d * 3.83,
+                strap + d * 3.55,
+                39.5,
+                41.,
+                1.15 * s,
+                1.39 * s,
+                0xff252d32,
+            );
+            model.bone(
+                strap - d * 1.15,
+                strap - d * 0.49,
+                41.,
+                41.,
+                1.18 * s,
+                1.1 * s,
+                0xffa39373,
+            );
+            let lens = seal + side * 3.11;
+            model.ball(lens, 43., 3.31 * s, 0xffa8b4ac);
+            model.ball(lens + d * 0.25, 44., 2.69 * s, 0xff132635);
+            model.bone(
+                lens - side * 1.53 - d * 0.48,
+                lens + side * 0.54 - d * 1.38,
+                46.65,
+                46.55,
+                0.49 * s,
+                0.74 * s,
+                0xff9cc6ce,
+            );
+            model.ball(lens - n * 0.92 - d * 1.17, 47., 0.63 * s, 0xfffcfced);
+            let mount = seal + side * 6.45 + d * 1.36;
+            let cap = mount + side * 1.12 + d * 0.9;
+            model.ball(mount, 39., 3.55 * s, rubber);
+            model.ball(cap, 42., 3.05 * s, 0xffded4b7);
+            model.ball(cap, 43.35, 2.16 * s, 0xff344245);
+            for j in -1..=1 {
+                let row = cap + d * (j as f32 * 0.97);
+                model.bone(
+                    row - n * 1.31,
+                    row + n * 1.31,
+                    45.65,
+                    45.65,
+                    0.23 * s,
+                    0.2 * s,
+                    0xffb7bba9,
+                );
+            }
+        }
+        let snout = seal + d * 4.15;
+        model.bone(seal, snout, 42.4, 42.7, 1.38 * s, 2.77 * s, 0xff444c49);
+        model.ball(snout, 44., 2.18 * s, 0xff161922);
+        model.ball(snout, 45.55, 1.2 * s, 0xff969c8a);
         // The projected tip also anchors the light, including during a turn.
         let gun = p.gun;
         {
             // Compact two-hand pose, with a distinct light on the free wrist.
-            let wrist = d * (draw - 11.1).max(6.) + n * (0.9 + reload * 3.6);
-            let nose = tip - d * (draw * 0.25).min(6.35);
+            let wrist = upper;
+            let nose = tip - d * (draw * 0.18).min(4.95);
             let body = match gun {
                 Gun::Whisper => 0xff263146,
                 Gun::Fan => 0xff5c4537,
                 Gun::Lance => 0xff43526c,
             };
-            model.bone(wrist, nose, 25.1, 25.1, 2.28 * s, 2.11 * s, 0xff0e1420);
-            model.bone(wrist, nose, 26.3, 26.5, 1.74 * s, 1.54 * s, body);
+            model.bone(wrist, nose, 28.2, 28.2, 2.28 * s, 2.11 * s, 0xff0e1420);
+            model.bone(wrist, nose, 29.3, 29.5, 1.74 * s, 1.54 * s, body);
             model.bone(
                 wrist - n * 1.24,
                 nose - n * 1.08,
-                27.1,
-                27.35,
+                30.1,
+                30.35,
                 0.46 * s,
                 0.43 * s,
                 0xff657892,
@@ -708,20 +823,38 @@ impl View {
                 27.59,
                 0.28 * s,
                 0.32 * s,
-                0xff263146,
+                0xff93897b,
             );
-            let lamp_end = d * (draw - 6.7).max(5.) - n * (3.7 + reload * 4.8);
+            let lamp_end = lower + d * 4.1 - n * 0.59;
             model.bone(
-                lamp_end - d * 4.4,
+                lower - d * 3.2,
+                lower + d * 2.5,
+                19.4,
+                21.,
+                1.52 * s,
+                1.71 * s,
+                0xff211f19,
+            );
+            model.bone(
+                lamp_end - d * 3.1,
                 lamp_end,
-                25.4,
-                25.5,
-                1.57 * s,
-                2.08 * s,
+                22.3,
+                22.5,
+                1.82 * s,
+                2.58 * s,
                 0xff262636,
             );
-            model.ball(lamp_end + d * 0.6, 26.1, 1.8 * s, 0xfffff0cc);
-            model.ball(lamp_end + d * 1.3, 27.2, 1.24 * s, 0xffffffff);
+            model.bone(
+                lamp_end - n * 2.,
+                lamp_end + n * 2.,
+                24.,
+                24.,
+                0.74 * s,
+                0.74 * s,
+                0xffceae73,
+            );
+            model.ball(lamp_end + d * 0.6, 24.1, 1.86 * s, 0xfffff0cc);
+            model.ball(lamp_end + d * 1.3, 25.2, 1.24 * s, 0xffffffff);
         }
         model.composite(
             &mut self.pixels,

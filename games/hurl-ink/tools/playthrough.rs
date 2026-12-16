@@ -116,12 +116,11 @@ fn main() {
     view.density = 3;
     let mut data = Vec::new();
     let mut out = std::io::stdout().lock();
-    // Open the short film on the Vault crossing. Full runs follow
-    // the normal play order through all three mazes.
+    // Show the three new interiors first. Full runs follow the normal map order.
     let preview_only = video && !has("--full");
     for index in 0..world::MAPS {
         let level = if preview_only {
-            (index + 2) % world::MAPS
+            (index + 3) % world::MAPS
         } else {
             index
         };
@@ -174,13 +173,15 @@ fn main() {
                 // while approaching. Resume the route once the lane is clear.
                 let mut reach = 86.;
                 if !ape {
+                    // Take smaller steps while the returning beams are visible.
+                    let focus_distance = 315.;
                     let nearest = g
                         .guards
                         .iter()
                         .filter(|b| {
                             let q = b.p - pos;
                             b.state == State::Patrol
-                                && q.len() < 165.
+                                && q.len() < focus_distance
                                 && (dir.dot(q.unit()) > 0.68
                                     || (q.len() < 96.
                                         && (q.unit().dot(g.player.face) > 0.36 || b.wounds > 0)))
@@ -189,7 +190,11 @@ fn main() {
                         .min_by_key(|b| (b.p - pos).len2() as u32);
                     if let Some(b) = nearest {
                         dir = (b.p - pos).unit();
-                        reach = if g.player.reload > 0. { 16. } else { 34. };
+                        reach = if level < 2 && g.player.reload <= 0. {
+                            18.
+                        } else {
+                            16.
+                        };
                     }
                 }
                 // Follow the light cue like a player would. Make a
@@ -215,7 +220,7 @@ fn main() {
                             };
                             if clearance(choose) > 47. {
                                 dodge = (choose * 0.86 - b.face * 0.55).unit();
-                                until = f + 19;
+                                until = f + 18;
                                 sidesteps += 1;
                             }
                         }
@@ -261,9 +266,12 @@ fn main() {
                 );
             }
             let scene = match level {
-                0 => 0..447,
-                1 => 485..745,
-                _ => 0..304,
+                0 => 0..175,
+                1 => 485..580,
+                2 => 0..130,
+                3 => 0..348,
+                4 => 0..280,
+                _ => 0..231,
             };
             // Run at exactly 800 stereo frames per game frame. Carry the
             // simulation through skipped scenes for natural ring-out at a cut.
@@ -318,7 +326,7 @@ fn main() {
                 break;
             }
         }
-        if !has("--diagnose") {
+        if !has("--diagnose") && !preview_only {
             assert_ne!(g.stage, level);
         }
     }

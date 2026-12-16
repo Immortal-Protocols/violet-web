@@ -629,7 +629,8 @@ impl Game {
                 } else {
                     blow
                 };
-                if last || b.wounds >= 2 {
+                let damage = if last { GUARD_HEALTH } else { 2 };
+                if b.wounds + damage >= GUARD_HEALTH {
                     a.victim = None;
                     let exit = if steer.len2() > 0.1 { steer } else { d };
                     p.vel = exit
@@ -648,14 +649,9 @@ impl Game {
                     if a.wall.is_some() {
                         p.bank_rest = 4.8;
                     }
-                    // The paired finish and the close hook deliver the
-                    // remaining two points of damage in a single contact.
-                    if last && beats.len() == 2 && b.wounds == 1 {
-                        self.guards[k].wounds = 2;
-                    }
                 }
                 p.leap = a;
-                self.wound(k, blow);
+                self.impact(k, blow, damage);
                 return;
             }
             p.leap = a;

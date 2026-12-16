@@ -3,7 +3,11 @@ use crate::{
     math::*,
     world::*,
 };
-pub const CAPACITY: u8 = 9;
+pub const CAPACITY: u8 = 10;
+const GUARD_HEALTH: u8 = 5;
+pub const SLEEVE_HIT: u8 = 3;
+pub const REACTION_TIME: f32 = 0.19;
+const STAGGER_TIME: f32 = 0.116;
 pub const REFILL: f32 = 1.06;
 const WINDUP: f32 = 0.36;
 pub const STEP: f32 = 1. / 120.;
@@ -100,8 +104,12 @@ pub struct Guard {
     pub salvo: i32,
     pub last: V,
     pub wounds: u8,
+    pub shaken: f32,
     pub stun: f32,
     pub shove: V,
+    pub hit_age: f32,
+    pub plant: V,
+    pub turn: f32,
 }
 impl Guard {
     fn new((p, face, kind): (V, V, u8)) -> Self {
@@ -121,8 +129,12 @@ impl Guard {
             salvo: 0,
             last: p,
             wounds: 0,
+            shaken: 0.,
             stun: 0.,
             shove: O,
+            hit_age: REACTION_TIME,
+            plant: p,
+            turn: 0.,
         }
     }
 }
@@ -162,7 +174,7 @@ impl Player {
         if self.beast {
             202.
         } else {
-            180.
+            144.
         }
     }
     pub fn lamp(&self, world: &World) -> Beam {
@@ -174,8 +186,22 @@ impl Player {
     }
 }
 impl Guard {
+    // Hit stop arrests the feet, while the upper body keeps moving.
+    pub fn stagger(&self) -> f32 {
+        let t = self.hit_age;
+        if t >= REACTION_TIME {
+            return 0.;
+        }
+        let attack = 0.46 + 0.54 * ease(t / 0.032);
+        let release = if self.state == State::Gone {
+            0.
+        } else {
+            ease((t - 0.047) / 0.096)
+        };
+        attack * (1. - release) * (0.87 + 0.097 * self.wounds as f32)
+    }
     pub fn warning(&self) -> f32 {
-        if self.committed && self.stun <= 0. {
+        if self.committed {
             if self.kind == 0 && self.salvo % 2 == 1 {
                 1.
             } else {
@@ -208,6 +234,15 @@ pub struct Trace {
     pub end: V,
     pub age: f32,
     pub flash: bool,
+}
+impl Trace {
+    // Both the light and the painted flame run through the impact pause.
+    pub fn incandescence(&self) -> f32 {
+        if !self.flash {
+            return 0.;
+        }
+        (0.78 + 0.22 * ease(self.age / 0.018)) * (1. - ease((self.age - 0.035) / 0.08))
+    }
 }
 // A guard's streak has one moving tip. Nothing is decided about its
 // destination until it actually crosses an actor or the moving scenery.
@@ -315,6 +350,8 @@ impl Camera {
         self.zoom = (self.zoom + power * 0.028).min(0.052);
     }
 }
+#[path = "demolition.rs"]
+mod demolition;
 pub struct Game {
     pub audio: Track,
     pub stage: u8,
@@ -601,7 +638,7 @@ impl Game {
         let top = p.speed();
         let mut desire = i.walk.clamp(1.) * top;
         // Let a moving player finish the encounter instead of running
-        // through the target during the first two reactions. Strafing is free.
+        // through the target during repeated reactions. Strafing is free.
         if !p.beast && desire.len2() > 0.01 {
             for b in &self.guards {
                 let q = b.p - p.p;
@@ -944,14 +981,20 @@ impl Game {
                 continue;
             }
             g.recoil = (g.recoil - STEP).max(0.);
-            if g.stun > 0. {
+            let flinching = g.stun > 0.;
+            if flinching {
                 g.stun = (g.stun - STEP).max(0.);
                 g.p = self.world.resolve(g.p + g.shove * STEP, 11.);
                 g.shove = g.shove * (1. - STEP * 14.);
                 g.vel = g.vel * 0.84;
-                self.guards[k] = g;
-                continue;
+                // The shoulders recoil, but the response clock keeps ticking.
+                // Only a creature grapple fully interrupts a guard's turn.
+                if self.player.beast {
+                    self.guards[k] = g;
+                    continue;
+                }
             }
+            g.shaken = (g.shaken - STEP).max(0.);
             g.wait -= STEP;
             g.clock += STEP;
             if self.death > 0. {
@@ -972,7 +1015,17 @@ impl Game {
                 && self.world.clear(g.p, pos);
             if sees {
                 if g.seen <= 0. {
-                    let prepare = if range > 249. { 0.65 } else { 0.82 };
+                    let prepare = if self.player.beast {
+                        if range > 249. {
+                            0.65
+                        } else {
+                            0.82
+                        }
+                    } else if range > 249. {
+                        0.48
+                    } else {
+                        0.58
+                    };
                     g.wait = g
                         .wait
                         .max(prepare + 0.14 * g.kind as f32 + self.rng.range(0., 0.169));
@@ -982,7 +1035,16 @@ impl Game {
                 g.last = pos;
                 if !g.committed && g.wait <= WINDUP && g.face.dot(dir) > 0.96 {
                     self.audio.at(Sound::Focus, g.p - pos, 1.);
-                    g.locked = dir;
+                    // A guard who's been hit can shoot back, but the
+                    // stagger throws the warning beam off center. Keep
+                    // the visible lane fixed from here through release.
+                    let drift = if !self.player.beast && g.shaken > 0. {
+                        let side = if k % 2 == 0 { 1. } else { -1. };
+                        side * ((24. / range.max(50.)).min(0.32) + 0.19 * g.kind as f32)
+                    } else {
+                        0.
+                    };
+                    g.locked = dir.rot(V::dir(drift));
                     g.committed = true;
                     g.wait = WINDUP;
                 }
@@ -1001,7 +1063,7 @@ impl Game {
                 continue;
             }
             let to = (g.last - g.p).unit();
-            let step = if g.committed {
+            let step = if g.committed || flinching {
                 O
             } else if !sees {
                 to * 74.
@@ -1023,7 +1085,7 @@ impl Game {
             {
                 self.audio.at(Sound::Step, g.p - pos, 0.46);
             }
-            let mut at = g.p + g.vel * STEP;
+            let mut at = if flinching { g.p } else { g.p + g.vel * STEP };
             for (j, b) in self.guards.iter().enumerate() {
                 if j != k && b.state == State::Patrol {
                     let d = at - b.p;
@@ -1048,16 +1110,24 @@ impl Game {
                 .turn(if g.committed { g.locked } else { to }, STEP * 5.8);
             // Once the beam tightens, both flashes in a pair follow
             // the same lane, even if the player has cut behind cover.
-            if g.committed && g.wait <= 0. {
+            if g.committed && g.wait <= 0. && !flinching {
                 let d = g.locked.rot(V::dir(self.rng.range(-0.024, 0.024)));
                 g.salvo += 1;
                 g.committed = g.kind == 0 && g.salvo % 2 == 1;
                 g.wait = if g.kind == 1 {
                     1.32
                 } else if g.salvo % 2 == 1 {
-                    0.255
+                    if self.player.beast {
+                        0.255
+                    } else {
+                        0.168
+                    }
                 } else {
-                    1.04
+                    if self.player.beast {
+                        1.04
+                    } else {
+                        0.86
+                    }
                 };
                 self.guards[k] = g;
                 self.burst(k, d)
@@ -1076,10 +1146,10 @@ impl Game {
             1.,
         );
         let tip = g.lamp(&self.world).tip;
-        self.cam.punch(d, 0.05);
+        self.cam.punch(d, if spread { 0.115 } else { 0.08 });
         self.traces.push(Trace {
             start: tip,
-            end: tip + d * 13.,
+            end: tip + d * self.world.ray(tip, d, 13.).0,
             age: 0.,
             flash: true,
         });
@@ -1157,71 +1227,118 @@ impl Game {
         }
     }
     fn wound(&mut self, k: usize, d: V) {
-        if self.guards[k].state != State::Patrol {
-            return;
-        }
+        self.impact(k, d, 1);
+    }
+    fn impact(&mut self, k: usize, d: V, amount: u8) {
         let target = &mut self.guards[k];
-        target.wounds += 1;
-        let step = target.wounds;
-        target.stun = 0.116;
-        target.committed = false;
-        target.shove = d * if step == 1 { 94. } else { 133. };
-        let at = target.p;
-        if step >= 3 {
-            self.splat(k, d, 1.12);
+        if target.state != State::Patrol {
             return;
         }
+        let previous = target.wounds;
+        target.wounds = (previous + amount).min(GUARD_HEALTH);
+        let step = target.wounds;
+        let at = target.p;
+        target.hit_age = 0.;
+        target.plant = at;
+        // The angle of contact decides which side folds. Alternate the
+        // shoulder taking a square hit, using no simulation randomness.
+        let across = target.face.perp().dot(d).clamp(-1., 1.);
+        let side = match step {
+            1 => 0.64,
+            2 => -0.82,
+            3 => 0.92,
+            4 => -0.71,
+            _ => 0.87,
+        };
+        target.turn = side * (1. - across.abs()) + across;
+        target.stun = STAGGER_TIME;
+        target.shaken = 2.25;
+        if self.player.beast {
+            target.committed = false;
+        } else if !target.committed
+            && (target.seen <= 0. || (target.salvo == 0 && previous == 0))
+            && (target.p.y - self.player.p.y).abs() < 189.
+            && self.world.clear(target.p, self.player.p)
+        {
+            target.last = self.player.p;
+            target.seen = 1.4;
+            target.wait = 0.46 + 0.045 * target.kind as f32;
+            target.salvo = 0;
+        }
+        if step == GUARD_HEALTH {
+            self.splat(k, d, false, previous >= SLEEVE_HIT);
+            return;
+        }
+        // Vary the lateral spread and release so the next hit is legible
+        // even if the guard is pinned against a wall on an existing stain.
+        let (size, side, push, jolt, pause) = match step {
+            1 => (0.55, 0.44, 94., 0.22, 0.012),
+            2 => (0.69, -0.52, 108., 0.27, 0.016),
+            3 => (0.82, 0.64, 124., 0.34, 0.021),
+            _ => (0.96, -0.39, 133., 0.39, 0.024),
+        };
+        target.shove = d * push;
+        let pause = if amount > 1 {
+            if step < SLEEVE_HIT {
+                0.012
+            } else {
+                0.021
+            }
+        } else {
+            pause
+        };
+        let flow = (d + d.perp() * side).unit();
+        let tear = previous < SLEEVE_HIT && step >= SLEEVE_HIT;
         self.audio.at(
-            if step == 1 { Sound::Hit } else { Sound::Tear },
+            if step < SLEEVE_HIT {
+                Sound::Hit
+            } else {
+                Sound::Tear
+            },
             at - self.player.p,
-            1.,
+            1. + 0.046 * step as f32,
         );
         self.splashes.push(Splash {
-            p: at + d * 5.,
+            p: at + flow * 7.,
             age: 0.,
-            size: if step == 1 { 0.335 } else { 0.63 },
-            dir: d,
+            size,
+            dir: flow,
             seed: self.rng.word(),
         });
-        self.debris(at, d, if step == 1 { 8 } else { 15 }, 0);
-        if step == 2 {
-            self.debris(at, d.perp(), 1, 1);
+        self.debris(at, flow, if step < SLEEVE_HIT { 8 } else { 15 }, 0);
+        if tear {
+            let away = -self.guards[k].face.perp();
+            self.debris(at + away * 6., (away + d * 0.46).unit(), 1, 1);
         }
-        self.cam.punch(d, if step == 1 { 0.17 } else { 0.27 });
-        self.hitlag = if step == 1 { 0.012 } else { 0.021 };
+        self.cam.punch(d, jolt);
+        self.hitlag = self.hitlag.max(pause);
     }
-    fn splat(&mut self, k: usize, d: V, size: f32) {
+    fn splat(&mut self, k: usize, d: V, blast: bool, lost_sleeve: bool) {
         let p = self.guards[k].p;
         self.guards[k].state = State::Gone;
+        // Leave a short visual follow-through after removing the collider.
+        self.guards[k].shove = d;
+        if blast {
+            self.guards[k].hit_age = REACTION_TIME;
+        }
         self.audio.at(
             Sound::Finish,
             p - self.player.p,
-            if size > 1.13 { 0.56 } else { 1. },
+            if blast { 0.56 } else { 1. },
         );
         self.splashes.push(Splash {
             p,
             dir: d,
             age: 0.,
-            size,
+            size: if blast { 1.16 } else { 1.22 },
             seed: self.rng.word(),
         });
-        self.debris(p, d, 2, 1);
-        if self.guards[k].wounds < 2 {
-            self.debris(p, d.perp(), 1, 1);
-        }
+        // A finishing blow can skip the intermediate sleeve hit.
+        self.debris(p, d.perp(), if lost_sleeve { 1 } else { 2 }, 1);
         self.debris(p, -d, 2, 3);
         self.debris(p, d, 21, 0);
-        self.cam.punch(
-            d,
-            if size > 1. {
-                1.1
-            } else if size == 1. {
-                0.77
-            } else {
-                0.63
-            },
-        );
-        self.hitlag = if size > 1. { 0.043 } else { 0.027 };
+        self.cam.punch(d, 1.1);
+        self.hitlag = 0.043;
     }
     fn hurt_player(&mut self, d: V) {
         if self.player.inv > 0. || self.death > 0. {
@@ -1269,19 +1386,20 @@ impl Game {
         let d = delta.unit();
         self.debris(p, d, 36, 5);
         self.cam.punch(-d, 0.82);
+        self.blast_doors(p);
         if delta.len() < 68. && self.world.clear(p, self.player.p) {
             self.hurt_player(d)
         }
         for k in 0..self.guards.len() {
             let b = self.guards[k];
             if b.state == State::Patrol && (b.p - p).len() < 101. && self.world.clear(p, b.p) {
-                self.splat(k, (b.p - p).unit(), 1.16)
+                self.splat(k, (b.p - p).unit(), true, b.wounds >= SLEEVE_HIT)
             }
         }
     }
     fn debris(&mut self, p: V, d: V, n: u32, color: u8) {
         for i in 0..n {
-            let dir = if color == 1 {
+            let dir = if matches!(color, 1 | 3) {
                 d * (if i == 0 { 1. } else { -1. }) + d.perp() * self.rng.range(-0.19, 0.19)
             } else if color == 5 {
                 self.rng.dir()
@@ -1297,29 +1415,41 @@ impl Game {
                 };
             let speed = dir
                 * match color {
-                    1 => self.rng.range(520., 607.),
+                    1 | 3 => self.rng.range(82., 133.),
                     2 | 4 => self.rng.range(45., 133.),
                     _ => self.rng.range(90., 450.),
                 };
-            let limb = !self.player.beast && matches!(color, 1 | 3);
+            let limb = matches!(color, 1 | 3);
             self.chips.push(Chip {
                 p,
-                speed: speed * if limb { 0.79 } else { 1. },
-                height: if color == 2 { 0.8 } else { 5. },
-                vz: self.rng.range(24., 91.) * if limb { 0.87 } else { 1. },
-                spin: self.rng.range(-17., 17.) * if limb { 0.84 } else { 1. },
+                speed: speed * if color == 0 { 0.64 } else { 1. },
+                height: if color == 0 {
+                    0.
+                } else if limb {
+                    2.8
+                } else if color == 2 {
+                    0.8
+                } else {
+                    5.
+                },
+                vz: self.rng.range(24., 91.)
+                    * if color == 0 {
+                        0.
+                    } else if limb {
+                        0.22
+                    } else {
+                        1.
+                    },
+                spin: self.rng.range(-17., 17.) * if limb { 0.29 } else { 1. },
                 r,
                 color,
-                angle: self.rng.f() * 6.28,
+                angle: self.rng.f() * if limb { 1.35 } else { 6.28 }
+                    + if limb { dir.y.atan2(dir.x) - 0.68 } else { 0. },
             })
         }
     }
     fn fx(&mut self) {
         self.hurt = (self.hurt - STEP).max(0.);
-        self.traces.retain_mut(|t| {
-            t.age += STEP;
-            t.age < 0.21
-        });
         self.animate_impact();
         let mut chain = vec![];
         for f in &mut self.fires {
@@ -1344,14 +1474,40 @@ impl Game {
         }
     }
     fn animate_impact(&mut self) {
+        for guard in &mut self.guards {
+            if guard.hit_age < REACTION_TIME {
+                guard.hit_age = (guard.hit_age + STEP).min(REACTION_TIME);
+            }
+        }
+        self.traces.retain_mut(|t| {
+            t.age += STEP;
+            t.age < 0.21
+        });
         for s in &mut self.splashes {
             s.age += STEP
         }
         for c in &mut self.chips {
-            if c.height <= 0. && c.vz == 0. {
+            let limb = matches!(c.color, 1 | 3);
+            if c.height == 0. && c.vz == 0. {
+                if c.speed.len2() < 1. {
+                    continue;
+                }
+                // Surface pigment travels along the floor. Loose sleeves
+                // and boots skid briefly after landing and catch on walls.
+                let drag = if limb { 19. } else { 12. };
+                c.speed = c.speed * (1. - STEP * drag);
+                c.spin *= 0.76;
+                c.angle += c.spin * STEP;
+                c.p = self
+                    .world
+                    .resolve(c.p + c.speed * STEP, if limb { 3. } else { 0.6 });
+                if c.speed.len2() < 1. {
+                    c.speed = O;
+                    c.spin = 0.;
+                }
                 continue;
             }
-            if c.color == 1 || c.color == 3 {
+            if limb {
                 let next = c.p + c.speed * STEP;
                 let bounce = self.world.resolve(next, 2.) - next;
                 if bounce.len2() > 0.01 {
@@ -1367,7 +1523,11 @@ impl Game {
             c.speed = c.speed * (1. - STEP * 3.2);
             if c.height < 0. {
                 c.height = 0.;
-                if c.vz < -55. {
+                if limb {
+                    c.vz = 0.;
+                    c.spin *= 0.23;
+                    c.speed = c.speed * 0.56;
+                } else if c.vz < -55. {
                     c.vz *= -0.32;
                     c.spin *= 0.5;
                     c.speed = c.speed * 0.6
