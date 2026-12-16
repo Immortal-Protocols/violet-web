@@ -133,15 +133,7 @@ export function volley(pan, alternate, cycle, opening) {
   sfx?.volley(pan, alternate, cycle, opening)
   if (ac && (opening || alternate)) {
     const now = ac.currentTime
-    const whomp = generator(
-      'sine',
-      alternate ? 139 : 183,
-      0.0001,
-      'lowpass',
-      432,
-      0.72,
-      stereo(pan * 0.34),
-    )
+    const whomp = generator('sine', alternate ? 139 : 183, 0.0001, 'lowpass', 432, 0.72, stereo(pan * 0.34))
     whomp.f.exponentialRampToValueAtTime(alternate ? 41 : 63, now + 0.063)
     whomp.gain.linearRampToValueAtTime(alternate ? 0.48 : 0.326, now + 0.004)
     whomp.gain.exponentialRampToValueAtTime(0.0001, now + (alternate ? 0.24 : 0.153))
@@ -271,5 +263,27 @@ export function collapse() {
     voice.cut.setValueAtTime(hz, t)
     voice.cut.exponentialRampToValueAtTime(53, t + length)
     voice.osc.stop(t + length + 0.02)
+  }
+}
+
+// A short rising wind and a falling cloth snap cross the stereo field.
+export function rush(side) {
+  if (!ac || stopped) return
+  const now = ac.currentTime
+  const bus = stereo(-side * 0.39)
+  bus.pan?.linearRampToValueAtTime(side * 0.55, now + 0.94)
+  for (const [start, top, vol, q] of [
+    [132, 940, 0.49, 1.6],
+    [580, 4600, 0.198, 2.2],
+  ]) {
+    const v = generator('noise', 0, 0.0001, 'bandpass', start, q, bus)
+    v.cut.exponentialRampToValueAtTime(top, now + 0.28)
+    v.cut.exponentialRampToValueAtTime(start * 1.4, now + 0.6)
+    v.cut.exponentialRampToValueAtTime(top * 0.85, now + 0.94)
+    v.gain.linearRampToValueAtTime(vol, now + 0.11)
+    v.gain.exponentialRampToValueAtTime(vol * 0.14, now + 0.51)
+    v.gain.linearRampToValueAtTime(vol, now + 0.927)
+    v.gain.exponentialRampToValueAtTime(0.0001, now + 1.1)
+    v.osc.stop(now + 1.12)
   }
 }

@@ -35,6 +35,7 @@ export const uni = {
   parade: { value: 0 },
   gust: { value: 0 },
   gale: { value: 0 },
+  squallLight: { value: new T.Vector3() },
   sun: { value: new T.Vector3() },
   ochre: { value: 0 },
   evening: { value: 0 },

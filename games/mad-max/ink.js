@@ -97,31 +97,55 @@ float occlusion(vec3 p){
  if(any(greaterThan(abs(v.xy-.5),vec2(.499))))return 1.;
  return texture(depth,vec3(v.xy,v.z-.00043));
 }
-vec3 storm(vec3 dir,vec3 skyColor){
- // Each wind column is anchored to a bearing in the desert. The turbulent
- // outer bands move slower than the bright inner wall.
- float tick=floor(time*18.)/18.;
- float y=max(dir.y,0.);
- vec3 p=dir*vec3(9.,17.,9.)+vec3(.13*tick,-.43*tick,.005*tick);
- float cloud=inkNoise(p)+.591*inkNoise(p*2.54)+.184*inkNoise(p*5.2);
- float crown=cloud*.063+y-.163+.043*sin(dir.z*5.2+tick*.31);
- float rim=smoothstep(-.013,.018,crown);
- vec3 front=mix(vec3(.944,.471,.158),vec3(.602,.216,.108),smoothstep(.005,.225,y));
- front+=.094*cloud+.055*smoothstep(.08,.178,cloud);
- vec3 lid=mix(vec3(.524,.219,.159),vec3(.312,.179,.181),smoothstep(-.38,.42,cloud));
- lid+=vec3(.244,.128,.041)*(1.-smoothstep(.015,.08,crown));
- vec3 weather=mix(front,lid,rim);
- float lane=sin(atan(dir.x,dir.z)*5.+tick*.22+y*2.24+.056*sin(y*39.+time*.82));
- float twist=inkNoise(vec3(lane*5.+tick*.76,y*91.-tick*1.22,tick*.4));
- float width=.041+2.61*pow(smoothstep(.017,.31,y),2.4)*.278;
- float field=abs(lane+twist*.072+cloud*.088)-width;
- float fringe=1.-smoothstep(.0,.075,field);
- float core=1.-smoothstep(-.11,.036,field);
- vec3 dust=mix(vec3(.82,.366,.128),vec3(.264,.121,.093),.18+.69*core);
- dust+=vec3(.12,.068,.047)*twist+vec3(.127,.061,.026)*smoothstep(.02,.148,twist);
- weather=mix(weather,dust,fringe*(1.-smoothstep(.131,.238,y)));
- weather+=vec3(.271,.119,.053)*exp(-max(y,.0)*20.);
- return mix(skyColor,weather,gale*.965);
+// The wall has a scalloped leading edge, a low hot seam and a denser
+// second bank that overtakes the first. All coordinates follow the world.
+uniform vec3 squallLight;
+vec3 storm(vec3 ray,vec3 clear){
+ float t=floor(time*18.)/18.;
+ float y=ray.y;
+ float drift=t*.038;
+ vec3 a=vec3(ray.x,0.,ray.z);
+ float mass=smoothstep(.22,.96,gale);
+ float arc=atan(ray.x,-ray.z);
+ float phi=arc*6.+drift;
+ float swell=sin(phi)+.54*sin(phi*2.-.68)+.33*sin(arc*17.-drift);
+ float head=-.005+.51*gale*gale+.043*swell;
+ float scale=1.-.51*gale;
+ vec3 q=(a+vec3(.024*t,y-.038*t,.009*t))*vec3(14.,19.,14.)*scale;
+ float fold=inkNoise(q)+.48*inkNoise(q*2.01+.21*t);
+ q+=fold*vec3(.46,.81,.29);
+ float lobe=inkNoise(q*1.48)+.48*inkNoise(q*3.3)+.25*inkNoise(q*6.68)+.096*inkNoise(q*16.);
+ float billow=lobe*.69+fold*.51;
+ float edge=y-head-.105*billow;
+ float contour=1.-smoothstep(-.006,.008,edge);
+ float soot=smoothstep(.008,.225,y+billow*.147+.033*swell);
+ float coals=smoothstep(-.32,.58,billow);
+ vec3 rust=mix(vec3(.46,.096,.043),vec3(.98,.387,.109),coals);
+ vec3 coal=mix(vec3(.106,.059,.085),vec3(.442,.133,.082),coals);
+ vec3 bank=mix(rust,coal,soot);
+ float rim=exp(-abs(edge)*48.);
+ bank+=vec3(.38,.162,.048)*rim;
+ // A second, faster curl rolls along the sand.
+ float foot=.061+.032*sin(phi*2.+.35*t)+.044*lobe+.018*inkNoise(q*4.-t*.63);
+ float seam=1.-smoothstep(.0,.068,abs(y-foot));
+ bank+=vec3(.39,.207,.086)*seam*(.39+.61*coals);
+ bank+=vec3(.061,.039,.021)*floor(6.*billow)*.24;
+ float bend=.48*y+.026*sin(y*24.+t*1.5);
+ float lane=sin(arc*4.+bend*3.2+.19*t+.8);
+ float roll=inkNoise(vec3(lane*4.-t*1.2,y*58.-t*1.78,t*.27));
+ float wall=abs(lane+.21*lobe+.058*roll)-(.078+.67*smoothstep(.022,.24,y));
+ float fringe=(1.-smoothstep(-.12,.104,wall))*smoothstep(-.03,.046,y);
+ bank=mix(bank,vec3(.139,.059,.051)+vec3(.195,.08,.038)*(roll+.36+fold),fringe*mass);
+ bank+=vec3(.52,.18,.033)*mass*exp(-abs(wall)*14.)*(.48+.8*roll);
+ if(squallLight.z>.001){
+   float x=dot(a.xz,squallLight.xy);
+   float jitter=.032*inkNoise(vec3(y*54.,12.,7.))+.009*inkNoise(vec3(y*220.,3.,1.));
+   float fork=x+.048*sin(26.*y)+jitter;
+   float streak=min(abs(fork),abs(fork+.24*(y-.13)+jitter)*1.8+.05*smoothstep(.127,.17,y));
+   bank+=squallLight.z*(vec3(.93,.62,.45)*exp(-abs(x)*5.)*(.79+billow)+vec3(1.,.91,.72)*exp(-streak*382.)*smoothstep(.022,.066,y));
+ }
+ clear=mix(clear,vec3(.48,.126,.064),gale*.37);
+ return mix(clear,bank,smoothstep(.0,.26,gale)*max(contour,.55*exp(-max(edge,0.)*15.)));
 }
 vec3 sky(vec3 dir){
  float u=clamp(dir.y,0.,1.);
@@ -320,6 +344,7 @@ void main(){
    if(k==31||k==28||k==39)c=vec3(1.,.951,.792);
    if(k>=36&&k<=42)c=base*1.1;
    if(k==40||k==41||k==42){ c=base*1.18;tag=.89; }
+   if(k==77){tag=.721;c=base*(.91+.29*lit)+.035*grain+vec3(.028,.019,.018);}
    if(k==70)c=base*(.72+.33*lit)+grain*.031;
    if(ochre>.001&&k<40&&k!=28&&k!=31){
      float rim=pow(1.-abs(dot(n,eye)),2.)*smoothstep(-.13,.59,dot(n,sun));
@@ -370,10 +395,33 @@ void main(){
    c=mix(c,cloud,gust*(wind*(.59*smoothstep(9.,55.,d)+.39*layer*smoothstep(4.,28.,d))+.29*scud*(1.-parade)));
  }
  if(gale>.001){
-    c=mix(c,c*vec3(1.05,.819,.666),gale*.64);
-    c=mix(c,vec3(.957,.446,.167),gale*smoothstep(23.,119.,d)*.719);
+    float inside=smoothstep(.49,.94,gale);
+    float forwardDist=length(pos.xz-centre.xz);
+    float distanceWash=smoothstep(mix(89.,12.,inside),mix(260.,67.,inside),forwardDist);
+    float front=inside*(.67+.33*smoothstep(.0,27.,forwardDist));
+    vec3 windPos=pos*vec3(.056,.47,.19)+vec3(-1.44,.076,.39)*time;
+    float roll=inkNoise(windPos)+.53*inkNoise(windPos*2.37);
+    float ridge=smoothstep(31.,145.,forwardDist);
+    vec3 veil=mix(vec3(.66,.239,.098),vec3(.72,.271,.102),ridge)+vec3(.212,.117,.048)*roll;
+    if(ridge>.01){
+     float updraft=inkNoise(pos*.068+vec3(-time*.81,-time*.67,.0));
+     veil+=vec3(.23,.116,.058)*ridge*(updraft+.46*inkNoise(pos*.31+time*.78));
+    }
+    vec3 shadeColor=(k==63||k==76)?vec3(.56,.295,.228):vec3(.97,.716,.585);
+    c=mix(c,c*shadeColor+vec3(.077,.013,.009),front);
+    float streak=inkNoise(vec3(pos.x*.153-time*4.7,pos.y*1.41,pos.z*.74+time*.6+.057*pos.x));
+    float sandJet=front*smoothstep(.12,.57,streak+.3*roll)*(1.-smoothstep(0.,3.,pos.y));
+    c+=vec3(.344,.164,.066)*sandJet;
+    c=mix(c,veil,clamp(gale*distanceWash*.96+front*(.079+.15*roll),0.,1.));
+    float curtain=smoothstep(19.,94.,forwardDist)*inside;
+    if(curtain>.002){
+      vec3 flow=pos*vec3(.058,.24,.11)+vec3(-.93,.136,.42)*time;
+      float drift=inkNoise(flow)+.51*inkNoise(flow*2.33)+.28*inkNoise(flow*5.1);
+      vec3 bank=mix(vec3(.34,.108,.057),vec3(.98,.426,.127),.64+.51*drift);
+      c=mix(c,bank,curtain*(.74+.22*roll));
+    }
+    c+=squallLight.z*(.28+.23*bright)*vec3(.8,.66,.56)*(.57+.43*shade);
  }
- 
  gl_FragColor=vec4(clamp(c,0.,1.),tag);
 }`
 

@@ -236,28 +236,28 @@ function windGrains() {
   const mat = new T.ShaderMaterial({
     uniforms: uni,
     vertexShader: `
-    uniform vec3 centre;uniform float time,gust,parade;
+    uniform vec3 centre;uniform float time,gust,parade,gale;
     attribute vec4 seed;
     varying float tint;
     void main(){
       float a=fract(seed.x+time*(.18+.19*seed.z));
       float drift=sin(13.*a+seed.w*29.);
-      vec3 p=vec3(74.*a-37.,seed.y*seed.y*9.+.46*drift+.29,seed.z*64.-31.+a*6.);
+      vec3 p=vec3(74.*a-37.,seed.y*seed.y*(9.+7.*gale)+.46*drift+.29,seed.z*64.-31.+a*6.);
       float run=smoothstep(.0,.2,a)*(1.-smoothstep(.8,1.,a));
-      float radius=(.008+.021*seed.w)*run*smoothstep(.1,.55,gust+.18*parade);
+      float radius=(.008+.021*seed.w)*run*smoothstep(.1,.55,max(gust,gale)+.18*parade);
       tint=seed.w;
-      p+=position*vec3(5.+8.*seed.w,1.,1.)*radius;
+      p+=position*vec3(5.+8.*seed.w+9.*gale,1.,1.)*radius;
       p.y+=radius*position.x*drift;
       gl_Position=projectionMatrix*viewMatrix*vec4(centre+p,1.);
     }`,
     fragmentShader: `
-    uniform float twilight,ochre;
+    uniform float twilight,ochre,gale;
     varying float tint;
     void main(){
       vec3 sand=mix(vec3(.773,.469,.242),vec3(1.,.873,.633),tint);
       sand=mix(sand,vec3(.684,.583,.437)+tint*.29,ochre);
       sand=mix(sand,vec3(.107,.239,.363)+tint*.19,twilight);
-      gl_FragColor=vec4(sand,.98);
+      sand=mix(sand,mix(vec3(.291,.087,.037),vec3(1.,.724,.341),tint),gale);gl_FragColor=vec4(sand,.98);
     }`,
   })
   const m = new T.Mesh(g, mat)

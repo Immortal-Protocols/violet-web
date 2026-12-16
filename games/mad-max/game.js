@@ -1,5 +1,6 @@
+import { vault } from './vault.js'
 import { crane } from './finale.js'
-import { collapse } from './audio.js'
+import { collapse, thunder } from './audio.js'
 import { procession, spindrift } from './convoy.js'
 import {
   T,
@@ -45,6 +46,7 @@ const notifyHost = (data) => {
 const dial = gauge($('health')),
   desert = sand(),
   dust = plume(),
+  leap = vault(),
   motorcade = procession(),
   driftSand = spindrift(),
   police = [],
@@ -244,6 +246,7 @@ function spawn(id, side, front, rate = 17) {
 }
 function reset(retry = false) {
   ending = -1
+  leap.reset()
   motorcade.clear()
   clearTouch()
   if (hero) release(hero)
@@ -275,6 +278,8 @@ function reset(retry = false) {
   speed = 14.5
   deploy = headStart + 2.19
   stats = {
+    vaults: 0,
+    landings: 0,
     gates: 0,
     boosts: 0,
     rebounds: 0,
@@ -365,6 +370,7 @@ function finish() {
   $('health').hidden = true
   clearTouch()
   ending = 0
+  leap.reset()
   combat.wreck(hero)
   collapse()
   $('hud').className = ''
@@ -657,10 +663,7 @@ function join(id, rush = false) {
   for (let c of police) {
     const u = c.x - hero.x,
       v = c.z - hero.z
-    if (
-      abs(u * cos(drive) + v * sin(drive) - side) < 4 &&
-      abs(u * sin(drive) - v * cos(drive) - row) < 14
-    )
+    if (abs(u * cos(drive) + v * sin(drive) - side) < 4 && abs(u * sin(drive) - v * cos(drive) - row) < 14)
       row -= 16
   }
   const c = spawn(id, side, row, rush ? 36 : 31)
@@ -832,6 +835,7 @@ function launchPack() {
   breakAt = distance + 121
 }
 function step(dt) {
+  weatherBeat(time, dt)
   time += dt
   drivePlayer(dt)
   gap = max(0, gap - dt)
@@ -874,7 +878,8 @@ function step(dt) {
   distance += max(0, progress) * dt
   if (blocked && progress < 4) sideStep = 0.4
   stopped = blocked && progress < 3 ? stopped + dt : max(0, stopped - dt * (progress < 4 ? 0.41 : 2.37))
-  combat.step(dt, time, bodies)
+  leap.step(dt, time, hero, police, camA, combat, stats)
+  combat.step(dt, time, bodies, leap.active)
   deploy -= dt
   if (
     deploy <= 0 &&
@@ -901,32 +906,46 @@ function display() {
   else if (hazard && !hazard.dead && hazard.order >= 2) cue = 'Cutoff   Break away'
   else if (charge >= 1) cue = 'Release to boost'
   else if (boost > 0.14) cue = 'Boost'
-  else if (hazard?.order === 1 && hazard.passed)
-    cue = hazard.lane === 1 ? 'Passing right' : 'Passing left'
+  else if (hazard?.order === 1 && hazard.passed) cue = hazard.lane === 1 ? 'Passing right' : 'Passing left'
   else if (time - lastRepair < 0.85) cue = 'Repaired'
   else if (recordAtLaunch && distance > recordAtLaunch && distance < recordAtLaunch + 39) cue = 'New best'
   else if (time < 4.1 && recordAtLaunch) cue = 'Best  ' + recordAtLaunch + ' m'
   else if (time > 4.1 && time < 8 && !stats.boosts) cue = 'Hold drift   Release for boost'
   label('status', cue)
   dial.update(health(), time, wound, lastRepair)
-  audioUpdate(
-    police,
-    time,
-    steer,
-    stopped,
-    stats.pressure,
-    max(storm(time), gust(time) * 0.61),
-    hero.boost,
-  )
+  audioUpdate(police, time, steer, stopped, stats.pressure, max(storm(time), gust(time) * 0.61), hero.boost)
 }
 function gust(t) {
   const u = t % 81
   const pass = (a, b) => ramp(a, a + 2.8, u) * (1 - ramp(b - 3.7, b, u))
   return 0.57 * pass(38, 48) + 0.48 * pass(61, 69)
 }
+// The first cell overtakes the vehicle before the first nightfall.
+// On a night start keep the cool foreground until the leading edge arrives.
 function storm(t) {
   t %= 104
-  return night ? 0 : ramp(79, 86.2, t) * (1 - ramp(91, 98.8, t))
+  return ramp(8, 17.8, t) * (1 - ramp(23.3, 30.6, t)) + ramp(79, 86.2, t) * (1 - ramp(91, 98.8, t))
+}
+const lightning = [15.78, 18.51, 22.16, 25.22, 84.92, 88.65, 92.37]
+const quietSky = matchMedia('(prefers-reduced-motion: reduce)')
+function weatherBeat(t, dt) {
+  const u = t % 104
+  for (const flash of lightning)
+    if (u < flash + 0.32 && u + dt >= flash + 0.32) thunder(Math.sin(flash * 3), 0.44)
+}
+function skyFlash() {
+  const u = time % 104
+  uni.squallLight.value.set(0, 0, 0)
+  for (const flash of lightning) {
+    const age = u - flash
+    if (age < 0 || age > 0.76) continue
+    const a = (flash * 4.1) % PI
+    uni.squallLight.value.set(
+      cos(a),
+      sin(a),
+      (quietSky.matches ? 0.16 : 0.86) * ramp(0, 0.045, age) * exp(-6 * age),
+    )
+  }
 }
 // Look a fraction of a second ahead, giving a closing flanker room before it
 // reaches the player. Count a tractor and its trailer as a single vehicle.
@@ -979,10 +998,7 @@ function fitShowroom() {
   camera.clearViewOffset()
   camera.updateMatrixWorld()
   hero.root.updateMatrixWorld(true)
-  const viewProjection = new T.Matrix4().multiplyMatrices(
-    camera.projectionMatrix,
-    camera.matrixWorldInverse,
-  )
+  const viewProjection = new T.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
   const v = new T.Vector3(),
     clip = new T.Matrix4()
   let left = Infinity,
@@ -1019,7 +1035,12 @@ function view(dt) {
   const rear = h.rear ? 1 : 0
   const aspect = clamp(0.53 / camera.aspect, 0.96, 1.44)
   const reach = zoom * (1 - 0.55 * ramp(0.64, 1.6, camera.aspect))
-  const focal = intro ? 61 : 59.8 + 6.2 * reach + 1.85 * driveKick + 2.25 * (1 - ramp(0, 0.84, time))
+  const accent = quietSky.matches
+    ? 0
+    : ramp(-0.48, 0.25, leap.active?.phase ?? -1) * (1 - ramp(0.56, 1, leap.active?.phase ?? -1))
+  const focal = intro
+    ? 61
+    : 59.8 - accent * (rear ? 6.2 : 3.6) + 6.2 * reach + 1.85 * driveKick + 2.25 * (1 - ramp(0, 0.84, time))
   if (camera.fov !== focal) {
     camera.fov = focal
     camera.updateProjectionMatrix()
@@ -1045,23 +1066,22 @@ function view(dt) {
       cz = h.z + side * sn,
       y = alt + elevation
     camera.position.set(cx - sn * len, y, cz + cs * len)
-    camera.lookAt(cx, y - Math.tan(pitch) * len, cz)
+    camera.lookAt(cx, y - Math.tan(pitch - 0.092 * storm(time) - 0.032 * accent) * len, cz)
   }
   if (ending >= 0) crane(h, camA, ending)
   uni.centre.value.set(h.x, 0, h.z)
   const phase = time % 104
   const dark = night ? 1 : ramp(31.3, 39.7, phase) * (1 - ramp(66, 76, phase))
   uni.gale.value = storm(time)
+  skyFlash()
   uni.parade.value = intro ? 1 : 0
   uni.gust.value = intro ? 0 : gust(time)
   // Carry the chalk light over the first few seconds of driving.
   uni.ochre.value = night ? 0 : 1 - ramp(0.18, 4.25, time)
-  uni.twilight.value = dark
+  uni.twilight.value = dark * (1 - 0.68 * uni.gale.value)
   uni.evening.value = ramp(6, 15, phase) * (1 - ramp(72, 82, phase))
   let bearing = mix(2.61, -0.102, cut)
-  uni.sun.value
-    .set(sin(bearing), 0.088 + 0.039 * cut + 0.046 * sin(time * 0.139), -cos(bearing))
-    .normalize()
+  uni.sun.value.set(sin(bearing), 0.088 + 0.039 * cut + 0.046 * sin(time * 0.139), -cos(bearing)).normalize()
   uni.stageFire.value.w = 0
   let i = 0,
     all = [h, ...(intro ? motorcade.pack : police)],
@@ -1091,7 +1111,8 @@ function view(dt) {
   uni.vehicles.value = i
   desert(h, wheels, !intro)
   dust(h, wheels.slice(1), dt, abs(steer), !intro && ending < 0)
-  driftSand(h, all, t, intro, uni.gust.value)
+  driftSand(h, all, t, intro, max(uni.gust.value, 0.84 * uni.gale.value))
+  leap.draw(time)
   hit = combat.draw(dt, !intro && ending < 0, ending)
   draw(h.x, h.z, t, hit, mode === 'play' ? dial : null)
 }
@@ -1108,8 +1129,7 @@ function stopClock() {
 }
 function wake(redraw = false) {
   if (redraw) paint = true
-  if (!raf && !document.hidden && !offscreen && !lost && mode !== 'load')
-    raf = requestAnimationFrame(frame)
+  if (!raf && !document.hidden && !offscreen && !lost && mode !== 'load') raf = requestAnimationFrame(frame)
 }
 // Fixed simulation cadence keeps arcs and tyre slip identical across refresh rates.
 function frame(now) {
@@ -1159,6 +1179,7 @@ reset()
 if (DEBUG) {
   if (location.hash === '#capture') window.manual = true
   window.md = {
+    leap,
     musicReady,
     audioInfo,
     get hero() {

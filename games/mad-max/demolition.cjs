@@ -150,7 +150,7 @@ const controls = require('./controls.cjs')
           panels = Math.max(panels, count('Torn metal'))
           rider += m.police.filter((c) => c.riderOut && !c.rider.g.visible).length
           check(wheel <= 64 && count('Torn metal') + count('Loose wheel') <= 64, 'Fragment budget')
-          check(!m.uni.gust.value && !m.uni.gale.value, 'Early storm')
+          check(!m.uni.gust.value && (m.state.time >= 8 || !m.uni.gale.value), 'Early storm')
         }
         const all = [m.hero, ...m.police].flatMap((c) => (c.rear ? [c, c.rear] : [c]))
         for (let j = 0; j < all.length; j++)
@@ -159,8 +159,7 @@ const controls = require('./controls.cjs')
               b = all[k],
               A = a.owner || a,
               B = b.owner || b
-            if (A === B || (A.dead && A.clearance > B.height) || (B.dead && B.clearance > A.height))
-              continue
+            if (A === B || (A.dead && A.clearance > B.height) || (B.dead && B.clearance > A.height)) continue
             const d = depth(a, b)
             if (d > 0) {
               near++

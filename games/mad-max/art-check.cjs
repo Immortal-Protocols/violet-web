@@ -58,8 +58,7 @@ const controls = require('./controls.cjs')
       if (md.hero.wheels[0].m.rotation.x === before) throw Error('Static front wheel')
       const sky = document.getElementById('sky')
       sky.click()
-      if (md.uni.ochre.value !== 0 || md.uni.twilight.value !== 1)
-        throw Error('Night run lighting changed')
+      if (md.uni.ochre.value !== 0 || md.uni.twilight.value !== 1) throw Error('Night run lighting changed')
       sky.click()
       md.select(0)
       const clouds = md.scene.getObjectByName('Blast plumes')
@@ -74,7 +73,9 @@ const controls = require('./controls.cjs')
       const flashes = new Set()
       let peak = 0,
         streaks = 0
-      let skyAtFive
+      let skyAtFive,
+        airborne = false,
+        flash = false
       for (let tick = 0; tick < 120 * 9; tick++) {
         if (keys.has(tick)) keys.get(tick) ? md.press(keys.get(tick)) : md.lift()
         md.advance()
@@ -88,8 +89,7 @@ const controls = require('./controls.cjs')
           (md.police.length !== 5 ||
             md.police.some(
               (c) =>
-                (c.x - md.hero.x) * Math.sin(md.state.drive) -
-                  (c.z - md.hero.z) * Math.cos(md.state.drive) >
+                (c.x - md.hero.x) * Math.sin(md.state.drive) - (c.z - md.hero.z) * Math.cos(md.state.drive) >
                 -12,
             ))
         )
@@ -97,6 +97,16 @@ const controls = require('./controls.cjs')
         if (tick === 599) skyAtFive = md.uni.ochre.value
         if (tick % 2 === 0) {
           md.view(1 / 60)
+          if (tick < 8 * 120 && (md.uni.gale.value || md.scene.getObjectByName('Windborne grit').visible))
+            throw Error('Opening obscured')
+          const rider = md.leap.root
+          if (
+            rider.visible &&
+            md.leap.active.phase > 0.25 &&
+            md.leap.active.phase < 0.72 &&
+            rider.position.y > 6
+          )
+            airborne = true
           md.scene.traverseVisible((part) => {
             if (part.name === 'Flash') flashes.add(part.geometry.uuid)
           })
@@ -109,8 +119,17 @@ const controls = require('./controls.cjs')
       }
       for (let i = 0; i < 120 * 2; i++) md.advance()
       md.view(1 / 60)
-      if (md.scene.getObjectByName('Windborne grit').visible || md.uni.gust.value || md.uni.gale.value)
-        throw Error('Wind obscuring the opening')
+      if (!airborne || !md.state.stats.landings) throw Error('No completed vault')
+      if (!(md.uni.gale.value > 0.1 && md.uni.gale.value < 0.45)) throw Error('Storm not approaching')
+      for (let i = 0; i < 120 * 8; i++) {
+        md.advance()
+        if (i % 8 === 0) {
+          md.view(1 / 15)
+          flash ||= md.uni.squallLight.value.z > 0.03
+        }
+      }
+      if (!flash || md.uni.gale.value < 0.95 || !md.scene.getObjectByName('Windborne grit').visible)
+        throw Error('Storm did not arrive')
       if (md.gust(43) < 0.4 || md.storm(88) < 0.9) throw Error('Missing late weather')
       const metres = md.state.distance
       md.finish()
@@ -140,7 +159,13 @@ const controls = require('./controls.cjs')
       md.advance()
       if (md.police.length !== 5) throw Error('Missing pursuit on retry')
       md.select(0)
-      if (clouds.visible || trails.visible || md.uni.afterglow.value.w)
+      if (
+        clouds.visible ||
+        trails.visible ||
+        md.uni.afterglow.value.w ||
+        md.leap.root.visible ||
+        md.uni.gale.value
+      )
         throw Error('Effects remained after reset')
       return {
         vehicles: md.lineup.length,

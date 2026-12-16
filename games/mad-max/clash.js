@@ -375,11 +375,7 @@ export function clash(h, pack, wear) {
           worst = max(worst, q.depth)
           if (pass) separate(A, B, q, 1 / mass(A), 1 / mass(B))
           else if (
-            B.dead
-              ? carom(a, b, q)
-              : A.dead
-                ? carom(b, a, { ...q, nx: -q.nx, nz: -q.nz })
-                : collide(a, b, q)
+            B.dead ? carom(a, b, q) : A.dead ? carom(b, a, { ...q, nx: -q.nx, nz: -q.nz }) : collide(a, b, q)
           )
             blocked = true
         }
@@ -412,8 +408,7 @@ export function clash(h, pack, wear) {
       }
       c.rise = energy > 2.16 ? energy * 0.29 : 0
       c.angular *= exp(-dt * 2.38)
-      if (age > 0.76 && abs(c.angular) < 3.1)
-        c.angular += dt * (Math.round(c.bank / PI) * PI - c.bank) * 22
+      if (age > 0.76 && abs(c.angular) < 3.1) c.angular += dt * (Math.round(c.bank / PI) * PI - c.bank) * 22
     }
     c.clearance = c.lift - floor
     c.spin *= exp(-dt * (c.lift > floor + 0.1 ? 0.55 : 1.85))
@@ -438,7 +433,19 @@ export function clash(h, pack, wear) {
       burst(c.x, c.y + 1.14, c.z, 23, c.dx, c.dz)
     }
   }
-  function step(dt, time, bodies) {
+  function landing(c, x, y, z, side) {
+    if (!c) {
+      fx.erupt(x, y + 0.31, z, 0, 0, 0.74)
+      burst(x, y + 0.26, z, 15, 0, 0)
+      bodyHit(side)
+      return
+    }
+    damage(c, c.limit + 1, x, y, z, side)
+    fx.erupt(x, y + 0.38, z, c.dx, c.dz, 1.11)
+    c.boom = 0.095
+    shake = max(shake, 0.18)
+  }
+  function step(dt, time, bodies, leap) {
     shake *= exp(-13 * dt)
     let best = null,
       range = 27,
@@ -454,7 +461,7 @@ export function clash(h, pack, wear) {
       // Let the convoy reach the visible flanks before the rider responds.
       const merit = d + (c.left ? 24 : 0) + (front < -9 ? 26 : 0) - (s.lock === c ? 4 : 0)
       if (front < -11 || d > 23 || (c.order === 1 && front < 0)) continue
-      if (merit < range) {
+      if (leap?.b !== c && leap?.a !== c && merit < range) {
         best = c
         range = merit
       }
@@ -620,5 +627,5 @@ export function clash(h, pack, wear) {
     fire.draw()
     return shake
   }
-  return { draw, step, reset, wreck, fallout, tumble, solve }
+  return { draw, step, reset, wreck, fallout, tumble, solve, landing }
 }
