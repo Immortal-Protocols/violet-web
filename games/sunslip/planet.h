@@ -594,8 +594,15 @@ static void course(void){
   }
   if(z>0&&narrows(z)>.77f&&rand01(id+84)<.15f){
    V a=ground(wall(z,-1)-23,z),b=ground(wall(z,1)+20,z);
-   V m=between(a,b,.27f+.48f*rand01(id));m.y+=32+rand01(id)*22;m.z+=17;
-   spine(a,m,16,8,id,absf(z-cam.z),0);spine(b,between(m,a,.08f),12,9,id+56,absf(z-cam.z),0);
+   // Carry the span on shoulders outside the walls. A low diagonal
+   // from the ground could clip the chase camera on the inside bend.
+   float h=max(max(a.y,b.y),terrain(channel(z),z))+39;
+   V left=v(a.x+6,h,z),right=v(b.x-6,h+3,z);
+   V m=between(left,right,.27f+.48f*rand01(id));
+   m.y+=18+rand01(id)*22;m.z+=17;
+   float d=absf(z-cam.z);
+   spine(a,left,16,13,id+17,d,0);spine(b,right,14,11,id+42,d,0);
+   spine(left,m,14,8,id,d,0);spine(right,between(m,left,.08f),12,9,id+56,d,0);
   }else{
    float radius=6+rand01(id+6)*9;
    float setback=z<0?3:radius*1.13f+6;
