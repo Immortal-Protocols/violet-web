@@ -37,11 +37,16 @@ export function highmoon(host) {
   }
   const resizeObs=new ResizeObserver(resize)
   function resetInputs(){keys.clear();down=0;drag=null}
+  function flipSound(){
+    on=!on;sound.enable(on);save()
+    if(on){sound.unlock();sound.cue('click');if(scene()==='play')sound.wind(.118)}
+    painted=-1e5
+    window.violetSound?.sync()
+  }
   function handle(k){
     if(!ready||!k||k==='run')return
     if(k===6){
-      on=!on;sound.enable(on);save()
-      if(on){sound.unlock();sound.cue('click');if(scene()==='play')sound.wind(.118)}
+      flipSound()
     }else{
       resetInputs()
       if([1,5,9,10,11,12].includes(k)||k>=20||(k===2&&scene()==='pause'))sound.unlock()
@@ -177,7 +182,7 @@ export function highmoon(host) {
       canvas.setAttribute('aria-label','WebAssembly is required to run High Moon.')
       c.fillStyle='#fff';c.fillText('High Moon needs WebAssembly',18,h/2)
     })
-    restore();resizeObs.observe(frame);resize()
+    restore();window.violetSound?.bind(()=>on,flipSound);resizeObs.observe(frame);resize()
     window.addEventListener('keydown',key);window.addEventListener('keyup',key);window.addEventListener('blur',blur)
     document.addEventListener('visibilitychange',visibility);window.addEventListener('violet-visibility',visibility)
     visibility()

@@ -2117,3 +2117,17 @@ fn cabins_have_cover_and_their_entrances_are_reachable_from_both_sides() {
         }
     }
 }
+
+#[test]
+fn sound_in_play_is_on_by_default_and_remembers_taps() {
+    let mut g = Game::new(Save::default(), 748);
+    g.scene = Scene::Play;
+    assert!(g.save.audio);
+    let speaker = V(66., if cfg!(target_os = "macos") { 185. } else { 231. });
+    g.down(speaker);
+    g.up(speaker);
+    assert!(!g.save.audio && g.dirty && g.scene == Scene::Play);
+    g.down(speaker);
+    g.up(speaker);
+    assert!(g.save.audio && g.scene == Scene::Play);
+}

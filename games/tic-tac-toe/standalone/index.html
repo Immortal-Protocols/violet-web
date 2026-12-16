@@ -81,12 +81,329 @@ fp-segmented button[aria-pressed=true] { background: white }
 </head>
 <body>
   <main class="os-screen os-in-app"><div class="os-app" data-app="tictactoe"></div></main>
-  <script type="module">var O=document.querySelector(".os-app"),F=O.parentElement;function Q(){let t=Math.min(innerWidth/360,innerHeight/800);F.style.transform="scale("+t+")"}addEventListener("resize",Q);Q();customElements.define("fp-sheet",class extends HTMLElement{show(){this.setAttribute("open","")}hide(){this.removeAttribute("open")}});customElements.define("fp-button",class extends HTMLElement{connectedCallback(){this.setAttribute("role","button"),this.tabIndex=0,this.onkeydown=t=>{(t.key===" "||t.key==="Enter")&&(t.preventDefault(),this.click())}}});customElements.define("fp-segmented",class extends HTMLElement{static observedAttributes=["value"];connectedCallback(){let t=this.getAttribute("options").split(",");this.replaceChildren(...t.map((e,a)=>{let s=document.createElement("button");return s.textContent=e,s.onclick=()=>{this.setAttribute("value",e),this.dispatchEvent(new CustomEvent("change",{detail:{index:a}}))},s})),this.attributeChangedCallback()}attributeChangedCallback(){for(let t of this.children)t.setAttribute("aria-pressed",t.textContent===this.getAttribute("value"))}});var D="violet."+O.dataset.app,x={};try{x=JSON.parse(localStorage.getItem(D))||{}}catch{}var I={settings:x,set(t,e){x[t]=e;try{localStorage.setItem(D,JSON.stringify(x))}catch{}}};function N(t){let e=t(O,I);e?.onOpen?.(),addEventListener("pagehide",()=>e?.onClose?.()),addEventListener("pageshow",a=>{a.persisted&&e?.onOpen?.()})}var $=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]],R=t=>$.find(([e,a,s])=>t[e]&&t[e]===t[a]&&t[e]===t[s]);function j(t){let e=t.flatMap((f,h)=>f?[]:[h]);for(let f of["O","X"])for(let h of e){let c=t.slice();if(c[h]=f,R(c))return h}let a=e.filter(f=>!(f%2)&&f!==4);if(!t[4]&&Math.random()<.76)return 4;let s=a.length?a:e;return s[Math.floor(Math.random()*s.length)]}function q(t,e=""){return'<svg class="vg-pen '+e+'" viewBox="0 0 100 100" aria-hidden="true">'+t.map((a,s)=>'<g style="--delay:'+s*108+'ms"><path pathLength="1" d="'+a+'"/></g>').join("")+"</svg>"}var V=q(["M34 4 C33 19 33.7 26 33 46 Q32 83 33 97","M67 3 C66 12 66.6 54 66.9 72 L67 96","M3 34 Q25 32 50 33 T96 33","M4 68 C21 66 45 66 62 66 L97 65"],"vg-rules"),S={X:q(["M21 21 Q36 31 80 81","M78 18 Q45 53 19 78"]),O:q(["M57 18 C21 9 5 69 37 81 C76 97 101 28 53 20 Q48 19 42 21"])};function z(t){let e=c=>parent.postMessage({type:"violet:game",...c},"*"),a,s,f=c=>{c.source===parent&&c.data?.pencilReady&&s?.()};async function h(c){let r=[...c.querySelectorAll("path")];if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;for(let o of r)o.style.strokeDasharray="1",o.style.strokeDashoffset="1",o.style.visibility="hidden";let d=!1,p=0,m,k=new Promise(o=>{s=o}),y=setTimeout(()=>s?.(),2600);if(window.addEventListener("message",f),a=()=>{d=!0,s?.(),cancelAnimationFrame(p),m?.(),e({done:!0})},e({check:!0}),parent!==window&&await k,window.removeEventListener("message",f),clearTimeout(y),s=null,d)return;let v=t.closest(".os-screen")?.getBoundingClientRect()||{left:0,top:0,width:360,height:800},M=r.map(o=>{let n=o.getScreenCTM(),i=o.getTotalLength();return l=>{let u=o.getPointAtLength(l*i).matrixTransform(n);return[(u.x-v.left)*360/v.width,(u.y-v.top)*800/v.height]}});function w(o,n){return new Promise(i=>{m=i;let l=0,u=0;function g(C){if(!t.isConnected||t.hidden){a();return}l&&(u+=Math.min(55,C-l)),l=C;let b=Math.min(1,u/o);n(b*b*(3-2*b)),u>=o?i():p=requestAnimationFrame(g)}p=requestAnimationFrame(g)})}for(let o=0;o<r.length&&!d;o++){let n=M[o](0),i=o&&M[o-1](1);if(await w(o?137:246,l=>e({travel:o?1:l,lift:.34*Math.sin(l*Math.PI),point:o?n.map((u,g)=>i[g]+(u-i[g])*l):n})),d)break;await w(r.length===2?206:c.classList.contains("vg-win")?493:472,l=>{let u=r[o];u.style.visibility="visible",u.style.strokeDashoffset=1-l,e({point:M[o](l),travel:1,lift:0})})}d||(a=null,e({done:!0}))}return{write:h,stop:()=>a?.()}}function B(t){t.innerHTML=`<section class="vg"><h2>Tic-tac-toe</h2>
-  <div class="vg-score"><div>${S.X}<output>0</output></div><div>${S.O}<output>0</output></div></div>
-  <div class="vg-board">${V}${Array.from({length:9},(n,i)=>'<button data-cell="'+i+'"></button>').join("")}</div>
+  <script data-violet-sound="tic-tac-toe" data-dock=".os-app" data-ink="dark">
+// Inlined once per standalone game, before the game installs its input listeners.
+;(() => {
+  const script = document.currentScript
+  const id = script.dataset.violetSound
+  const key = 'violet.audio.' + id
+  let preference
+  try {
+    preference = localStorage.getItem(key)
+  } catch {}
+  let enabled = preference !== 'off'
+  let native, host, button, speaker, waves, slash
+  const outputs = new Map()
+
+  // Route only this game's final mix. Keep clocks, transport and game-specific
+  // levels intact during a mute or an audio-context rebuild.
+  function output(context) {
+    if (!outputs.has(context)) {
+      const gain = context.createGain()
+      gain.gain.value = enabled ? 1 : 0
+      gain.connect(context.destination)
+      outputs.set(context, gain)
+      context.addEventListener('statechange', () => {
+        if (context.state === 'closed') outputs.delete(context)
+      })
+    }
+    return outputs.get(context)
+  }
+  function paint(animate) {
+    if (!button) return
+    button.setAttribute('aria-pressed', String(enabled))
+    button.title = enabled ? 'Mute sound (M)' : 'Turn sound on (M)'
+    host.dataset.sound = enabled ? 'on' : 'off'
+    waves.hidden = !enabled
+    slash.hidden = enabled
+    if (!animate || matchMedia('(prefers-reduced-motion:reduce)').matches) return
+    speaker.animate?.(
+      [
+        { transform: 'scale(.83) rotate(-6deg)' },
+        { transform: 'scale(1.09) rotate(2deg)' },
+        { transform: 'none' },
+      ],
+      { duration: 190, easing: 'ease-out' },
+    )
+    const mark = enabled ? waves : slash
+    mark.animate?.(
+      enabled
+        ? [
+            { transform: 'translateX(-4px)', opacity: 0 },
+            { transform: 'none', opacity: 1 },
+          ]
+        : [{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0)' }],
+      { duration: 170, easing: 'ease-out' },
+    )
+  }
+  function set(on, remember = true) {
+    if (enabled === on) return
+    enabled = on
+    if (remember) {
+      preference = enabled ? 'on' : 'off'
+      try {
+        localStorage.setItem(key, preference)
+      } catch {}
+    }
+    for (const [context, bus] of outputs) {
+      const now = context.currentTime
+      bus.gain.cancelScheduledValues(now)
+      if (context.state !== 'running') {
+        bus.gain.value = enabled ? 1 : 0
+        continue
+      }
+      bus.gain.setValueAtTime(bus.gain.value, now)
+      bus.gain.linearRampToValueAtTime(enabled ? 1 : 0, now + 0.014)
+    }
+    paint(remember)
+  }
+  function sync() {
+    if (native) set(!!native.read())
+  }
+  function bind(read, flip) {
+    native = { read, flip }
+    if (preference && enabled !== !!read()) flip()
+    set(!!read(), false)
+  }
+  function toggle() {
+    if (native) {
+      native.flip()
+      sync()
+    } else set(!enabled)
+  }
+  window.violetSound = {
+    output,
+    bind,
+    sync,
+    get enabled() {
+      return enabled
+    },
+  }
+
+  // The host isolates the little ink stamps from game canvas and button CSS.
+  // Stop just these events at capture so a tap cannot also launch or steer.
+  function guard(e) {
+    const keyboard = e.type.startsWith('key')
+    if (
+      keyboard &&
+      e.code === 'KeyM' &&
+      !e.altKey &&
+      !e.ctrlKey &&
+      !e.metaKey &&
+      !e.target?.matches?.('input,textarea,[contenteditable=true]')
+    ) {
+      e.preventDefault()
+      e.stopImmediatePropagation()
+      if (e.type === 'keydown' && !e.repeat) toggle()
+      return
+    }
+    if (host && e.target === host && (!keyboard || ['Enter', 'Space'].includes(e.code))) {
+      e.stopImmediatePropagation()
+      if (e.type === 'click') {
+        toggle()
+        if (e.detail) button.blur()
+      }
+    } else if (native && (e.type === 'click' || e.type === 'pointerup' || e.type === 'keyup')) {
+      requestAnimationFrame(sync)
+    }
+  }
+  for (const type of [
+    'pointerdown',
+    'pointerup',
+    'pointercancel',
+    'pointermove',
+    'touchstart',
+    'touchend',
+    'touchcancel',
+    'touchmove',
+    'mousedown',
+    'mouseup',
+    'click',
+    'dblclick',
+    'keydown',
+    'keyup',
+  ])
+    addEventListener(type, guard, { capture: true, passive: !type.startsWith('key') })
+
+  // Pencil marks at 32 x 28. Uneven edges are intentional. Stamps use
+  // distinct layers so the cone stays put while the waves come in.
+  const cone = [
+    '           .##',
+    '          ###@',
+    '         ###.#',
+    '        ##. .#',
+    '       ##   ##',
+    '      ##    ##',
+    '     ##     .#',
+    ' ####@      .#',
+    '#####       ##',
+    '##  #       ##',
+    '#.  #       .#',
+    '##  @.      ##',
+    '##  ##       #',
+    '##  .#       #',
+    '.####@       #',
+    '  ####@     ##',
+    '      ##    ##',
+    '       ##   .#',
+    '        ##   #',
+    '         ##. #',
+    '          ##@#',
+    '           ###',
+    '            #.',
+  ]
+  const echo = [
+    '      ##',
+    '      .##',
+    '        ##',
+    '         ##',
+    '##.      .#',
+    ' ##       ##',
+    '  ##      ##',
+    '  .#       #',
+    '   ##      #',
+    '   ##      ##',
+    '   .#      ##',
+    '   ##      #',
+    '   ##      #',
+    '  .#      ##',
+    '  ##      ##',
+    ' .##     .#',
+    ' ##      ##',
+    ' .      ##',
+    '       ##',
+    '      .#',
+  ]
+  function stamp(rows, x, y) {
+    const c = document.createElement('canvas')
+    c.width = 32
+    c.height = 28
+    const pen = c.getContext('2d')
+    pen.fillStyle = script.dataset.ink === 'dark' ? '#221e1b' : '#fffdf4'
+    rows.forEach((row, j) =>
+      [...row].forEach((mark, i) => {
+        if (mark === ' ') return
+        pen.globalAlpha = mark === '.' ? 0.44 : mark === '@' ? 0.77 : 1
+        pen.fillRect(x + i, y + j, 1, 1)
+      }),
+    )
+    button.append(c)
+    return c
+  }
+  function mount() {
+    const dock = script.dataset.dock
+    const frame = dock && document.querySelector(dock)
+    const root = document.createElement('violet-speaker')
+    host = root
+    root.id = 'violet-sound'
+    const shadow = root.attachShadow({ mode: 'open' })
+    const style = document.createElement('style')
+    style.textContent = `
+    :host{display:block;position:fixed;z-index:2147483600;width:44px;height:44px;pointer-events:auto;
+      user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+    button{display:grid;place-items:center;width:100%;height:100%;padding:0;margin:0;appearance:none;border:0;
+      background:transparent;cursor:pointer;touch-action:manipulation;outline-offset:-3px;outline-color:currentColor;
+      color:${script.dataset.ink === 'dark' ? '#302820' : '#fff'}}
+    canvas{pointer-events:none;grid-area:1/1;display:block;width:var(--speaker-width,27px);height:auto;
+      filter:${script.dataset.ink === 'dark' ? 'drop-shadow(0 0 1px #fff) drop-shadow(0 1px 1px #fffd)' : 'drop-shadow(0 1px 1px #180e08ee) drop-shadow(0 0 2px #1a0d08bb)'}}
+    canvas[hidden],button[data-raster=true] canvas{display:none}
+    button[data-raster=true]{cursor:pointer}
+    button:active{transform:scale(.91)}
+    `
+    button = document.createElement('button')
+    button.type = 'button'
+    button.setAttribute('aria-label', 'Sound')
+    shadow.append(style, button)
+    speaker = stamp(cone, 2, 2)
+    waves = stamp(echo, 18, 4)
+    slash = stamp(
+      [
+        '##       ##',
+        ' ##     ##',
+        '  ##   ##',
+        '   ## ##',
+        '    ###',
+        '    ###',
+        '   #####',
+        '  ##  ###',
+        ' ##    ##',
+        '##      ##',
+      ],
+      18,
+      9,
+    )
+    for (const c of button.children) c.setAttribute('aria-hidden', 'true')
+    paint(false)
+    const inline = id === 'mad-max' && !!frame
+    const slot = document.querySelector(script.dataset.slot || 'violet-null')
+    if (slot) {
+      slot.style.visibility = 'hidden'
+      slot.tabIndex = -1
+      slot.setAttribute('aria-hidden', 'true')
+    }
+    function locate() {
+      const parent = document.fullscreenElement || (inline ? frame : document.body)
+      if (host.parentElement !== parent) parent.append(host)
+      if (inline) return
+      const rect = (slot || frame)?.getBoundingClientRect()
+      const width = document.documentElement.clientWidth,
+        height = document.documentElement.clientHeight
+      if (id === 'violet-chess' && rect) {
+        const scale = rect.width / 360
+        const cx = rect.right - 23 * scale
+        const cy = rect.top + (frame.height >= 392 ? 18 : 10) * scale
+        root.style.left = Math.max(0, Math.min(width - 44, cx - 22)) + 'px'
+        root.style.top = Math.max(0, Math.min(height - 44, cy - 22)) + 'px'
+        // The rasterizer owns this mark so it shares the game's pixel grid.
+        button.dataset.raster = 'true'
+        return
+      }
+      const western = id === 'dead-west' || id === 'night-hunt'
+      const menu = western ? frame?.querySelector('.high-moon') : null
+      const playing = menu?.dataset.state === 'play'
+      if (menu && !root.dataset.tracking) {
+        new MutationObserver(locate).observe(menu, { attributes: true, attributeFilter: ['data-state'] })
+        root.dataset.tracking = 'true'
+      }
+      if (menu) {
+        // Night Hunt draws a physical speaker in its title raster. While
+        // riding, put the live control opposite the pause target.
+        button.dataset.raster = String(id === 'night-hunt' && !playing)
+        root.style.left = root.style.right = 'auto'
+      }
+      const left = script.dataset.left !== undefined || playing
+      const y = menu
+        ? Math.max(0, rect.height * 0.06125 - 22)
+        : id === 'chesstable'
+          ? -50
+          : +(script.dataset.top || 4)
+      const x = +(script.dataset.inset || 5)
+      const x0 = left ? rect?.left || 0 : width - (rect?.right || width)
+      const edge = left ? 'left' : 'right'
+      const start = slot ? (rect.width - 44) / 2 : x
+      const top = (rect?.top || 0) + (slot ? (rect.height - 44) / 2 : y)
+      root.style[edge] =
+        'max(env(safe-area-inset-' + edge + '),' + Math.max(0, Math.round(x0 + start)) + 'px)'
+      root.style.top = 'max(env(safe-area-inset-top),' + Math.max(0, Math.round(top)) + 'px)'
+    }
+    const resize = () => requestAnimationFrame(locate)
+    if ((frame || slot) && window.ResizeObserver) new ResizeObserver(resize).observe(slot || frame)
+    addEventListener('resize', resize)
+    addEventListener('pageshow', resize)
+    document.addEventListener('fullscreenchange', locate)
+    locate()
+  }
+  if (document.readyState === 'loading')
+    document.addEventListener('DOMContentLoaded', mount, { once: true })
+  else mount()
+})()
+</script>
+<script type="module">var O=document.querySelector(".os-app"),$=O.parentElement;function D(){let t=Math.min(innerWidth/360,innerHeight/800);$.style.transform="scale("+t+")"}addEventListener("resize",D);D();customElements.define("fp-sheet",class extends HTMLElement{show(){this.setAttribute("open","")}hide(){this.removeAttribute("open")}});customElements.define("fp-button",class extends HTMLElement{connectedCallback(){this.setAttribute("role","button"),this.tabIndex=0,this.onkeydown=t=>{(t.key===" "||t.key==="Enter")&&(t.preventDefault(),this.click())}}});customElements.define("fp-segmented",class extends HTMLElement{static observedAttributes=["value"];connectedCallback(){let t=this.getAttribute("options").split(",");this.replaceChildren(...t.map((e,a)=>{let s=document.createElement("button");return s.textContent=e,s.onclick=()=>{this.setAttribute("value",e),this.dispatchEvent(new CustomEvent("change",{detail:{index:a}}))},s})),this.attributeChangedCallback()}attributeChangedCallback(){for(let t of this.children)t.setAttribute("aria-pressed",t.textContent===this.getAttribute("value"))}});var N="violet."+O.dataset.app,k={};try{k=JSON.parse(localStorage.getItem(N))||{}}catch{}var j={settings:k,set(t,e){k[t]=e;try{localStorage.setItem(N,JSON.stringify(k))}catch{}}};function B(t){let e=t(O,j);e?.onOpen?.(),addEventListener("pagehide",()=>e?.onClose?.()),addEventListener("pageshow",a=>{a.persisted&&e?.onOpen?.()})}var h,X;function C(t,e,a,s=.07,p=0){let f=window.AudioContext||window.webkitAudioContext;if(!(!f||window.violetSound?.enabled===!1))try{h||(h=new f({latencyHint:"interactive"}),X=h.createGain(),X.connect(window.violetSound?window.violetSound.output(h):h.destination)),h.state==="suspended"&&h.resume().catch(()=>{});let i=h.currentTime+p,o=h.createGain(),l=h.createOscillator();l.type="triangle",l.frequency.setValueAtTime(t,i),l.frequency.exponentialRampToValueAtTime(e,i+a),o.gain.setValueAtTime(0,i),o.gain.linearRampToValueAtTime(s,i+.003),o.gain.exponentialRampToValueAtTime(1e-4,i+a),l.connect(o).connect(X),l.start(i),l.stop(i+a+.005)}catch{}}var z=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]],F=t=>z.find(([e,a,s])=>t[e]&&t[e]===t[a]&&t[e]===t[s]);function G(t){let e=t.flatMap((p,f)=>p?[]:[f]);for(let p of["O","X"])for(let f of e){let i=t.slice();if(i[f]=p,F(i))return f}let a=e.filter(p=>!(p%2)&&p!==4);if(!t[4]&&Math.random()<.76)return 4;let s=a.length?a:e;return s[Math.floor(Math.random()*s.length)]}function R(t,e=""){return'<svg class="vg-pen '+e+'" viewBox="0 0 100 100" aria-hidden="true">'+t.map((a,s)=>'<g style="--delay:'+s*108+'ms"><path pathLength="1" d="'+a+'"/></g>').join("")+"</svg>"}var J=R(["M34 4 C33 19 33.7 26 33 46 Q32 83 33 97","M67 3 C66 12 66.6 54 66.9 72 L67 96","M3 34 Q25 32 50 33 T96 33","M4 68 C21 66 45 66 62 66 L97 65"],"vg-rules"),H={X:R(["M21 21 Q36 31 80 81","M78 18 Q45 53 19 78"]),O:R(["M57 18 C21 9 5 69 37 81 C76 97 101 28 53 20 Q48 19 42 21"])};function Y(t){let e=i=>parent.postMessage({type:"violet:game",...i},"*"),a,s,p=i=>{i.source===parent&&i.data?.pencilReady&&s?.()};async function f(i){let o=[...i.querySelectorAll("path")];if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;for(let r of o)r.style.strokeDasharray="1",r.style.strokeDashoffset="1",r.style.visibility="hidden";let l=!1,m=0,g,T=new Promise(r=>{s=r}),y=setTimeout(()=>s?.(),2600);if(window.addEventListener("message",p),a=()=>{l=!0,s?.(),cancelAnimationFrame(m),g?.(),e({done:!0})},e({check:!0}),parent!==window&&await T,window.removeEventListener("message",p),clearTimeout(y),s=null,l)return;let w=t.closest(".os-screen")?.getBoundingClientRect()||{left:0,top:0,width:360,height:800},M=o.map(r=>{let n=r.getScreenCTM(),c=r.getTotalLength();return u=>{let d=r.getPointAtLength(u*c).matrixTransform(n);return[(d.x-w.left)*360/w.width,(d.y-w.top)*800/w.height]}});function x(r,n){return new Promise(c=>{g=c;let u=0,d=0;function v(A){if(!t.isConnected||t.hidden){a();return}u&&(d+=Math.min(55,A-u)),u=A;let b=Math.min(1,d/r);n(b*b*(3-2*b)),d>=r?c():m=requestAnimationFrame(v)}m=requestAnimationFrame(v)})}for(let r=0;r<o.length&&!l;r++){let n=M[r](0),c=r&&M[r-1](1);if(await x(r?137:246,u=>e({travel:r?1:u,lift:.34*Math.sin(u*Math.PI),point:r?n.map((d,v)=>c[v]+(d-c[v])*u):n})),l)break;await x(o.length===2?206:i.classList.contains("vg-win")?493:472,u=>{let d=o[r];d.style.visibility="visible",d.style.strokeDashoffset=1-u,e({point:M[r](u),travel:1,lift:0})})}l||(a=null,e({done:!0}))}return{write:f,stop:()=>a?.()}}function I(t){t.innerHTML=`<section class="vg"><h2>Tic-tac-toe</h2>
+  <div class="vg-score"><div>${H.X}<output>0</output></div><div>${H.O}<output>0</output></div></div>
+  <div class="vg-board">${J}${Array.from({length:9},(n,c)=>'<button data-cell="'+c+'"></button>').join("")}</div>
   <p role="status"></p>
   <div class="vg-pick"><button>Play Violet</button><button>Two players</button></div>
-  <button class="vg-new">New round</button></section>`;let e=n=>t.querySelector(n),a=z(t),s=[...t.querySelectorAll("[data-cell]")],f=[...t.querySelectorAll(".vg-pick button")],h=[...t.querySelectorAll("output")],c,r,d=!0,p,m,k,y=0;function v(){e("[role=status]").textContent=d?r==="X"?"Your turn":"Violet\u2019s turn":r+" to play";for(let[n,i]of s.entries())i.disabled=p||m||!!c[n]||d&&r==="O",i.setAttribute("aria-label","Row "+(1+Math.floor(n/3))+", column "+(1+n%3)+", "+(c[n]||"empty"))}async function M(n){if(m||p||c[n]||n==null)return;let i=y;if(m=!0,c[n]=r,v(),e("[role=status]").textContent="Drawing "+r+"\u2026",s[n].style.setProperty("--tilt",(n*7+y*17)%15-7+"deg"),s[n].dataset.ink=r,s[n].innerHTML=S[r].replace(/ d="([^"]+)"/g,(u,g)=>' d="'+g.replace(/\d+/g,(C,b)=>(Number(C)+Math.sin(n*6.97+y*3.2+b)*3.7).toFixed(1))+'"'),await a.write(s[n].firstChild),i!==y)return;let l=R(c);if(m=!1,p=!!l||c.every(Boolean),p||(r=r==="X"?"O":"X"),v(),l){let u=h[r==="X"?0:1];u.value=String(Number(u.value)+1),e("[role=status]").textContent=d?r==="X"?"You win!":"Violet wins!":r+" wins!";let[g,,C]=l,b=P=>[P%3*100+50,Math.floor(P/3)*100+50],[A,E]=b(g),[T,L]=b(C),X=(T-A)*.16,H=(L-E)*.16;e(".vg-board").insertAdjacentHTML("beforeend",'<svg class="vg-win" viewBox="0 0 300 300" aria-hidden="true"><path pathLength="1" d="M'+(A-X)+" "+(E-H)+" Q"+((A+T)/2-3)+" "+((E+L)/2+4)+" "+(T+X)+" "+(L+H)+'"/></svg>'),await a.write(e(".vg-win"))}else p?e("[role=status]").textContent="A draw.":d&&r==="O"&&(k=setTimeout(()=>M(j(c)),360))}function w(){clearTimeout(k),a.stop(),c=Array(9).fill(""),p=m=!1,r="X",y++,e(".vg-win")?.remove(),s.forEach(n=>n.replaceChildren()),f.forEach((n,i)=>n.setAttribute("aria-pressed",d===(i===0))),v()}s.forEach((n,i)=>n.onclick=()=>M(i)),f.forEach((n,i)=>n.onclick=()=>{d!==(i===0)&&(d=i===0,h.forEach(l=>l.value="0"),w())}),e(".vg-new").onclick=w;function o(){parent.postMessage({type:"violet:nib",mode:"game"},"*")}return w(),o(),{onOpen:o,onClose(){m||!p&&r==="O"?w():a.stop()}}}N(B);
+  <button class="vg-new">New round</button></section>`;let e=n=>t.querySelector(n),a=Y(t),s=[...t.querySelectorAll("[data-cell]")],p=[...t.querySelectorAll(".vg-pick button")],f=[...t.querySelectorAll("output")],i,o,l=!0,m,g,T,y=0;function w(){e("[role=status]").textContent=l?o==="X"?"Your turn":"Violet\u2019s turn":o+" to play";for(let[n,c]of s.entries())c.disabled=m||g||!!i[n]||l&&o==="O",c.setAttribute("aria-label","Row "+(1+Math.floor(n/3))+", column "+(1+n%3)+", "+(i[n]||"empty"))}async function M(n){if(g||m||i[n]||n==null)return;let c=y;if(C(o==="X"?390:295,o==="X"?185:425,.096),o==="X"&&C(515,243,.09,.05,.077),g=!0,i[n]=o,w(),e("[role=status]").textContent="Drawing "+o+"\u2026",s[n].style.setProperty("--tilt",(n*7+y*17)%15-7+"deg"),s[n].dataset.ink=o,s[n].innerHTML=H[o].replace(/ d="([^"]+)"/g,(d,v)=>' d="'+v.replace(/\d+/g,(A,b)=>(Number(A)+Math.sin(n*6.97+y*3.2+b)*3.7).toFixed(1))+'"'),await a.write(s[n].firstChild),c!==y)return;let u=F(i);if(g=!1,m=!!u||i.every(Boolean),m||(o=o==="X"?"O":"X"),w(),u){C(493,495,.155),C(740,742,.233,.05,.091);let d=f[o==="X"?0:1];d.value=String(Number(d.value)+1),e("[role=status]").textContent=l?o==="X"?"You win!":"Violet wins!":o+" wins!";let[v,,A]=u,b=Q=>[Q%3*100+50,Math.floor(Q/3)*100+50],[E,L]=b(v),[S,q]=b(A),V=(S-E)*.16,P=(q-L)*.16;e(".vg-board").insertAdjacentHTML("beforeend",'<svg class="vg-win" viewBox="0 0 300 300" aria-hidden="true"><path pathLength="1" d="M'+(E-V)+" "+(L-P)+" Q"+((E+S)/2-3)+" "+((L+q)/2+4)+" "+(S+V)+" "+(q+P)+'"/></svg>'),await a.write(e(".vg-win"))}else m?e("[role=status]").textContent="A draw.":l&&o==="O"&&(T=setTimeout(()=>M(G(i)),360))}function x(){clearTimeout(T),a.stop(),i=Array(9).fill(""),m=g=!1,o="X",y++,e(".vg-win")?.remove(),s.forEach(n=>n.replaceChildren()),p.forEach((n,c)=>n.setAttribute("aria-pressed",l===(c===0))),w()}s.forEach((n,c)=>n.onclick=()=>M(c)),p.forEach((n,c)=>n.onclick=()=>{l!==(c===0)&&(l=c===0,f.forEach(u=>u.value="0"),x())}),e(".vg-new").onclick=x;function r(){parent.postMessage({type:"violet:nib",mode:"game"},"*")}return x(),r(),{onOpen:r,onClose(){g||!m&&o==="O"?x():a.stop()}}}B(I);
 </script>
 </body>
 </html>

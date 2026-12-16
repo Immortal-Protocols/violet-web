@@ -45,6 +45,7 @@ __LICENSE__
  game.boot([0,1,2,3,4].includes(saved.floor)?saved.floor:0,+!!saved.mute);
  if(game.status(1))game.restore(saved.down|0,saved.alerts|0,saved.seconds|0);
  document.getElementById('boot').remove();
+ window.violetSound?.bind(()=>!game.status(2),()=>{game.toggleSound();paused=false;note()});
  function note(){
    const str=JSON.stringify({floor:game.status(0)==4?0:game.status(1),mute:game.status(2),down:game.status(7),alerts:game.status(8),seconds:game.status(9)});
    if(str!==cache){cache=str;try{localStorage.setItem("sunfall.v1",str)}catch{}}

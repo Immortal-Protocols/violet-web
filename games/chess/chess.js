@@ -46,8 +46,8 @@ function search(rules,position,level,finish,history){
 
 export function mountChess(host,os,rules,position,canMove){
  const night=host.dataset.app==='midnight',figure=night?nightPiece:dayPiece
- const sound=night?nightSound():null
- if(night)host.addEventListener('pointerdown',()=>{if(!muted)sound.unlock()},true)
+ const sound=nightSound()
+ host.addEventListener('pointerdown',()=>{if(!muted)sound.unlock()},true)
  host.innerHTML=`<fp-screen no-scroll>
  <fp-display flush anchor="fill">
   <div class="ch-scene">
@@ -99,6 +99,7 @@ export function mountChess(host,os,rules,position,canMove){
   muted=!muted;e.target.setAttribute('aria-pressed',!muted);e.target.textContent=muted?'Muted':'Sound'
   if(muted)sound.stop();else{sound.unlock();sound.play('step')}
  }
+ if(night)window.violetSound?.bind(()=>!muted,()=>$('.night-mute').onclick({target:$('.night-mute')}))
  const drawBoard=night?nightBoard:printBoard
  drawBoard($('.ch-wrap canvas'))
  let level=1,open=false,game,legal,selected=-1,last,clocks,running=false,result='',auto=false

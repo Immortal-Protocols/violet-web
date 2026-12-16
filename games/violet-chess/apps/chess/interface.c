@@ -27,10 +27,17 @@ static void tool(int x,int id,int active){
         box(x-3,y-2,7,2,c);box(x+3,y-1,2,2,c);box(x+4,y,2,4,c);box(x+3,y+4,2,1,c);box(x,y+5,4,1,c);
         if(!g.ply)for(int i=-8;i<=8;i++)for(int k=-6;k<=6;k++)if((i+k)&1)dot(x+i,y+k,1);
     }else if(id==MUTE){
-        box(x-7,y-2,4,5,c);
-        for(int i=0;i<5;i++)box(x-5+i,y-1-i,1,3+2*i,c);
-        if(g.mute){line(x+2,y-2,x+6,y+2,c);line(x+2,y+2,x+6,y-2,c);}
-        else{box(x+2,y-1,1,3,c);box(x+5,y-2,1,5,c);dot(x+4,y-3,c);dot(x+4,y+3,c);}
+        // Outline the cone and leave a break between the two sound waves.
+        int h=l.phone&&!active?9:6, w=l.phone?11:8;
+        line(x-w,y-3,x-w+4,y-3,c);line(x-w,y-3,x-w,y+3,c);
+        line(x-w,y+3,x-w+4,y+3,c);
+        line(x-w+4,y-3,x-1,y-h,c);line(x-1,y-h,x-1,y+h,c);
+        line(x-1,y+h,x-w+4,y+3,c);line(x-w+4,y-3,x-w+4,y+3,c);
+        if(g.mute){line(x+2,y-3,x+8,y+3,c);line(x+2,y+3,x+8,y-3,c);}
+        else for(int r=4;r<=w;r+=w-4){
+            line(x+r-2,y-r+1,x+r,y-1,c);line(x+r,y-1,x+r,y+1,c);
+            line(x+r,y+1,x+r-2,y+r-1,c);
+        }
     }else if(id==FAST){
         for(int k=-6;k<=0;k+=6)for(int i=0;i<6;i++)box(x+k+i,y-5+i,1,11-2*i,c);
     }else if(id==SKIP){

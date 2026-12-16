@@ -147,3 +147,13 @@ fn sleeping_and_partial_presentation() {
         assert!(fresh.data == theatre.frame.data, "trailing pixels at frame {i}");
     }
 }
+
+#[test]
+fn sound_emblem_changes_preference_without_opening_game_menu() {
+    let mut game = Game::default();
+    assert!(game.sound);
+    menu::tap(&mut game, 31, 28, Instant::now());
+    assert!(game.save && !game.sound && game.menu == Menu::None);
+    menu::tap(&mut game, 31, 28, Instant::now());
+    assert!(game.sound);
+}

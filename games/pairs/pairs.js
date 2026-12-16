@@ -1,3 +1,4 @@
+import {tap} from '../taps.js'
 import {ink} from './ink.js'
 
 export function pairs(host){
@@ -18,12 +19,14 @@ export function pairs(host){
   paint()
   ;[...grid.children].forEach((b,i)=>b.onclick=()=>{
    if(busy||b.dataset.up)return
+   tap(first==null?440:550,210,.083)
    b.dataset.up='1';b.ariaLabel=deck[i]
    if(first==null){first=i;return}
    const n=first,a=grid.children[n]
    first=null;turns++
    if(deck[n]===deck[i]){
     a.dataset.found=b.dataset.found='1';matched++
+    tap(660,660,.18,.062,.055);tap(990,990,.25,.048,.133)
    }else{
     busy=true
     timeout=setTimeout(()=>{

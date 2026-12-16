@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#080608"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
-<title>Night Shift · Ink</title>
+<link rel="icon" href="data:,"><title>Night Shift · Ink · Violet</title>
 <style>
 *{box-sizing:border-box;touch-action:none;overscroll-behavior:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 html,body{margin:0;background:#080608;color:#dedbd4;overflow:hidden}
@@ -19,19 +19,43 @@ __LICENSE__
  const {instance:{exports:game}}=await WebAssembly.instantiate(blob,{});
  let img,w,h,ratio,id,ac,next=0,prev=0,paused=false,cache='';
  const load=()=>{try{return JSON.parse(localStorage.getItem("sunfall.v1"))||{}}catch{return {}}};
- const saved=load();
+ const embedded=parent!==window&&new URLSearchParams(location.search).get("violet")==="1";
+ const signal=(type,fields={})=>{if(embedded)parent.postMessage({type:"violet:nightshift-"+type,...fields},location.origin)};
+ let visible=true,started=false;
+ function suspend(){
+  prev=0;game.contact(3,0,0);game.pauseGame();id=null;paused=false;next=0;ac?.suspend();
+ }
+ let saved=load();
+ if(embedded){
+  // The host supplies a 360 by 800 CSS phone panel and transforms that
+  // panel for each device. Ignore the outer browser's emulated screen.
+  Object.assign(document.body.style,{inset:"0 auto auto 0",width:"360px",height:"800px"});
+  saved=await new Promise(resolve=>{
+   let timer=setTimeout(()=>{removeEventListener('message',accept);resolve({})},1200)
+   function accept(e){
+    if(e.source!==parent||e.origin!==location.origin||e.data?.type!=="violet:nightshift-prefs")return
+    clearTimeout(timer);removeEventListener('message',accept);resolve(e.data.value||{})
+   }
+   addEventListener('message',accept);signal("boot")
+  });
+  addEventListener("message",e=>{
+   if(e.source!==parent||e.origin!==location.origin||e.data?.type!=="violet:nightshift-active")return
+   visible=!!e.data.active;prev=0;
+   if(!visible)suspend()
+  });
+ }
  let detail=1,windowCost=0,windowCount=0,fitWidth,fitHeight
  function resize(){
   // The body excludes the notch and system gesture strip in both orientations.
   const cw=document.body?.clientWidth||innerWidth,ch=document.body?.clientHeight||innerHeight;
-  const a=Math.min(cw,ch*2.75),b=Math.min(ch,cw*2.55);
+  const a=Math.min(cw,ch*.61),b=Math.min(ch,cw*2.55);
   if(a!==fitWidth||b!==fitHeight){
    if(id!=null){game.contact(3,0,0);id=null;}
    fitWidth=a;fitHeight=b;
    detail=1;windowCost=windowCount=0;
   }
   const short=Math.min(a,b);
-  ratio=Math.min((a<b?720:1152)/a,(a<b?1152:720)/b,Math.max(1,465/short))*detail;
+  ratio=Math.min((a<b?720:1152)/a,(a<b?1152:720)/b,Math.min(424/short,Math.max(1,360/short)))*detail;
   w=Math.round(a*ratio);h=Math.round(b*ratio);
   c.width=w;c.height=h;
   c.style.width=a+'px';c.style.height=b+'px';
@@ -40,14 +64,15 @@ __LICENSE__
  resize();addEventListener("resize",resize);
  if(typeof ResizeObserver!=='undefined')new ResizeObserver(()=>{
   const {clientWidth:x,clientHeight:y}=document.body;
-  if(fitWidth!==Math.min(x,y*2.75)||fitHeight!==Math.min(y,x*2.55))resize();
+  if(fitWidth!==Math.min(x,y*.61)||fitHeight!==Math.min(y,x*2.55))resize();
  }).observe(document.body);
  game.boot([0,1,2,3,4].includes(saved.floor)?saved.floor:0,+!!saved.mute);
  if(game.status(1))game.restore(saved.down|0,saved.alerts|0,saved.seconds|0);
  document.getElementById('boot').remove();
+ window.violetSound?.bind(()=>!game.status(2),()=>{game.toggleSound();paused=false;note()});
  function note(){
    const str=JSON.stringify({floor:game.status(0)==4?0:game.status(1),mute:game.status(2),down:game.status(7),alerts:game.status(8),seconds:game.status(9)});
-   if(str!==cache){cache=str;try{localStorage.setItem("sunfall.v1",str)}catch{}}
+   if(str!==cache){cache=str;if(embedded){signal("save",{value:JSON.parse(str)});return}try{localStorage.setItem("sunfall.v1",str)}catch{}}
  }
  function pump(){
    if(!ac||ac.state!=='running'||paused||game.status(2))return;
@@ -61,11 +86,9 @@ __LICENSE__
    const src=ac.createBufferSource();src.buffer=audio;src.connect(ac.destination);src.start(next);next+=n/rate;
   }
  }
- // Both reference loops hold one drawing for 50 ms. Simulation updates and
- // audio still run every callback. A new tap can request an immediate draw.
  let due=0;
  function animate(t){
-  if(!document.hidden){
+  if(!document.hidden&&visible){
    if(!paused){
     game.advance(prev?Math.min(.09,(t-prev)*.001):.016);
     if(t+.75>=due||!img||game.status(0)===1){
@@ -74,7 +97,7 @@ __LICENSE__
     const paintStart=performance.now()
     const ptr=game.pixels();
     if(!img)img=new ImageData(new Uint8ClampedArray(game.memory.buffer,ptr,w*h*4),w,h);
-    ctx.putImageData(img,0,0);
+    ctx.putImageData(img,0,0);if(!started){started=true;signal("ready")}
     paused=game.status(0)===1;
     note();
     // Lower raster density only after sustained slow draws. Advances, contact
@@ -115,9 +138,11 @@ __LICENSE__
  }
  ['pointerdown','pointermove','pointerup','pointercancel','lostpointercapture'].forEach((v,k)=>c.addEventListener(v,e=>contact(e,Math.min(k+1,3)),{passive:false}));
  c.oncontextmenu=e=>e.preventDefault();
- document.addEventListener("visibilitychange",()=>{prev=0;if(document.hidden){game.contact(3,0,0);game.pauseGame();id=null;paused=false;next=0;ac?.suspend()}});
+ document.addEventListener("visibilitychange",()=>{prev=0;if(document.hidden)suspend()});
+ addEventListener("pagehide",()=>ac?.close());
  addEventListener('keydown',e=>{
    if(e.key!=='Escape'||e.repeat)return;
+   if(embedded&&paused){signal("exit");return}
    game.togglePause();paused=false;due=0;
    if(game.status(0)===0&&ac?.state==='suspended')ac.resume();
  });

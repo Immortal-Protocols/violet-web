@@ -53,6 +53,7 @@
  g.boot(touch|0,matchMedia('(prefers-reduced-motion:reduce)').matches|0);
  try{const s=atob(localStorage.getItem(saveKey)||'');if(s.length===g.bytes()||s.length===g.bytes()-8){saved().set(Uint8Array.from(s,c=>c.charCodeAt(0)));g.restore()}}catch{}
  resize();
+ window.violetSound?.bind(()=>!g.status(8),()=>{g.key(32,1);g.key(32,0);image=null;save()});
  function sound(){
   try{if(!ac)ac=new AudioContext({latencyHint:'interactive'});if(ac.state!=='running')ac.resume()}catch{}
  }

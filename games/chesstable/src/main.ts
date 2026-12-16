@@ -56,7 +56,9 @@ function draw() {
     lastStatus = info
   }
 }
+const hostAudio = (window as Window & {violetSound?: {bind(read:()=>boolean, flip:()=>void):void}}).violetSound
 let previous = performance.now()
+hostAudio?.bind(()=>!game.muted,()=>{game.key('m');sync()})
 function sync() {
   sound.mute(game.muted)
   previous = performance.now()

@@ -441,6 +441,12 @@ impl Ui<'_> {
         let f = &self.g.f;
         crate::action::reload_mark(p, f, self.g.save.motion);
         let y = if cfg!(target_os = "macos") { 58. } else { 104. };
+        // Below the health row, clear of the pause and map targets.
+        {
+            let mut mark = p.at(66., y + 127., 1.12);
+            mark.wash = if f.dark() > 0.54 { 3 } else { 0 };
+            audio(&mut mark, self.g.save.audio);
+        }
         p.wash = 3;
         p.script = true;
         health(p, 23., y, &f.t, 396., f.hurt);

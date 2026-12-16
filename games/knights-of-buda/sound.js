@@ -3,6 +3,7 @@ let ac,master,noise,muted=false;
 const read=(k,d)=>{try{return JSON.parse(localStorage.getItem('violet-buda-'+k))??d}catch{return d}},
  save=(k,v)=>{try{localStorage.setItem('violet-buda-'+k,JSON.stringify(v))}catch{}};
 muted=!!read('mute',false);
+window.violetSound?.bind(()=>!muted,soundSwitch);
 function wake(){
  if(muted||!window.AudioContext)return;
  if(!ac){

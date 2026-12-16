@@ -66,7 +66,7 @@ function topBar(g) {
  }
  if(mode==='play')add('pause','Pause');
  if(canFull)add('full',full?'Exit fullscreen':'Fullscreen');
- add('mute',muted?'Sound on':'Mute');
+ if(!window.violetSound) add('mute',muted?'Sound on':'Mute');
  if(mode==='play')add('book','Moves')
 }
 function cover(g) {

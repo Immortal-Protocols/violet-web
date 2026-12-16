@@ -103,6 +103,8 @@ function frame(t){
   }
   prev=t;requestAnimationFrame(frame);
 }
-window.addEventListener('resize',()=>size());size(true);requestAnimationFrame(frame);
+window.addEventListener('resize',()=>size());size(true);
+window.violetSound?.bind(()=>!st(10),()=>{e.action(4);update()});
+requestAnimationFrame(frame);
 })().catch(error=>{document.body.textContent='Violet Chess could not start. '+error.message});
 </script></body></html>

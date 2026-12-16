@@ -213,7 +213,7 @@ export function nightSound(){
    const o=ac.createOscillator(),g=ac.createGain(),s=ac.currentTime+i*(kind==='step'?.014:.115)
    o.type=i?'sine':'triangle';o.frequency.setValueAtTime(hz*1.04,s);o.frequency.exponentialRampToValueAtTime(hz,s+.042)
    g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(.06,s+.009);g.gain.exponentialRampToValueAtTime(.0001,s+(kind==='step'?.33:1.5))
-   o.connect(g).connect(ac.destination);o.start(s);o.stop(s+1.6)
+   o.connect(g).connect(window.violetSound ? window.violetSound.output(ac) : ac.destination);o.start(s);o.stop(s+1.6)
   })
  }
  return {unlock,play,stop(){ac?.suspend()}}

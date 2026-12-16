@@ -2,6 +2,10 @@
 
 Each link in the browser collection points to a complete HTML game. Download a file and open it in a WebGL 2 browser to play offline. The adjacent project folders hold the source code.
 
+## Sound
+
+Tap the sketched speaker in an upper corner or press **M** to switch sound on or off. Sound starts enabled and browsers may wait for your first interaction. Each game remembers its setting in local storage when available. In-game music and effects share the same switch.
+
 ## Originals and Ink editions
 
 | Game | Original | Ink | Other editions |
@@ -31,5 +35,9 @@ Each link in the browser collection points to a complete HTML game. Download a f
 [High Moon](high-moon/) includes [seven earlier editions](high-moon/editions/). [High Moon Dead Run](high-moon-dead-run/) and [Ironclad Chess](ironclad-chess/) also have native source and build tools. These three projects require a native build.
 
 ## Packaging
+
+Run `node sound/pack.cjs` after exporting browser games into the paths in [the release list](sound/games.json). You can also pass a game ID such as `node sound/pack.cjs arrakis-ink`. This step embeds the speaker and routes the final audio mix without an extra network request. The MAD MAX and shared browser builds already run this step. Keep the [sound folder](sound/) beside the game directories when rebuilding.
+
+With Playwright installed, run `node sound/test.cjs chrome` or `node sound/test.cjs wk` to test touch, M, saved settings and audio output. An optional second argument filters the game IDs using a regular expression.
 
 The games that use the shared browser host keep their original entry points. Run `node bundle-browser.cjs` from this directory with esbuild 0.25 installed to rebuild their offline files in `standalone/`. Inkfall has its own builder, `node inkfall/build.mjs`. Other games have their own build scripts or instructions in their source folders.

@@ -6,6 +6,8 @@ The game draws the desktop turn control inside its own screen in both builds. Th
 
 ## How to play
 
+- The hand-drawn speaker at the top left toggles all game audio. Sound starts on with your first game interaction. Press M or tap the icon to mute. The browser remembers your choice.
+
 - Tap a pursuer to bring it to the front. The white chevrons or bracket keys cycle through all 30 vehicles.
 - Tap **Day run** for **Night run** or tap again for daylight. The convoy starts close under a clear sky. Only the tyres kick up dust. The daylight warms over four seconds. Gusts start after 38 seconds, with a sandstorm after the first dawn. A night start stays blue.
 - Tap the lead vehicle or the open sand on either side to launch. You get two seconds of open dunes before the first pursuers start closing from behind. Tap for a small drift, hold to tighten the turn, slide across the middle to change sides and release to accelerate. Keyboard controls are Left and Right or A and D.
@@ -34,6 +36,8 @@ The 30 vehicles are stylized models for this game, based on the reference images
 `convoy.js` stages the tracking shot in a moving frame. Wheel travel, cab movement and dust follow the staggered formation. The first tap on another vehicle selects it using the visible 3D meshes. During play, gusts carry grit and dust across the dunes.
 
 The chassis and running gear are 3D geometry. `hardware.js` supplies the shared body panels, axles, spiked wheels, chrome and glass. `rigs.js`, `pursuers.js` and `outriders.js` assemble them. `fleet.js` animates the crew, running gear, flags, tracks, swinging poles and fire jets. The Doof Wagon percussionists in `pit.js` and guitarist in `solo.js` follow the score. A swivel carries the guitarist around the speaker wall during the head start. Each chain follows a shoulder, and the hands follow the moving fretboard and strings.
+
+The Nux Car, Bones, Dodge and Bigfoot have masked riders on the front grille. In `rack.js`, the bodies ride the suspension, the cuffs carry linked chains and the loose scarves follow speed and steering. A rear lookout on the War Rig and People Eater raises a salvaged wheel on four-beat phrases at the same tempo as the Doof Wagon.
 
 The final ink pass reads the material at the exact pixel centre and smooths the boundary between distant sand and sky. `strobes.js` draws the hit markers with the world camera after the ink pass so their fine edges stay clear. Paint wear follows the part even when it breaks loose, and sand detail moves with the terrain. `sand.js` and `ink.js` shape the dunes, ramps, wind ripples, headlights and sky. `windtrail.js` places billows in world space so a drift leaves an arc. `game.js` handles a fixed 120 Hz driving simulation, pursuit paths and camera damping. The collision routine in `clash.js` tests oriented hulls, with separate bodies on each side of the trailer hitch.
 

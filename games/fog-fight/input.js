@@ -36,6 +36,7 @@ $('sound').onclick=()=>{
  $('wave').setAttribute('d',enabled?'M16 9q3 3 0 6m3-9q5 6 0 12':'M16 9l6 6m-6 0 6-6');
  if(enabled){unlock();tone(440,550)}
 };
+window.violetSound?.bind(()=>enabled,()=>$('sound').onclick());
 $('full').hidden=!document.fullscreenEnabled&&!document.webkitFullscreenEnabled;
 $('full').onclick=async()=>{
  try{

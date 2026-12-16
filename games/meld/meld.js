@@ -74,7 +74,7 @@ export default {
     function note(tier, chain) {
       const S = M.sound, vol = (os.state?.volume ?? 70) / 100; if (!vol) return;
       try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === 'suspended') audio.resume(); const t = audio.currentTime, f = S.high * 2 ** (-tier / TOP) * 2 ** (S.steps[Math.min(S.steps.length, Math.max(1, chain)) - 1] / 12), o = audio.createOscillator(), a = audio.createGain();
-        o.type = 'sine'; o.frequency.setValueAtTime(f * S.from, t); o.frequency.exponentialRampToValueAtTime(f, t + S.falls); a.gain.setValueAtTime(0.0001, t); a.gain.exponentialRampToValueAtTime(S.gain * vol, t + 0.006); a.gain.exponentialRampToValueAtTime(0.0001, t + S.time); o.connect(a).connect(audio.destination); o.start(t); o.stop(t + S.time + 0.02); } catch {}
+        o.type = 'sine'; o.frequency.setValueAtTime(f * S.from, t); o.frequency.exponentialRampToValueAtTime(f, t + S.falls); a.gain.setValueAtTime(0.0001, t); a.gain.exponentialRampToValueAtTime(S.gain * vol, t + 0.006); a.gain.exponentialRampToValueAtTime(0.0001, t + S.time); o.connect(a).connect(window.violetSound ? window.violetSound.output(audio) : audio.destination); o.start(t); o.stop(t + S.time + 0.02); } catch {}
     }
     // what a meld does (interactions.meld.impact): `a` and `b` are the two that met, (x, y) where, `tier` what they became
     function melded(x, y, tier, pts, chain, nova, a, b) {

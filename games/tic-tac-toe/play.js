@@ -1,3 +1,4 @@
+import {tap} from '../taps.js'
 // Coordinates are relative to the 300-unit page, including the win stroke.
 const triples=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]]
 export const win=cells=>triples.find(([a,b,c])=>cells[a]&&cells[a]===cells[b]&&cells[a]===cells[c])
@@ -106,6 +107,8 @@ export function ticTacToe(host){
  async function mark(i){
   if(busy||done||cells[i]||i==null)return
   const session=round
+  tap(turn==='X'?390:295,turn==='X'?185:425,.096)
+  if(turn==='X')tap(515,243,.09,.05,.077)
   busy=true;cells[i]=turn;prompt()
   q('[role=status]').textContent='Drawing '+turn+'…'
   squares[i].style.setProperty('--tilt',((i*7+round*17)%15-7)+'deg')
@@ -118,6 +121,7 @@ export function ticTacToe(host){
   if(!done)turn=turn==='X'?'O':'X'
   prompt()
   if(won){
+   tap(493,495,.155);tap(740,742,.233,.05,.091)
    const out=score[turn==='X'?0:1]
    out.value=String(Number(out.value)+1)
    q('[role=status]').textContent=solo?(turn==='X'?'You win!':'Violet wins!'):turn+' wins!'

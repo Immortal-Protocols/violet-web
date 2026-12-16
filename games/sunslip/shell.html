@@ -91,6 +91,7 @@ body.flying canvas{cursor:none}
   g.pauseGame();held.clear();id=null;repaint=true;last=0;store();
   if(ac)ac.suspend().catch(()=>{});
  }
+ window.violetSound?.bind(()=>!g.status(1),()=>{g.key(64,1);g.key(64,0);repaint=true});
  function keyboard(e){
   const k=keys[e.code];if(!k||e.metaKey||e.ctrlKey||e.altKey)return;
   const down=e.type==='keydown';

@@ -67,6 +67,7 @@ readBest=()=>Number(storage('best'))||0;
 writeBest=n=>storage('best',n);
 setMutePref=on=>storage('muted',+on);
 best=readBest();muted=storage('muted')==='1';InkAudio.setMuted(muted);
+window.violetSound?.bind(()=>!muted,mute);
 const motion=matchMedia('(prefers-reduced-motion: reduce)');
 reduced=motion.matches;
 motion.addEventListener?.('change',()=>{reduced=motion.matches;dirty=true});

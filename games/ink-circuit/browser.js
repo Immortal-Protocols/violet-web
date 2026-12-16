@@ -1474,6 +1474,19 @@
   }
   applySfxMute(isInk?sfxMuted:muted,false);
   if(isInk)applyMusicMute(musicMuted,false);
+  // Keep the mix balance when the global switch silences just one active channel.
+  let previousChannels;
+  window.violetSound?.bind(
+    ()=>isInk?!(sfxMuted&&musicMuted):!muted,
+    ()=>{
+      if(!isInk){applySfxMute(!muted,true);return}
+      const off=sfxMuted&&musicMuted;
+      if(!off)previousChannels=[sfxMuted,musicMuted];
+      const [s,m]=off?(previousChannels||[false,false]):[true,true];
+      applySfxMute(s,true);
+      applyMusicMute(m,true);
+    }
+  );
   muteBtn.onclick=()=>{
     unlock();
     applySfxMute(isInk?!sfxMuted:!muted,true);

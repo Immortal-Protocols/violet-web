@@ -5,6 +5,7 @@ import {names} from './game.js'
 import {action,underline} from './buttons.js'
 const soft='#c9c9c9'
 function sound(c,on,x,y){
+ if(window.violetSound)return
  c.save();c.translate(x,y);c.lineJoin='round'
  line(c,ice,1.9,-12,-3,-7,-3,-2,-8,-2,9,-7,4,-12,3,-12,-3)
  if(on){

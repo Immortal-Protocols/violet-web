@@ -135,6 +135,7 @@ export function engine(w,h,init){
  a.pause=pause
  function mute(){a.muted=!a.muted;sound.enable(!a.muted);if(!a.muted&&!a.paused)unlock()}
  a.mute=mute
+ window.violetSound?.bind(()=>!a.muted,mute)
  el.onpointerdown=e=>{
    if(e.button>0)return
    e.preventDefault();el.setPointerCapture(e.pointerId);el.focus({preventScroll:true})
@@ -145,8 +146,8 @@ export function engine(w,h,init){
      return
    }
    unlock()
-   if(x>w-56&&y<65){game.active()?pause():mute();return}
-   if(game.active()&&x>w-109&&y<57){mute();return}
+   if(x>w-56&&y<65&&(game.active()||!window.violetSound)){game.active()?pause():mute();return}
+   if(!window.violetSound&&game.active()&&x>w-109&&y<57){mute();return}
    const p={x,y,X:x,Y:y,id:e.pointerId}
    fingers.set(p.id,p);game.down(p)
  }
@@ -177,9 +178,11 @@ export function engine(w,h,init){
     c.save();game.draw();c.restore()
     const live=game.active(),x=w-(live?80:28)
     if(live)for(let i of [w-34,w-25])line(c,W,3.6,i,24,i+.3,39)
+    if(!window.violetSound){
     line(c,W,1.7,x-10,29,x-6,29,x,24,x,39,x-6,34,x-10,34,x-10,29)
     if(!a.muted)path(c,'M'+(x+4)+' 27 q5 5 0 9 M'+(x+8)+' 24 q7 7 0 15',null,W,1.45)
     else line(c,W,1.6,x+4,27,x+11,36,x+7,31,x+11,27,x+4,36)
+    }
     if(a.paused){
       c.fillStyle='#08080cec';c.fillRect(0,0,w,h)
       game.pauseGuide()

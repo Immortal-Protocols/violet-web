@@ -111,6 +111,7 @@
     audible=!audible;if(audible)unlockAudio();audioState();
     try{localStorage.setItem('breakwater-sound',audible?'on':'off');}catch{}
   }
+  window.violetSound?.bind(()=>audible,toggleSound);
   $('start').addEventListener('click',start);$('rematch').addEventListener('click',start);
   $('pause').addEventListener('click',pauseToggle);$('resume').addEventListener('click',pauseToggle);$('sound').addEventListener('click',toggleSound);
   $('help').addEventListener('click',()=>{

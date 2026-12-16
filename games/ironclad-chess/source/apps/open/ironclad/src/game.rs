@@ -65,7 +65,7 @@ impl Default for Game {
             flip: false,
             hints: true,
             fast: false,
-            sound: false,
+            sound: true,
             ai: -1,
             level: 3,
             save: false,

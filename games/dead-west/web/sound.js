@@ -17,7 +17,7 @@ export function track() {
         bus=ctx.createGain();bus.gain.value=.82
         const cap=ctx.createDynamicsCompressor()
         cap.threshold.value=-13;cap.ratio.value=4;cap.attack.value=.004;cap.release.value=.17
-        bus.connect(cap);cap.connect(ctx.destination)
+        bus.connect(cap);cap.connect(window.violetSound ? window.violetSound.output(ctx) : ctx.destination)
         world=ctx.createGain();world.connect(bus)
         // Two diffuse, filtered returns. Wet sends are kept below the original
         // short room response in the game samples.

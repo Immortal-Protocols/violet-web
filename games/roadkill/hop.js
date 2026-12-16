@@ -1,3 +1,4 @@
+import {tap} from '../taps.js'
 import {follow} from './pursuit.js'
 import {streetLights} from './street-light.js'
 import {roadArt,develop} from './road-art.js'
@@ -133,6 +134,7 @@ export function hop(host,os){
   for(const cop of patrol){
    if(follow(cop,world)&&!step){
     state.dataset.phase='impact';state.dataset.caught='yes';queued=null
+    tap(224,54,.38,.1)
     crash={t:0,caught:true,officer:cop,text:'Busted!',push:cop.x>x?-1:1}
     return
    }
@@ -148,6 +150,7 @@ export function hop(host,os){
   // landed in the middle of a train. Measure from this actual collision.
   const offset=distance(row)*dir,clearance=offset+row.length/2+1.13
   const pass=Math.max(.48,Math.min(1.07,clearance/speed))
+  tap(163,38,.28,.117)
   crash={text,t:0,water:row.type==='river',dir,speed,start:time,offset,clearance,pass}
   state.dataset.phase='impact'
   queued=null
@@ -174,6 +177,7 @@ export function hop(host,os){
   if(Math.abs(X)>3||Y<Math.max(-1,best-7)||rows.get(Y)?.trees.includes(X))return
   get('.vh-hint').hidden=true
   lastDrawing=-1
+  tap(210,dy?434:316,.082,.054)
   step={x,y,X,Y,start:time}
  }
  function distance(row,px=x){return mod(px-row.offset-row.speed*time+row.delay+row.gap/2,row.gap)-row.gap/2}

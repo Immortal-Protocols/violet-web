@@ -3,6 +3,7 @@
 const fs = require('node:fs')
 const path = require('node:path')
 const { buildSync } = require('esbuild')
+const { pack } = require('./sound/pack.cjs')
 const entries = [
   'dead-west',
   'night-hunt',
@@ -29,10 +30,12 @@ const workerURL = 'data:text/javascript;base64,' + Buffer.from(worker).toString(
 for (const id of entries) {
   const folder = path.resolve(id)
   const source = read(path.join(folder, 'index.html'))
-  const template = source.replace(
-    /<link rel="stylesheet" href="([^"]+)">/g,
-    (_, href) => '<style>' + read(path.resolve(folder, href)) + '</style>',
-  )
+  const template = source
+    .replace(/  <script data-violet-sound=[^>]+><\/script>\n/, '')
+    .replace(
+      /<link rel="stylesheet" href="([^"]+)">/g,
+      (_, href) => '<style>' + read(path.resolve(folder, href)) + '</style>',
+    )
   const entry = template.match(/<script type="module">([\s\S]+?)<\/script>/)[1]
   const js = buildSync({
     ...opts,
@@ -53,4 +56,5 @@ for (const id of entries) {
       () => '<script type="module">' + code + '</script>',
     ),
   )
+  pack(id)
 }

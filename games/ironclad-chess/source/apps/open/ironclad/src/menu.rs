@@ -36,16 +36,22 @@ impl Type {
         let (bg, ink, gold) = if g.colour { (2, 1, 22) } else { (P, B, B) };
         p.rect(0, 0, W, 58, bg);
         p.rect(0, 56, W, 2, gold);
-        for (i, row) in [
-            0x100, 0x380, 0x7c0, 0x100, 0xff8, 0x1ffc, 0x1dfc, 0x1c7c, 0x1c7c, 0x1dfc, 0xff8, 0x7f0, 0x3e0, 0x1c0,
-            0x80,
-        ]
-        .iter()
-        .enumerate()
-        {
-            for x in 0..14 {
-                if row & (1 << x) != 0 {
-                    p.rect(22 + 2 * x, 12 + 2 * i as i32, 2, 2, gold)
+        // Hand-cut sound mark on the same two-pixel grid as the labels.
+        // Reserve the emblem's slot, leaving room for long board positions.
+        let cone = [
+            0x100,0x180,0x1c0,0x160,0x130,0x11e,0x112,0x113,
+            0x112,0x11f,0x130,0x160,0x1c0,0x180,0x100,
+        ];
+        let waves = if g.sound {
+            [8,16,32,34,68,68,72,72,72,68,68,34,32,16,8]
+        } else {
+            [0,0,0,65,34,20,8,8,20,34,65,0,0,0,0]
+        };
+        for (j, row) in cone.iter().enumerate() {
+            let mark = *row | (waves[j] << 11);
+            for x in 0..18 {
+                if mark & (1 << x) != 0 {
+                    p.rect(14 + 2 * x, 12 + 2 * j as i32, 2, 2, gold)
                 }
             }
         }
@@ -178,6 +184,11 @@ fn options(g: &Game) -> (i32, i32, Vec<(&'static str, bool)>) {
     }
 }
 pub fn tap(g: &mut Game, x: i32, y: i32, now: Instant) {
+    if x >= 0 && x < 62 && y >= 0 && y < 58 {
+        g.sound = !g.sound;
+        g.save = true;
+        return;
+    }
     if g.film.is_some() {
         g.film = None;
         return;

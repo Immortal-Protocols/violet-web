@@ -207,6 +207,12 @@ impl Game {
                     && self.dir.len() <= 0.001
                     && (self.stick - first).len() < 1.;
                 let y = if cfg!(target_os = "macos") { 58. } else { 104. };
+                // Only a stationary release in the icon may switch sound.
+                if tap && (first.0 - 66.).abs() < 52. && (first.1 - y - 127.).abs() < 52. {
+                    self.dir = ZERO;
+                    self.act(Key::Toggle);
+                    return;
+                }
                 if tap
                     && (first.1 - y).abs() < 58.
                     && first.0 < (self.f.t.max() as f32 * 54.52 + 39.).min(438.)

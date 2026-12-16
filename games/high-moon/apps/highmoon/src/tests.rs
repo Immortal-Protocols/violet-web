@@ -1734,3 +1734,17 @@ fn the_two_small_broods_have_distinct_scales_and_live_cut_windows() {
         assert!(contacts >= 10, "{kind}");
     }
 }
+
+#[test]
+fn sound_in_play_is_on_by_default_and_remembers_taps() {
+    let mut g = Game::new(Save::default(), 748);
+    g.scene = Scene::Play;
+    assert!(g.save.audio);
+    let speaker = V(66., if cfg!(target_os = "macos") { 185. } else { 231. });
+    g.down(speaker);
+    g.up(speaker);
+    assert!(!g.save.audio && g.dirty && g.scene == Scene::Play);
+    g.down(speaker);
+    g.up(speaker);
+    assert!(g.save.audio && g.scene == Scene::Play);
+}

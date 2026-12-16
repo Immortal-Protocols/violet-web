@@ -1,3 +1,4 @@
+import { grilleCrew, salute } from './rack.js'
 import { pulse } from './foley.js'
 import {
   T,
@@ -261,6 +262,8 @@ export function vehicle(id, player = false) {
       mesh(crew[0], c.poleArm).position.y = 5.57
     }
     if (c.jet) c.jets = (c.jetpair ? signs : [1]).map((s) => fireShow(c, s))
+    c.grilleCrew = grilleCrew(c)
+    c.salute = salute(c)
     gunner(c, player)
   }
   if (player && !c.exhaust) c.exhaust = exhaust(c)
@@ -326,6 +329,8 @@ export function trailer(c, dt) {
 export function pose(c, t, steer, intro) {
   const { root, shell, rider: g } = c
   if (c.band) c.band(c.dead ? t - (3.6 - c.dead) : t, c.dead, intro, c.player)
+  c.grilleCrew?.(t, steer)
+  c.salute?.(t)
   if (c.exhaust) c.exhaust(t)
   const limp = c.hubLoss && !c.dead ? c.wobble * 0.106 : 0
   root.position.set(c.x, c.y, c.z)

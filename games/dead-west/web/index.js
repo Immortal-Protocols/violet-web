@@ -81,11 +81,16 @@ export function highmoon(host) {
   }
   canvas.onpointerenter=e=>hoverAt(e,point(e))
   canvas.onpointerleave=()=>{mouse=null;pointer()}
+  function flipSound(){
+    on=!on;sound.enable(on);save()
+    if(on){sound.unlock();sound.cue('click');if(scene()==='play')sound.wind(.118)}
+    painted=-1e5
+    window.violetSound?.sync()
+  }
   function handle(k){
     if(!ready||!k||k==='run')return
     if(k===6){
-      on=!on;sound.enable(on);save()
-      if(on){sound.unlock();sound.cue('click');if(scene()==='play')sound.wind(.118)}
+      flipSound()
     }else{
       if(scene()!=='play'||(k<20&&k!==7))resetInputs()
       if([1,5,9,10,11,12,13,14,15].includes(k)||k>=20||(k===2&&scene()==='pause'))sound.unlock()
@@ -275,7 +280,7 @@ export function highmoon(host) {
       loadLettering().then(()=>write(c,'WEBASSEMBLY REQUIRED',w/2,h/2,20)).catch(()=>{frame.textContent='Dead West could not open its artwork.'})
     })
     window.addEventListener('message',receiveRecord)
-    restore();syncRecord();resizeObs.observe(frame);resize()
+    restore();window.violetSound?.bind(()=>on,flipSound);syncRecord();resizeObs.observe(frame);resize()
     window.addEventListener('keydown',key,true);window.addEventListener('keyup',key,true);window.addEventListener('blur',blur)
     document.addEventListener('visibilitychange',visibility);window.addEventListener('violet-visibility',visibility)
     visibility()

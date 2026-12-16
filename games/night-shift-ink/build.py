@@ -17,7 +17,7 @@ if "web" in sys.argv or len(sys.argv)==1:
     cc=bin/"clang" if bin.exists() else "clang"
     run(cc,"-target","wasm32","-ffreestanding","-fno-builtin",*flags,"-c","engine.c","-o",tmp/"night.o")
     ld=[bin/"lld","-flavor","wasm"] if bin.exists() else ["wasm-ld"]
-    run(*ld,"--no-entry","--strip-all","--export-memory",*["--export="+a for a in "boot restore advance pixels contact size density pauseGame togglePause status audio".split()],tmp/"night.o","-o",tmp/"game.wasm")
+    run(*ld,"--no-entry","--strip-all","--export-memory",*["--export="+a for a in "boot restore advance pixels contact size density pauseGame togglePause toggleSound status audio".split()],tmp/"night.o","-o",tmp/"game.wasm")
     (out/"Night Shift Ink.html").write_text(Path("shell.html").read_text().replace("__WASM__",base64.b64encode((tmp/"game.wasm").read_bytes()).decode()).replace("__LICENSE__",Path("CREDITS.txt").read_text()))
 
 if "phone" in sys.argv or len(sys.argv)==1:

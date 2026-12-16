@@ -1,6 +1,7 @@
 const fs = require('node:fs')
 const esbuild = require('esbuild')
 const read = (file) => fs.readFileSync(file, 'utf8')
+const { prepare } = require('../sound/pack.cjs')
 const fixture = process.argv.includes('test')
 const js = esbuild.buildSync({
   entryPoints: ['game.js'],
@@ -18,4 +19,4 @@ const html = read('shell.html')
   .replace('LICENSES', () => read('NOTICES.txt'))
 
 fs.mkdirSync('dist', { recursive: true })
-fs.writeFileSync(fixture ? 'crossfire-test.html' : 'index.html', html)
+fs.writeFileSync(fixture ? 'crossfire-test.html' : 'index.html', prepare('mad-max', html))

@@ -6,7 +6,7 @@ import { level, surface } from './sand.js'
 // are offsets from that moving frame, so the heads of the ranks can jostle
 // independently without ever accumulating drift or needing a loop cut.
 const lanes = [
-  ['rock', 3.32, 5.9],
+  ['nux', 3.32, 5.9],
   ['giga', -3.79, 7.55],
   ['doof', 4.64, 16.5],
   ['peace', -6.86, 13.95],
@@ -14,7 +14,7 @@ const lanes = [
   ['pursuit', 7.2, 12.2],
   ['big', 1.42, 22.85],
   ['fdk', -8.55, 24.3],
-  ['nux', -4.97, 22.63],
+  ['rock', -4.97, 22.63],
   ['mack', -1.44, 28.13],
   ['bug', 8.64, 21.88],
   ['razor', -10.86, 17.46],

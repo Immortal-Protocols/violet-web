@@ -184,6 +184,7 @@ int status(int key){
 void pauseGame(void){if(mode==RUN&&firstTap){mode=PAUSE;touching=0;silence();}}
 #ifdef __wasm__
 // Escape operates directly on the play state, independent of menu layout.
+void toggleSound(void){mute=!mute;silence();}
 void togglePause(void){
  if(mode==PAUSE)mode=RUN;
  else if(mode==RUN){mode=PAUSE;touching=0;silence();}
