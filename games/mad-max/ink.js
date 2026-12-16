@@ -1,5 +1,6 @@
 // Sunlit line-and-wash renderer. The fields are evaluated on the actual
 // surfaces. A final depth pass inks silhouettes including moving shadows.
+import { extinction } from './haboob.js'
 export const vertex = `
 attribute vec3 tint;
 uniform vec3 centre;
@@ -459,6 +460,7 @@ void main(){
 }`
 
 export const outline = `
+${extinction}
 uniform vec2 reveal;
 uniform highp sampler2D pic,zbuf;
 uniform vec2 px;
@@ -477,7 +479,7 @@ void main(){
  vec2 p=gl_FragCoord.xy*px;
  vec4 mid=texelFetch(pic,ivec2(gl_FragCoord.xy),0);
  float field=mid.a;
- if(field>.901&&field<.92){gl_FragColor=vec4(mid.rgb,1.);return;}
+ if(field>.901&&field<.92){gl_FragColor=vec4(throughStorm(mid.rgb,p,eyeDepth(p)),1.);return;}
  bool desert=field>.96||field<.17;
  float w=desert?1.:clamp(.00125/px.y,.79,1.85);
  vec2 a=vec2(px.x,0.)*w;
@@ -500,7 +502,7 @@ void main(){
    }
    hue=sum/total;
   }
-  gl_FragColor=vec4(hue+impact*.033*vec3(1.,.31,.089),1.);
+  gl_FragColor=vec4(throughStorm(hue+impact*.033*vec3(1.,.31,.089),p,z),1.);
   return;
  }
  vec4 adj=vec4(eyeDepth(p-a),eyeDepth(p+a),eyeDepth(p+b),eyeDepth(p-b));
@@ -540,5 +542,5 @@ void main(){
  col=mix(col,(u.rgb+d.rgb+l.rgb+r.rgb)*.25,.085);
  col=mix(col,min(col*.59,brush),clamp(edge,0.,1.));
  col+=impact*.033*vec3(1.,.31,.089);
- gl_FragColor=vec4(clamp(col,0.,1.),1.);
+ gl_FragColor=vec4(throughStorm(clamp(col,0.,1.),p,z),1.);
 }`

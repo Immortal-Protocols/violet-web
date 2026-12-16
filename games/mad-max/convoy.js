@@ -231,7 +231,7 @@ export function spindrift() {
 function windGrains() {
   const r = rng(713)
   const g = new T.InstancedBufferGeometry().copy(new T.OctahedronGeometry(1, 0))
-  const grains = Array.from({ length: 720 }, () => [r(), r(), r(), r()])
+  const grains = Array.from({ length: 4600 }, () => [r(), r(), r(), r()])
   g.setAttribute('seed', new T.InstancedBufferAttribute(new Float32Array(grains.flat()), 4))
   const mat = new T.ShaderMaterial({
     uniforms: uni,
@@ -240,6 +240,24 @@ function windGrains() {
     attribute vec4 seed;
     varying float tint;
     void main(){
+      // A second, finer cloud fills the space between the camera and
+      // the wheels. Wrap particles in world space outside the lens.
+      if(gl_InstanceID>=720){
+        float vortex=sin(seed.y*43.+time*2.4);
+        vec3 span=vec3(43.,30.,43.);
+        vec3 wind=vec3(18.+seed.z*12.,1.2,-4.);
+        vec3 shift=vec3(.55*vortex,1.4*vortex+.64*sin(time*5.+seed.z*41.),.83*vortex);
+        vec3 p=mod(seed.xyz*span+time*wind+shift-cameraPosition+span*.5,span)-span*.5;
+        float dist=length(p);
+        float envelope=smoothstep(.48,.97,gale)*smoothstep(1.6,5.8,dist)*(1.-smoothstep(12.,21.,dist));
+        envelope*=1.-smoothstep(11.,15.,abs(p.y));
+        float size=(.008+.017*seed.w*seed.w)*envelope;
+        float reach=1.22+4.5*seed.z;
+        p+=size*vec3(position.x*reach,position.y+position.x*vortex,position.z-.48*position.x);
+        tint=fract(seed.y*46.73);
+        gl_Position=projectionMatrix*viewMatrix*vec4(cameraPosition+p,1.);
+        return;
+      }
       float a=fract(seed.x+time*(.18+.19*seed.z));
       float drift=sin(13.*a+seed.w*29.);
       vec3 p=vec3(74.*a-37.,seed.y*seed.y*(9.+7.*gale)+.46*drift+.29,seed.z*64.-31.+a*6.);
@@ -267,6 +285,8 @@ function windGrains() {
   scene.add(m)
   return (wind, intro) => {
     m.visible = wind > 0.1
-    g.instanceCount = intro ? 231 : Math.min(720, Math.round(wind * 1040))
+    g.instanceCount = intro
+      ? 231
+      : Math.min(720, Math.round(wind * 1040)) + (uni.gale.value > 0.48 ? 3880 : 0)
   }
 }

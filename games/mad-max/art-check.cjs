@@ -99,6 +99,7 @@ const controls = require('./controls.cjs')
           md.view(1 / 60)
           if (tick < 8 * 120 && (md.uni.gale.value || md.scene.getObjectByName('Windborne grit').visible))
             throw Error('Opening obscured')
+          if (md.uni.dustLoad.value) throw Error('Dust obscured the start')
           const rider = md.leap.root
           if (
             rider.visible &&
@@ -130,6 +131,11 @@ const controls = require('./controls.cjs')
       }
       if (!flash || md.uni.gale.value < 0.95 || !md.scene.getObjectByName('Windborne grit').visible)
         throw Error('Storm did not arrive')
+      if (
+        md.uni.dustLoad.value < 0.98 ||
+        md.scene.getObjectByName('Windborne grit').geometry.instanceCount < 3500
+      )
+        throw Error('No airborne storm')
       if (md.gust(43) < 0.4 || md.storm(88) < 0.9) throw Error('Missing late weather')
       const metres = md.state.distance
       md.finish()
@@ -163,6 +169,7 @@ const controls = require('./controls.cjs')
         clouds.visible ||
         trails.visible ||
         md.uni.afterglow.value.w ||
+        md.uni.dustLoad.value ||
         md.leap.root.visible ||
         md.uni.gale.value
       )

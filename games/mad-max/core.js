@@ -1,5 +1,6 @@
 import { vertex as vsh, wash as fsh, outline } from './ink.js'
 import * as T from 'three'
+import { blowingSand } from './haboob.js'
 export { T }
 export const { sin, cos, atan2, hypot, abs, min, max, floor, PI, sqrt, exp, round } = Math,
   TAU = PI * 2
@@ -36,6 +37,7 @@ export const uni = {
   parade: { value: 0 },
   gust: { value: 0 },
   gale: { value: 0 },
+  dustLoad: { value: 0 },
   thermal: { value: new T.Vector4() },
   squallLight: { value: new T.Vector3() },
   sun: { value: new T.Vector3() },
@@ -286,9 +288,11 @@ export function setup(canvas) {
   const frame = new T.WebGLRenderTarget(2, 2, { depthTexture: new T.DepthTexture(2, 2) })
   const postScene = new T.Scene(),
     postCam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 2)
+  const stormAir = blowingSand(T, uni, mobile, camera, postCam)
   const post = new T.ShaderMaterial({
     defines: { SAMPLES: mobile ? 4 : 6 },
     uniforms: {
+      ...stormAir.uniforms,
       pic: { value: frame.texture },
       reveal: uni.reveal,
       tight: { value: null },
@@ -325,6 +329,7 @@ export function setup(canvas) {
     lastH = h
     renderer.setSize(w, h, false)
     frame.setSize(w, h)
+    stormAir.resize(w, h)
     post.uniforms.px.value.set(1 / w, 1 / h)
   }
   function adapt(ms) {
@@ -368,6 +373,7 @@ export function setup(canvas) {
       dial.render(renderer)
       renderer.autoClear = true
     }
+    stormAir.draw(renderer)
     renderer.setRenderTarget(null)
     renderer.render(postScene, postCam)
     // Subpixel bevels need their own coverage, outside the chassis ink
