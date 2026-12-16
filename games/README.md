@@ -6,6 +6,8 @@ Each link in the browser collection points to a complete HTML game. Download a f
 
 [Scanner](scanner/index.html) reads food barcodes using your camera and shows nutrition, additives and ingredients. The [standalone file](scanner/index.html) includes a cereal demo that works offline. See the [source and build instructions](scanner/README.md).
 
+[Typewriter](typewriter/index.html) pairs a mechanical Studio keyboard with moving paper, recorded key sounds and locally saved sheets. See the [source and build instructions](typewriter/README.md).
+
 ## Sound
 
 Tap the sketched speaker in an upper corner or press **M** to switch sound on or off. Sound starts enabled and browsers may wait for your first interaction. Each game remembers its setting in local storage when available. In-game music and effects share the same switch.
