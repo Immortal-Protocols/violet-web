@@ -1,4 +1,4 @@
-//! Hurl. The phone and offline build share the same clock, world and rasterizer.
+//! Dead Air. The phone and offline build share the same clock, world and rasterizer.
 mod actors;
 mod audio;
 mod controls;

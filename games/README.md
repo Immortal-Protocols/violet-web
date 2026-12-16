@@ -7,14 +7,14 @@ Each link in the browser collection points to a complete HTML game. Download a f
 | Game | Original | Ink | Other editions |
 | --- | --- | --- | --- |
 | Arrakis | [Arrakis Cinematic](arrakis/index.html) | [Arrakis Ink](arrakis-ink/index.html) | |
-| Hurl | [Hurl](hurl/index.html) | [Hurl Ink · six rooms](hurl-ink/index.html) | [Creature](hurl/creature/index.html) |
+| Hurl | [Hurl](hurl/index.html) | [Dead Air · six rooms](hurl-ink/index.html) | [Creature](hurl/creature/index.html) |
 | Mulholland Drive | [Classic](mulholland-drive/classic/index.html) · [Crossfire](mulholland-drive/index.html) | [Dunes · city chase](mulholland-drive-dunes/index.html) | [Dunes · convoy](mulholland-drive-dunes/convoy/index.html) · [MAD MAX](mad-max/index.html) |
 | Night Shift | [Night Shift](night-shift/index.html) | [Night Shift Ink](night-shift-ink/index.html) | [Sunfall](sunfall/index.html) |
 | Sandwake | [Sandwake](sandwake/index.html) | [Sandwake Ink](sandwake-ink/index.html) | [Ochre](sandwake/ochre/index.html) |
 
-### Hurl Ink archive
+### Dead Air and the Hurl Ink archive
 
-The [latest edition](hurl-ink/index.html) begins in Passage. The earlier [Blue / Color edition](hurl-ink/editions/blue/index.html) starts in Corridor. Other saved versions include [Monochrome](hurl-ink/editions/monochrome/index.html), [Perspective](hurl-ink/editions/perspective/index.html), [Hazmat](hurl-ink/editions/hazmat/index.html), [Clinical](hurl-ink/editions/clinical/index.html) and [Labs](hurl-ink/editions/labs/index.html). Each edition has its own source and build tools.
+[Dead Air](hurl-ink/index.html), formerly Hurl Ink, begins in Passage. The earlier [Blue / Color edition](hurl-ink/editions/blue/index.html) starts in Corridor. Other saved versions include [Monochrome](hurl-ink/editions/monochrome/index.html), [Perspective](hurl-ink/editions/perspective/index.html), [Hazmat](hurl-ink/editions/hazmat/index.html), [Clinical](hurl-ink/editions/clinical/index.html) and [Labs](hurl-ink/editions/labs/index.html). Each edition has its own source and build tools.
 
 ## Browser collection
 

@@ -5,10 +5,14 @@ use crate::{
 };
 pub const CAPACITY: u8 = 10;
 const GUARD_HEALTH: u8 = 5;
-const BLOOD_SCALE: f32 = 0.96;
+pub const PLAYER_HEALTH: u8 = 5;
+pub const RUNNER_BOOT: u8 = 6;
+pub const CREATURE_PAW: u8 = 7;
+const BLOOD_SCALE: f32 = 0.96 * 0.80;
 pub const SLEEVE_HIT: u8 = 3;
 pub const REACTION_TIME: f32 = 0.31;
 const SETTLE_TIME: f32 = 0.78;
+const HEAL_AFTER: f32 = 5.25;
 const STAGGER_TIME: f32 = 0.116;
 pub const REFILL: f32 = 1.06;
 const WINDUP: f32 = 0.36;
@@ -238,11 +242,29 @@ pub struct Player {
     pub focus: f32,
     pub desired: V,
     pub hp: u8,
+    pub blood: Vec<Splash>,
+    // Signed shoulder positions follow the suit through turns and form changes.
+    wounds: [f32; PLAYER_HEALTH as usize],
     pub inv: f32,
     pub trail: f32,
     pub pace: f32,
 }
 impl Player {
+    pub fn stain(&self, side: f32) -> f32 {
+        let count = (PLAYER_HEALTH - self.hp) as usize;
+        let mut depth = 0.;
+        for (i, &hit) in self.wounds[..count].iter().enumerate() {
+            if hit == side {
+                depth += if i + 1 == count {
+                    let bloom = 0.45 + 0.55 * ease(self.recovery / 0.16);
+                    bloom * (1. - ease((self.recovery - (HEAL_AFTER - 0.36)) / 0.36))
+                } else {
+                    1.
+                };
+            }
+        }
+        depth
+    }
     fn speed(&self) -> f32 {
         if self.beast {
             202.
@@ -485,7 +507,9 @@ impl Game {
             cooldown: 0.,
             focus: 0.,
             desired: face,
-            hp: 3,
+            hp: PLAYER_HEALTH,
+            blood: Vec::new(),
+            wounds: [0.; PLAYER_HEALTH as usize],
             inv: 0.,
 
             trail: 0.,
@@ -690,11 +714,11 @@ impl Game {
                 p.ammo = CAPACITY;
             }
         }
-        if p.hp < 3 {
+        if p.hp < PLAYER_HEALTH {
             p.recovery += STEP;
-            if p.recovery > 5.25 {
+            if p.recovery > HEAL_AFTER {
                 p.hp += 1;
-                p.recovery = 2.75;
+                p.recovery = HEAL_AFTER - 2.5;
             }
         }
         p.bank_rest = (p.bank_rest - STEP).max(0.);
@@ -789,18 +813,19 @@ impl Game {
             },
             if p.beast { 6.6 * STEP } else { 12. * STEP },
         );
-        if p.hp < 3 {
+        if p.hp < PLAYER_HEALTH {
             p.trail -= step.len();
             if p.trail <= 0. {
                 p.trail = self.rng.range(9., 25.);
-                let pos = p.p - self.rng.dir() * 8.;
+                let side = p.wounds[(PLAYER_HEALTH - p.hp - 1) as usize];
+                let pos = p.p + p.face.perp() * (side * 9.) - self.rng.dir() * 4.;
                 self.chips.push(Chip {
                     delay: 0.,
                     p: pos,
                     speed: O,
                     height: 0.,
                     vz: 0.,
-                    r: self.rng.range(0.7, 2.8),
+                    r: self.rng.range(0.8, 2.2) + 0.28 * (PLAYER_HEALTH - p.hp) as f32,
                     color: 0,
                     spin: 0.,
                     angle: 0.,
@@ -1431,7 +1456,19 @@ impl Game {
         if self.player.inv > 0. || self.death > 0. {
             return;
         }
+        let wound = (PLAYER_HEALTH - self.player.hp) as usize;
+        let lateral = self.player.face.perp();
+        let from = -d.dot(lateral);
+        let side = if from.abs() > 0.12 {
+            from.signum()
+        } else if wound % 2 == 0 {
+            1.
+        } else {
+            -1.
+        };
+        self.player.wounds[wound] = side;
         self.player.hp -= 1;
+        self.player.trail = 0.;
         self.audio.play(if self.player.hp == 0 {
             Sound::Fall
         } else {
@@ -1443,17 +1480,37 @@ impl Game {
         self.hurt = 0.112;
         self.hitlag = 0.04;
         let pos = self.player.p;
-        self.debris(pos, d, 18, 0);
-        if self.player.hp == 0 {
+        let origin = pos + lateral * (side * 10.);
+        self.debris(origin, d, 18, 0);
+        if self.player.hp > 0 {
+            // Start outside the silhouette, even when the runner stands still.
+            // Reuse the spray seed to keep gameplay randomness unchanged.
+            self.player.blood.push(Splash {
+                p: origin,
+                dir: (d + lateral * (side * 0.4)).unit(),
+                age: 0.,
+                size: (0.39 + 0.115 * wound as f32) * BLOOD_SCALE,
+                seed: self.rng.0,
+            });
+        } else {
             self.death = STEP;
-            self.splashes.push(Splash {
+            self.player.blood.push(Splash {
                 p: pos,
                 dir: d,
                 age: 0.,
                 size: 1.24 * BLOOD_SCALE,
                 seed: self.rng.word(),
             });
-            self.debris(pos, d, 12, 3);
+            self.debris(
+                pos,
+                d,
+                2,
+                if self.player.beast {
+                    CREATURE_PAW
+                } else {
+                    RUNNER_BOOT
+                },
+            );
         }
     }
     fn ignite(&mut self, id: usize) {
@@ -1484,7 +1541,7 @@ impl Game {
     }
     fn debris(&mut self, p: V, d: V, n: u32, color: u8) {
         for i in 0..n {
-            let dir = if matches!(color, 1 | 3) {
+            let dir = if matches!(color, 1 | 3 | RUNNER_BOOT | CREATURE_PAW) {
                 d * (if i == 0 { 1. } else { -1. }) + d.perp() * self.rng.range(-0.19, 0.19)
             } else if color == 5 {
                 self.rng.dir()
@@ -1500,11 +1557,11 @@ impl Game {
                 };
             let speed = dir
                 * match color {
-                    1 | 3 => self.rng.range(82., 133.),
+                    1 | 3 | RUNNER_BOOT | CREATURE_PAW => self.rng.range(82., 133.),
                     2 | 4 => self.rng.range(45., 133.),
                     _ => self.rng.range(90., 450.),
                 };
-            let limb = matches!(color, 1 | 3);
+            let limb = matches!(color, 1 | 3 | RUNNER_BOOT | CREATURE_PAW);
             self.chips.push(Chip {
                 delay: 0.,
                 p,
@@ -1583,7 +1640,7 @@ impl Game {
             t.age += STEP;
             t.age < 0.21
         });
-        for s in &mut self.splashes {
+        for s in self.splashes.iter_mut().chain(&mut self.player.blood) {
             s.age = if s.age < 0. {
                 -remaining(-s.age)
             } else {
@@ -1595,7 +1652,7 @@ impl Game {
                 c.delay = remaining(c.delay);
                 continue;
             }
-            let limb = matches!(c.color, 1 | 3);
+            let limb = matches!(c.color, 1 | 3 | RUNNER_BOOT | CREATURE_PAW);
             if c.height == 0. && c.vz == 0. {
                 if c.speed.len2() < 1. {
                     continue;

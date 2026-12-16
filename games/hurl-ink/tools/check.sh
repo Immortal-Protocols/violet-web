@@ -22,11 +22,11 @@ test "$(grep -c Land target/travel.log)" = 3
 echo 'Verified five wall contacts and three landings.'
 if [[ "${1:-}" = "--video" ]]; then
     build tools/look.rs -o target/look
-    target/look 3 800 3 0 0 | ffmpeg -y -loglevel error -f rawvideo -s 1080x2400 -pix_fmt bgra -i - -frames:v 1 dist/Hurl-Ink.png
+    target/look 3 800 3 0 0 | ffmpeg -y -loglevel error -f rawvideo -s 1080x2400 -pix_fmt bgra -i - -frames:v 1 dist/Dead-Air.png
     (target/run --pistol --touch --video 2>target/reel.log && target/walls render 2>target/wall-reel.log) |
         ffmpeg -y -loglevel error -f rawvideo -s 1080x2400 -pix_fmt bgra -r 60 -i - -c:v libx264 -crf 16 -threads 4 -preset veryfast -pix_fmt yuv420p target/cut.mp4
     cat target/Hurl.pcm target/ride.pcm >target/reel.pcm
     fade=$(awk -v n="$(wc -c <target/reel.pcm)" 'BEGIN { print n/192000-0.14 }')
-    ffmpeg -y -loglevel error -i target/cut.mp4 -f s16le -ar 48000 -ac 2 -i target/reel.pcm -c:v copy -c:a aac -b:a 192k -af "afade=t=out:st=$fade:d=0.14" -movflags +faststart dist/Hurl-Ink.mp4
-    ffprobe -v error -show_entries stream=width,height,nb_frames,duration,r_frame_rate -of compact dist/Hurl-Ink.mp4
+    ffmpeg -y -loglevel error -i target/cut.mp4 -f s16le -ar 48000 -ac 2 -i target/reel.pcm -c:v copy -c:a aac -b:a 192k -af "afade=t=out:st=$fade:d=0.14" -movflags +faststart dist/Dead-Air.mp4
+    ffprobe -v error -show_entries stream=width,height,nb_frames,duration,r_frame_rate -of compact dist/Dead-Air.mp4
 fi

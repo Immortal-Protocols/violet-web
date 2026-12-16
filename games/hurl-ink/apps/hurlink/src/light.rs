@@ -260,7 +260,7 @@ impl View {
                 true,
             );
         }
-        for s in &g.splashes {
+        for s in g.splashes.iter().chain(&g.player.blood) {
             if s.age < 0.20 {
                 self.pool(self.pos(s.p), 58., 0.19 * ease(1. - s.age / 0.20));
             }

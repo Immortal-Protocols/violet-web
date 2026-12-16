@@ -1,6 +1,6 @@
-# Hurl Ink for Violet
+# Dead Air for Violet
 
-Open [Hurl Ink](index.html) in a browser to play offline. The game starts in Passage as the masked runner. The build scripts also produce a Mac app and a Violet executable. The Violet app uses its own ID, `hurlink`, so it can sit beside Hurl on the phone.
+Open [Dead Air](index.html) in a browser to play offline. The game starts in Passage as the masked runner. The build scripts also produce a Mac app and a Violet executable. Dead Air was previously called Hurl Ink. The Violet app ID stays `hurlink` so existing installs update in place.
 
 ## Play
 
@@ -24,6 +24,10 @@ You start in Passage, a narrow hallway leading into a dark square. Tap a point o
 | O, J, K | Corridor, Junction, Vault |
 | Backspace | Restart |
 | P or Escape | Pause or resume |
+
+## Health
+
+The runner and creature share five health points. Four hits leave you standing. The fifth ends the run if you have not healed. Each hit stains the struck shoulder and leaves blood on the floor. While hurt, you leave a trail as you move. After 5.25 seconds without damage, you recover one point, then another every 2.5 seconds until you are back to full health.
 
 ## Rooms and light
 
@@ -49,5 +53,5 @@ Run these from this folder. The Violet and Mac builds use the local Violet Agent
 To install in a running Violet emulator, use the Violet Agent tools on Mac.
 
 ```sh
-python3 -B "/Applications/Violet Agent.app/Contents/Resources/violet-runtime/tools/violet_emu.py" ctl apps install hurlink "$PWD/dist/hurlink" --title "Hurl Ink" --launch
+python3 -B "/Applications/Violet Agent.app/Contents/Resources/violet-runtime/tools/violet_emu.py" ctl apps install hurlink "$PWD/dist/hurlink" --title "Dead Air" --launch
 ```

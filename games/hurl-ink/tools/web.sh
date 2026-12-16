@@ -14,5 +14,7 @@ from pathlib import Path
 from base64 import b64encode
 data=b64encode(Path("target/hurl.wasm").read_bytes()).decode("ascii")
 html=Path("tools/play.html").read_text().replace("__WASM__",data)
-Path("dist/Hurl-Ink.html").write_text(html)
+# Older bookmarks and the Arcade catalog still use the original path.
+for name in ("Dead-Air.html", "Hurl-Ink.html"):
+    Path("dist", name).write_text(html)
 PY

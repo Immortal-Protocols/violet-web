@@ -88,6 +88,19 @@ impl Figure {
     // The front surface of a sequence of overlapping round cross sections.
     // The normal also carries through the round caps at the ends of the bone.
     pub(super) fn bone(&mut self, a: V, b: V, za: f32, zb: f32, ra: f32, rb: f32, color: u32) {
+        self.surface(a, b, za, zb, ra, rb, color, &[]);
+    }
+    fn surface(
+        &mut self,
+        a: V,
+        b: V,
+        za: f32,
+        zb: f32,
+        ra: f32,
+        rb: f32,
+        color: u32,
+        stains: &[(V, f32)],
+    ) {
         if ra.max(rb) > 1.1 {
             let sun = v(-1.09, 0.43) * (1. - 0.84 * self.fall);
             self.cast.push((a + sun * za, b + sun * zb, ra, rb));
@@ -160,6 +173,20 @@ impl Figure {
                 } else {
                     tint(color, (grade.min(255.) - tone).round() as i32)
                 };
+                // Dye the curved sleeve itself so the wet edge bends with
+                // the elbow and disappears under the mask or crossing wrist.
+                let mut ink = ink;
+                for &(spot, amount) in stains {
+                    if amount <= 0. {
+                        continue;
+                    }
+                    let local = diff + a - self.origin - spot;
+                    let wick = local.len2() / (radius * radius) + (1. - rise / r) * 0.23;
+                    let wet =
+                        ease((0.21 * amount.sqrt() + 0.16 * amount + grain * 0.21 - wick) * 9.);
+                    let dye = mix(0xff58091b, BLOOD, (rise / r * 256.).min(256.) as u32);
+                    ink = mix(ink, dye, (wet * 256.) as u32);
+                }
                 let (ink, coverage) = if coverage < 256 && px.z > 0. {
                     (mix(px.ink, ink, coverage), px.coverage.max(coverage))
                 } else {
@@ -445,7 +472,16 @@ impl View {
                 + d * (9.6 + side * 0.7 - kick * 1.4 + lift * 0.4 - reload * 2.3)
                 + n * side * (0.6 + kick * 1.32);
             let cuff = shoulder.to(elbow, 0.84);
-            model.bone(shoulder, elbow, 22., 19., 5.4 * s, 3.48 * s, sleeve);
+            model.surface(
+                shoulder,
+                elbow,
+                22.,
+                19.,
+                5.4 * s,
+                3.48 * s,
+                sleeve,
+                &[(shoulder.to(elbow, 0.30), p.stain(side))],
+            );
             model.bone(
                 elbow,
                 hand,
@@ -541,14 +577,20 @@ impl View {
                 0xff2f2323,
             );
         }
-        model.bone(
-            shoulders - n * 10.6 + d * 1.2,
-            shoulders + n * 10.6 - d * 1.2,
+        let seam_l = shoulders - n * 10.6 + d * 1.2;
+        let seam_r = shoulders + n * 10.6 - d * 1.2;
+        model.surface(
+            seam_l,
+            seam_r,
             23.,
             23.,
             5.64 * s,
             5.64 * s,
             sleeve,
+            &[
+                (seam_l - n * 1.6 + d * 1.2, p.stain(-1.)),
+                (seam_r + n * 1.6 + d * 1.2, p.stain(1.)),
+            ],
         );
         model.bone(
             back - n * 3.9,
@@ -1121,14 +1163,15 @@ impl View {
                     ivory,
                 );
             }
-            m.bone(
-                shoulder + n * (side * 2.),
+            m.surface(
                 joint,
-                18.6,
+                shoulder + n * (side * 2.),
                 19.7,
-                7.3 * s,
+                18.6,
                 7.6 * s,
+                7.3 * s,
                 mane,
+                &[(joint, p.stain(side))],
             );
             m.bone(
                 joint - d * 2.,

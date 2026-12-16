@@ -112,11 +112,11 @@ impl View {
         self.expose_paper();
         // The original pools coalesce at the simulation scale. Interpolate
         // their edges together with the exposed ground, before airborne spray.
-        if !g.splashes.is_empty() {
+        if !g.splashes.is_empty() || !g.player.blood.is_empty() {
             self.freshness.resize(self.pixels.len(), 0);
             self.stains.resize(self.height * self.detail, (0, 0));
             self.stains.fill((usize::MAX, 0));
-            for s in &g.splashes {
+            for s in g.splashes.iter().chain(&g.player.blood) {
                 if s.age >= 0.
                     && self.on(self.pos(s.p), 178. * s.size + 16.)
                     && !self.hidden(&g.world, s.p, 181. * s.size + 12.)

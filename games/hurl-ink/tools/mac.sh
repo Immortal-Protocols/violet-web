@@ -6,7 +6,7 @@ rustc="${RUSTC:-/Applications/Violet Agent.app/Contents/Resources/toolchain/bin/
 build="$(mktemp -d "${TMPDIR:-/tmp}/hurl.XXXXXX")"
 mkdir -p target outputs
 "$rustc" --crate-type staticlib --edition=2021 -C opt-level=3 -C panic=abort tools/mac/core.rs -o target/libhurl.a
-title="Hurl Ink"
+title="Dead Air"
 bundle="$build/$title.app/Contents"
 mkdir -p "$bundle/MacOS"
 cp tools/mac/Info.plist "$bundle/Info.plist"

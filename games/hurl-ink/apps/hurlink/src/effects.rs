@@ -14,6 +14,8 @@ impl View {
             2 => 0xff29314a,
             3 => 0xfff3c02b,
             4 => 0xffe3a061,
+            RUNNER_BOOT => 0xff485875,
+            CREATURE_PAW => 0xfff1eddc,
             _ => 0xff161825,
         };
         let incident = if self.on(p, 0.) {
@@ -34,8 +36,8 @@ impl View {
         let lit = |ink| mix(0xff000000, ink, gain);
         let ink = lit(ink);
         let d = V::dir(c.angle).rot(self.axis);
-        if c.color == 1 || c.color == 3 {
-            let leg = c.color == 3;
+        if matches!(c.color, 1 | 3 | RUNNER_BOOT | CREATURE_PAW) {
+            let leg = c.color != 1;
             let h = if leg { 1.02 } else { 0.86 };
             let a = p - d * (7.45 * h);
             let end = p + d * 5.6 * h + d.perp() * (4.0 + c.height * 0.53);

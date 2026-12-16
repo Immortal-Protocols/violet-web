@@ -71,7 +71,7 @@ fn retry_restores_the_same_scene() {
         }
         assert!(died);
         assert_eq!(g.stage, stage);
-        assert_eq!(g.player.hp, 3);
+        assert_eq!(g.player.hp, PLAYER_HEALTH);
         assert_eq!(g.player.p, original);
         assert!(g.splashes.is_empty())
     }
@@ -129,7 +129,10 @@ fn walking_sweeps_the_light_and_clears_the_first_pair() {
     }
     assert_eq!(seen, 10);
     for series in g.splashes.chunks_exact(5) {
-        assert!((0.32..=0.42).contains(&series[0].size));
+        // Each splash is 20% smaller than the previous five-hit sequence.
+        for (splash, prior) in series.iter().zip([0.3648, 0.48, 0.6336, 0.8064, 1.0656]) {
+            assert!((splash.size - prior * 0.80).abs() < 0.00001);
+        }
         assert!(series.windows(2).all(|p| p[0].size < p[1].size));
     }
     assert_eq!(g.guards[1].state, State::Gone);
@@ -653,7 +656,9 @@ fn blood_stays_crimson_and_settled_stains_need_light() {
         let mut g = Game::new(if beast { 2 } else { 0 });
         g.player.beast = beast;
         advance(&mut g, frames, walk(v(1., 0.)));
-        assert!(scan(&g) > 180);
+        // A 20% reduction in radius leaves 64% of the old stain area.
+        let pixels = scan(&g);
+        assert!(pixels > 115, "crimson coverage {pixels}, beast={beast}");
     }
 }
 
@@ -1238,9 +1243,9 @@ fn vault_charge_takes_a_hit_but_a_late_swipe_clears_both_streaks() {
                 assert!(g.guards[0].lamp(&g.world).slope < 0.1);
                 assert!(f - warning.unwrap() >= 20);
                 assert!(g.incoming[0].distance < 9.);
-                assert_eq!(g.player.hp, 3);
+                assert_eq!(g.player.hp, PLAYER_HEALTH);
             }
-            if g.player.hp < 3 && first.is_none() {
+            if g.player.hp < PLAYER_HEALTH && first.is_none() {
                 first = Some(f)
             }
         }
@@ -1248,12 +1253,82 @@ fn vault_charge_takes_a_hit_but_a_late_swipe_clears_both_streaks() {
         if sidestep {
             assert!(pass);
             assert_eq!(g.guards[0].salvo, 2);
-            assert_eq!(g.player.hp, 3);
+            assert_eq!(g.player.hp, PLAYER_HEALTH);
         } else {
             assert!(first.unwrap() >= fired + 8);
-            assert_eq!(g.player.hp, 2);
+            assert_eq!(g.player.hp, PLAYER_HEALTH - 1);
         }
     }
+}
+
+#[test]
+fn both_forms_bleed_on_each_hit_and_fall_on_the_fifth() {
+    for beast in [false, true] {
+        let mut g = Game::new(0);
+        g.guards.clear();
+        g.player.beast = beast;
+        g.active = true;
+        assert_eq!(g.player.hp, 5);
+        for hit in 1..=5 {
+            let before = g.player.p;
+            let ray = -g.player.face;
+            let shot = Incoming {
+                p: before - ray * 14.,
+                d: ray,
+                shooter: 0,
+                distance: 0.,
+                fan: false,
+            };
+            g.incoming.push(shot);
+            advance(&mut g, 1, Input::default());
+            assert_eq!(g.player.hp, 5 - hit);
+            assert_eq!(g.player.blood.len(), hit as usize);
+            assert_eq!(g.death > 0., hit == 5);
+            let mark = g.player.blood.last().unwrap();
+            assert!((mark.p - before).len() < 13.);
+            assert!(g.splashes.is_empty());
+            if hit < 5 {
+                advance(&mut g, 74, Input::default());
+                assert!((g.player.stain(1.) + g.player.stain(-1.) - hit as f32).abs() < 0.01);
+                assert!(g.player.inv == 0.);
+            }
+        }
+        assert!(g
+            .player
+            .blood
+            .windows(2)
+            .all(|pair| pair[0].size < pair[1].size));
+        advance(&mut g, 60, Input::default());
+        assert_eq!(g.player.hp, 5);
+        assert_eq!(g.player.stain(1.) + g.player.stain(-1.), 0.);
+        assert!(g.player.blood.is_empty());
+    }
+}
+
+#[test]
+fn a_hit_leaves_a_trail_until_health_recovers() {
+    let mut g = Game::new(0);
+    g.guards.clear();
+    g.active = true;
+    g.incoming.push(Incoming {
+        p: g.player.p + v(14., 0.),
+        d: v(-1., 0.),
+        shooter: 0,
+        distance: 0.,
+        fan: false,
+    });
+    advance(&mut g, 1, Input::default());
+    let initial = g.chips.len();
+    advance(&mut g, 22, walk(v(1., 0.)));
+    assert!(g.chips.len() > initial);
+    assert!(g.player.stain(1.) > 0.);
+    advance(&mut g, 340, Input::default());
+    assert_eq!(g.player.hp, 5);
+    assert_eq!(g.player.stain(1.), 0.);
+    assert_eq!(g.player.blood.len(), 1);
+    let healed = g.chips.len();
+    advance(&mut g, 22, walk(v(1., 0.)));
+    assert_eq!(g.chips.len(), healed);
 }
 
 #[test]
@@ -1277,7 +1352,7 @@ fn incoming_streak_hits_the_pier_before_the_creature() {
     assert!(g.incoming.is_empty());
     assert!(!g.chips.is_empty());
     advance(&mut g, 30, Input::default());
-    assert_eq!(g.player.hp, 3);
+    assert_eq!(g.player.hp, PLAYER_HEALTH);
 }
 
 #[test]
@@ -1835,7 +1910,7 @@ fn each_of_five_hits_spreads_more_pigment_and_leaves_the_pose_visible() {
     }
     assert_eq!(points.len(), 5);
     assert!(
-        points[0] > 320 && points.windows(2).take(3).all(|p| p[1] > p[0]),
+        (205..=320).contains(&points[0]) && points.windows(2).all(|p| p[1] > p[0]),
         "{points:?}"
     );
 }
