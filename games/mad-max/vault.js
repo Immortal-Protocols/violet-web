@@ -208,7 +208,7 @@ function figure() {
     [1.28, 1.23, -0.42, 0.23, 1.64, -0.73, 0.82, -1.29, 0.28, 0.86, 0.64, 0.97, 2.65, 2.95],
   ]
   const stride = (p, swing, len, out) => [p[0] + out, p[1] - len * cos(swing), p[2] - len * sin(swing)]
-  function pose(t, phase, board, grip) {
+  function pose(t, phase) {
     const u = clamp(phase, -1, 1.28)
     let j = 1
     while (j < keys.length - 1 && keys[j][0] < u) j++
@@ -239,19 +239,8 @@ function figure() {
       const shoulder = [v.x, hip + v.y, v.z]
       const elbow = stride(shoulder, k[8 + i], 0.32, s * (0.12 + 0.13 * airborne))
       const fist = stride(elbow, k[9 + i], 0.343, s * (0.031 + 0.048 * airborne))
-      if (board && grip && s === 1) {
-        // The free arm counterbalances as the hand follows the mast.
-        for (let n = 0; n < 3; n++) fist[n] = mix(fist[n], grip[n], smooth((0.38 - u) / 0.24))
-        for (let n = 0; n < 3; n++)
-          elbow[n] = mix(
-            elbow[n],
-            (shoulder[n] + fist[n]) * 0.5 + (n === 0 ? 0.11 : 0),
-            smooth((0.38 - u) / 0.24),
-          )
-      }
       line(arm, shoulder, elbow)
       line(wrist, elbow, fist)
-      staff.visible = !board
       staff.position.set(...fist)
       staff.rotation.set(-k[12 + i / 2] + 0.041 * sin(15 * t + s), 0.07 * s, -s * (0.18 + 0.24 * airborne))
     }
@@ -259,7 +248,6 @@ function figure() {
   return { root, pose }
 }
 const decks = {
-  pole: 1.5,
   rig: 3.91,
   eater: 3.56,
   carrier: 4.07,
@@ -280,48 +268,23 @@ function deck(c, side) {
 }
 export function vault() {
   const { root, pose } = figure()
-  const pole = new Build()
-  pole.tube([0, 0, 0], [0, 1, 0], 0.074, 0.044, ink, 77, 7)
-  for (let i = 1; i <= 7; i++)
-    pole.tube([0, i / 8 - 0.013, 0], [0, i / 8 + 0.013, 0], 0.08, 0.075, i % 2 ? ivory : red, 77, 6)
-  const mast = pole.done(scene)
-  mast.name = 'Boarding mast'
-  const up = new T.Vector3(0, 1, 0),
-    direction = new T.Vector3()
-  let active, ready, turn, notice, until
+  let active, ready, turn
   function detach() {
-    if (active?.a.poleArm && active.a.rank === active.origin) active.a.poleArm.visible = true
-    mast.visible = root.visible = false
+    root.visible = false
     active = null
   }
   function reset() {
     detach()
     ready = 3.55
     turn = 0
-    notice = ''
-    until = 0
-  }
-  function cue(msg, t, life) {
-    notice = msg
-    until = t + life
   }
   function choose(h, cars, angle, t) {
     const sn = sin(angle),
       cs = cos(angle)
     let best = Infinity,
       pair
-    const board = turn % 2 === 1
     for (const a of cars) {
-      if (
-        !decks[a.id] ||
-        (a.poleArm && !a.poleArm.children[0].visible) ||
-        a.dead ||
-        a.left ||
-        a.order === 3 ||
-        a.riderOut ||
-        (!board && a.poleArm)
-      )
-        continue
+      if (!decks[a.id] || a.dead || a.left || a.order === 3 || a.riderOut) continue
       const base = a.rear || a
       const x = base.x - h.x,
         z = base.z - h.z
@@ -337,7 +300,7 @@ export function vault() {
         d > 11
       )
         continue
-      const cost = Math.abs(d - 6) + 0.43 * Math.abs(behind) + (a.poleArm ? -6 : 0) + a.stage
+      const cost = Math.abs(d - 6) + 0.43 * Math.abs(behind) + a.stage
       if (cost >= best) continue
       best = cost
       pair = {
@@ -345,73 +308,32 @@ export function vault() {
         b: h,
         origin: a.rank,
         side: Math.sign(lateral),
-        board,
         start: t,
         phase: -1,
         target,
         angle: atan2(target.x - base.x, base.z - target.z),
-        prep: board ? 1.12 : 0.83,
-        flight: board ? 0.79 : 1.04,
+        prep: 0.83,
+        flight: 1.04,
       }
     }
     return pair
   }
-  function recover(t, msg) {
-    until = 0
-    if (msg) cue(msg, t, 0.64)
+  function recover(t) {
     detach()
     ready = t + (turn % 2 ? 4.42 : 6.52)
   }
-  function slip(q, t, h, stats) {
-    stats.evaded++
-    q.toss = t
-    q.p = root.position.clone()
-    q.vx = h.dx * 0.77 + q.side * cos(h.a) * 6
-    q.vz = h.dz * 0.77 + q.side * sin(h.a) * 6
-    cue('Shaken off', t, 0.74)
-  }
-  function step(dt, t, h, cars, angle, combat, stats, steer) {
+  function step(dt, t, h, cars, angle, combat, stats) {
     if (t < ready) return
-    if (!active) {
-      active = choose(h, cars, angle, t)
-      if (active)
-        cue(active.board ? 'Boarder   Drift to shake' : 'Jumper   Drift to dodge', t, active.prep + 0.84)
-    }
+    if (!active) active = choose(h, cars, angle, t)
     const q = active
     if (!q) return
-    const { a, side, board } = q
+    const { a, side } = q
     const u = (t - q.start - q.prep) / q.flight
-    if (q.toss) {
-      const sec = t - q.toss
-      root.position.set(q.p.x + q.vx * sec, q.p.y + sec * (3.3 - 14 * sec), q.p.z + q.vz * sec)
-      root.rotation.z = side * sec * 7.6
-      if (root.position.y <= level(root.position.x, root.position.z) + 0.26) {
-        smoke(root.position.x, root.position.y, root.position.z, 0, 0)
-        recover(t)
-      }
-      return
-    }
-    if (q.latched) {
-      const c = q.latched,
-        v = t - q.hold
-      const x = side * c.W * 0.76
-      root.position.set(c.x + x * cos(c.a), c.y + q.roof - 0.09, c.z + x * sin(c.a))
-      root.rotation.set(0, -c.a - side * 1.19, side * 0.21 * sin(v * 16))
-      q.phase = 1.23
-      if (Math.abs(steer) > 0.62 || h.boost > 0.1) return slip(q, t, h, stats)
-      if (v > 0.86) {
-        combat.landing(h, ...root.position.toArray(), side, true)
-        stats.landings++
-        recover(t, 'Boarded')
-      }
-      return
-    }
     q.phase = u
     if (!q.p) {
       if (a.dead || !cars.includes(a) || a.rank !== q.origin || a.left) {
         detach()
         ready = t + 0.62
-        until = 0
         return
       }
       const p = deck(a, -side)
@@ -420,36 +342,14 @@ export function vault() {
       if (distance > 16) {
         detach()
         ready = t + 0.5
-        until = 0
         return
       }
       q.angle += clamp(wrap(atan2(target.x - p[0], p[2] - target.z) - q.angle), -dt * 5, dt * 5)
       const w = clamp((t - q.start) / q.prep)
-      if (board) {
-        if (a.poleArm) {
-          a.poleArm.visible = false
-          p[1] = a.y + 1.5
-        }
-        const arc = -0.5 * sin(Math.PI * smooth(w / 0.64)) + 0.76 * smooth((w - 0.35) / 0.65)
-        const len = (a.poleArm ? 6.4 : 5.26) * (a.poleArm ? 1 : smooth(w / 0.34))
-        const forward = len * sin(arc)
-        direction.set(sin(q.angle) * forward, len * cos(arc), -cos(q.angle) * forward)
-        mast.position.set(...p)
-        mast.quaternion.setFromUnitVectors(up, direction.clone().normalize())
-        mast.scale.y = len
-        mast.visible = true
-        p[0] += direction.x
-        p[1] += direction.y
-        p[2] += direction.z
-        q.grip = [0, 1.61, 0.295]
-        p[1] -= 1.92
-        p[0] += sin(q.angle) * 0.35
-        p[2] -= cos(q.angle) * 0.35
-      } else p[1] -= 2.34 * (1 - smooth(w / 0.38))
+      p[1] -= 2.34 * (1 - smooth(w / 0.38))
       root.position.set(...p)
       if (u >= 0) {
         q.p = p
-        if (a.poleArm) a.poleArm.children[0].visible = false
         // Momentum is fixed on release. Predict constant travel, never
         // correct the path when the driver changes heading or boosts.
         const lead = q.flight
@@ -457,13 +357,12 @@ export function vault() {
         q.vz = (target.z - p[2]) / lead + h.dz
         const roof = target === h ? Math.min(h.height, 3.67) : 3.63
         const ground = level(p[0] + q.vx * lead, p[2] + q.vz * lead)
-        q.g = board ? 36 : 34
+        q.g = 34
         q.vy = (ground + roof - p[1]) / lead + 0.5 * q.g * lead
         smoke(...p, a.dx, a.dz)
         rush(-side)
         stats.vaults++
         turn++
-        if (board) stats.swings++
       }
     }
     if (q.p) {
@@ -474,18 +373,6 @@ export function vault() {
         p[1] + (q.vy - 0.5 * q.g * elapsed) * elapsed,
         p[2] + q.vz * elapsed,
       )
-      if (board && mast.visible) {
-        if (a.rank !== q.origin || a.dead || u > 0.52) mast.visible = false
-        else {
-          const pivot = deck(a, -side)
-          if (a.poleArm) pivot[1] = a.y + 1.5
-          const recoil = 0.76 * cos(7 * elapsed) * Math.exp(-2 * elapsed)
-          direction.set(sin(q.angle) * sin(recoil), cos(recoil), -cos(q.angle) * sin(recoil))
-          mast.position.set(...pivot)
-          mast.quaternion.setFromUnitVectors(up, direction)
-          mast.scale.y = (a.poleArm ? 6.4 : 5.26) * (1 - smooth((u - 0.23) / 0.29))
-        }
-      }
       const { x, y, z } = root.position
       if (u > 0.56 && q.vy < q.g * elapsed) {
         for (const c of h.rear ? [h, h.rear] : [h]) {
@@ -500,22 +387,15 @@ export function vault() {
             Math.abs(dz * cos(c.a) - dx * sin(c.a)) > c.L + 0.12
           )
             continue
-          if (board) {
-            q.latched = c
-            q.hold = t
-            q.roof = roof
-            cue('Drift to shake', t, 0.9)
-            return
-          }
-          combat.landing(h, x, y, z, side, false)
+          combat.landing(h, x, y, z, side, c === h.rear)
           stats.landings++
-          recover(t, '')
+          recover(t)
           return
         }
         if (y <= level(x, z) + 0.07 || u > 1.52) {
           combat.landing(null, x, y, z, side)
           stats.evaded++
-          recover(t, 'Dodged')
+          recover(t)
           return
         }
       }
@@ -529,14 +409,13 @@ export function vault() {
     root.scale.setScalar(1.19)
   }
   function draw(t) {
-    if (active && root.visible) pose(t, active.phase, active.board, active.grip)
+    if (active && root.visible) pose(t, active.phase)
   }
   return {
     step,
     draw,
     reset,
     root,
-    message: (t) => (t < until ? notice : ''),
     get active() {
       return active
     },

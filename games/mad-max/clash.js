@@ -492,23 +492,22 @@ export function clash(h, pack, wear) {
       }
     }
   }
-  function landing(car, x, y, z, side, board) {
+  function landing(car, x, y, z, side, rear = false) {
     if (!car) {
       fx.erupt(x, y + 0.21, z, 0, 0, 0.53)
       burst(x, y + 0.14, z, 9, 0, 0)
       return
     }
-    const cost = board ? 0.055 : 0.082
-    wear(cost, side, true)
-    car.bounce = 0.114
-    car.impactRoll += side * 0.068
+    wear(0.082, side, true)
+    car.strike = { age: 0, side, rear }
     car.dx *= 0.94
     car.dz *= 0.94
     stats.received++
     bodyHit(side)
-    burst(x, y, z, 19, car.dx, car.dz)
-    fx.erupt(x, y + 0.16, z, car.dx, car.dz, board ? 0.42 : 0.75)
-    shake = max(shake, 0.14)
+    burst(x, y, z, 28, car.dx, car.dz)
+    const scale = car.bike ? 0.84 : car.mass > 2 ? 1.39 : 1.12
+    fx.erupt(x, y + 0.09, z, car.dx, car.dz, scale, null, true)
+    shake = max(shake, 0.43)
   }
   function step(dt, time, bodies, leap) {
     shake *= exp(-13 * dt)

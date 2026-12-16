@@ -27,38 +27,51 @@ import { truck } from './rigs.js'
 import { makeRattler, makeFirebrand } from './firebrand.js'
 import { torchMesh, expose } from './cels.js'
 
+// Garage marks and gameplay use the same speed and armour grades.
 export const lineup = [
-  ['rig', 'War Rig'],
-  ['doof', 'Doof Wagon'],
-  ['giga', 'Gigahorse'],
-  ['peace', 'Peacemaker'],
-  ['rock', 'Plymouth Rock'],
-  ['pursuit', 'Interceptor'],
-  ['nux', 'Nux Car'],
-  ['big', 'Bigfoot'],
-  ['razor', 'Razor Cola'],
-  ['eater', 'People Eater'],
-  ['pole', 'Polecat'],
-  ['elvis', 'Elvis'],
-  ['fdk', 'FDK'],
-  ['mack', 'Mack'],
-  ['plough', 'Ploughboy'],
-  ['frank', 'Cranky Frank'],
-  ['buick', 'Buick'],
-  ['prince', 'Prince Valiant'],
-  ['claw', 'Cuda'],
-  ['fire4', 'Firecar No 4'],
-  ['dodge', 'Dodge'],
-  ['bug', 'Buggy 9'],
-  ['med', 'Tyre Medic'],
-  ['bones', 'Bones'],
-  ['carrier', 'Car Carrier'],
-  ['digger', 'Buzzard Excavator'],
-  ['rhino', 'Rhino'],
-  ['blitz', 'Blitz Buggy'],
-  ['scout', 'The Scout'],
-  ['jerry', 'Jerry Can'],
+  ['rig', 'War Rig', 2, 5],
+  ['doof', 'Doof Wagon', 2, 4],
+  ['giga', 'Gigahorse', 3, 4],
+  ['peace', 'Peacemaker', 2, 5],
+  ['rock', 'Plymouth Rock', 3, 4],
+  ['pursuit', 'Interceptor', 5, 2],
+  ['nux', 'Nux Car', 4, 2],
+  ['big', 'Bigfoot', 3, 4],
+  ['razor', 'Razor Cola', 5, 2],
+  ['eater', 'People Eater', 1, 5],
+  ['pole', 'Polecat', 4, 2],
+  ['elvis', 'Elvis', 4, 3],
+  ['fdk', 'FDK', 3, 4],
+  ['mack', 'Mack', 2, 5],
+  ['plough', 'Ploughboy', 3, 4],
+  ['frank', 'Cranky Frank', 4, 2],
+  ['buick', 'Buick', 3, 3],
+  ['prince', 'Prince Valiant', 4, 3],
+  ['claw', 'Cuda', 5, 2],
+  ['fire4', 'Firecar No 4', 3, 3],
+  ['dodge', 'Dodge', 4, 3],
+  ['bug', 'Buggy 9', 5, 1],
+  ['med', 'Tyre Medic', 3, 3],
+  ['bones', 'Bones', 4, 2],
+  ['carrier', 'Car Carrier', 1, 5],
+  ['digger', 'Buzzard Excavator', 1, 5],
+  ['rhino', 'Rhino', 2, 4],
+  ['blitz', 'Blitz Buggy', 4, 2],
+  ['scout', 'The Scout', 5, 1],
+  ['jerry', 'Jerry Can', 5, 1],
 ]
+const handling = new Map(
+  lineup.map(([id, , speed, armor]) => [
+    id,
+    {
+      speed,
+      armor,
+      cruise: [21.1, 22.73, 24.8, 26.85, 28.9][speed - 1],
+      pull: [7.8, 8.13, 9.1, 10.3, 11.6][speed - 1],
+      damage: [1.36, 1.17, 1, 0.85, 0.72][armor - 1],
+    },
+  ]),
+)
 const cache = new Map(),
   rubber = new Map()
 export function spec(id) {
@@ -259,7 +272,6 @@ export function vehicle(id, player = false) {
     if (c.pole) {
       c.poleArm = mesh(rod, c.shell)
       c.poleArm.position.set(0, 1.5, 1.687)
-      mesh(crew[0], c.poleArm).position.y = 5.57
     }
     if (c.jet) c.jets = (c.jetpair ? signs : [1]).map((s) => fireShow(c, s))
     c.grilleCrew = grilleCrew(c)
@@ -269,10 +281,11 @@ export function vehicle(id, player = false) {
   if (player && !c.exhaust) c.exhaust = exhaust(c)
   for (const { m } of c.wheels) m.visible = true
   c.rider.body.geometry = crew[+player]
-  if (c.poleArm) c.poleArm.visible = c.poleArm.children[0].visible = true
   c.root.visible = true
   scene.add(c.root)
   return Object.assign(c, {
+    handling: handling.get(id),
+    strike: null,
     crumple: 0,
     crewHits: 0,
     riderOut: false,
@@ -329,6 +342,35 @@ export function trailer(c, dt) {
   b.v = c.v
   b.dead = c.dead
 }
+// A compression and two diminishing rebounds, with a short delay
+// across the hitch. Leave the tyres planted and the view axis steady.
+const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+function jolt(c) {
+  const { age, side, rear } = c.strike
+  const amplitude = (reduced.matches ? 0.34 : 1) * (c.bike ? 0.65 : c.mass > 2 ? 1 : 0.9)
+  function pulse(t, rate) {
+    if (t <= 0) return 0
+    return amplitude * Math.exp(-4.83 * t) * sin(rate * t) * clamp((0.84 - age) / 0.18)
+  }
+  const cab = age - (rear ? 0.052 : 0)
+  const spring = pulse(cab, 32) * (rear ? 0.73 : 1)
+  const sway = side * pulse(cab, 24) * (rear ? 0.74 : 1)
+  c.shell.position.y -= 0.264 * spring
+  const shove = -0.196 * side * pulse(age, 29)
+  c.root.position.x += cos(c.a) * shove
+  c.root.position.z += sin(c.a) * shove
+  c.shell.position.x = -0.18 * sway
+  c.shell.rotation.z -= 0.261 * sway
+  c.shell.rotation.x += (rear ? 1 : -1) * 0.095 * pulse(cab, 29)
+  c.shell.rotation.y += side * 0.054 * pulse(cab, 37)
+  if (c.tank) {
+    const tail = age - (rear ? 0 : 0.063)
+    const strength = rear ? 1 : 0.52
+    c.tank.position.y = -0.247 * strength * pulse(tail, 27)
+    c.tank.rotation.x = 0.044 * strength * pulse(tail, 31)
+    c.tank.rotation.z -= 0.274 * side * strength * pulse(tail, 23)
+  }
+}
 export function pose(c, t, steer, intro) {
   const { root, shell, rider: g } = c
   if (c.band) c.band(c.dead ? t - (3.6 - c.dead) : t, c.dead, intro, c.player)
@@ -338,6 +380,7 @@ export function pose(c, t, steer, intro) {
   const limp = c.hubLoss && !c.dead ? c.wobble * 0.106 : 0
   root.position.set(c.x, c.y, c.z)
   root.rotation.set(c.slope || 0, -c.a, c.bank + (c.cross || 0) - (c.bike ? 0.392 * steer : 0), 'YXZ')
+  shell.position.x = 0
   shell.position.y = -abs(limp) * 1.35 + 0.026 * sin(c.traveled * 1.41) + c.bounce
   shell.rotation.set(
     0.013 * sin(c.traveled * 0.833) + c.kick * 0.064,
@@ -349,8 +392,10 @@ export function pose(c, t, steer, intro) {
     c.hinge.position.y = aftRise(c)
     c.bed.rotation.x = (c.rear.slope || 0) - (c.slope || 0)
     c.bed.rotation.z = (c.rear.cross || 0) - (c.cross || 0)
+    c.tank.position.y = c.tank.rotation.x = 0
     c.tank.rotation.z = 0.094 * clamp(c.a - c.tow, -0.85, 0.85)
   }
+  if (c.strike) jolt(c)
   for (let { m, r, s, steers } of c.wheels) {
     m.rotation.x = -c.traveled / r
     if (steers) m.rotation.y = -steer * 0.355

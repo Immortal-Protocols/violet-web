@@ -180,7 +180,7 @@ const controls = require('./controls.cjs')
         const q = md.leap.active
         if (q && (q.a === md.hero || q.b !== md.hero)) throw Error('Reversed jump')
       }
-      if (!md.state.stats.landings || md.state.integrity >= 1) throw Error('Missing boarder damage')
+      if (!md.state.stats.landings || md.state.integrity >= 1) throw Error('Missing spear impact damage')
       md.select(0)
       return {
         vehicles: md.lineup.length,

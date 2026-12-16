@@ -139,27 +139,29 @@ export function pyro(h) {
     uni.blast.value.w = uni.afterglow.value.w = 0
   }
   reset()
-  function erupt(x, y, z, vx, vz, force = 1, car = null) {
+  function erupt(x, y, z, vx, vz, force = 1, car = null, direct = false) {
     const d = hypot(h.x - x, h.z - z)
     if (d > 29) return false
     const heavy = car ? clamp((car.mass - 1.8) / 1.42) : 0
     // Preserve a major wreck if several small flashes coincide.
     if (plumes.length >= limit) {
-      const at = plumes.findIndex((p) => p.heavy < 0.1 || p.age > 0.86)
-      if (at < 0 && !heavy) return false
-      plumes.splice(max(at, 0), 1)
+      const at = plumes.findIndex((p) => !p.direct && (p.heavy < 0.1 || p.age > 0.86))
+      if (at < 0 && !heavy && !direct) return false
+      const replace = at < 0 ? plumes.findIndex((p) => !p.direct || p.age > 0.32) : at
+      if (replace < 0) return false
+      plumes.splice(replace, 1)
     }
     const size = force * (1 + 0.61 * heavy),
       pan = clamp(((x - h.x) * cos(h.a) + (z - h.z) * sin(h.a)) / 9, -1, 1)
     const lobes = [],
       dust = [],
       rays = []
-    const after = 0.175 + 0.071 * random()
-    const count = heavy > 0 ? 48 : force >= 0.65 ? 21 : 10
+    const after = direct ? 0.109 : 0.175 + 0.071 * random()
+    const count = direct ? 35 : heavy > 0 ? 48 : force >= 0.65 ? 21 : 10
     // A second pocket rolls out of the back of the wreck after the hot centre.
     const tail = car ? min(car.L * 0.91, 3.5) : 0
-    const offsetX = heavy ? -sin(car.a) * tail : 0,
-      offsetZ = heavy ? cos(car.a) * tail : 0
+    const offsetX = direct ? vx * 0.07 : heavy ? -sin(car.a) * tail : 0,
+      offsetZ = direct ? vz * 0.07 : heavy ? cos(car.a) * tail : 0
     for (let i = 0; i < count; i++) {
       const late = i >= 24
       const j = late ? i - 24 : i
@@ -176,8 +178,7 @@ export function pyro(h) {
         phase: random() * 6.28,
         late,
         delay: (late ? after : 0) + (core ? 0 : random() * 0.084),
-        life:
-          (0.734 + 0.276 * random() + heavy * 0.483 + (shell ? 0.125 : 0)) * (force < 0.65 ? 0.58 : 1),
+        life: (0.734 + 0.276 * random() + heavy * 0.483 + (shell ? 0.125 : 0)) * (force < 0.65 ? 0.58 : 1),
         offset: core ? 0.22 : random() * 0.458 - (shell ? 0.37 : 0.161),
       })
     }
@@ -192,7 +193,7 @@ export function pyro(h) {
         phase: random() * 6.28,
       })
     }
-    const n = heavy ? 32 : force >= 0.8 ? 15 : 6
+    const n = direct ? 25 : heavy ? 32 : force >= 0.8 ? 15 : 6
     for (let j = 0; j < n; j++) {
       const a = j * 2.399 + random() * 0.24
       const scale = Math.sqrt(size)
@@ -215,6 +216,7 @@ export function pyro(h) {
       x,
       y,
       z,
+      direct,
       x0: x,
       z0: z,
       sideX: sign * cos(h.a),
@@ -242,12 +244,17 @@ export function pyro(h) {
   function step(dt) {
     for (let i = plumes.length - 1; i >= 0; i--) {
       const p = plumes[i]
-      if (p.heavy > 0 && p.age < p.after && p.age + dt >= p.after) thunder(p.pan, 0.34 * p.heavy)
+      if (p.age < p.after && p.age + dt >= p.after) {
+        if (p.direct) thunder(p.pan, 0.47)
+        else if (p.heavy > 0) thunder(p.pan, 0.34 * p.heavy)
+      }
       p.age += dt
       p.x += p.vx * dt
       p.z += p.vz * dt
-      p.vx *= exp(-3.24 * dt)
-      p.vz *= exp(-3.24 * dt)
+      // Follow the roof through the first beat, then lose momentum to the slipstream.
+      const drag = exp(-(p.direct && p.age < 0.119 ? 0.76 : 3.24) * dt)
+      p.vx *= drag
+      p.vz *= drag
       if (p.age > (p.heavy ? 1.98 : 1.24)) plumes.splice(i, 1)
     }
   }
@@ -267,16 +274,16 @@ export function pyro(h) {
     for (const p of plumes) {
       const { age, size, heavy } = p
       const power =
-        size *
-        (1.76 * exp(-age * 8.91) + (age > p.after ? heavy * 1.31 * exp(-(age - p.after) * 6.67) : 0))
-      if (power > flash.w) flash.set(p.x, p.y + 0.38, p.z, power)
+        size * (1.76 * exp(-age * 8.91) + (age > p.after ? heavy * 1.31 * exp(-(age - p.after) * 6.67) : 0))
+      const light = p.direct ? power * 1.66 + 1.38 * exp(-Math.abs(age - p.after) * 25) : power
+      if (light > flash.w) flash.set(p.x, p.y + 0.38, p.z, light)
       const shadow = size * (1 - smooth((age - 0.54) / 0.73)) * roll(age * 4)
       if (shadow > shade.w) shade.set(p.x, age, p.z, shadow)
       for (const q of p.lobes) {
         const t = age - q.delay
         if (t < 0 || t > q.life) continue
         const u = t / q.life
-        const swell = roll(t / (0.245 + 0.142 * heavy))
+        const swell = roll(t / (p.direct ? 0.172 : 0.245 + 0.142 * heavy))
         const s = size * (q.late ? 0.68 + 0.18 * heavy : 1)
         let r =
           s *
@@ -293,7 +300,9 @@ export function pyro(h) {
         const dot = away.dot(line)
         const separation = away.addScaledVector(line, -dot).length()
         const clear = smooth((dot + 0.25) / 3.5) * (1 - smooth((separation - 0.61) / (r + 2.24)))
-        r *= 1 - 0.934 * clear
+        // Keep the hit readable even on the trailer. Open a sightline
+        // back to the cab as the burning plume rolls into the wake.
+        r *= 1 - 0.934 * clear * (p.direct ? smooth((age - 0.11) / 0.25) : 1)
         if (r < 0.03) continue
         const phase = q.phase + 0.29 * Math.floor(t * 15)
         const temp =

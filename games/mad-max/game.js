@@ -138,6 +138,7 @@ function wear(amount, side, separate = false) {
     impactPeak = 0
     impactUntil = time + 0.43
   }
+  amount *= hero.handling.damage
   const cost = separate ? amount : max(0, amount - impactPeak)
   if (!cost) return
   if (!separate) impactPeak += cost
@@ -303,7 +304,6 @@ function reset(retry = false) {
     thrown: 0,
     scorched: 0,
     vaults: 0,
-    swings: 0,
     evaded: 0,
     landings: 0,
     gates: 0,
@@ -335,6 +335,13 @@ function reset(retry = false) {
   $('help').textContent = 'Tap left or right to drift'
   $('sky').textContent = night ? 'Night run' : 'Day run'
   $('vehicle').textContent = lineup[idx][1]
+  for (const trait of ['speed', 'armor']) {
+    const grade = hero.handling[trait]
+    const bar = $(trait)
+    bar.setAttribute('aria-valuenow', String(grade))
+    bar.firstElementChild.textContent = 'I'.repeat(grade)
+    bar.lastElementChild.textContent = 'I'.repeat(5 - grade)
+  }
   $('intro').className = 'on'
   $('hud').className = $('end').className = ''
   label('best', best ? 'Best  ' + best + ' m' : '')
@@ -398,6 +405,7 @@ function summary(title, hint) {
 function arrive() {
   mode = 'safe'
   home.stop(hero, mission)
+  hero.strike = null
   label('score', '0 M')
   label('status', '')
   clearTouch()
@@ -702,13 +710,14 @@ function drivePlayer(dt) {
   c.flinch = damp(c.flinch, 0, 5.5, dt) + c.yawRate * dt
   c.yawRate *= exp(-dt * 7.1)
   c.impactRoll *= exp(-dt * 6.3)
+  if (c.strike && (c.strike.age += dt) >= 0.84) c.strike = null
   c.a = drive + (0.238 + 0.059 * heavy) * steer * clamp(speed / 14) + clamp(c.flinch, -0.17, 0.17)
   const sn = sin(drive),
     cs = cos(drive)
   let forward = c.dx * sn - c.dz * cs,
     side = c.dx * cs + c.dz * sn
-  const limit = 25.1 - 2.37 * heavy + stats.pressure * 0.44 - abs(steer) * 7.33 + 10.26 * c.boost
-  forward += clamp((limit - forward) * 1.88, -12, 8.13 + 8.52 * c.boost) * dt
+  const limit = c.handling.cruise + stats.pressure * 0.44 - abs(steer) * 7.33 + 10.26 * c.boost
+  forward += clamp((limit - forward) * 1.88, -12, c.handling.pull + 8.52 * c.boost) * dt
   side *= exp(-dt * (4.75 - abs(steer) * 1.79))
   if (stopped > 0.015 || sideStep > 0) {
     sideStep = max(0, sideStep - dt)
@@ -913,10 +922,16 @@ function hunt(c, dt) {
   if (front < -7.1) desired = max(desired, flank - 0.35)
   const target = c.lane * (desired + 0.54 * sin(c.age * 2.46 + c.phase))
   const blocking = c.attack && c.cut && front > 3.85 && front < hero.L + c.L + 2.19 && abs(side) < 2.38
+  // Reserves spend their initial burst closing the distance. They
+  // lose that advantage as soon as they reach a fast car's flanks.
+  const approach =
+    rescuing && mission.phase === 'chase'
+      ? max(0, hero.handling.cruise - 25) * ramp(0, 9, -front) * (1 - ramp(5, 8, c.age))
+      : 0
   const chase = clamp(
     speed + (ahead - front) * 1.13,
     7,
-    c.order ? 37.6 : c.pace + 0.58 * stats.pressure + 6 * surge,
+    c.order ? 37.6 : c.pace + 0.58 * stats.pressure + 6 * surge + approach,
   )
   const v = blocking ? max(1, speed - 15.2) : min(chase, (c.order ? 40 : 36.5 + 4 * surge) * c.grip)
   const lateral = clamp((target - side) * 1.527, -10.3, 10.3)
@@ -1007,7 +1022,7 @@ function step(dt) {
   if (blocked && progress < 4) sideStep = 0.4
   stopped = blocked && progress < 3 ? stopped + dt : max(0, stopped - dt * (progress < 4 ? 0.41 : 2.37))
   whirl.step(dt, time, hero, drive, police, combat, stats)
-  leap.step(dt, time, hero, police, camA, combat, stats, steer)
+  leap.step(dt, time, hero, police, camA, combat, stats)
   combat.step(dt, time, bodies, leap.active)
   deploy -= dt
   if (
@@ -1044,7 +1059,6 @@ function display() {
   let cue = ''
   if (stopped > stallWarning) cue = 'Stalled   Turn to break free'
   else if (direction) cue = direction
-  else if (leap.message(time)) cue = leap.message(time)
   else if (hazard && !hazard.dead && hazard.order >= 2) cue = 'Cutoff   Break away'
   else if (ravine.message(time)) cue = ravine.message(time)
   else if (charge >= 1) cue = 'Release to boost'

@@ -237,6 +237,11 @@
     }
     #select {display:flex;align-items:center;font-size:min(6.35cqw,4.1cqh);letter-spacing:.04em;line-height:1}
     #select button {font:700 min(9.8cqw,6cqh)/1 Arial;padding:0 .29em .14em}
+    #ratings {display:flex;align-items:center;gap:1.24em;text-shadow:0 .065em .09em #120c0c,0 0 .26em #0e0805;font-size:clamp(12px,min(3.82cqw,2.48cqh),20px);letter-spacing:.055em;line-height:1.15;margin:.12em 0 .18em}
+    #ratings > span {display:inline-flex;align-items:center;gap:.56em}
+    #ratings [role=meter] {display:inline-block;letter-spacing:.115em;transform:skewX(-18deg) scaleX(1.15);transform-origin:center}
+    #ratings [role=meter] span+span {opacity:.27}
+    @container (max-height:470px) {#ratings {margin:0;font-size:12px} #intro #help {margin-top:.45em}}
     #vehicle {text-align:center;min-width:42cqw}
     #sky {position:absolute;top:max(2.5cqh,env(safe-area-inset-top));left:3cqw;padding:8px;font-size:min(4.54cqw,2.8cqh);letter-spacing:.055em}
     main {--turn-right:max(3cqw,env(safe-area-inset-right),9px)}
@@ -294,6 +299,10 @@
     <section id="intro" class="on">
       <h1 aria-label="MAD MAX"><span>MAD</span>MAX</h1>
       <div id="select"><button type="button" id="prev" aria-label="Previous vehicle">&#8249;</button><span aria-live="polite" id="vehicle"></span><button type="button" id="next" aria-label="Next vehicle">&#8250;</button></div>
+      <div id="ratings">
+        <span>Speed<span role="meter" id="speed" aria-label="Speed" aria-valuemin="0" aria-valuemax="5"><span></span><span></span></span></span>
+        <span>Armor<span role="meter" id="armor" aria-label="Armor" aria-valuemin="0" aria-valuemax="5"><span></span><span></span></span></span>
+      </div>
       <button type="button" id="sky" aria-label="Change start time"></button>
       <button type="button" id="run" aria-label="Switch between Rescue and Endless"></button>
       <p id="best"></p>

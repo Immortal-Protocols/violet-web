@@ -71,8 +71,11 @@ export function rescue() {
     const empty = !close && !pressing
     const outpaced = !close && boost > 0.1 && h.v > 20
     run.breaking = empty || outpaced ? run.breaking + dt : 0
+    // Leave enough road for the next pack, including when the player
+    // takes a direct line in one of the quicker cars.
+    const breakaway = run.wave === 1 ? 918 : run.wave === 2 ? 448 : 118
     if (
-      run.remaining < 118 ||
+      run.remaining < breakaway ||
       (age > 7 && run.breaking > 0.55) ||
       (age > 13 + run.wave * 1.4 && !close) ||
       age > 16 + run.wave * 1.55

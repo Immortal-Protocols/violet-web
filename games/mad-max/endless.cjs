@@ -17,7 +17,7 @@ async function check(engine) {
     await p.goto(pathToFileURL(resolve('crossfire-test.html')).href + '?mode=endless#capture')
     await p.waitForFunction(() => !!window.md)
     const run = await p.evaluate(() => {
-      const gauge = document.querySelector('[role=meter]')
+      const gauge = document.getElementById('health')
       md.begin()
       const full = gauge.getAttribute('aria-valuenow')
       let beyond, repaired = false, last = 1
