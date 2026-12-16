@@ -131,9 +131,16 @@ static void hud(void){
  text(phrase,17*unit,31*unit,15,1.8f,0,slate);
  at0=0;number(ri(ship.speed*3.6f));put(" KM/H");
  text(phrase,17*unit,50*unit,9.1f,1.26f,0,slate);
+ // Set the live place in the double-line lettering of the title.
+ // Keep the field size small and fixed while the numerator settles.
+ float beat=sn(PI*placePulse/.32f);
+ at0=0;number(place);
+ type(phrase,cx-8*unit,(36-2*beat)*unit,(29+3*beat)*unit,0,1,punch,1);
+ at0=0;put("/");number(N);
+ text(phrase,cx+8*unit,44*unit,11,1.2f,0,slate);
  choice(HALT,"II",14,slate);
  if(checkT>.1f)text("CLOSE PASS",cx,H*.21f-(.64f-checkT)*11*unit,11,1.5f,1,slate);
- if(hitT>.12f)text(ship.broken?"WING LOST":"IMPACT",cx,H*.252f,11,1.8f,1,slate);
+ if(hitT>.12f)text(wingLost?"WING LOST":"IMPACT",cx,H*.252f,11,1.8f,1,slate);
 }
 static void dial(void){
  if(white>.002f)wash(0xfff2df,white*(calm?.12f:.79f));

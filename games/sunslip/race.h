@@ -63,6 +63,13 @@ static void spawn(int j,float x,float z,float speed){
  r->pace=162+5*j;r->closest=-1;
  loop(i,TRACE){saveTrace(r);Crumb*c=&r->trace[r->trail];c->p.z-=(TRACE-1-i)*speed*STEP;c->p.y=terrain(c->p.x,c->p.z)+2.45f;}
 }
+static int place,wingLost;
+static float placePulse;
+static void standings(void){
+ int next=1;
+ for(int j=1;j<N;j++)if(!team[j].dead&&team[j].p.z>ship.p.z)next++;
+ if(next!=place){placePulse=calm?0:.32f;place=next;}
+}
 static void grid(int menu){
  stageTime=raceTime=elapsed=shake=kick=jet=checkT=hitT=slip=white=deathTime=hitSide=0;
  stick=pull=pointer=keys=dragX=dragY=high=pressed=hot=peak=smashes=0;
@@ -71,6 +78,7 @@ static void grid(int menu){
  loop(i,COUNT(debris))debris[i].life=0;
  loop(j,N)spawn(j,!j?0:(j%2?1:-1)*(j<3?8:17),menu?-43800:((j+1)/2)*16,menu?73:53);
  trackY=ship.p.y;camSlope=0;
+ standings();placePulse=0;wingLost=0;
 }
 static void startRace(void){grid(0);mode=COUNTDOWN;cue(STARTBELL);}
 static void die(int j,float side0){
@@ -107,13 +115,18 @@ static void strike(int j,float sign,float impulse,int solid){
  Racer*r=&team[j];
  if(r->dead)return;
  int wing=sign>0?1:2;
- if(solid&&(impulse>77||(r->broken&wing&&impulse>36))){die(j,sign);return;}
+ // A shallow graze sheds sparks. Give the player room to correct
+ // before another contact with the same wall can count as a hit.
+ if(solid&&(impulse>(j?77:93)||(r->broken&wing&&impulse>(j?36:53)))){die(j,sign);return;}
  if(r->bump>0)return;
- r->bump=.46f;r->slow=.36f;r->speed*=.80f;
+ int graze=!j&&solid&&impulse<26;
+ r->bump=j?.46f:.63f;r->slow=graze?.14f:.36f;r->speed*=graze?.94f:.80f;
  r->vx=sign*(26+.4f*impulse);r->vy+=5;
  r->dodge-=sign*4.5f;r->shock=sign*36;r->scrape++;
  V p=along(r->p,side(dir(r->yaw)),-sign*2.35f);
- if(!(r->broken&wing)&&solid){
+ int lost=!(r->broken&wing)&&solid&&!graze;
+ if(!j)wingLost=lost;
+ if(lost){
   r->broken|=wing;
   shed(p,v(-14*sign,11,r->speed*.65f),1.51f,1.86f,wing==1?PORT:STARBOARD);
  }
@@ -155,7 +168,17 @@ static void obstacles(int j,V old){
     continue;
    }
    float vn=-(xx*r->vx+zz*r->speed)/max(1,s.r+gap);
-   if(gap<.62f||absf(xx)<s.r+.34f){die(j,sign);return;}
+   if(gap<.62f||absf(xx)<s.r+.34f){
+    // A fresh outer wing can glance off the lip of a trunk. Deflect
+    // beyond the hull radius so the next physics tick clears that rock.
+    if(j||absf(xx)<s.r*.77f||(r->broken&(sign>0?1:2))||r->bump>0){
+     die(j,sign);return;
+    }
+    strike(j,sign,48,1);
+    float edge=s.x+s.tilt*max(0,p.y-terrain(s.x,s.z))+sign*(s.r+1.48f);
+    r->p.x=bounded(edge,wall(p.z,-1)+2.86f,wall(p.z,1)-2.86f);
+    return;
+   }
    if(vn>0&&r->bump<=0)strike(j,sign,min(70,vn*.52f),1);
    if(r->dead)return;
   }else if(!j&&old.z<s.z&&p.z>=s.z&&gap<wing+6&&!s.fragile&&r->bump<=0){
@@ -258,6 +281,8 @@ static void run(float dt){
    if(absf(d.x)<1.5f&&ship.thrust>.66f&&ship.speed-r->speed>56)die(j,-side0);
   }
  }
+ placePulse=max(0,placePulse-dt);
+ if(mode==RUN)standings();
  stepParts(dt);
  slip=mix(slip,draft,inert(5,dt));
  checkT=max(0,checkT-dt);hitT=max(0,hitT-dt);

@@ -13,8 +13,42 @@ static float courseInput(float off,float preview,float gain,float damp){
  }
  return bounded((target-ship.p.x-ship.vx*damp)*gain,-1,1);
 }
+static void raceChecks(void){
+ startRace();mode=RUN;
+ assert(place==N);
+ ship.p.z=25;standings();assert(place==3);
+ team[3].dead=1;standings();assert(place==2);
+ ship.p.z=48;standings();assert(place==1);
+ ship.p.z=14;standings();assert(place==4);
+ startRace();mode=RUN;
+ strike(0,1,18,1);assert(!ship.dead&&!ship.broken&&!wingLost);
+ ship.bump=0;strike(0,1,81,1);assert(ship.broken==1&&!ship.dead&&wingLost);
+ ship.bump=0;strike(0,1,43,1);assert(!ship.dead&&!wingLost);
+ ship.bump=0;strike(0,1,59,1);assert(ship.dead);
+ // The rim can absorb a hit that the core cannot. Run several more
+ // physics steps to catch accidental repeat contacts with the same lip.
+ loop(i,2){
+  startRace();mode=RUN;
+  Spire s=spike(0);
+  float x=s.x+2.5f*s.tilt+(i?0:.88f*s.r);
+  spawn(0,x,s.z-5,231);
+  loop(k,15)if(!ship.dead)stepRacer(0,STEP);
+  if(i)assert(ship.dead);
+  else assert(!ship.dead&&ship.broken==1&&ship.scrape==1);
+ }
+ int kinds=0;
+ for(int z=1200;z<65000;z+=9){
+  Reach a=reachAt(z);
+  if(a.strength>.5f)kinds|=1<<a.kind;
+  float x=channel(z);
+  assert(wall(z,1)>x+23&&wall(z,-1)<x-23);
+  assert(absf(terrain(x,z)-terrain(x,z+.5f))<.35f);
+ }
+ assert(kinds==15);
+ puts("Live places, passing, wrecks, recoverable impacts and four terrain profiles passed.");
+}
 int main(){
- size(360,800);boot(1,0);
+ size(360,800);boot(1,0);raceChecks();
  loop(i,7){
   startRace();
   for(int j=0;j<120*125&&mode!=RESULT;j++){

@@ -1,6 +1,6 @@
 # Sunslip
 
-Fly as far as you can through the red canyons. The ship follows the surface. You choose the gaps. Every flight starts with the same approach so you can learn the first bends. The terrain continues beyond the old finish.
+Fly as far as you can through the red canyons. The ship follows the surface. You choose the gaps. Every flight starts with the same approach so you can learn the first bends. The canyon opens into pale stone arches, rolling basins, stepped cliffs and a winding rift. The profiles vary as the flight continues. The red number at the top shows your current place among five pilots. Wrecked rivals fall behind and can catch up after rejoining.
 
 ## Controls
 
@@ -10,7 +10,7 @@ Fly as far as you can through the red canyons. The ship follows the surface. You
 - Tap pause at the top right, or press P or Escape. M toggles sound.
 - After a wreck, tap Fly Again or press Space.
 
-Skim a tall spire for a short burst of speed. Follow another pilot closely to ride the slipstream. Low, pink shards shatter on impact. Tall white trunks and canyon walls can tear off a wing in a glancing collision or destroy the ship in a direct hit.
+Skim a tall spire for a short burst of speed. Follow another pilot closely to ride the slipstream. Low, pink shards shatter on impact. Light scrapes throw sparks and cost a little speed. An intact wing can absorb a glancing hit on a trunk and deflect the ship clear. A hard hit to an exposed side or a head-on collision still ends the flight.
 
 Best distance and sound preferences save locally when available. The game retains the previous sound setting and starts a new distance record because earlier saves measured race time.
 

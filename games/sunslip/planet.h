@@ -74,6 +74,13 @@ static void clouds(void){
 }
 typedef struct {float y,z;U dye;} Bank;
 static Bank roof[MAXW];
+// Each vault has its own span, lean and cast shadow. The same centres
+// are sampled by the strip renderer and the pillar geometry.
+static float archZ(int i){return i*268.f+41*signedRand(1421u+i);}
+static int hasShelf(float z){
+ Reach a=reachAt(z);
+ return narrows(z)>=.48f&&(a.strength<.28f||a.kind==STEPS);
+}
 static void land(void){
  loop(x,W){roof[x]=(Bank){H,1,soil};}
  // A polar strip is interpolated across short spans. Height and paint
@@ -101,11 +108,22 @@ static void land(void){
    float loc=p.z-sector*1760-1515;
    if(p.z>0&&loc>=0&&loc<=147){
     float near=narrows(p.z);
-    if(near>.4f){
+    if(hasShelf(p.z-loc+21*fl(loc/21))){
      float span=margin(p.z);
      float reach=.55f+.44f*sn(.54f*loc/21);
      float width=span-(sector%2?-1:1)*(p.x-channel(p.z));
      l-=.93f*ramp(.41f,.51f,near)*ramp(2*span*reach+2,2*span*reach-2,width)*ramp(0,4,loc)*ramp(147,141,loc);
+    }
+   }
+   if(p.z>1290){
+    Reach a=reachAt(p.z);
+    if(a.kind==VAULT){
+     int arch=ri(p.z/268);
+     float offset=p.z-archZ(arch)-.19f*(p.x-channel(p.z))-9;
+     if(absf(offset)<35&&reachAt(archZ(arch)).strength>=.44f)
+      l-=a.strength*.86f*ramp(35,19,absf(offset));
+    }else if(a.kind==STEPS){
+     l+=a.strength*.18f*sn(2.1f*h+.014f*p.x);
     }
    }
    if(i){
@@ -181,8 +199,27 @@ static U mist(U c,float d){return blend(c,0xe7bfc0,.78f*ramp(85,1100,d));}
 static V shelf(float z,int sign,int band0){
  float edge=wall(z,sign),weight=z<0?0:narrows(z),t=noise(z*.029f,sign*.94f);
  float top=z<0?12+4*t:19+41*weight+10*t+8*sn(.01f*z+sign)+5*noise(z*.051f,sign);
+ Reach a=reachAt(z);
+ if(a.kind==BASIN)top=mix(top,8+4*t,a.strength);
+ if(a.kind==STEPS)top+=a.strength*(39+19*sn(z*.007f+sign));
+ if(a.kind==VAULT)top+=a.strength*14;
+ if(a.kind==RIFT){
+  float fin=ramp(-.64f,.65f,sign*sn(z*.011f+a.phase));
+  top=mix(top,10+105*fin+7*t,a.strength);
+ }
  float b[]={-6,4+t*2,top*.66f,top*.86f,top,top+8,top+27};
  float x[]={.2f,0,6+4*t,5+3*t,9+3*t,37,97};
+ if(a.kind==RIFT){
+  float lean=a.strength*ramp(32,94,top);
+  float cut[]={0,0,-17,-9,-22,10,71};
+  x[band0]=mix(x[band0],cut[band0]+4*t,lean);
+ }
+ if(a.kind==STEPS){
+  float offset[]={0,0,3,26,28,54,107};
+  float rise[]={-6,4,top*.48f,top*.51f,top*.94f,top,top+22};
+  b[band0]=mix(b[band0],rise[band0],a.strength);
+  x[band0]=mix(x[band0],offset[band0]+(band0>1?2*t:0),a.strength);
+ }
  return v(edge+sign*x[band0],terrain(edge,z)+b[band0],z);
 }
 static void bluff(int i,int s){
@@ -338,7 +375,33 @@ static void tower(Spire s,U key){
   spine(o,add(o,v(.86f,1.8f+s.r*(.32f+rand01(key+j)*.38f),0)),s.r*.37f,.84f,key+j,d,0);
  }
 }
+// An eroded arc of pale stone. Both feet stand outside the collision
+// walls, and the lowest edge of the span clears the ship and camera.
+static void vault(int i){
+ float z=archZ(i);
+ Reach a=reachAt(z);
+ if(a.kind!=VAULT||a.strength<.44f||z-cam.z>1130||z<cam.z-126)return;
+ U id=hash(i+735u);
+ V left=ground(wall(z,-1)-18,z-14),right=ground(wall(z,1)+18,z+14);
+ float rise=65+rand01(id)*38,skew=signedRand(id+31)*.21f;
+ float d=max(0,z-cam.z);
+ V last=left;
+ for(int j=1;j<=8;j++){
+  float t=j*.125f,u=t+skew*sn(PI*t);
+  V p=between(left,right,u);
+  p.y+=rise*sn(PI*t)*(.94f+.1f*rand01(id+j));
+  p.z+=sn(PI*t)*(14+7*sn(t*TAU));
+  float rootWidth=11+10*sq(2*t-1);
+  spine(last,p,rootWidth+3,rootWidth,id+j*37,d,0);
+  if(j==3||j==6){
+   V splinter=add(p,v(6*signedRand(id+j),-14-9*rand01(id+18*j),-6));
+   spine(p,splinter,6,1.2f,id+j*43,d,0);
+  }
+  last=p;
+ }
+}
 static void course(void){
+ if(cam.z>0)for(int i=fl(cam.z/268)-1;i<=fl(cam.z/268)+5;i++)vault(i);
  int low0=fl(cam.z/16);
  for(int i=low0-15;i<low0+69;i++){
   bluff(i,-1);bluff(i,1);
@@ -351,7 +414,7 @@ static void course(void){
   int sign=j%2?-1:1;
   loop(k,7){
    float z=start+k*21;
-   if(narrows(z)<.48f)continue;
+   if(!hasShelf(z))continue;
    V l=shelf(z,sign,2),r=shelf(z,-sign,2);
    V a=shelf(z+21,sign,2),b=shelf(z+21,-sign,2);
    float reach=.55f+.44f*sn(k*.54f);
@@ -377,6 +440,16 @@ static void course(void){
   int s=i%2?-1:1;
   float z=i*73+signedRand(id)*26;
   float h=z<0?26+rand01(id+2)*41:30+rand01(id+2)*89;
+  Reach a=reachAt(z);
+  if(a.kind==BASIN&&a.strength>.44f){
+   if(i%3)continue;
+   h+=60*a.strength;
+  }
+  if(a.strength>.44f&&a.kind==VAULT&&absf(z-archZ(ri(z/268)))<58)continue;
+  if(a.strength>.44f&&a.kind==RIFT){
+   if(s*sn(z*.011f+a.phase)>0)continue;
+   h*=1.45f;
+  }
   if(z>0&&narrows(z)>.77f&&rand01(id+84)<.15f){
    V a=ground(wall(z,-1)-23,z),b=ground(wall(z,1)+20,z);
    V m=between(a,b,.27f+.48f*rand01(id));m.y+=32+rand01(id)*22;m.z+=17;

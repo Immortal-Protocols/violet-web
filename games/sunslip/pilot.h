@@ -90,6 +90,6 @@ void restore(void){
  mute=file.sound;
 }
 float status(int i){
- float a[]={mode,mute,ship.p.x,ship.p.z,ship.speed,peak,raceTime,ship.broken,ship.steer,ship.thrust,ship.passes,smashes,file.record,eventId,jolt,ship.done,stick,pull,slip,elapsed,ship.bank,ship.bump,ship.scrape,stageTime,keys};
+ float a[]={mode,mute,ship.p.x,ship.p.z,ship.speed,peak,raceTime,ship.broken,ship.steer,ship.thrust,ship.passes,smashes,file.record,eventId,jolt,ship.done,stick,pull,slip,elapsed,ship.bank,ship.bump,ship.scrape,stageTime,keys,place};
  return (U)i<COUNT(a)?a[i]:0;
 }

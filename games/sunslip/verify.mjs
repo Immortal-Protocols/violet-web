@@ -51,7 +51,8 @@ async function test(touch,host){
   if(host)assert(parentEvents.includes('violet:sunslip-ready'));
   if(second){assert.equal(g.status(1),1);break}
   if(touch)tap('Start flight');else{key('Space',true);key('Space',false)}
-  frames(22);assert(g.status(0)===2&&g.status(3)>100);
+  frames();assert.equal(g.status(25),5);
+  frames(21);assert(g.status(0)===2&&g.status(3)>100);
   if(touch){point('pointerdown',168,590);point('pointermove',216,514);}
   else{key('KeyD',true);key('Space',true)}
   frames(5);
@@ -64,6 +65,7 @@ async function test(touch,host){
   el.blur();frames();assert.equal(g.status(0),5);tap('Restart');assert.equal(g.status(0),1);
   frames(31);
   for(let i=0;i<1000&&g.status(0)!==4;i++){
+   assert(g.status(25)>=1&&g.status(25)<=5);
    if(i%17===0)key('Space',true);
    if(i%17===12)key('Space',false);
    frames()
