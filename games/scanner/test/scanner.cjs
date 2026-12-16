@@ -19,7 +19,23 @@ prepareZXingModule({
     await p.waitForTimeout(910)
     assert.equal(await p.locator('.stat output').first().textContent(), '120 kcal')
     assert.equal(await p.locator('.nutRow').count(), 12)
+    const sections = () =>
+      p
+        .locator('.nutGroup')
+        .evaluateAll((groups) =>
+          groups.map((g) => [
+            g.querySelector('h3').textContent,
+            ...Array.from(g.querySelectorAll('.nutRow span'), (n) => n.textContent),
+          ]),
+        )
+    const rows = await sections()
+    assert.deepEqual(rows, [
+      ['Carbs & fiber', 'Carbohydrates', 'Added sugars', 'Fiber'],
+      ['Fats & cholesterol', 'Total fat', 'Saturated fat', 'Trans fat', 'Cholesterol'],
+      ['Vitamins & minerals', 'Sodium', 'Vitamin D', 'Calcium', 'Iron', 'Potassium'],
+    ])
     await p.locator('[data-basis="100"]').tap()
+    assert.deepEqual(await sections(), rows)
     assert.equal(await p.locator('.stat output').first().textContent(), '375 kcal')
     assert.match(await p.locator('.grams').textContent(), /Fiber<3.13 g/)
     await p.locator('.handle').tap()

@@ -14,9 +14,9 @@ export function scanner(open) {
     '<div class=report hidden><button class=handle aria-label="Expand nutrition"></button><button class=dismiss aria-label="Close result">' +
     mark('cross') +
     '</button><div class=nutrition tabindex=0 role=region aria-label="Scan result" aria-live=polite></div></div></div>' +
-    '<div class=scanBar><button data-mode=camera>' +
+    '<div class=scanBar><button data-mode=camera><span class=cameraFace>' +
     mark('camera') +
-    'Camera</button></div><div class=footOS><button class=homeLine aria-label="Apps"></button></div></div></div>'
+    'Camera</span></button></div><div class=footOS><button class=homeLine aria-label="Apps"></button></div></div></div>'
   const root = $('.scanner'),
     video = $('video'),
     camera = $('[data-mode=camera]'),
@@ -60,6 +60,8 @@ export function scanner(open) {
   function cancel() {
     ++session
     clearTimeout(timer)
+    stopGuide()
+    opening?.cancel()
 
     controller?.abort()
     cancelAnimationFrame(raf)
@@ -206,6 +208,7 @@ export function scanner(open) {
         if (img.complete && !img.naturalWidth) img.remove()
       }
       serve(paper, p, ink.refresh)
+      if (mode === 'demo') guideCamera()
       ink.refresh()
     } else {
       paper.innerHTML =
@@ -382,6 +385,15 @@ export function scanner(open) {
         try {
           await video.play()
           if (!valid(id)) return
+          if (mode === 'camera' && !reduced.matches) {
+            opening = lens.animate(
+              [
+                { clipPath: 'circle(3% at 50% 100%)', transform: 'scale(.95)' },
+                { clipPath: 'circle(128% at 50% 100%)', transform: 'scale(1)' },
+              ],
+              { duration: 375, easing: 'cubic-bezier(.22,.76,.28,1)' },
+            )
+          }
           playing = true
           say()
           decode(id)
@@ -399,7 +411,8 @@ export function scanner(open) {
 
   // The printed camera springs independently of its button. Begin a new
   // impulse at its current pose, even if the previous landing is unfinished.
-  const icon = camera.querySelector('.scribble')
+  const face = camera.querySelector('.cameraFace')
+  const icon = face.querySelector('.scribble')
   let bounce,
     pressing = false
   function animateIcon(frames, duration, delay = 0) {
@@ -440,19 +453,100 @@ export function scanner(open) {
       delay,
     )
   }
+  let guideTimer,
+    arrivalTimer,
+    releaseTimer,
+    pointing,
+    touched = false,
+    rebound,
+    opening
+  const compressed = 'translateY(3px) scale(1.045,.852)'
+  function pushButton(hold = false) {
+    if (reduced.matches) return
+    const from = getComputedStyle(face).transform
+    rebound?.cancel()
+    const frames = hold
+      ? [{ transform: from }, { transform: compressed }]
+      : [
+          { transform: from },
+          { offset: 0.11, transform: compressed, easing: 'cubic-bezier(.16,.7,.3,1)' },
+          { offset: 0.36, transform: 'translateY(-2px) scale(.97,1.085)', easing: 'ease-in' },
+          { offset: 0.61, transform: 'translateY(1px) scale(1.014,.966)' },
+          { offset: 0.81, transform: 'scale(.996,1.012)' },
+          { transform: 'none' },
+        ]
+    rebound = face.animate(frames, { duration: hold ? 83 : 483, fill: hold ? 'forwards' : 'none' })
+  }
+  // The Violet host consumes visual hand poses in 360 x 800 phone coordinates.
+  // A pose is never a DOM event and cannot trigger the device camera.
+  function hand(phase) {
+    const box = camera.getBoundingClientRect()
+    parent.postMessage(
+      {
+        type: 'violet:contact',
+        phase,
+        duration: 420,
+        x: (360 * (box.left + box.width * 0.09)) / innerWidth,
+        y: (800 * (box.top + box.height * 0.5)) / innerHeight,
+      },
+      location.origin,
+    )
+  }
+  function stopGuide() {
+    clearTimeout(guideTimer)
+    clearTimeout(arrivalTimer)
+    clearTimeout(releaseTimer)
+    if (pointing) {
+      hand('up')
+      if (camera.classList.contains('guided')) pushButton()
+    }
+    pointing = false
+    camera.classList.remove('guided')
+  }
+  function interrupt() {
+    if (touched && !pointing) return
+    touched = true
+    stopGuide()
+  }
+  function guideCamera() {
+    if (window === parent || location.origin === 'null' || reduced.matches || touched) return
+    guideTimer = setTimeout(() => {
+      if (disposed || touched || document.hidden || sheet.open || reduced.matches || !locked) return
+      touched = true
+      pointing = true
+      hand('down')
+      arrivalTimer = setTimeout(() => {
+        camera.classList.add('guided')
+        pushButton(true)
+        releaseTimer = setTimeout(() => {
+          stopGuide()
+          kick(0.9)
+        }, 455)
+      }, 310)
+    }, 1050)
+  }
+  const interrupts = ['pointerdown', 'wheel', 'keydown', 'pagehide']
+  for (const event of interrupts) window.addEventListener(event, interrupt, true)
+  document.addEventListener('visibilitychange', stopGuide)
+  document.addEventListener('pocket-sleep', stopGuide)
   camera.onpointerenter = (e) => {
     if (e.pointerType === 'mouse' && !e.buttons && bounce?.playState !== 'running') kick(0.48)
   }
   camera.onpointerdown = (e) => {
     if (e.button !== 0) return
+    pushButton(true)
     pressing = true
     animateIcon([{ transform: 'translateY(4%) rotate(-5deg) scale(1.13,.79)' }], 75)
   }
   camera.onpointercancel = camera.onpointerleave = () => {
-    if (pressing) kick(0.48)
+    if (pressing) {
+      pushButton()
+      kick(0.48)
+    }
   }
   camera.onclick = () => {
-    kick()
+    pushButton()
+    kick(1.16)
     buzz(7)
     if (camera.getAttribute('aria-pressed') === 'true') start('demo', true)
     else start('camera')
@@ -477,6 +571,7 @@ export function scanner(open) {
     } else if (playing) video.play().catch(() => say('Resume', () => video.play().then(() => say())))
   }
   function layout() {
+    if (pointing) stopGuide()
     if (!report.hidden) setPosition(progress)
   }
   document.addEventListener('visibilitychange', suspend)
@@ -487,6 +582,10 @@ export function scanner(open) {
     disposed = true
     cancel()
     cancelAnimationFrame(anim)
+    for (const event of interrupts) window.removeEventListener(event, interrupt, true)
+    document.removeEventListener('visibilitychange', stopGuide)
+    document.removeEventListener('pocket-sleep', stopGuide)
+    rebound?.cancel()
     bounce?.cancel()
     ink.stop()
     reticle.stop()

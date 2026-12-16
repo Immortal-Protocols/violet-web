@@ -4,7 +4,7 @@ Each link in the browser collection points to a complete HTML game. Download a f
 
 ## Apps
 
-[Scanner](scanner/index.html) reads food barcodes using your camera and shows nutrition, additives and ingredients. The [standalone file](scanner/index.html) includes a cereal demo that works offline. See the [source and build instructions](scanner/README.md).
+[Scanner](scanner/index.html) reads food barcodes using your camera and shows nutrition, additives and ingredients. The [standalone file](scanner/index.html) includes a cereal demo that works offline. See the [source and build instructions](scanner/README.md) and [website instructions for pointing the robot at Camera](scanner/README.md#robot-hand-on-the-violet-website).
 
 [Typewriter](typewriter/index.html) pairs a mechanical Studio keyboard with moving paper, recorded key sounds and locally saved sheets. See the [source and build instructions](typewriter/README.md).
 

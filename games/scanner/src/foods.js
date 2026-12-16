@@ -202,6 +202,28 @@ function sugarIsLow(p, amount, unit, qualifier) {
   const per100 = amount * grams * (p.label ? 100 / p.size : 1)
   return per100 <= (p.unit === 'ml' ? 2.5 : 5)
 }
+// Keep the same reading order when a package only lists a few nutrients.
+const categories = [
+  [
+    'Carbs & fiber',
+    'grain',
+    /^(carbohydrates|added sugars|fiber|dietary fiber|soluble fiber|insoluble fiber|starch|polyols|fructose|sucrose|glucose|lactose|maltose|galactose|maltodextrins)$/i,
+  ],
+  [
+    'Fats & cholesterol',
+    'drop',
+    /fat$|^cholesterol$|^omega |^fatty acids?$|^sterols$|^(oleic|linoleic|linolenic|palmitic|stearic) acid$/i,
+  ],
+  [
+    'Vitamins & minerals',
+    'salt',
+    /^(vitamin |salt$|sodium$|calcium$|iron$|potassium$|magnesium$|phosphorus$|chloride$|copper$|zinc$|selenium$|iodine$|manganese$|fluoride$|chromium$|molybdenum$|niacin$|biotin$|folate$|folic acid$|pantothenic acid$|riboflavin$|thiamin)/i,
+  ],
+  ['Other nutrients', null, /.*/],
+]
+function groupIndex(name) {
+  return categories.findIndex(([, , test]) => test.test(name))
+}
 export function serve(el, p, refresh) {
   bindAdditives(el)
   const buttons = el.querySelectorAll('[data-basis]')
@@ -213,7 +235,7 @@ export function serve(el, p, refresh) {
     const hi = el.querySelector('.highlights'),
       others = el.querySelector('.grams')
     const cards = [],
-      rows = []
+      groups = categories.map(() => [])
     for (const [name, val, unit, icon, qualifier] of p.rows) {
       const value = (qualifier ? safe(qualifier) : '') + amount(val * scale) + '<small> ' + unit + '</small>'
       if (['Calories', 'Sugars', 'Protein'].includes(name) && val * scale < 10000) {
@@ -233,22 +255,30 @@ export function serve(el, p, refresh) {
             value +
             '</output></div>',
         )
-      } else
-        rows.push(
-          '<div class=nutRow>' +
-            (icon ? mark(icon) : '<i></i>') +
-            '<span>' +
-            safe(name) +
-            '</span><output>' +
-            value +
-            '</output></div>',
+      } else {
+        groups[groupIndex(name)].push(
+          '<div class=nutRow><span>' + safe(name) + '</span><output>' + value + '</output></div>',
         )
+      }
     }
     hi.innerHTML = cards.join('')
-    others.innerHTML = rows.join('')
+    others.innerHTML = groups
+      .map((rows, i) => {
+        if (!rows.length) return ''
+        const [heading, symbol] = categories[i]
+        return (
+          '<section class=nutGroup><h3>' +
+          (symbol ? mark(symbol) : '') +
+          heading +
+          '</h3>' +
+          rows.join('') +
+          '</section>'
+        )
+      })
+      .join('')
     refresh()
     if (!reduced.matches) {
-      el.querySelectorAll(first ? '.stat,.labelCheck,.nutRow' : '.stat output,.nutRow output').forEach(
+      el.querySelectorAll(first ? '.stat,.labelCheck,.nutGroup' : '.stat output,.nutRow output').forEach(
         (node, i) => {
           if (i > 9 && first) return
           node.animate(

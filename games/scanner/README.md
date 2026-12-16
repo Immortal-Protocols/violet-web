@@ -6,9 +6,22 @@
 
 Tap **Camera** and allow access. Center the barcode in the sketched corners. Tap **Camera** again to stop. Scanner releases the camera when it reads a code or when the page goes into the background. For live camera access use HTTPS or localhost.
 
-Drag the handle to expand the result. Switch between one serving and 100 g or 100 ml when a serving is available. Open **Additives & flavors** to see what the ingredients list says. Community product records can be incomplete. Check the packaging for allergens and current ingredients.
+Drag the handle to expand the result. Switch between one serving and 100 g or 100 ml when a serving is available. Open **Additives & flavors** to see what the ingredients list says. Below it, the sheet groups carbohydrates and fiber, fats and cholesterol, and vitamins and minerals. Other nutrients appear when the label lists them. Empty groups stay hidden. Community product records can be incomplete. Check the packaging for allergens and current ingredients.
 
 Video frames stay on your device. The browser decodes EAN-8, EAN-13, UPC-A and UPC-E locally. For products other than the sample it looks up the barcode through Open Food Facts and may fetch a product image. The grid opens Violet’s public app collection.
+
+## Robot hand on the Violet website
+
+After the cereal scan, have the robot point once to **Camera**. Keep the fingertip on the left shoulder of the pill so the icon and label stay visible. Let the pill compress as the finger lands and rebound as it lifts. Camera access starts only on a real button activation.
+
+The [live phone](https://violet-phone-studio.leanderlorenzo.chatgpt.site/?demo=scanner#apps) shows the gesture. The phone supplies the hand. To integrate [the app](index.html) on a website with the Violet hand renderer, serve it in a same-origin iframe and route the following messages to the existing hand controller.
+
+- Accept messages only when `event.origin === location.origin` and `event.source === scannerFrame.contentWindow` for the active Scanner frame.
+- [Scanner](src/scanner.js) sends `violet:contact` with `phase`, `x`, `y` and `duration`. On `down`, move the fingertip to the supplied position on the 360 × 800 phone display. The duration is 420 ms. The target comes from the button bounds, 9% from the left and halfway down.
+- On `up`, release the pose and return the hand to rest. Clear any outstanding pose when the iframe closes. Route these messages only to the animation controller. Never dispatch a click or request media access from a gesture message.
+- The app waits 1.05 seconds after the demo result, then sends the pose. It handles button motion and timing internally. User input cancels the hint. Reduced motion and standalone windows skip it. No second website timer is needed.
+
+Run `node test/guide.cjs` to check the gesture, interruption and reduced motion in an embedded browser test.
 
 ## Building and testing
 
