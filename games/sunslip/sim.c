@@ -7,6 +7,7 @@ static float courseInput(float off,float preview,float gain,float damp){
  float z=ship.p.z+ship.speed*preview;
  float target=channel(z)+off*sn(z*.007f);
  for(int i=max(0,(fl((z-516)/187)-1)*3);i<(fl((z-516)/187)+2)*3;i++){
+  if(!presentSpire(i))continue;
   Spire s=spike(i);float dx=target-s.x;
   float force=(s.r+12-absf(dx))*ramp(142,24,absf(s.z-z));
   if(!s.fragile&&force>0)target+=(dx<0?-force:force);
@@ -36,6 +37,15 @@ static void raceChecks(void){
   if(i)assert(ship.dead);
   else assert(!ship.dead&&ship.broken==1&&ship.scrape==1);
  }
+ // Seven rows in each phrase. The first gap teaches steering, the
+ // arches bring the full field back, and the basin offers a rest.
+ int density[3]={0};
+ loop(i,63)density[i/21]+=hasSpire(i);
+ assert(density[0]<density[2]&&density[2]<density[1]&&density[1]==21);
+ startRace();mode=RUN;
+ Spire absent=spike(6);assert(!presentSpire(6));
+ spawn(0,absent.x,absent.z,250);obstacles(0,ship.p);
+ assert(!ship.dead&&!ship.scrape);
  int kinds=0;
  for(int z=1200;z<65000;z+=9){
   Reach a=reachAt(z);
@@ -44,8 +54,8 @@ static void raceChecks(void){
   assert(wall(z,1)>x+23&&wall(z,-1)<x-23);
   assert(absf(terrain(x,z)-terrain(x,z+.5f))<.35f);
  }
- assert(kinds==15);
- puts("Live places, passing, wrecks, recoverable impacts and four terrain profiles passed.");
+ assert(kinds==31);
+ puts("Live places, passing, wrecks, recoverable impacts and five terrain profiles passed.");
 }
 int main(){
  size(360,800);boot(1,0);raceChecks();

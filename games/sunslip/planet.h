@@ -2,11 +2,37 @@
 static const U soil=0xd75965,sandLight=0xe47371,farSoil=0xb37581,haze=0xffc9b2;
 static const float alpine=.87f;
 static U weather(U a,U b,U c,U d){return a;}
+// A sunlit satellite over the basin. The projected centre sits at
+// astronomical distance. Roll and yaw move it with the sky, never the HUD.
+static void satellite(void){
+ float rise=ramp(2820,3840,cam.z);
+ if(rise<=0)return;
+ P p=project(add(cam,v(1910,1900+650*rise,10000)));
+ if(p.z<=0)return;
+ float radius=1390*focus*p.z;
+ float t=.000012f*cam.z;
+ int top=max(0,fl(p.y-radius)),bottom=min(H,ri(p.y+radius));
+ int left=max(0,fl(p.x-radius)),right=min(W,ri(p.x+radius));
+ for(int y=top;y<bottom;y++)for(int x=left;x<right;x++){
+  float u=(x-p.x)/radius,h=(p.y-y)/radius;
+  float q=1-u*u-h*h;
+  if(q<=0)continue;
+  float z=root(q),light=.65f*u+.42f*h+.58f*z;
+  float s=u+z*t,l=h+.31f*u;
+  float rock=noise(s*4,l*7)+.4f*noise(s*16,l*28)+.22f*noise(s*52,l*63);
+  float shade=light+rock*.18f;
+  U c=shade<-.15f?0xb47186:shade<.04f?0xe58186:shade<.43f?0xff8983:shade<.82f?0xffafa0:0xffc7a3;
+  if(z<.18f)c=light>0?0xffe5bd:0x774660;
+  int k=y*W+x;
+  page[k]=blend(page[k],c,rise*sat(q*radius*.61f));
+ }
+}
 static void sky(void){
  loop(y,H){
   U c=blend(0x53b3d1,0xbde3cb,ramp(-.31f*hz,hz,y));
   loop(x,W){int k=y*W+x;page[k]=c;depth[k]=0;}
  }
+ satellite();
 }
 static void nimbus(V a,float radius,float aspect,int fire,float luminous){
  P p=project(a);if(p.z<0||p.z>1.f/(radius*1.28f))return;
@@ -122,6 +148,9 @@ static void land(void){
      float offset=p.z-archZ(arch)-.19f*(p.x-channel(p.z))-9;
      if(absf(offset)<35&&reachAt(archZ(arch)).strength>=.44f)
       l-=a.strength*.86f*ramp(35,19,absf(offset));
+    }else if(a.kind==GORGE&&a.strength>.51f){
+     float strip=p.z-320*fl(p.z/320);
+     l-=.85f*ramp(0,10,strip)*ramp(192,182,strip);
     }else if(a.kind==STEPS){
      l+=a.strength*.18f*sn(2.1f*h+.014f*p.x);
     }
@@ -203,6 +232,7 @@ static V shelf(float z,int sign,int band0){
  if(a.kind==BASIN)top=mix(top,8+4*t,a.strength);
  if(a.kind==STEPS)top+=a.strength*(39+19*sn(z*.007f+sign));
  if(a.kind==VAULT)top+=a.strength*14;
+ if(a.kind==GORGE)top=mix(top,94+19*sn(.014f*z+sign)+12*t,a.strength);
  if(a.kind==RIFT){
   float fin=ramp(-.64f,.65f,sign*sn(z*.011f+a.phase));
   top=mix(top,10+105*fin+7*t,a.strength);
@@ -213,6 +243,12 @@ static V shelf(float z,int sign,int band0){
   float lean=a.strength*ramp(32,94,top);
   float cut[]={0,0,-17,-9,-22,10,71};
   x[band0]=mix(x[band0],cut[band0]+4*t,lean);
+ }
+ if(a.kind==GORGE){
+  float offset[]={0,0,5,-13,-10,13,69};
+  float rise[]={-6,4,top*.38f,top*.59f,top*.89f,top,top+16};
+  b[band0]=mix(b[band0],rise[band0],a.strength);
+  x[band0]=mix(x[band0],offset[band0]+(band0>1?4*t:0),a.strength);
  }
  if(a.kind==STEPS){
   float offset[]={0,0,3,26,28,54,107};
@@ -400,7 +436,111 @@ static void vault(int i){
   last=p;
  }
 }
+// Freestanding stacks of eroded shale on the shoulders of the basin.
+// Each ledge has an undercut, a sunlit lip and a broken rim shared by
+// adjacent faces. The feet are outside the playable canyon.
+static void mesa(int id,int side0){
+ U seed0=hash(5117u*id+side0*73u);
+ float z=238*id+signedRand(seed0)*78;
+ Reach a=reachAt(z);
+ if((a.kind!=BASIN&&a.kind!=STEPS&&a.kind!=GORGE)||a.strength<.23f)return;
+ float size=50+67*rand01(seed0+35);
+ float x=wall(z,side0)+side0*(111+1.6f*size+rand01(seed0+9)*84);
+ V base=v(x,-32,z),delta=sub(base,cam);
+ float d=dot(delta,look);
+ if(d<0||absf(dot(delta,axis))>d*cx/focus+2*size)return;
+ // Raise each distant stack gradually out of the horizon haze.
+ float height=(49+(116+131*rand01(seed0+51))*a.strength)*ramp(2140,1610,z-cam.z);
+ if(height<=24)return;
+ float fog=ramp(220,2050,d);
+ U skyDust=blend(0xf1b5a1,0xd4c3cc,fog),ink=blend(0x432038,skyDust,fog);
+ float levels[]={0,.35f,.53f,.57f,.63f,.86f,.92f,.96f,1};
+ float width[]={1.5f,1.12f,.8f,.83f,.63f,.61f,.65f,.6f,.46f};
+ enum{FACES=16};
+ V prev[FACES+1];
+ loop(k,COUNT(levels)){
+  V ring[FACES+1];
+  loop(j,FACES){
+   float angle=(j+.16f*signedRand(seed0+j*31))*TAU/FACES;
+   float f=width[k]*(1+.22f*signedRand(seed0+j*7));
+   float h=levels[k]+.034f*signedRand(seed0+11*j)+.012f*signedRand(seed0+39*j+k);
+   ring[j]=add(base,v(f*size*cs(angle),height*h,f*size*sn(angle)));
+  }
+  ring[FACES]=ring[0];
+  if(k)loop(j,FACES){
+   V p=prev[j],q=prev[j+1],r=ring[j+1],s=ring[j];
+   V n=norm(cross(sub(s,p),sub(q,p)));
+   float sun=dot(n,v(.74f,.47f,-.37f));
+   U col=k==3||k==6?0x71364e:k==4||k==8?0xffae87:sun<-.14f?0x8d445c:sun<.31f?0xbe5862:0xe77b69;
+   col=blend(tint(col,ri(10*signedRand(seed0+j))),skyDust,fog);
+   quad(p,q,r,s,col);
+   if(k==3||k==6||k==8)seam(s,r,ink,.82f);
+   if((k==2||k==5)&&d<1030){
+    seam(p,s,ink,.84f);
+    loop(i,4){
+     float u=(i+.3f+rand01(seed0+i+j)*.58f)*.25f;
+     V b=between(p,q,u),t=between(s,r,u+.03f);
+     V tip=between(b,t,.25f+.66f*rand01(seed0+j*37+i));
+     quad(b,between(p,q,u+.065f),tip,tip,blend(col,ink,.48f));
+    }
+   }
+   if(k==8){
+    V top=along(base,up,height);
+    quad(s,r,top,top,col);
+   }
+  }
+  loop(j,FACES+1)prev[j]=ring[j];
+ }
+}
+// Light gaps between the natural bridges make the turns visible from
+// inside the gorge. Use the cliff mesh for both spring points.
+static void bridge(int id){
+ float z=id*32.f;
+ Reach a=reachAt(z);
+ if(a.kind!=GORGE||a.strength<.51f||id%10>=6)return;
+ V last[7];
+ loop(j,2){
+  float t=z+32*j;
+  V l=shelf(t,-1,3),r=shelf(t,1,3),row[7];
+  loop(i,7){
+   float f=i/6.f;
+   V p=between(l,r,f);
+   p.y+=sn(f*PI)*(18+5*sn(t*.057f)+2*signedRand((id+j)*83+i));
+   row[i]=p;
+  }
+  if(j){
+   float d=z-cam.z;
+   U ink=mist(0x281c34,d);
+   loop(i,6){
+    V p=last[i],q=last[i+1],b=row[i+1],c=row[i];
+    quad(p,q,b,c,mist(i%2?0x542640:0x692d47,d));
+    seam(p,c,ink,.9f);
+    if(id%10==0||reachAt(z-32).strength<.51f){
+     U key=id*83u+i;
+     V u=along(p,up,15+7*signedRand(key)),v0=along(q,up,15+7*signedRand(key+1));
+     V toe=between(p,u,.24f),heel=between(q,v0,.27f);
+     quad(p,q,heel,toe,mist(0x904152,d));
+     quad(toe,heel,v0,u,mist(tint(0xcf6a67,ri(11*signedRand(key+59))),d));
+     seam(p,q,ink,1.2f);seam(u,v0,ink,1);seam(toe,heel,ink,.64f);
+     if(d<460)loop(k,8){
+      float f=(k+.84f*rand01(key+k))/8;
+      V cap=between(u,v0,f),foot=between(p,q,f+.02f);
+      V crack=between(cap,foot,.15f+.66f*rand01(key+31*k));
+      seam(cap,crack,ink,.76f);
+      if(k%3==0)quad(cap,between(u,v0,f+.12f),crack,crack,mist(0x733347,d));
+     }
+    }
+   }
+  }
+  loop(i,7)last[i]=row[i];
+ }
+}
 static void course(void){
+ if(cam.z>1550){
+  int first=fl(cam.z/238);
+  for(int i=first-1;i<first+10;i++){mesa(i,-1);mesa(i,1);}
+ }
+ if(cam.z>9500)for(int i=fl(cam.z/32)-1;i<=fl(cam.z/32)+34;i++)bridge(i);
  if(cam.z>0)for(int i=fl(cam.z/268)-1;i<=fl(cam.z/268)+5;i++)vault(i);
  int low0=fl(cam.z/16);
  for(int i=low0-15;i<low0+69;i++){
@@ -441,6 +581,8 @@ static void course(void){
   float z=i*73+signedRand(id)*26;
   float h=z<0?26+rand01(id+2)*41:30+rand01(id+2)*89;
   Reach a=reachAt(z);
+  if(z>0&&z<1450&&i%3==1)continue;
+  if(a.kind==GORGE&&a.strength>.45f)continue;
   if(a.kind==BASIN&&a.strength>.44f){
    if(i%3)continue;
    h+=60*a.strength;
@@ -461,5 +603,5 @@ static void course(void){
   }
  }
  int row=fl((cam.z-516)/187);
- for(int i=max(0,(row-1)*3);i<(row+7)*3;i++)if(!shattered(i))tower(spike(i),hash(i*757+74));
+ for(int i=max(0,(row-1)*3);i<(row+7)*3;i++)if(presentSpire(i))tower(spike(i),hash(i*757+74));
 }

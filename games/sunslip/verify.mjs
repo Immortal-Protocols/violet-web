@@ -50,9 +50,17 @@ async function test(touch,host){
   assert.equal(g.status(0),0);assert.equal(g.status(12),second?record:0);
   if(host)assert(parentEvents.includes('violet:sunslip-ready'));
   if(second){assert.equal(g.status(1),1);break}
-  if(touch)tap('Start flight');else{key('Space',true);key('Space',false)}
-  frames();assert.equal(g.status(25),5);
-  frames(21);assert(g.status(0)===2&&g.status(3)>100);
+  if(touch){
+   const start=buttons.find(b=>!b.hidden&&b['aria-label']==='Start flight');
+   start.onpointerdown({type:'pointerdown',pointerId:13,pointerType:'touch',clientX:180,clientY:233,preventDefault(){}});
+   frames();assert.equal(g.status(25),5);
+   point('pointermove',210,236);frames(5);assert(g.status(8)>.02);
+   el.resize();frames();point('pointermove',148,235);frames(4);assert(g.status(8)<-.04);
+   point('pointercancel',148,235);assert.equal(g.status(16),0);frames(11);
+  }else{
+   key('Space',true);key('Space',false);frames();assert.equal(g.status(25),5);frames(21);
+  }
+  assert(g.status(0)===2&&g.status(3)>100);
   if(touch){point('pointerdown',168,590);point('pointermove',216,514);}
   else{key('KeyD',true);key('Space',true)}
   frames(5);

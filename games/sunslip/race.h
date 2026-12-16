@@ -149,7 +149,8 @@ static void obstacles(int j,V old){
  }
  int row=fl((p.z-516)/187);
  for(int i=max(0,(row-1)*3);i<(row+2)*3;i++){
-  Spire s=spike(i);if(shattered(i)||absf(s.z-p.z)>s.r+12)continue;
+  if(!presentSpire(i))continue;
+  Spire s=spike(i);if(absf(s.z-p.z)>s.r+12)continue;
   float dx=p.x-s.x-s.tilt*max(0,p.y-terrain(s.x,s.z)),dz=p.z-s.z;
   // Swept nose and wing test, including the section travelled this tick.
   float scale=min(1,3.6f/max(.01f,len(sub(p,old))));
@@ -191,6 +192,7 @@ static float aiTarget(int j,float z){
  float dest=channel(z)+(j%2?1:-1)*(j<3?11:21);
  int row=fl((z-516)/187);
  for(int i=max(0,(row-1)*3);i<3*(row+2);i++){
+  if(!presentSpire(i))continue;
   Spire s=spike(i);if(s.fragile)continue;
   float dx=dest-s.x;
   float push=(s.r+8-absf(dx))*ramp(153,30,absf(s.z-z));
@@ -211,10 +213,19 @@ static void stepRacer(int j,float dt){
  float steering=bounded(((keys&RIGHT)!=0)-((keys&LEFT)!=0)+stick,-1,1);
  float boost=0,brake=0;
  if(menu){steering=0;r->speed=62;}
- else if(rolling){r->speed=mix(54,140,ramp(0,1.6f,t));steering=0;}
+ else if(rolling){
+  r->speed=mix(54,140,ramp(0,1.6f,t));
+  steering=mobile&&!ai?stick*mix(.16f,1,ramp(.42f,1.56f,t)):0;
+  // The pack fans out before the player can catch it.
+  if(ai)steering=(j%2?1:-1)*(j<3?.069f:.117f)*sn(PI*t/1.56f);
+ }
  else if(ai){
   float z=p.z+96;
   float dest=aiTarget(j,z);
+  if(p.z<440){
+   float open=(j%2?1:-1)*(j<3?17:32);
+   dest=mix(open,dest,ramp(270,440,p.z));
+  }
   steering=bounded((dest-p.x)*.021f-.0021f*r->vx,-1,1);
   boost=ramp(.31f,.93f,sn(t*.95f+j*2.38f));
  }else{
@@ -232,9 +243,19 @@ static void stepRacer(int j,float dt){
  }
  r->boost=boost;r->thrust=mix(r->thrust,boost,inert(boost?12:6,dt));
  r->charge=max(0,r->charge-dt);r->bump=max(0,r->bump-dt);r->slow=max(0,r->slow-dt);
- r->steer=mix(r->steer,steering,inert(mobile&&!ai?17:13,dt));
+ // Catch the bank as soon as a thumb centres or reverses. Leave the
+ // impact impulse intact and keep the ship's roll on its own spring.
+ int thumb=mobile&&!ai;
+ int centre=thumb&&(absf(steering)<.01f||steering*r->steer<0);
+ r->steer=mix(r->steer,steering,inert(centre?35:thumb?19:13,dt));
  float wish=r->steer*(brake?74:103+25*r->thrust+14*progress);
- r->vx=mix(r->vx,wish+r->shock,inert(7.25f,dt));
+ float response=7.25f;
+ if(thumb&&r->bump<=0){
+  if(centre||r->vx*steering<0)response=18;
+  else if(absf(wish)<absf(r->vx))response=13;
+  else response=9;
+ }
+ r->vx=mix(r->vx,wish+r->shock,inert(response,dt));
  r->shock*=1-6*dt;
  r->yaw=mix(r->yaw,.60f*arc(r->vx,r->speed)+.135f*r->steer,inert(11,dt));
  float turn=-r->steer*.88f+.22f*r->vx/100;

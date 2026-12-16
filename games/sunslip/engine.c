@@ -48,23 +48,24 @@ static const U pen=0x241b29;
 // sample these banks in world metres. No invisible correction to steering.
 // Sections are keyed to world distance. Fade the relief at each shoulder
 // so the physics and the distant skyline cross a border continuously.
-enum {VAULT,BASIN,STEPS,RIFT};
+enum {VAULT,BASIN,STEPS,RIFT,GORGE};
 typedef struct {int kind;float strength,phase;} Reach;
 static Reach reachAt(float z){
  if(z<1290)return (Reach){0};
  float u=(z-1290)*(1.f/2380.f);
  int i=fl(u);
  float f=u-i;
- // Rotate each set of four without putting two identical reaches
- // together at the join. A retry always sees the same landmarks.
- int lap=i/4;
- int kind=(i+(lap?2*(hash(lap+7041u)%2):0))%4;
+ // Alternate the approaches to the gorge on subsequent laps.
+ // A retry always sees the same landmarks.
+ int lap=i/5;
+ int kind=(i+(lap?2*(hash(lap+7041u)%2):0))%5;
  return (Reach){kind,ramp(0,.17f,f)*ramp(1,.83f,f)*(.85f+.15f*rand01(i+53u)),rand01(i+141u)*TAU};
 }
 static float channel(float z){
- float intro=ramp(920,1870,z);
+ float intro=ramp(1040,1970,z);
  Reach a=reachAt(z);
  float bend=a.kind==RIFT?a.strength*15*sn(z*.0064f+a.phase):0;
+ if(a.kind==GORGE)bend=13*a.strength*sn(z*.0052f+a.phase);
  return bend+intro*(57*sn(.00184f*z-.96f)+41*sn(.00325f*z-1.79f)
           +10*sn(.0068f*z+.14f)+21*sn(.00121f*z+1));
 }
@@ -76,7 +77,9 @@ static float margin(float z){
  if(z<0)return 109;
  float k=narrows(z),t=ramp(2500,18200,z);
  float span=mix(103+17*sn(z*.0054f),44+7*sn(z*.0078f)-10*t,k);
+ span+=15*ramp(1950,850,z);
  Reach a=reachAt(z);
+ if(a.kind==GORGE)return mix(span,58+9*sn(.0071f*z+a.phase),a.strength);
  if(a.kind==BASIN)return span+a.strength*(25+10*sn(.006f*z+a.phase));
  if(a.kind==RIFT)return mix(span,76+17*sn(z*.009f+a.phase),a.strength);
  if(a.kind==STEPS)return span+a.strength*(11+6*sn(.008f*z+a.phase));
@@ -96,6 +99,8 @@ static float terrain(float x,float z){
   }else if(a.kind==STEPS){
    float hill=sn(t*.91f);
    lift=12*ramp(-.84f,.82f,hill)+5*ramp(-.45f,.37f,sn(1.7f*t+.004f*x));
+  }else if(a.kind==GORGE){
+   lift=-18+9*sn(.94f*t)+3*sn(t*1.4f+.009f*x);
   }else if(a.kind==RIFT){
    lift=8*sn(.8f*t)+4.5f*sn(1.6f*t+.009f*x);
   }else lift=5.8f*sn(t*.93f)-3.7f*sn(t*1.71f+.006f*x);
@@ -106,7 +111,24 @@ static float terrain(float x,float z){
 static V ground(float x,float z){return v(x,terrain(x,z),z);}
 typedef struct {float x,z,r,h,tilt;int id,fragile;} Spire;
 static int smashed[128];
+// Keep the first sightline open, build up to a full field inside the
+// arches, then leave room to see the basin. IDs stay stable for debris.
+static int hasSpire(int id){
+ int row=id/3,slot=id%3;
+ if(row<7){
+  if(slot==0)return row!=2&&row!=5;
+  if(slot==1)return row==2||row==5;
+  return !(row&1);
+ }
+ if(row>=14&&row<21){
+  if(slot==0)return row!=14&&row!=18;
+  if(slot==1)return row%3!=0;
+  return row%3!=1;
+ }
+ return 1;
+}
 static int shattered(int id){return smashed[(U)id%COUNT(smashed)]==id;}
+static int presentSpire(int id){return hasSpire(id)&&!shattered(id);}
 static Spire spike(int i){
  U w=hash((U)i+381);int b=i%3;
  int n=i/3;
@@ -122,10 +144,9 @@ static Spire spike(int i){
  if(i==0){x=25;r=8;}
  if(i==2)x=-2;
  if(i==3){x=-22;r=9;}
- if(i==6){x=17;r=6;}
- if(i==9){x=-17;r=8;}
+ if(i==9){x=-29;r=8;}
  if(i==12){x=24;r=6;}
- if(i==15){x=-18;r=7;}
+ if(i==18){x=12;r=6;}
  return (Spire){channel(z)+x,z,r,h,(edge?-side0:(signedRand(w)>0?1:-1))*(.12f+.25f*rand01(w+17)),i,weak};
 }
 static void cue(int id);

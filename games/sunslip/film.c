@@ -5,6 +5,7 @@ static float courseInput(float off,float preview,float gain,float damp){
  float z=ship.p.z+ship.speed*preview;
  float target=channel(z)+off*sn(z*.007f);
  for(int i=max(0,(fl((z-516)/187)-1)*3);i<(fl((z-516)/187)+2)*3;i++){
+  if(!presentSpire(i))continue;
   Spire s=spike(i);float dx=target-s.x;
   float force=(s.r+12-absf(dx))*ramp(142,24,absf(s.z-z));
   if(!s.fragile&&force>0)target+=(dx<0?-force:force);

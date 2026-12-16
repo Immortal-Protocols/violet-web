@@ -121,7 +121,14 @@ body.flying canvas{cursor:none}
   const hover=(n=0,p=0)=>{g.hover(n,p);repaint=true};
   b.onfocus=b.onpointerenter=()=>hover(i);
   b.onpointerleave=b.onpointercancel=b.onblur=()=>hover();
-  b.onpointerdown=e=>{inputMode(e.pointerType!=='mouse');hover(i,1);enable()};
+  b.onpointerdown=e=>{
+   // Start the launch under the finger so the same drag can steer.
+   // Transfer capture to the canvas before the start button disappears.
+   if(i===1&&e.pointerType==='touch'&&id===null){
+    e.preventDefault();point(e);last=0;return;
+   }
+   inputMode(e.pointerType!=='mouse');hover(i,1);enable()
+  };
   b.onpointerup=()=>hover(i);
   b.onclick=()=>{
    if(b.hidden||!g.bounds(i,2))return;
@@ -149,7 +156,14 @@ body.flying canvas{cursor:none}
  addEventListener('blur',pause);
  addEventListener('pagehide',pause);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();else last=0});
- addEventListener('resize',()=>{id=null;g.contact(3,0,0);resize=true});
+ // Browser chrome can resize a phone during a continuous drag. Only a
+ // turn of the device changes axes enough to invalidate the gesture.
+ let landscape=canvas.clientWidth>canvas.clientHeight;
+ addEventListener('resize',()=>{
+  const next=canvas.clientWidth>canvas.clientHeight;
+  if(next!==landscape){id=null;g.contact(3,0,0)}
+  landscape=next;resize=true;
+ });
  if(typeof ResizeObserver==='function')new ResizeObserver(()=>{resize=true}).observe(canvas);
  if(phone)addEventListener('message',e=>{
   if(e.source!==parent||e.origin!==location.origin||e.data?.type!=='violet:sunslip-active')return;

@@ -1,12 +1,12 @@
 # Sunslip
 
-Fly as far as you can through the red canyons. The ship follows the surface. You choose the gaps. Every flight starts with the same approach so you can learn the first bends. The canyon opens into pale stone arches, rolling basins, stepped cliffs and a winding rift. The profiles vary as the flight continues. The red number at the top shows your current place among five pilots. Wrecked rivals fall behind and can catch up after rejoining.
+Fly as far as you can through the red canyons. The ship follows the surface. You choose the gaps. Every flight starts with the same approach so you can learn the first bends. The launch leaves space to steer. Obstacles build up under the pale arches and ease off at the mesas. Beyond the stepped cliffs and winding rift, natural bridges cast moving shadows across a deeper gorge. The profiles vary as the flight continues. The red number at the top shows your current place among five pilots. Wrecked rivals fall behind and can catch up after rejoining.
 
 ## Controls
 
 - Open `index.html` or the self-contained `dist/Sunslip.html` build. Press Space or Enter, click, or tap to fly.
 - Steer with A and D or the arrow keys. Hold W or Space to boost and S to brake.
-- On touchscreens, drag sideways anywhere to steer. Keep your finger down and slide up to boost or down to brake. Release to cruise.
+- On touchscreens, press and drag to steer from launch. Small thumb movements make gentle corrections. Slide farther sideways for a hard turn. Slide up to boost or down to brake. Release to level out and cruise.
 - Tap pause at the top right, or press P or Escape. M toggles sound.
 - After a wreck, tap Fly Again or press Space.
 

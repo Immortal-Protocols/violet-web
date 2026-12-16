@@ -53,7 +53,22 @@ void contact(int kind,float x,float y){
  }
  if(!pointer)return;
  if(kind>=3){pointer=0;dragX=dragY=stick=pull=0;return;}
- float span0=min(W,H)*(mobile?.163f:.194f);
+ if(mobile){
+  // Let a thumb roll through the middle of a turn without hitting full
+  // lock. Beyond the end of travel, the reference follows the finger.
+  float span=min(W,H),sx=span*.205f,sy=span*.192f;
+  float x0=bounded((x-downX)/sx,-1,1),y0=bounded((downY-y)/sy,-1,1);
+  downX=x-x0*sx;downY=y+y0*sy;
+  // Allow small diagonal deviations when changing speed. Hysteresis
+  // on both throttle directions keeps a bank from toggling the brake.
+  float dead=.058f+.045f*absf(y0);
+  float f=sat((absf(x0)-dead)/(1-dead));
+  stick=(x0<0?-1:1)*f*(.76f+.24f*f);
+  float engage=.64f+.10f*absf(x0);
+  pull=y0>(pull>0?.36f:engage)?1:y0<(pull<0?-.35f:-engage)?-1:0;
+  return;
+ }
+ float span0=min(W,H)*.194f;
  float dx=(x-downX)/span0,dy=(downY-y)/span0;
  downX=x-bounded(dx,-1.18f,1.18f)*span0;
  downY=y+bounded(dy,-1.53f,1.39f)*span0;
