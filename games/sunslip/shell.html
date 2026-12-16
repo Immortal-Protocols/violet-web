@@ -3,21 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,height=device-height,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#e6dcf6">
+<meta name="theme-color" content="#211723">
 <title>Sunslip · Violet</title>
 <style>
-html,body{margin:0;overflow:hidden;background:#e5dcf6;overscroll-behavior:none}
-canvas{display:block;width:100vw;height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));margin-top:env(safe-area-inset-top);opacity:0;image-rendering:pixelated}
+html,body{margin:0;overflow:hidden;background:#211723;overscroll-behavior:none}
+canvas{display:block;margin-inline:auto;width:min(100vw,52dvh);height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));margin-top:env(safe-area-inset-top);opacity:0;image-rendering:auto}
 canvas,button{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 /* The host uses a fixed logical screen inside its rotating glass. */
-.violet canvas{width:800px;height:360px;margin:0}
-@media (orientation:portrait){.violet canvas{width:360px;height:800px}}
+.violet canvas{width:360px;height:800px;margin:0}
 button{position:fixed;appearance:none;padding:0;border:0;background:transparent;cursor:pointer;-webkit-tap-highlight-color:transparent}
 button:focus-visible{outline:2px dashed #ec364b;outline-offset:-4px}
 body.flying canvas{cursor:none}
 </style></head>
 <body>
-<canvas aria-label="Sunslip. Race four other pilots. Fly between the red flags to charge boost. Steer with A and D, boost with Space and brake with S. On touchscreens drag sideways to steer and slide up to boost. Press P or Escape to pause."></canvas>
+<canvas aria-label="Sunslip. Survive the canyons. Dodge the tall spires. Steer with A and D, boost with Space and brake with S. On touchscreens drag sideways to steer and slide up to boost. Press P or Escape to pause."></canvas>
 <script>
 (async()=>{
  const phone=parent!==window&&new URLSearchParams(location.search).get('violet')==='1';
@@ -46,7 +45,7 @@ body.flying canvas{cursor:none}
  function fit(){
   let x=canvas.clientWidth,y=canvas.clientHeight;
   if(!x||!y){resize=true;return}
-  const k=scale*Math.min(1780/x,1300/y,Math.sqrt((touch||phone?548000:917000)/(x*y)),devicePixelRatio||1);
+  const k=scale*Math.min(1200/x,2160/y,Math.sqrt((touch||phone?1140000:1280000)/(x*y)),Math.max(1.5,devicePixelRatio||1));
   const u=Math.max(160,Math.round(x*k)),v=Math.max(160,Math.round(y*k));
   if(u!==w||v!==h){w=u;h=v;g.size(w,h);buffer=null}
   resize=false;sig='';repaint=true;
@@ -134,7 +133,7 @@ body.flying canvas{cursor:none}
  function menu(){
   const key=[state(),g.status(1),touch,w,h].join('-');
   if(sig===key)return;sig=key;
-  const labels=['','Start race','Pause','Resume','Restart',g.status(1)?'Sound off':'Sound on','Title','Home','Race again'];
+  const labels=['','Start flight','Pause','Resume','Restart',g.status(1)?'Sound off':'Sound on','Title','Home','Fly again'];
   const rect=canvas.getBoundingClientRect();
   for(let i=1;i<=8;i++){
    const b=buttons[i],dx=g.bounds(i,2);
@@ -175,14 +174,14 @@ body.flying canvas{cursor:none}
   if(soundId!==g.status(13)){
    soundId=g.status(13);let type=g.status(14);
    if(touch&&!calm){
-    let ms=type===5?36:type===8?29:12;
+    let ms=type===5?36:type===8?40:12;
     if(phone)tell('thump',{ms});else try{navigator.vibrate?.(ms)}catch{}
    }
   }
   document.body.classList.toggle('flying',m===2&&t-idle>900);
   let cost=performance.now()-start;
   slow=cost>19?slow+1:Math.max(0,slow-1);fast=cost<9?fast+1:Math.max(0,fast-3);
-  if(slow>=8&&scale>.63){scale*=.89;resize=true;slow=fast=0}
+  if(slow>=8&&scale>.72){scale*=.89;resize=true;slow=fast=0}
   if(fast>=119&&scale<.99){scale=Math.min(1,scale*1.061);resize=true;slow=fast=0}
  }
  let lastMuted=-1;

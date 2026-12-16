@@ -24,7 +24,7 @@ async function load(url){
 assert((await (await get('/',false)).text()).includes('WebAssembly.instantiate'));
 let a=await page('/'),b=await page('/v',false);
 let n=0,total=0,frames=0;
-for(const key of ['begin','hunt','hunt','hunt','hunt','dive','go','dive','left','right','view','sky','view','sky','reset','back','reset','new','go']){
+for(const key of ['begin','hunt','hunt','hunt','hunt','dive','go','dive','left','right','sky','sky','reset','back','reset','new','go']){
  const [actual,size]=await load(a.img);total+=size;frames++;
  assert.equal(actual,(await load(b.img))[0]);
  const preload=new Map();

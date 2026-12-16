@@ -7,7 +7,7 @@
 #include <unistd.h>
 #include <time.h>
 #include "engine.c"
-enum{SW=720,SH=1600,SAFE=72,LW=360,LH=764};
+enum{SW=720,SH=1600,SAFE=72,LW=SW,LH=SH-SAFE};
 typedef struct{uint64_t when;uint16_t type,code;int x,y,value;} Event;
 static int focussed=1,stop,changed=1;
 // Under load the touch driver can break a continuous drag into short
@@ -30,10 +30,10 @@ static void event(Event e){
   return;
  }
  if(!focussed||e.type<1||e.type>3)return;
- float x=e.x*.5f,y=(e.y-SAFE)*.5f;
+ float x=e.x,y=e.y-SAFE;
  if(e.type==1&&e.y<SAFE)return;
  if(e.type==1){
-  if(mode==PLAY&&tailTime>0&&sq(x-tailX)+sq(y-tailY)<sq(54)&&!(x>W-57&&y<54)){
+  if(mode==PLAY&&tailTime>0&&sq(x-tailX)+sq(y-tailY)<sq(108)&&!(x>W-114&&y<108)){
    lastX=dragX;lastY=dragY;pressed=1;e.type=2;
   }else{
    if(lifted)contact(3,tailX,tailY);
@@ -51,13 +51,10 @@ static void event(Event e){
 }
 static void present(U *dst,int pitch){
  const U*src=pixels();
- // Two physical pixels per sample in each direction. Preserve the status area.
+ // The interface uses every physical pixel, excluding the system bar.
  loop(y,LH){
-  U *p=dst+(SAFE+y*2)*pitch;
-  loop(x,LW){
-   U c=src[y*LW+x];
-   p[0]=p[1]=p[pitch]=p[pitch+1]=c;p+=2;
-  }
+  U *p=dst+(SAFE+y)*pitch;
+  loop(x,LW)p[x]=src[y*LW+x];
  }
 }
 #ifndef TEST_PHONE
@@ -73,6 +70,7 @@ int main(void){
  U spec[]={48000,1,1,0};
  if(speaker>=0&&ioctl(speaker,0x5610,spec)<0){close(speaker);speaker=-1;}
  size(LW,LH);boot(1,0);
+ float quality=.686f;int heavy=0,light=0;sceneScale(quality);
  int data=open(FILE_PATH,O_RDONLY);
  if(data>=0){int n=read(data,storage(),bytes());if(n==bytes()||n==bytes()-8)restore();close(data);}
  uint64_t saved=0;
@@ -101,6 +99,14 @@ int main(void){
    saved=now;
   }
   uint64_t spent=micros()-now;
+  if(mode==PLAY){
+   heavy=spent>36000?heavy+1:0;
+   light=spent<20500?light+1:0;
+   if(heavy>=8||light>=72){
+    quality=bounded(quality*(heavy?.91f:1.08f),.52f,1);
+    sceneScale(quality);light=heavy=0;
+   }
+  }
   if(spent<15500){struct timespec t={0,(long)(15900-spent)*1000};nanosleep(&t,0);}
  }
  return 0;

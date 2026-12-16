@@ -19,14 +19,16 @@ static void steerCam(float dt){
  V p=ground(along(head,dir(huntYaw),-reach));
  float y=eye==2?max(head.y+1.45f*girth,p.y+.81f*girth):eye?p.y+1.36f+.42f*girth:mix(head.y,p.y,.34f)+2.8f+2.57f*girth;
  float minimum=p.y+(eye?.93f:1.42f);
- camY=max(minimum,mix(camY,y,min(1,dt*(eye?13:8.1f))));
+ // A zero-length tick seats the camera on the current dune before the
+ // first visible frame, including Continue and the reverse view.
+ camY=max(minimum,dt==0?y:mix(camY,y,min(1,dt*(eye?13:8.1f))));
  G=mix(G,head.y,dt*8.7f);
  float lift=0;
  for(int k=2;k<=6;k++){
   float top=spine(k,0).y-head.y;
   lift=max(lift,top-.88f*girth);
  }
- crest=mix(crest,lift,min(1,dt*(lift>crest?11:4)));
+ crest=dt==0?lift:mix(crest,lift,min(1,dt*(lift>crest?11:4)));
  float aim=.42f*leap+.56f*pulse-.26f*dive+.34f*sinGrow()-.118f*chew;
  camForce+=dt*((aim-camFloat)*102-12.8f*camForce);
  camFloat+=dt*camForce;
@@ -53,7 +55,7 @@ static void drawCatch(void){
  }
 }
 static void compose(int cover){
- illumination(cover);
+ illumination(cover);brush=0;
  if(!cover&&scene.type){sequenceFrame();return;}
  if(cover){
   camera(v(0,sand(3,-10.6f)+1.12f,-21),0,wide?min(1.043f*H,.72f*W):min(.69f*H,1.39f*W),H*(wide?.648f:.619f));
@@ -72,7 +74,7 @@ static void compose(int cover){
   p.y=max(p.y,sand(p.x,p.z)+.94f);
   if(eye==2)p=along(p,side(dir(huntYaw)),.62f*girth);
   float shakeX=shake*(sn(now*68)*.006f+.0035f*sn(now*113))*motion;
-  float entering=motion*max(sq(1-sat(intro*1.23f)),sq(afterglow/.57f));
+  float entering=motion*max(.175f*ramp(.77f,0,intro),sq(afterglow/.57f));
   if(eye==0){p.y+=entering*.89f;zoom-=entering*.17f;}
   float focal=min(H*(eye?.99f:.918f),W*(eye==2?1.31f:wide?.873f:.847f))*zoom;
   float hz=H*.44f;
@@ -83,13 +85,31 @@ static void compose(int cover){
    hz+=H*(.023f*momentum+.019f*camFloat)*motion;
   }
   hz+=H*motion*(.0029f*sn(distRun*.66f)+.013f*shake*sn(now*77));
+  if(rigPulse.audible&&motion){
+   float thud=rigPulse.shock+.71f*rigPulse.echo;
+   float tremble=rigPulse.power*thud*thud*sn(rigPulse.age*72);
+   hz+=H*.0019f*tremble;
+   shakeX+=.00165f*sn(rigPulse.yaw)*tremble;
+  }
+  // Ease the sightline up while the transport is ahead. Never rotate
+  // steering or move the camera away from the hunt.
+  if(!eye&&vessel.active){
+   V offset=sub(vessel.station,head);
+   float front=dot(dir(huntYaw),offset),across=absf(dot(side(dir(huntYaw)),offset));
+   float see=ramp(22,68,front)*ramp(.79f,.13f,across/max(front,1));
+   float follow=see*ramp(.8f,2.61f,vessel.age)*ramp(9.4f,6.96f,vessel.age);
+   float bias=wide?.449f:.428f;
+   hz=mix(hz,max(hz,H*bias),follow*(reduced?.32f:1));
+   focal*=1-(wide?.275f:.06f)*follow*motion;
+  }
   camera(p,(eye==2?angle(huntYaw+PI+.146f):eye?heading:huntYaw)+shakeX,focal,hz);
+  if(rideScene())followRider();
  }
  bow=head;direction=dir(heading);radius=cover?0:girth;
  dig=dive;churn=distRun/(girth+.6f);surge=burst;breakTime=1-burst;
  if(cover)formations(1,cam);landscape();horizon(cover);
  if(!cover){
-  if(eye!=1&&!dying){
+  if((eye!=1||rideScene())&&!dying){
    // Independent shadows under the segments follow their different heights.
    loop(i,4){
     float u=i*1.364f;V pos=spine(u,0);
@@ -103,7 +123,7 @@ static void compose(int cover){
     shadow(along(base,sun,-r),r*1.54f,girth*1.71f,yaw,.51f*s);
    }
   }
-  stoneFields();cast();loop(i,COUNT(worms))rivalModel(i);
+  brush=RUBBLE;stoneFields();brush=0;showTransport();cast();loop(i,COUNT(worms))rivalModel(i);
  }else{
   scatterStone(-3.04f,-15.35f,2370,.109f,24);
   scatterStone(2.94f,-14.73f,1347,.071f,16);
@@ -111,13 +131,17 @@ static void compose(int cover){
   shadow(ground(spine(2.16f,1)),4.28f,5.28f,-.84f,.72f);
   shadow(ground(along(spine(.1f,1),sun,-2.72f)),5.5f,4.71f,-.73f,.48f);
  }
- drawWorm(cover);if(!cover)drawCatch();dustDraw(cover);
+ drawWorm(cover);if(!cover){drawCatch();drawEncounter();}dustDraw(cover);
 }
 typedef struct{
  U magic;
  float size,x,z,yaw,dist;
  int eaten[7],best,quiet,view,calm;
- U landSeed,grave[320],number;
+ // Preserve the exact 1476 byte Violet / Classic checkpoint layout.
+ // The last eight history slots now hold a tagged encounter record.
+ U landSeed,grave[312],tag,rideSerial;
+ float lureX,lureZ,travelLeft,escape,lengthTail;
+ U rideState,number;
  struct{float x,z,angle,size;} beasts[7];
  float time,sky;
 } Save;
@@ -126,29 +150,48 @@ static void remember(void){
  if(mode==COVER)return;
  if(dying>0||mode==LOST){gameSave.magic=0;return;}
  gameSave=(Save){0x53444e32u,mass,head.x,head.z,heading,distRun,{0},largest,mute,eye,reduced,world};
+ // Retain the original seven save slots shared with Classic. Keep the
+ // closest active worms and the persistent hunter. Respawn distant roamers.
+ int picked[7]={0,1,2,3,4,5,6};
+ for(int i=7;i<COUNT(worms);i++){
+  int far=0;
+  loop(j,7)if(j!=1&&len(sub(worms[picked[j]].p,head))>len(sub(worms[picked[far]].p,head)))far=j;
+  if(len(sub(worms[i].p,head))<len(sub(worms[picked[far]].p,head)))picked[far]=i;
+ }
  loop(i,7){
-  gameSave.eaten[i]=eaten[i];Rival*r=&worms[i];
+  gameSave.eaten[i]=eaten[i];Rival*r=&worms[picked[i]];
   gameSave.beasts[i].x=r->p.x;gameSave.beasts[i].z=r->p.z;
   gameSave.beasts[i].angle=r->a;gameSave.beasts[i].size=r->swallowed?0:r->size;
  }
  gameSave.time=solarTime;gameSave.sky=skyTurn;
+ gameSave.tag=0x72696431u;gameSave.rideSerial=ride.serial;
+ gameSave.lureX=ride.point.x;gameSave.lureZ=ride.point.z;
+ gameSave.travelLeft=ride.mode==FLUNG?510:ride.wait;
+ gameSave.escape=ride.slip;
+ gameSave.rideState=(onBack()?ASTRIDE:ride.mode==THUMPING?THUMPING:QUIET_DUNES)|(ride.ambush<<4);
+ gameSave.lengthTail=(float)(mass-(double)gameSave.size);
  gameSave.number=countTaken;loop(i,COUNT(taken))gameSave.grave[i]=taken[i];
 }
 void* storage(void){return &gameSave;}
 int bytes(void){return sizeof(Save);}
+static int realLength(float s){union{float v;U u;}bits={s};return (bits.u&0x7f800000u)!=0x7f800000u;}
 static void resume(void){
- if(gameSave.magic!=0x53444e32u||!(gameSave.size>=18&&gameSave.size<=550)||!(absf(gameSave.x)<1e6f&&absf(gameSave.z)<1e6f&&absf(gameSave.yaw)<4))return;
+ if(gameSave.magic!=0x53444e32u||!(gameSave.size>=18&&realLength(gameSave.size))||!(absf(gameSave.x)<1e6f&&absf(gameSave.z)<1e6f&&absf(gameSave.yaw)<4))return;
  if(!(gameSave.dist>=1&&gameSave.dist<1e8f)||gameSave.best<0||gameSave.best>1000000)return;
  loop(i,7)if(gameSave.eaten[i]<0||gameSave.eaten[i]>10000000)return;
- saveSize=gameSave.size;mute=gameSave.quiet&1;eye=gameSave.view>=0&&gameSave.view<3?gameSave.view:0;reduced=gameSave.calm&1;
+ saveSize=1;mute=gameSave.quiet&1;eye=gameSave.view>=0&&gameSave.view<3?gameSave.view:0;reduced=gameSave.calm&1;
 }
 void restore(void){resume();}
+static void resetMenu(void){panel=REST;menuFocus(NOTHING,0);}
 static void begin(int fresh){
+ resetMenu();
  if(fresh)world=hash(world+seed+725);
  else if(saveSize)world=gameSave.landSeed;
  now=0;resetGame();mode=PLAY;noHud=0;
  if(!fresh&&saveSize){
-  mass=shownSize=gameSave.size;girth=mouthSize(min(mass,154))+max(0,mass-154)*.009f;
+  mass=gameSave.size;
+  if(gameSave.tag==0x72696431u&&absf(gameSave.lengthTail)<=mass*1.e-7)mass+=gameSave.lengthTail;
+  shownSize=mass;girth=radiusOf(shownSize);
   head=land(gameSave.x,gameSave.z);heading=huntYaw=gameSave.yaw;
   level=stage(mass);eye=gameSave.view>=0&&gameSave.view<3?gameSave.view:0;largest=gameSave.best;loop(i,7)eaten[i]=gameSave.eaten[i];
   resetPath();distRun=gameSave.dist;loop(i,COUNT(path))path[i].along+=distRun;
@@ -156,68 +199,98 @@ static void begin(int fresh){
   countTaken=gameSave.number;loop(i,COUNT(taken))taken[i]=gameSave.grave[i];
   loop(i,CAP)folk[i].active=0;
   stream(1);learned=1;
+  if(gameSave.tag==0x72696431u){
+   int state=gameSave.rideState&15;
+   if(state==ASTRIDE&&!canCarryRider()){
+    // Early builds allowed a rider on a juvenile. Keep the checkpoint
+    // but let the player dive freely and wait for an ordinary new lure.
+    ride.serial=gameSave.rideSerial;openDesert();
+   }else if(state==ASTRIDE){
+    ride=(Ride){.mode=ASTRIDE,.serial=gameSave.rideSerial,.side=1,.phase=.65f,.slip=sat(gameSave.escape)};
+   }else if(state==THUMPING&&absf(gameSave.lureX-head.x)<700&&absf(gameSave.lureZ-head.z)<700){
+    placeThumper(land(gameSave.lureX,gameSave.lureZ),gameSave.rideSerial,(gameSave.rideState>>4)&1);
+   }else ride=(Ride){.serial=gameSave.rideSerial,.wait=bounded(gameSave.travelLeft,0,750)};
+  }else if(distRun>78){ride=(Ride){.serial=2,.wait=14};}
+
   loop(i,COUNT(worms)){
+   if(i>=COUNT(gameSave.beasts)){scatterRival(i,0);continue;}
    float x=gameSave.beasts[i].x,z=gameSave.beasts[i].z,a=gameSave.beasts[i].angle,s=gameSave.beasts[i].size;
-   if(absf(x)<1e6f&&absf(z)<1e6f&&absf(a)<4&&s>=10&&s<=650)placeRival(i,land(x,z),a,s);
+   if(absf(x)<1e6f&&absf(z)<1e6f&&absf(a)<4&&s>=10&&realLength(s))placeRival(i,land(x,z),a,s);
    else scatterRival(i,0);
   }
  }
  predatorLift=camSlide=camFloat=camForce=0;
- crest=0;G=head.y;camY=G+(eye?1.36f+.42f*girth:3.15f+2.41f*girth);
+ crest=0;G=head.y;steerCam(0);
  saveSize=0;accum=0;note(0,.56f);remember();
 }
 void boot(int mobile,int calm){
- waves();erosion();typeTime=0;typeMode=-1;printFace();solarTime=skyTurn=0;mode=COVER;saveSize=0;world=313;now=0;clearParticles();touch=mobile;reduced=calm;
+ resetMenu();waves();erosion();typeTime=0;typeMode=-1;printFace();solarTime=skyTurn=0;mode=COVER;saveSize=0;world=313;now=0;clearParticles();touch=mobile;reduced=calm;
  camera(v(0,sand(3,-10.6f)+1.12f,-21),0,wide?min(1.043f*H,.72f*W):min(.69f*H,1.39f*W),H*(wide?.648f:.619f));
  loop(i,93)dustStep(step,1);
 }
 void pauseGame(void){
- if(mode==PLAY)mode=PAUSE;
+ if(mode==PLAY){resetMenu();mode=PAUSE;}
  keys=pressed=held=0;padX=padY=finger=grip=0;remember();
 }
 static void view(int number){
  eye=number;camY=G+(eye==2?1.45f*girth:eye?1.36f+.42f*girth:3.15f+2.41f*girth);
 }
 static void toggleView(void){view(eye==0?1:0);}
+void menuAction(int id){
+ if(!menuArea(id).w)return;
+ menuFocus(NOTHING,0);
+ switch(id){
+  case PRIMARY:
+   if(mode==COVER)begin(0);
+   else {mode=PLAY;resetMenu();}
+   break;
+  case PAUSE_HUNT:pauseGame();return;
+  case INSTRUCTIONS:panel=GUIDE;break;
+  case OPTIONS:panel=PREFERENCES;break;
+  case RETURN_MENU:panel=REST;break;
+  case START_OVER:mode=CONFIRM;break;
+  case KEEP_HUNT:mode=PAUSE;resetMenu();break;
+  case REPLACE_HUNT:case REPLAY:begin(1);return;
+  case AUDIO_SETTING:mute=!mute;if(mute)resetSpatial();break;
+  case MOTION_SETTING:reduced=!reduced;break;
+  case SKY_SETTING:nextSky(eye==2?angle(huntYaw+PI+.146f):eye?heading:huntYaw);break;
+ }
+ remember();
+}
 void key(int k,int down){
  if(!down){keys&=~k;return;}
  if(mode==LOST){if(k==16||k==512)begin(1);return;}
  if(mode==COVER){if(k==32){mute=!mute;return;}begin(0);if(k>=16)return;}
  if(k==2048){nextSky(eye==2?angle(huntYaw+PI+.146f):eye?heading:huntYaw);remember();return;}
- if(k==32)mute=!mute;
- if(k==64)toggleView();
- if(k==1024)view(eye==2?0:2);
+ if(k==32){mute=!mute;if(mute)resetSpatial();}
+ if(mode==PLAY&&k==64)toggleView();
+ if(mode==PLAY&&k==1024)view(eye==2?0:2);
  if(k==128){
   if(mode==PLAY)pauseGame();
-  else if(mode==PAUSE)mode=PLAY;else mode=PAUSE;
+  else menuAction(mode==CONFIRM?KEEP_HUNT:panel==REST?PRIMARY:RETURN_MENU);
   return;
  }
- if(k==256)noHud=!noHud;
- if(k==512){if(mode==CONFIRM)begin(1);else{pauseGame();mode=CONFIRM;}return;}
- if(mode==PAUSE&&k==16){mode=PLAY;return;}
- if(mode==CONFIRM&&k==16){begin(1);return;}
+ if(mode==PLAY&&k==256)noHud=!noHud;
+ if(k==512){
+  if(mode==CONFIRM)menuAction(REPLACE_HUNT);
+  else {pauseGame();resetMenu();menuAction(START_OVER);}
+  return;
+ }
+ if(mode==PAUSE&&k==16){menuAction(panel==REST?PRIMARY:RETURN_MENU);return;}
+ if(mode==CONFIRM&&k==16){menuAction(REPLACE_HUNT);return;}
  if(mode==PLAY&&k<32)keys|=k;
 }
 void controlMode(int mobile){
  if(touch==mobile)return;
- touch=mobile;
+ touch=mobile;resetGesture();
  pressed=held=0;finger=grip=padX=padY=0;
 }
 void contact(int type,float x,float y){
  if(type==1){
   if(mode==LOST){if(y>H*.52f)begin(1);return;}
   if(mode==COVER){begin(0);}
-  else if(mode>=PAUSE){
-   int a=tapZone(x,y);
-   if(mode==CONFIRM){if(a==1)begin(1);else mode=PAUSE;return;}
-   if(a==1)mode=PLAY;
-   if(a==3)mute=!mute;
-   if(a==4)view((eye+1)%3);
-   if(a==5)reduced=!reduced;
-   if(a==6)mode=CONFIRM;
-   if(a==7)nextSky(eye==2?angle(huntYaw+PI+.146f):eye?heading:huntYaw);
-   remember();return;
-  }else if(x>W-max(98*unit,57)&&y<max(105*unit,54)){pauseGame();return;}
+  else if(mode>=PAUSE){menuAction(tapZone(x,y));return;}
+  else if(tapZone(x,y)==PAUSE_HUNT){pauseGame();return;}
   lastX=stickX=x;lastY=stickY=y;pressed=1;
  }
  if(type==3){finger=grip=padX=padY=0;held=pressed=0;}
@@ -226,21 +299,22 @@ void contact(int type,float x,float y){
   float r=padRadius(),dx=(x-stickX)/r,dy=(y-stickY)/r;
   // Let each axis follow long drags independently. A long dive should
   // leave the same amount of lateral steering as a shallow one.
-  dx=bounded(dx,-1.10f,1.10f);
+  dx=bounded(dx,-1.18f,1.18f);
   dy=bounded(dy,-1.18f,1.18f);
   stickX=x-dx*r;stickY=y-dy*r;
   float across=absf(dx);
   // Ignore a little side drift when the thumb is pulling straight down.
-  float dead=.085f+.058f*ramp(.28f,.94f,absf(dy));
-  float amount=sat((across-dead)/(.845f-dead));
-  float steer=dx>0?amount:-amount;
-  finger=steer*(.53f+.47f*amount);
+  float dead=.112f+.071f*ramp(.24f,.94f,absf(dy));
+  float amount=sat((across-dead)/(1.105f-dead));
+  float steer=(dx>0?amount:-amount)*(.64f+.36f*amount);
+  // Keep fine thumb motion gentle. Give the rider the full gesture
+  // even though the worm now turns less for the same sideways drag.
+  finger=.70f*steer;
   grip=sat((-dy-.16f)*1.48f);
   // Prefer turning on shallow diagonals. Keep a deliberate dive engaged
   // while correcting the heading, until the thumb returns or lifts.
-  held=dy>(held?.27f:max(.525f,.61f*across));
-  float pull=dy/.87f,bounds=max(1,root(steer*steer+pull*pull));
-  padX=steer/bounds;padY=pull/bounds;
+  held=dy>(onBack()?(held?.16f:.46f):held?.27f:max(.525f,.61f*min(1.10f,across)));
+  padX=steer;padY=dy;
   return;
  }
  float m=min(W,H);
@@ -249,6 +323,33 @@ void contact(int type,float x,float y){
  grip=sat((yy-.03f)*4.2f);
  held=yy<-(held?.085f:.139f);
  lastX=x-bounded(xx,-.21f,.21f)*m;
+}
+// Reconstruct the moving scene before lettering. Both axes sample at
+// pixel centres. A short eased filter keeps narrow ink strokes distinct.
+// Descending rows and two cached scanlines permit an in-place resolve.
+static void resolve(int w,int h){
+ static U row[2][MAXW];
+ static int slot[MAXW],weight[MAXW];
+ int seen[2]={-1,-1};
+ if(W==w&&H==h)return;
+ loop(x,w){
+  float s=max(0,(x+.5f)*W/w-.5f);
+  int a=min((int)s,W-2);
+  slot[x]=a;weight[x]=256*ease(s-a);
+ }
+ for(int y=h-1;y>=0;y--){
+  float t=max(0,(y+.5f)*H/h-.5f);
+  int j=min((int)t,H-2),b=256*ease(t-j);
+  for(int k=j;k<=j+1;k++){
+   int p=k&1;
+   if(seen[p]==k)continue;
+   seen[p]=k;const U*in=page+k*W;U*out=row[p];
+   loop(x,w){int a=slot[x];out[x]=over(in[a],in[a+1],weight[x]);}
+  }
+  U *out=page+y*w,*lo=row[j&1],*hi=row[1-(j&1)];
+  loop(x,w)out[x]=over(lo[x],hi[x],b);
+ }
+ layout(w,h);
 }
 void advance(float dt){
  if(mode<PAUSE){
@@ -261,8 +362,15 @@ void advance(float dt){
   remember();
  }
  penFrame(dt);
+ int w=W,h=H;
+ if(touch&&!webTurns&&detail<1){
+  layout(max(160,fl(w*detail+.5f)),max(160,fl(h*detail+.5f)));
+ }
+ renderW=W;renderH=H;mobilePass=touch&&!webTurns&&mode!=COVER;
  compose(mode==COVER);
- if(mode==PLAY&&intro<.26f&&!reduced)wash(0x130c16,ramp(.26f,0,intro));
+ illustrate(mode==COVER);
+ resolve(w,h);
+ pen=bounded(min(W/562.f,H/536.f),.69f,3.5f);
  hud();violetText();
 }
 U* pixels(void){
@@ -274,6 +382,6 @@ U* pixels(void){
  return page;
 }
 float status(int i){
- float stats[]={mode,mass,heading,total(),distRun,dive,leap,eye,mute,reduced,level,eaten[3],eaten[4],eaten[5],target,head.x,head.z,speed,chain,now,threat,quarry,eaten[RIVAL],dying,banner,solarTime,phaseOfDay,scene.type,scene.phase,touch,finger,grip,held};
+ float stats[]={mode,mass,heading,total(),distRun,dive,leap,eye,mute,reduced,level,eaten[3],eaten[4],eaten[5],target,head.x,head.z,speed,chain,now,threat,quarry,eaten[RIVAL],dying,banner,solarTime,phaseOfDay,scene.type,scene.phase,touch,finger,grip,held,pulseId,rigPulse.audible,rigPulse.heavy,rigPulse.power,rigPulse.yaw,rigPulse.distance,rigPulse.scent,rigPulse.i,COUNT(worms),vessel.active,vessel.landed,vessel.age,ride.mode,ride.slip,ride.distance,ride.effort,ride.phase,girth,ride.serial,panel,saveSize,noHud,renderW,renderH};
  return (U)i<COUNT(stats)?stats[i]:0;
 }

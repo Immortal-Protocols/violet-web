@@ -69,15 +69,21 @@ async function mobilePage(){
  assert.equal(core.status(0),1);assert(core.status(5)>.96);
  send('pointerup',167,678);frames(10);assert(core.status(6)>.9);
  send('pointerdown',182,631);send('pointermove',237,610);frames(9);
- assert(core.status(2)>.42);
+ // A 55 px correction for 450 ms used to swing through 0.55 radians.
+ assert(core.status(2)>.25&&core.status(2)<.33);
+ assert(canvas.width>=780&&canvas.height>=1578);
  canvas.clientWidth=789;canvas.clientHeight=390;events.resize();frames(4);
  assert(canvas.width>canvas.height);
  canvas.clientWidth=390;canvas.clientHeight=789;events.resize();frames(2);
  send('pointerdown',355,43);send('pointerup',355,43);frames(1);
  assert.equal(core.status(0),2);
- send('pointerdown',88,711);send('pointerup',88,711);frames(1);assert.equal(core.status(26),1);
+ function tap(id){
+  const r=i=>core.menuRect(id,i),x=(r(0)+r(2)/2)*390,y=(r(1)+r(3)/2)*789;
+  send('pointerdown',x,y);send('pointerup',x,y);frames(1);
+ }
+ tap(3);tap(7);assert.equal(core.status(26),1);
  const dist=core.status(4);events.pagehide();assert(store.size);
  const again=await mobilePage();
  assert(Math.abs(again.core.status(4)-dist)<.6);assert.equal(again.core.status(26),1);
- console.log('Page controls OK. Thumbstick, touch isolation, rotation, pause, eclipse and persisted hunt.');
+ console.log('Page controls OK. Gentle steering, touch isolation, rotation, pause, eclipse and persisted hunt.');
 }

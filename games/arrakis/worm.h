@@ -84,7 +84,7 @@ static V spine(float t,int cover){
  if(cover){
   V center=v(wide?.193f*W/F*10.4f:0,(HZ-H*(wide?.50f:.524f))*10.4f/F,10.4f);
   float s=t*2.94f;
-  return add(add(cam,center),v(+.124f*s-5.67f*(1-cs(t*.62f))+.17f*sn(now*.67f-t*.67f),
+  return add(add(cam,center),v(-.046f*s-5.67f*(1-cs(t*.62f))+.17f*sn(now*.67f-t*.67f),
    .17f*sn(now*.93f-t*1.37f)+1.12f*sn(t*.69f)-1.16f*t,s*.79f));
  }
  Bend b=trail(t*girth);
@@ -92,6 +92,23 @@ static V spine(float t,int cover){
  float flex=.53f*sn(t*1.06f-distRun/(3.7f+girth))*ramp(0,2.4f,t);
  p=along(p,side(dir(b.yaw)),flex*girth);
  float h=mix(headHeight,b.raise,ramp(0,1,t))-.095f*t+.32f*sn(t*1.54f+distRun/(4.3f+girth))*ramp(0,2,t);
+ if(rideScene()){
+  // The lateral whip and the upward impulse propagate down the annuli.
+  float fall=ramp(5.8f,.93f,t);
+  // Longer shoulders flex more gradually under the rider. Local folds
+  // still ripple along the plates but cannot scale up to several metres.
+  float flexion=1-.77f*ramp(3.3f,11,girth);
+  float delayed=sn(ride.gait-.94f*t)*ride.effort*flexion;
+  p=along(p,side(dir(b.yaw)),girth*fall*(.46f*ride.roll+.32f*delayed));
+  h+=fall*(ride.buck+.26f*flexion*ride.effort*sn(1.37f*t-2*ride.gait));
+  float brace=ride.mode==FLUNG?ramp(.34f,.04f,ride.phase):ride.mode==VAULT?ramp(0,.26f,ride.phase):1;
+  h+=fall*(.18f+.29f*ride.effort)*brace;
+  // A longer shoulder bends over a broader arc. Do not let an
+  // individual trailing plate overtake the rider on a sharp dip.
+  float stiff=(1-flexion)*brace*ramp(4.8f,2,t);
+  h=mix(h,.23f-.124f*t+fall*(ride.buck+.18f+.29f*ride.effort),stiff*.78f);
+  h-=.26f*ramp(5,16,girth)*ramp(.83f,2.76f,t)*ramp(5,3,t)*brace;
+ }
  return lift(p,(h-2.37f*ramp(4.37f,8.05f,t))*girth);
 }
 static Joint joint(float t,int cover){
@@ -107,20 +124,40 @@ static Joint joint(float t,int cover){
  if(!cover)r*=1+.159f*sn(PI*ramp(-.05f,2.55f,t))+.23f*sq(sat(1-absf(t-(1-swell)*7)*.78f))
    +.34f*sq(sat(1-absf(t-(3.12f-banner)*5)*.47f))*ramp(0,1,banner);
  r*=1-.45f*ramp(3,15,t);
+ if(!cover&&rideScene()){
+  float tr=rollAtPlate(t);
+  V a=add(mul(u,cs(tr)),mul(v,-sn(tr)));
+  v=add(mul(v,cs(tr)),mul(u,sn(tr)));u=a;
+ }
  return (Joint){p,n,u,v,r};
 }
+static int ringSides(int cover){
+ return cover||eye==2?(W>830?132:80):(W>900?84:56);
+}
+static float ringRadius(int ring){
+ return 1-.018f*sn(ring*3.5f)-.013f*sn(ring*.75f-now*2);
+}
+// Share plate vertices with the rider so a metre-wide flute on a very
+// large worm cannot leave a human-sized figure buried or floating.
+static inline V shellPoint(Joint j,int ring,int part,int i,int N,float radius){
+ float a=i*TAU/N,k=rand01(i%N+ring*234),flute=ruffle(a);
+ float r=radius+flute*.91f+.024f*(k-.5f);
+ float offset=(part==0?.037f:part==1?-.027f:-.136f)+flute*1.48f+.026f*k;
+ if(!ring&&part==0)offset=.015f;
+ return polar(j,a,r,offset);
+}
 static void drawWorm(int cover){
- if(!cover&&(eye==1||dying>0))return;
+ if(!cover&&((eye==1&&!rideScene())||dying>0))return;
  face=joint(0,cover);
- material=SHELL;int fine=(cover||eye==2)&&W>830;
- int N=(cover||eye==2)?(fine?132:80):(W>900?84:56);
+ material=SHELL;int N=ringSides(cover);
  int rings=cover?44:34;
- V last[133],row[133],body[133];float prevLight[133],lightRow[133];
+ V last[133],row[133],body[133];float prevLight[133]={0},lightRow[133]={0};
  float detail=F*face.r/max(1,zdist(face.p));
 
  for(int ring=0;ring<rings;ring++){
+  brush=(ring/2)&1?BAND_B:BAND_A;
   float t=.04f+ring*(cover?.226f:.244f);
-  float rr=1-.018f*sn(ring*3.5f)-.013f*sn(ring*.75f-now*2);
+  float rr=ringRadius(ring);
   Joint j=joint(t,cover);
   if(!cover&&zdist(j.p)<-j.r*1.4f&&ring>8)break;
   if(ring>2&&j.p.y+j.r< sand(j.p.x,j.p.z)-j.r*.55f)break;
@@ -128,12 +165,9 @@ static void drawWorm(int cover){
    float dr=part==0?.982f:part==1?1.015f:1.001f;
    if(!ring&&part==0)dr=1.012f;
    loop(i,N+1){
-    float a=i*TAU/N,k=rand01(i%N+ring*234);
-    float r=(rr*dr+ruffle(a)*.91f+.024f*(k-.5f));
-    float offset=(part==0?.037f:part==1?-.027f:-.136f)+ruffle(a)*1.48f+.026f*k;
-    if(!ring&&part==0)offset=.015f;
-    V p=polar(j,a,r,offset);
+    V p=shellPoint(j,ring,part,i,N,rr*dr);
     row[i]=project(p);body[i]=p;
+    float a=i*TAU/N;
     V n=norm(sub(p,j.p));
     float facet=part==1?24:part==0?-28:-5;
     float rim=part==1?12*sn(a*11.0f+2.69f*ring):0;
@@ -141,9 +175,10 @@ static void drawWorm(int cover){
    }
    if(ring||part)for(int i=0;i<N;i++){
     V a=row[i],b=row[i+1],c=last[i+1],d=last[i];
-    if(max(a.y,d.y)<0||min(a.y,d.y)>H+30||min(a.x,b.x)>W||max(a.x,b.x)<0)continue;
+    if(max(max(a.y,d.y),max(b.y,c.y))<0||min(min(a.y,d.y),min(b.y,c.y))>H+30||
+       min(min(a.x,b.x),min(c.x,d.x))>W||max(max(a.x,b.x),max(c.x,d.x))<0)continue;
     V n=norm(sub(body[i],j.p));
-    if(dot(n,sub(cam,body[i]))<-.36f*max(1,zdist(j.p)))continue;
+    if((cover||!rideScene())&&dot(n,sub(cam,body[i]))<-.36f*max(1,zdist(j.p)))continue;
     float l=dot(n,v(-.61f,.64f,.24f));
     float q=rand01(i+ring*574),f=rand01(i+19);
     float light=.334f+l*.268f+.087f*f+.089f*q-(part==0?.257f:part==2?.067f:.014f);
@@ -169,14 +204,14 @@ static void drawWorm(int cover){
    loop(i,N+1){last[i]=row[i];prevLight[i]=lightRow[i];}
   }
  }
- material=PLAIN;
+ material=PLAIN;brush=0;
  if(cover||dot(sub(cam,face.p),face.n)>-.14f*face.r)throat(face,cover);
 }
 // Subsampled path of an independent worm. Interpolate by distance to avoid
 // stepping even when a large worm has travelled less than one segment.
 static V rivalBone(Rival*r,float t){
  float w=radiusOf(r->size);
- float seg=.36f+.024f*r->size,dist=t*w;
+ float seg=spacingFor(r->size),dist=t*w;
  float index=max(0,(dist-r->run)/seg);
  int j=min(49,fl(index)),n=COUNT(r->track);
  V a=r->track[(r->idx+n-j)%n],b=r->track[(r->idx+n-j-1)%n];
@@ -184,6 +219,7 @@ static V rivalBone(Rival*r,float t){
  float k=ramp(0,2.5f,t),bend=k*.35f*sn(t*.92f-r->cycle*.78f);
  p=along(p,side(dir(r->a)),w*bend);
  float high=.31f+.32f*sn(r->cycle-t*.88f)+.45f*k*sn(1.31f*t-r->cycle)-.103f*t;
+ high+=crestRun(r->cycle,t)*(1.19f+.34f*r->alert);
  high+=r->alert*(1.31f-.24f*t)*ramp(7,2,t);
  if(r->swallowed>0){
   float f=ramp(0,.73f,r->swallowed);
@@ -196,6 +232,8 @@ static void rivalModel(int idx){
  float d=len(sub(r->p,cam)),span=F*w/max(z,1);
  if(z<-.8f*w||d>647||absf(dot(sub(r->p,cam),right))>CX*z/F+14*w)return;
  V prev[76];Joint mouth;
+ float arch=crestRun(r->cycle,0);
+ float nod=.09f-.25f*r->alert+arch*(.16f+.64f*cs(r->cycle*.62f));
  int close=span>21,sections=close?48:span>7?25:13;
  int steps=span>14?50:26;
  float swallowed=ramp(.01f,.73f,r->swallowed);
@@ -207,10 +245,11 @@ static void rivalModel(int idx){
  }
  material=SHELL;
  loop(i,steps){
+  brush=(i/4)&1?BAND_A:BAND_B;
   float t=i*(steps==50?.181f:.352f);
   V p=rivalBone(r,t);
   V n=norm(sub(rivalBone(r,max(0,t-.29f)),rivalBone(r,t+.29f)));
-  if(t<1.64f)n=norm(between(n,norm(lift(dir(r->a),.089f-.25f*r->alert)),1-ramp(0,1.64f,t)));
+  if(t<1.64f)n=norm(between(n,norm(lift(dir(r->a),nod)),1-ramp(0,1.64f,t)));
   V u=norm(side(n));
   float scale=w*occ*(1+.065f*sn(t*1.61f)-.35f*ramp(3,9,t));
   Joint j={p,n,u,cross(n,u),scale};if(i==0)mouth=j;
@@ -233,11 +272,16 @@ static void rivalModel(int idx){
   }
   loop(q,sections+1)prev[q]=row[q];
  }
- material=PLAIN;
+ material=PLAIN;brush=0;
  if(dot(sub(cam,mouth.p),mouth.n)>-.18f*w){
-  if(span>13)throat(mouth,0);
+  if(span>13){
+   float saved=aperture;
+   aperture=sat(.47f+.06f*sn(1.61f*r->cycle)+.32f*arch+.4f*r->alert);
+   throat(mouth,0);
+   aperture=saved;
+  }
   else{
-   V mid=project(mouth.p);
+   brush=WELL;V mid=project(mouth.p);
    loop(i,20){
     float a=i*TAU/20,b=(i+1)*TAU/20;
     V p=project(polar(mouth,a,1,.06f)),q=project(polar(mouth,b,1,.06f));

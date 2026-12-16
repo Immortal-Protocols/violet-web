@@ -1,12 +1,8 @@
-#!/bin/sh
-set -eu
-clang -O3 -ffast-math -fwrapv replay.c -o replay
-./replay poster
-ffmpeg -y -loglevel error -i ../pic9999.ppm -frames:v 1 ../cover.png
-./replay film 1560 0 2>../first.log | ffmpeg -y -loglevel error -f rawvideo -pixel_format bgra -video_size 648x1376 -framerate 40 -i - -vf 'fade=t=out:st=29.95:d=0.55' -c:v libx264 -crf 16 -pix_fmt yuv420p -preset veryfast -threads 4 -an ../hunt1.mp4
-grep Encoded ../first.log
-./replay film 10253 1 2>../second.log | ffmpeg -y -loglevel error -f rawvideo -pixel_format bgra -video_size 648x1376 -framerate 40 -i - -vf 'fade=t=in:st=0:d=0.45' -c:v libx264 -crf 16 -pix_fmt yuv420p -preset veryfast -threads 4 -an ../hunt2.mp4
-grep Encoded ../second.log
-printf "file 'hunt1.mp4'\nfile 'hunt2.mp4'\n" >../clips.txt
-duration=$(wc -c <../run.s16 | awk '{ print $1 / 96000 - 0.8 }')
-ffmpeg -y -loglevel error -f concat -i ../clips.txt -f s16le -ar 48000 -ac 1 -i ../run.s16 -c:v copy -c:a aac -b:a 144k -af "afade=t=in:st=1.8:d=0.15,afade=t=out:st=$duration:d=0.8" -movflags +faststart ../Arrakis.mp4
+set -eo pipefail
+clang -O3 -ffast-math -fwrapv pass.c -o pass
+./pass 2>pass.log | ffmpeg -v error -y -f rawvideo -pix_fmt bgra -s:v 604x1240 -r 40 -i pipe:0 -c:v libx264 -threads 3 -preset veryfast -crf 16 -pix_fmt yuv420p -an pass.mp4
+ffmpeg -v error -y -i pass.mp4 -f s16le -ar 48000 -ac 2 -i encounter.pcm -c:v copy -af 'afade=t=in:d=0.1,afade=t=out:st=29.44:d=0.53' -c:a aac -b:a 192k -shortest -movflags faststart Cinematic.mp4
+ffmpeg -y -v error -i Cinematic.mp4 -vf 'fps=1/3.70,scale=218:-2,tile=4x2' -frames:v 1 notes.jpg
+ffmpeg -y -v error -ss 23.67 -i Cinematic.mp4 -frames:v 1 sky.png
+
+ffmpeg -v error -y -ss 19.38 -i Cinematic.mp4 -t 10.25 -c:v libx264 -pix_fmt yuv420p -threads 3 -preset fast -crf 15 -c:a aac -b:a 192k -af 'afade=t=in:d=0.1,afade=t=out:st=9.9:d=0.32' -movflags +faststart Rider.mp4

@@ -283,7 +283,7 @@ void key(int k,int down){
 }
 void controlMode(int mobile){
  if(touch==mobile)return;
- touch=mobile;
+ touch=mobile;resetGesture();
  pressed=held=0;finger=grip=padX=padY=0;
 }
 void contact(int type,float x,float y){

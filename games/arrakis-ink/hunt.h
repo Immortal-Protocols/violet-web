@@ -37,6 +37,57 @@ static V head;
 static float lastX,lastY,finger,grip,padX,padY;
 static float padRadius(void){return min(W,H)*(wide?.133f:.154f);}
 static int pressed,held;
+// The same three bearings are used for the demonstration and live input.
+// Tutorial state is presentation-only. It never writes to the pilot axes.
+typedef struct {
+ float clock,rest,x,y,press,ring,release,originX,originY;
+ int user,turned,pulled;
+} ThumbGuide;
+static ThumbGuide gesture;
+static void resetGesture(void){gesture=(ThumbGuide){0};}
+static void updateGesture(float dt){
+ if(!touch)return;
+ float t=gesture.clock,oldTime=t;
+ int wasDemo=!gesture.user&&!pressed;
+ int moving=pressed&&(absf(padX)>.005f||absf(padY)>.14f);
+ if(pressed)gesture.release=0;
+ if(moving){
+  gesture.user=1;
+  gesture.turned|=absf(padX)>.005f;
+  gesture.pulled|=held;
+  gesture.rest=0;
+ }else if(!pressed)gesture.rest+=dt;
+ // A pilot who steers immediately can still see the dive once at rest.
+ if(gesture.user&&!pressed&&gesture.turned&&!gesture.pulled&&t<3.70f&&gesture.rest>.68f&&elapsed<9){
+  gesture.user=0;t=2.84f;
+ }
+ if(gesture.user&&gesture.pulled)t=6;
+ if(!gesture.user&&!pressed)t+=dt;
+ gesture.clock=t;
+ float x=0,y=0,pressure=0,filling=0;
+ if(pressed||gesture.user){
+  x=bounded(padX,-1,1);y=padY>0?sat(padY/.79f):max(-.56f,padY*.50f);
+  if(held)y=max(.83f,y);
+  pressure=pressed;filling=held?charge:0;
+ }else if(t<5.5f){
+  float left=ramp(.46f,1.06f,t)*ramp(1.70f,1.22f,t);
+  float right=ramp(1.70f,2.18f,t)*ramp(2.85f,2.34f,t);
+  x=right-left;
+  y=ramp(3.05f,3.59f,t)*ramp(4.77f,4.45f,t);
+  pressure=ramp(.14f,.42f,t)*ramp(4.60f,4.44f,t);
+  filling=ramp(3.49f,4.41f,t)*ramp(4.6f,4.45f,t);
+ }
+ gesture.release=max(0,gesture.release-dt);
+ int lift=wasDemo?(oldTime<4.45f&&t>=4.45f):
+                   (gesture.ring>.14f&&filling==0&&!pressed);
+ if(lift&&!reduced){
+  gesture.release=.43f;gesture.originX=gesture.x;gesture.originY=gesture.y;
+ }
+ float response=reduced?1:min(1,dt*(pressed?54:23));
+ gesture.x=mix(gesture.x,x,response);gesture.y=mix(gesture.y,y,response);
+ gesture.press=mix(gesture.press,pressure,min(1,dt*18));gesture.ring=filling;
+}
+
 static void grit(V p,V speed,float r,float life,U color,int type);
 static void spray(V p,float power,int n,int debris);
 static void note(int id,float power);
@@ -229,7 +280,7 @@ static void resetGame(void){
  seed=world*733;heading=huntYaw=turn=0;head=land(0,0);
  mass=shownSize=18;girth=mouthSize(mass);speed=8;
  dive=charge=burst=leap=shake=chew=freeze=combo=till=0;
- elapsed=intro=swell=lastMass=banner=warning=streakTime=0;chain=level=largest=learned=0;
+ resetGesture();elapsed=intro=swell=lastMass=banner=warning=streakTime=0;chain=level=largest=learned=0;
  eye=fly=pressed=keys=held=diving=0;padX=padY=finger=grip=0;target=-1;
  dying=pulse=roar=momentum=chargeTime=0;threat=quarry=slayer=-1;
  headHeight=.26f;ringBuf=0;loop(i,COUNT(fronts))fronts[i].life=0;
@@ -346,7 +397,7 @@ static void simulate(float dt){
  afterglow=max(0,afterglow-dt);
  if(freeze>0){freeze-=dt;dt*=.21f;}
  loop(j,COUNT(catch))if(catch[j].age<catch[j].span)catch[j].age+=dt;
- now+=dt;elapsed+=dt;intro=sat(intro+dt*1.16f);pressure(dt);
+ now+=dt;elapsed+=dt;intro=sat(intro+dt*1.16f);pressure(dt);updateGesture(dt);
  float aim=bounded(((keys&2)?1:0)-((keys&1)?1:0)+finger,-1,1);
  float rate=2.05f/(1+.092f*girth);
  float gas=(keys&4)?1:(keys&8)?-1:grip;

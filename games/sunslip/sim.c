@@ -1,40 +1,57 @@
-#include <assert.h>
 #include <stdio.h>
-#include <stdlib.h>
+#include <assert.h>
 #include <math.h>
 #include "engine.c"
-static void simulate(int kind,int renderTest){
- size(360,800);boot(1,0);startRace();
- int ranks[6]={0},lead=0,bumps=0,wrong=0;
- float st=0,best=0,steer=0,goal=0;
- for(int i=0;i<18500;i++){
-  if(mode==RUN&&i%12==0){
-   st=ship.steer;
-   float z=gateZ(ship.next)-ship.p.z;
-   goal=gateX(ship.next);
-   if(z<51&&ship.next<NG-1)goal=mix(goal,gateX(ship.next+1),ramp(51,3,z)*.73f);
-   float dir0=bounded((goal-ship.p.x-ship.vx*.268f)*.044f,-1,1);
-   if(kind==1||kind==2){stick=0;keys=(dir0>.17f?RIGHT:dir0<-.17f?LEFT:0)|(kind==2?POWER:0);}
-   if(kind==3||kind==4){stick=dir0;keys=(kind==3||absf(dir0)<.87f)?POWER:0;}
-   if(kind==5){stick=sn(elapsed*.7f);keys=POWER;}
-   if(kind==6){stick=0;keys=POWER;}
-  }
-  clockT+=STEP;run(STEP);
-  assert(isfinite(ship.speed)&&isfinite(ship.p.y)&&isfinite(ship.p.z)&&isfinite(ship.p.x));
-  if(renderTest&&i%59==0){
-   int a=i/59;
-   size(a%2?360:672,a%2?764:372);render();
-   int empty=0;U q=page[0];
-   loop(x,W*H){if(page[x]==q)empty++;}
-   if(empty>.68f*W*H){wrong++;printf("single colour at %d %.3f\n",i,worldZ);}
-   audio(4096,48000);
-  }
-  if(mode==RUN){
-   ranks[place]++;if(place==1)lead++;if(hitT>.999f)bumps++;
-  }
-  if(mode==RESULT)break;
+// Deterministic input demonstration. Pick a gap 0.3s ahead.
+static float courseInput(float off,float preview,float gain,float damp){
+ float z=ship.p.z+ship.speed*preview;
+ float target=channel(z)+off*sn(z*.007f);
+ for(int i=max(0,(fl((z-516)/187)-1)*3);i<(fl((z-516)/187)+2)*3;i++){
+  Spire s=spike(i);float dx=target-s.x;
+  float force=(s.r+12-absf(dx))*ramp(142,24,absf(s.z-z));
+  if(!s.fragile&&force>0)target+=(dx<0?-force:force);
  }
- printf("Pilot %d: %d, %.2fs. gates %d, bumps %d, seconds leading %d, second %d, closest AI %.1fm. invalid %d\n",kind,place,ship.done,ship.passes,bumps,lead/120,ranks[2]/120,team[1].p.z-ship.p.z,wrong);
- assert(mode==RESULT&&ship.done>40&&ship.done<120);
+ return bounded((target-ship.p.x-ship.vx*damp)*gain,-1,1);
 }
-int main(int argc,char**args){loop(k,7)simulate(k,argc>1&&(k==2||k==5));}
+int main(){
+ size(360,800);boot(1,0);
+ loop(i,7){
+  startRace();
+  for(int j=0;j<120*125&&mode!=RESULT;j++){
+   if(mode==RUN){
+    keys=i==1||i>=3?POWER:0;
+    if(i==4)keys=RIGHT;
+    if(i==6)keys=sn(raceTime*1.96f)>.02f?POWER:0;
+    if(i>=2&&i!=4){stick=courseInput(7.06f,.22f,.05f,.13f);if(i==5)stick=stick>.18f?1:stick<-.18f?-1:0;}
+   }
+   clockT+=STEP;run(STEP);assert(isfinite(ship.p.x)&&isfinite(ship.p.y)&&isfinite(ship.p.z));
+  }
+  if(i==0||i==1){assert(ship.dead&&mode==RESULT);assert(ship.done>1100);assert(file.record>=ship.done);}
+  if(i==1)assert(peak>1000);
+  if(i==2)assert(ship.done>3000||ship.p.z>3000);
+  printf("Pilot %d: %.1fm, %.2fs. Peak %d km/h, close %d, smashed %d, scrapes %d, damage %d, end %d\n",i,ship.p.z,raceTime,peak,ship.passes,smashes,ship.scrape,ship.broken,mode);
+ }
+
+ startRace();mode=RUN;
+ strike(0,1,41,1);assert(!ship.dead&&ship.broken==1);
+ assert(debris[0].type==PORT);
+ float y=debris[0].p.y;
+ stepParts(STEP);assert(debris[0].p.y>y);
+ ship.bump=0;strike(0,1,61,1);assert(ship.dead&&mode==COAST);
+ int pieces=0;
+ V wallHit=ground(wall(6088,-1)+1,6088);
+ wallHit.y+=6;
+ shed(wallHit,v(-71,0,-15),.78f,1,STEEL);
+ stepParts(STEP);
+ Part *d=&debris[headPart-1];assert(d->v.x>0&&d->p.x>wall(d->p.z,-1));
+ loop(i,COUNT(debris))if(debris[i].life>0)pieces++;
+ assert(pieces>=90);
+ startRace();mode=RUN;
+ Spire s=spike(2);
+ spawn(0,s.x,s.z-1,225);obstacles(0,v(s.x,ship.p.y,s.z-2));
+ assert(smashes==1&&shattered(2)&&!ship.dead);
+ startRace();assert(!shattered(2));
+ file.record=55.7f;file.sound=1;file.tag=0x53554e31;
+ restore();assert(file.record==0&&mute);
+ puts("Impacts, ejection, breakable rock, restart and save migration passed.");
+}

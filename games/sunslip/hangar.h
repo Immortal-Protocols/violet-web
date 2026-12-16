@@ -123,7 +123,7 @@ static void vessel(int j){
  if(pix<1.45f){
   ball(p,2.9f*pix,1.03f*pix,dark,dark,0);ball(p,1.1f*pix,.66f*pix,trim,0,0);return;
  }
- loop(k,2)bay(f,k*2-1,j);
+ loop(k,2)if(!(r->broken&(1<<k)))bay(f,k*2-1,j);
  band(f,-2.48f,-1.76f,.58f,.68f,1,alloy,3);
  band(f,-1.76f,.55f,.686f,.692f,.98f,j?blend(metal,trim,.48f):metal,27);
  band(f,.55f,1.3f,.716f,.62f,.96f,metal,3);
@@ -180,7 +180,7 @@ static void stones(void){
   float z=i*26;
   int sign=i%2?1:-1;
   float dist=28+rand01(id+11)*77;
-  float x=(state()==TITLE?0:lineX(z))+sign*dist;
+  float x=(state()==TITLE?0:channel(z))+sign*dist;
   if(absf(x)>154||rand01(id+6)<.29f)continue;
   int n=rand01(id+88)*17+6;
   for(int j=0;j<n;j++){

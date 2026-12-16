@@ -29,7 +29,10 @@ static float wave[8193];
 static void waves(void){
  double a=0,b=1;loop(i,8193){wave[i]=a;double o=a;a=a*.99999970586288222+b*.0007669903187427045;b=b*.99999970586288222-o*.0007669903187427045;}
 }
-static inline float sn(float a){a*=8192.f/TAU;int i=fl(a);return mix(wave[i&8191],wave[(i&8191)+1],a-i);}
+static inline float sn(float a){
+ // Reduce the phase before converting large accumulated distances to table indices.
+ if(absf(a)>1500000.f)a-=TAU*fl(a/TAU);
+ a*=8192.f/TAU;int i=fl(a);return mix(wave[i&8191],wave[(i&8191)+1],a-i);}
 static inline float cs(float a){return sn(a+PI*.5f);}
 static float angle(float a){return a-TAU*fl((a+PI)/TAU);}
 static float approach(float a,float b,float speed){return a+bounded(b-a,-speed,speed);}
@@ -67,24 +70,45 @@ static inline U blend(U a,U b,float f){return over(a,b,(int)(256*sat(f)));}
 static inline V pigment(U c){return v((c>>16)&255,(c>>8)&255,c&255);}
 static inline U tone(V a){return rgb(bounded(a.x,0,255),bounded(a.y,0,255),bounded(a.z,0,255));}
 #ifdef PHONE
-enum{MAXW=360,MAXH=764};
+enum{MAXW=720,MAXH=1528,PIXELS=720*1528};
 #else
-enum{MAXW=1920,MAXH=1440};
+enum{MAXW=1920,MAXH=2160,PIXELS=1920*1440};
 #endif
-static U page[MAXW*MAXH];
-static float depth[MAXW*MAXH];
-static int W=MAXW,H=MAXH;
+static U page[PIXELS];
+static float depth[PIXELS];
+enum {AIR,SAND,TUFF,COAT,RIG,RIND,WELL,FANG,SPOOR,BAND_A,BAND_B,RUBBLE,MANTLE,GRAPHITE,CERAMIC,VISOR,GLINT,IRIS,OBSIDIAN,WEAVE,COCKLE,KEEL};
+static B media[PIXELS];
+static int brush;
+static inline int medium(void);
+static int W=MAXW,H=PIXELS/MAXW;
 static float F,HZ,CX,camYaw,unit,now;
 static V cam,right,fwd;
 static int wide;
+static int mobilePass;
 static float stickX,stickY;
-void size(int w,int h){stickX*=min(w,MAXW)/(float)W;stickY*=min(h,MAXH)/(float)H;W=bounded(w,160,MAXW);H=bounded(h,160,MAXH);CX=W*.5f;unit=min(H/720.f,W/940.f);wide=W*1.f/H>1.15f;}
+// Input, menus and type always use the display grid. Only the cost of
+// the moving world varies with the device's sustained rendering speed.
+static int renderW,renderH;
+static float detail=1;
+void sceneScale(float q){detail=bounded(q,.34f,1);}
+static void layout(int w,int h){
+ W=w;H=h;CX=w*.5f;unit=min(h/720.f,w/940.f);wide=w>1.15f*h;
+}
+void size(int w,int h){
+ w=bounded(w,160,MAXW);h=bounded(h,160,min(MAXH,PIXELS/w));
+ float sx=(float)w/W,sy=(float)h/H;
+ stickX*=sx;stickY*=sy;layout(w,h);
+}
+static inline int surfaceAt(int x,int y){
+ if((renderW==W&&renderH==H)||!renderW)return media[y*W+x];
+ return media[(y*renderH/H)*renderW+x*renderW/W];
+}
 static void camera(V eye,float yaw,float focal,float horizon){
  cam=eye;camYaw=yaw;fwd=dir(yaw);right=side(fwd);F=focal;HZ=horizon;
 }
 static inline float zdist(V p){return dot(sub(p,cam),fwd);}
 static int casting;static V footPlane,planeN;
-static B umbra[MAXW*MAXH];
+static B umbra[PIXELS];
 static int minCastX,maxCastX,minCastY,maxCastY;
 static const V sun={-.811f,.235f,.536f};
 static inline V project(V a){
@@ -102,12 +126,13 @@ static void pixel(int x,int y,float d,U c,float a){
  if((U)x>=(U)W||(U)y>=(U)H)return;
  int p=y*W+x;
  if(d<depth[p])return;
- if(a>.65f)depth[p]=d;
+ if(a>.65f)depth[p]=d; if(a>.44f)media[p]=medium();
  page[p]=blend(page[p],worldLight(c),a);
 }
 // Perspective depth for every triangle including the moving throat vanes.
 enum {PLAIN,ROCK,ALLOY,SHELL,HIDE};
 static int material;
+static inline int medium(void){return brush?brush:material==ROCK?TUFF:material==ALLOY?RIG:material>=SHELL?RIND:COAT;}
 static inline U shade(U c,int x,int y,float z);
 static void tri(V a,V b,V c,U col){
  if(min(a.z,min(b.z,c.z))<0)return;
@@ -140,7 +165,7 @@ static void tri(V a,V b,V c,U col){
      if(!umbra[p]&&absf(depth[p]-z)<.17f*z){
       umbra[p]=1;
      }
-   }else for(int p=y*W+l,e=y*W+r;p<e;p++,z+=dz)if(z>depth[p]){depth[p]=z;page[p]=material?shade(col,p-y*W,y,z):col|0xff000000;}
+   }else for(int p=y*W+l,e=y*W+r;p<e;p++,z+=dz)if(z>depth[p]){depth[p]=z;media[p]=medium();page[p]=material?shade(col,p-y*W,y,z):col|0xff000000;}
   }
  }
 }
@@ -171,7 +196,10 @@ static U fog(U c,float z){return blend(c,0xebb585,fogginess(z));}
 #include "model.h"
 #include "worm.h"
 #include "dust.h"
+#include "lighter.h"
+#include "rider.h"
 static int webTurns;
+#include "cinematic.h"
 #include "hud.h"
 #include "music.h"
 #include "director.h"

@@ -1,14 +1,17 @@
-// Real-time mono synthesis. Wind, a low resonator following the body,
+// Real-time synthesis. Wind, a low resonator following the body,
 // and separate transient envelopes for the dive, breach and impacts.
-typedef struct{float age,weight,phase;int type;} Voice;
-static Voice voices[12];static int pick;
+typedef struct{float age,weight,phase;int type;} Transient;
+static Transient transients[12];static int pick;
 static float resonance,hiss,bass,tide,osc,ac,volume;
 static U randomSound=12541;
-static int16_t samples[8192];
+static int16_t samples[8192],tremorBuffer[8192];
+int16_t *tremorTrack(void){return tremorBuffer;}
 
-static void note(int id,float power){pick=(pick+1)%COUNT(voices);voices[pick]=(Voice){0,power,0,id};}
+static void note(int id,float power){pick=(pick+1)%COUNT(transients);transients[pick]=(Transient){0,power,0,id};}
 static float low(float x){return x/(1+1.03f*absf(x));}
+#include "spatial.h"
 int16_t* audio(int count,int rate){
+ Soundstage stage=prepareMix();
  float dt=1.f/max(8000,rate),move=sat(speed/23);
  for(int i=0;i<count&&i<8192;i++){
   randomSound=randomSound*1664525u+1013904223u;float noise=(int)randomSound/2147483648.f;
@@ -20,8 +23,9 @@ int16_t* audio(int count,int rate){
   float a=.24f+.07f*sn(tide*.57f)+.07f*sn(tide*1.7f);
   float g=(move*.34f+.18f);
   float out=(1-dive*.87f)*(hiss*a+g*bass)+resonance*(.85f+move+1.3f*dive)+sn(osc)*(.035f+.021f*sn(tide*3)+dive*.077f);
-  loop(j,COUNT(voices)){
-   Voice*v=voices+j;
+  float tracks=0;
+  loop(j,COUNT(transients)){
+   Transient*v=transients+j;
    if(v->weight==0)continue;
    int k=v->type;float t=v->age;
    float duration=k==9?.69f:k==7?1.82f:k==8?1.04f:k==6?2.3f:k==4?3.1f:k==3?1.08f:k==1?.63f:.74f;
@@ -31,7 +35,14 @@ int16_t* audio(int count,int rate){
    float hz=k==9?21+99*sq(1-f):k==7?26+49*sq(f):k==8?28+117/(1+t*25):k==6?32+23*sq(sn(f*PI)):k==4?97.99f:k==5?132:k==0?88-f*57:k==1?41+127/(1+47*t):28+97/(1+44*t);
    v->phase+=dt*hz*TAU;
    float p=v->phase;
-   if(k==9){
+   if(k>=10){
+    // A short track impact, a low resonant body and an audible overtone.
+    float body=k==10?52:k==11?37:45;
+    v->phase+=dt*TAU*(body-hz+41*sq(ramp(.14f,0,t)));
+    float q=v->phase;
+    tracks+=vol*(.32f*sn(q)+.18f*sn(2.03f*q)+.13f*sn(3.96f*q)*ramp(.42f,0,t)
+             +(.38f*bass+.15f*hiss)*ramp(.18f,0,t));
+   }else if(k==9){
     float sink=sat(t*24)*v->weight*(1-sq(f));
     out+=sink*(.62f*sn(p+.57f*sn(p*.5f))+.22f*sn(2.02f*p)+3.9f*resonance+1.72f*hiss*(1-f));
    }else if(k==7){
@@ -54,8 +65,13 @@ int16_t* audio(int count,int rate){
    }
    v->age+=dt;
   }
+  float lateral=0;out+=emit(&stage,dt,noise,&lateral);
   volume=mix(volume,(mute||mode!=PLAY)?0:.68f,.002f);
-  ac+=.0014f*(out-ac);samples[i]=32700*low((out-ac)*volume);
+  ac+=.0014f*(out-ac);
+  // Isolate the hammer from the ambient wind so only the tracks pan.
+  float mono=low((out-ac)*volume),full=low((out-ac+tracks)*volume);
+  directional[i]=16350*(low((out-ac+tracks+lateral)*volume)-low((out-ac+tracks-lateral)*volume));
+  samples[i]=32700*full;tremorBuffer[i]=32700*(full-mono);
  }
  return samples;
 }

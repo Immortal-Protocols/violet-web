@@ -1,38 +1,49 @@
-// Exhaust is a ribbon in the moving normal plane of past engine positions.
-// The ground wake is independent. It keeps billowing after the pilot turns.
-static void streamer(int j,int side0){
+// Resolve the length of the projected jet in nozzle space. Rasterise
+// luminous gas across the bent axis in one pass so shock cells merge.
+static void plume(int j){
  Racer*r=&team[j];
- U burns[]={0xff0026,0xffb447,0x57f0ee,0xff6343,0xfff3c4};
- U burn=burns[j];
- V last={0},left={0},right={0};
- int first=1;
- float thrust=r->thrust;
- for(int i=0;i<(j?26:TRACE-1);i++){
-  Crumb c=behind(r,i);
-  Frame f=pose(c);
-  V m=side0?at(f,side0*3.19f,-.535f,-1.52f):at(f,0,0,-2.81f);
-  P p=project(m);
-  if(p.z<0||p.z>1.56f)break;
-  if(j&&i>1&&absf(yawCam)<.8f&&p.z>project(ship.p).z*.96f)break;
-  if(first){last=m;}
-  V direction=first?f.z:norm(sub(last,m));
-  V sideways=norm(cross(direction,sub(m,cam)));
-  if(first?dot(sideways,f.x)<0:dot(sideways,sub(right,left))<0)sideways=mul(sideways,-1);
-  float r0=(.222f+thrust*.109f+.016f*sn(i*.57f+clockT*42))*(1-.91f*ramp(j?3:47,j?25:TRACE,i));
-  V a=along(m,sideways,-r0),b=along(m,sideways,r0);
-  if(!first){
-   if(side0)line(project(last),p,0xfff6eb,inkWidth*(.78f+thrust*.5f),.91f*ramp(52,8,i));
-   else{
-    quad(left,right,b,a,burn);
-    line(project(left),project(a),0x700d2f,inkWidth*.66f,.87f);
-    line(project(right),project(b),0x531631,inkWidth*.67f,.95f);
-    if(thrust>.035f||i<=2){
-     float tap=thrust*ramp(20,0,i)+.65f*ramp(3,0,i);
-     quad(between(last,left,tap*.44f),between(last,right,tap*.44f),between(m,b,tap*.37f),between(m,a,tap*.37f),blend(burn,0xffefd1,tap));
-    }
+ Frame f=pose(behind(r,0));
+ V a=at(f,0,0,-2.798f);
+ P p=project(a);
+ if(p.z<.004f||p.z>.19f||p.x<-W*.5f||p.x>W*1.5f)return;
+ float now=fl(clockT*32)*.03125f+2.5f*j,m=r->thrust;
+ float size=(5.15f+m*2.35f+.53f*r->charge+.26f*sn(43*now))*(j?.84f:1);
+ V e=at(f,-r->steer*.48f,.27f,-2.8f-size);
+ P q=project(e);if(q.z<0)return;
+ float dx=q.x-p.x,dy=q.y-p.y,length=root(dx*dx+dy*dy);
+ if(length<1.1f){ball(p,.39f*p.z*focus,.38f*p.z*focus,0xc1ffff,0x1b84ff,.6f);return;}
+ dx/=length;dy/=length;
+ float stride=length/max(1,fl(length*2.08f));
+ float radius=focus*p.z*.39f;
+ for(float u=-radius;u<length;u+=stride){
+  float t=sat(u/length),iz=mix(p.z,q.z,t);
+  float phase=t*15-36*now;
+  float bend=t*t*(.085f*sn(phase)+.058f*sn(phase*1.56f+.7f))+.029f*t*sn(phase-2);
+  float offset=bend*focus*iz;
+  float width=(.393f+.17f*sn(t*PI)+.084f*m)*(1-t*t)*focus*iz;
+  if(u<0)width=radius*root(sat(1-sq(u/radius)));
+  float sx=p.x+dx*u-dy*offset,sy=p.y+dy*u+dx*offset;
+  float shock=.06f*sn(t*22-11*now);
+  for(int s=-1;s<=1;s+=2){
+   float curl=sn(phase+s*1.8f)+.56f*sn(t*52-56*now+s*2.41f);
+   float r=width*(1+curl*(.043f+t*.13f));
+   for(float k=0;k<=r*1.1f;k+=.66f){
+    float b=k/max(.0001f,r);
+    float z=iz*(1+width/focus*root(sat(1-b*b)));
+    U c=b<(.73f-.71f*t*t+shock+.09f*curl)&&t<.818f+curl*.07f?0xfffff9:
+      b<.84f-.68f*t*t+shock?0x8dfaff:b<.928f-.29f*t?0x23ceff:b<1?0x157eff:0x244af7;
+    paint(ri(sx-dy*k*s),ri(sy+dx*k*s),z,c);
    }
   }
-  first=0;last=m;left=a;right=b;
+ }
+ loop(i,j?7:37){
+  float t=rand01(i*213u)+now*1.82f;t-=fl(t);
+  float angle0=rand01(i*17+41)*TAU;
+  float radius0=.48f+.56f*rand01(i*43)*t;
+  float x=radius0*sn(angle0)-.47f*r->steer*t*t,y=radius0*cs(angle0)+.26f*t;
+  float z=-3.15f-t*size*.91f;
+  V start=at(f,x,y,z),end=at(f,x*.83f,y*.92f,z+.19f+.59f*rand01(i*5));
+  line(project(start),project(end),i%4?0x67ecff:0xffffff,inkWidth*(i%3?.94f:1.74f),sn(PI*t));
  }
 }
 static void wake(int j){
@@ -52,6 +63,7 @@ static void wake(int j){
    for(int s=-1;s<=1;s+=2){
     V last;
     loop(i,COUNT(edge)){
+     if(i>=4&&i<=8&&(r->broken&(s<0?1:2)))continue;
      V b=at(craft,edge[i][0]*s,i>=4&&i<=8?-.54f:0,edge[i][1]);
      b=along(b,v(.65f,0,-.29f),b.y-a.y);
      if(pass)b=between(b,a,.113f);
@@ -63,49 +75,6 @@ static void wake(int j){
   }
  }
  if(j&&r->p.z<ship.p.z-1)return;
- // Sample in metres, independent of speed. Half-overlapping tufts share
- // one warm core, interrupted only by the eddies at the edge of the jet.
- float stride=j?.83f:.263f;
- int count=j?23:94;
- for(int sign=-1;sign<=1;sign+=2){
-  for(int i=count;i>=1;i--){
-   float path=i*stride,f=path/(max(30,r->speed)*STEP);
-   int n=fl(f);if(n>=TRACE-2)continue;
-   Crumb a=behind(r,n),b=behind(r,n+1);
-   V o=between(a.p,b.p,f-n);
-   float yaw=mix(a.yaw,b.yaw,f-n);
-   float age=f*STEP;
-   float arc0=o.z*.83f;
-   float eddy=noise(arc0,17+j*3+sign);
-   float curl=noise(arc0*2.13f,42+j*4+sign);
-   float n0=mix(.221f,.44f,alpine);
-   float radius=(n0+.083f*absf(r->bank)+.072f*r->thrust)*(.95f+.45f*eddy+.32f*curl);
-   radius*=ramp(-.28f,2.4f,path)*ramp(j?24:28,j?16:21,path);
-   if(radius<.01f)continue;
-   V w=along(o,side(dir(yaw)),sign*(1.89f+.74f*age+.071f*curl));
-   w.y=terrain(w.x,w.z)+.31f*radius+.72f*age;
-   P q=project(w);
-   if(q.z<0||q.z>.43f||q.y>1.28f*H||q.x<-.32f*W||q.x>1.32f*W)continue;
-   float k=focus*q.z,h=k*radius;
-   if(h<.42f)continue;
-   U dust=weather(0xffd49a,0xf6be85,0xeef2d9,0xffc888);
-   if(j)dust=blend(dust,soil,.28f);
-   float width=h*(j?1.85f:1.31f);
-   U rim=blend(pen,dust,.46f);
-   ball(q,width,h,dust,0,0);
-   if(!j){
-    q.z*=1.002f;
-    if(h>1.8f&&eddy>.23f&&curl>.06f){
-     P puff=q;puff.y-=.723f*h;
-     ball(puff,width*.74f,h*.57f,blend(dust,0xfff1c6,.22f),0,0);
-    }
-    if(curl<-.35f){
-     P drop0=q;drop0.y-=.72f*h;drop0.x+=h*sign*1.04f;
-     ball(drop0,h*.35f,h*.29f,dust,rim,.41f*inkWidth);
-    }
-   }
-  }
- }
 }
 static void streaks(void){
  float heat0=ship.thrust+kick*.51f;
@@ -122,31 +91,68 @@ static void streaks(void){
   line((P){cx+u*s,hz+b*s,.63f},(P){cx+u*(s+len0),hz+b*(s+len0),.63f},0xfff8d3,inkWidth*.73f,heat0*.67f*sn(t*PI));
  }
 }
-static void sparks(void){
- if(hitT<=0)return;
- float t=1-hitT;
- Crumb c=behind(&ship,min(31,fl(t*118)));
- loop(i,62){
-  float k=rand01(i+912)*.8f+.14f;
-  V a=along(c.p,v(signedRand(i+3),signedRand(i+93),-2),t*k*18);
-  a.y-=8*t*t;
-  V q=along(a,sub(a,c.p),.23f);
-  line(project(a),project(q),i%2?0xffeb95:0xf85620,1.45f*inkWidth,ramp(.56f,.21f,t));
+static void wreckage(void){
+ dark=0x171624;metal=0x9daabe;glint=0xf8f3ec;blue=0x3d4b6d;
+ alloy=0x685c74;glass=0x222b39;trim=0xe22336;
+ hair=1;low=0;
+ loop(i,COUNT(debris)){
+  Part*d=&debris[i];
+  if(d->life<=d->age)continue;
+  P q=project(d->p);if(q.z<.004f||q.z>1)continue;
+  float t=d->age/d->life,r=d->r;
+  if(d->type==SPARK){
+   P b=project(along(d->p,d->v,-.024f));
+   line(q,b,0xff6526,inkWidth*2.3f,1-t);
+   line(q,b,0xffffbc,inkWidth*.91f,1-t);continue;
+  }
+  if(d->type==FLASH||d->type==SMOKE){
+   float rad=r*(.32f+1.36f*ramp(0,.53f,t))*ramp(1,.49f,t);
+   int fire=d->type==FLASH;
+   loop(k,fire?5:6){
+    V o=add(d->p,mul(v(signedRand(d->id+3*k),signedRand(d->id+3*k+1),signedRand(d->id+3*k+2)),rad*.71f));
+    nimbus(o,rad*(.33f+.39f*rand01(d->id+k)),1,1,fire?.89f-.5f*t:ramp(.28f,0,t)*.68f-1.09f*t);
+   }
+   if(fire&&t<.76f){
+    V u=norm(v(signedRand(d->id),signedRand(d->id+5),-.65f));
+    V end=along(d->p,u,2.7f+3.1f*t);
+    line(project(d->p),project(end),0xff7b22,inkWidth*2.9f,1-t);
+    line(project(d->p),project(end),0xffffa0,inkWidth*1.26f,1-t);
+   }
+   continue;
+  }
+  Frame f=pose((Crumb){d->p,d->angles.x,d->angles.y,d->angles.z});
+  if(d->type==PORT||d->type==STARBOARD){
+   int s=d->type==PORT?-1:1;
+   bay(move(f,-1.65f*s,.36f,1.16f),s,0);
+  }else if(d->type==TURBINE){
+   band(f,-1.15f,.81f,.72f,.61f,.98f,alloy,19);
+   band(f,-1.3f,-1.15f,.68f,.74f,1,glint,3);
+   band(f,-1.32f,-1.31f,.68f,.01f,1,blue,13);
+   band(f,.81f,.96f,.61f,.05f,1,dark,9);
+  }else if(d->type==BEAK){
+   band(f,-1,0,.52f,.53f,1,alloy,3);
+   band(f,0,1.32f,.53f,.02f,1,glint,3);
+  }else{
+   int rock=d->type==ROCK;
+   U base=rock?0xe4d9d5:(i%4==1?trim:metal);
+   V a=at(f,-r,0,0),b=at(f,r,r*.31f,0),c=at(f,-.42f*r,r,.3f*r),e=at(f,0,0,r);
+   quad(a,b,c,c,base);quad(b,c,e,e,blend(base,dark,.35f));quad(a,c,e,e,glint);quad(a,b,e,e,rock?0x8a5663:blue);
+   seam(a,c,dark,.82f);seam(a,b,dark,.67f);seam(b,e,dark,.73f);
+  }
+  if(d->p.y-terrain(d->p.x,d->p.z)<7){
+   V v0=ground(d->p.x+.37f,d->p.z);v0.y+=.06f;
+   P p=project(v0);ball(p,r*focus*q.z,r*focus*q.z*.28f,0x712338,0,0);
+  }
  }
 }
 static void racers(void){
  int count=state()==TITLE?1:N;
- int shown[N]={1};
- for(int j=1;j<count;j++){
+ loop(j,count){
+  if(team[j].dead)continue;
   P p=project(team[j].p);
-  float dz=team[j].p.z-ship.p.z;
-  shown[j]=p.z>0&&p.z<.125f&&(dz>-.85f||absf(p.x-cx)>focus*p.z*5.3f||absf(yawCam)>.95f);
+  if(j&&(p.z<.002f||p.z>.12f||(team[j].p.z<ship.p.z-1&&absf(p.x-cx)<focus*p.z*5.3f)))continue;
+  wake(j);vessel(j);plume(j);
  }
- loop(j,count)if(shown[j])wake(j);
- loop(j,count)if(shown[j]){
-  streamer(j,0);
-  if(!j){streamer(j,1);streamer(j,-1);}
-  vessel(j);
- }
- sparks();streaks();
+ wreckage();
+ if(!ship.dead)streaks();
 }

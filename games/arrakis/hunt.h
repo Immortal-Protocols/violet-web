@@ -4,30 +4,100 @@ enum{FREMEN,HARKONNEN,SARDAUKAR,ROVER,HARVESTER,CARRIER,RIVAL};
 static const char*kind[]={"FREMEN","HARKONNEN","SARDAUKAR","SPICE TRUCK","HARVESTER","HEAVY HARVESTER","SANDWORM"};
 static const float limit[]={0,0,0,36,68,116,195},food[]={.72f,.86f,1.02f,3.35f,6.8f,12.3f};
 static float mouthSize(float size){return size*.045f;}
-typedef struct{V p;float a,walk,speed,fear,phase,fall;int type,active;U id;V home;float route;int cx,cz;} Animal;
-enum{CAP=568};
+// Slow the increase in girth as length grows. Each doubling still
+// changes the geometry, camera, turning circle and swallowing radius.
+static float radiusOf(float size){
+ if(size>3.40282e38f)size=3.40282e38f;
+ if(size<=550)return mouthSize(min(154,size))+max(0,size-154)*.009f;
+ float x=1+(size-550)/500,r=mouthSize(154)+396*.009f;
+ while(x>=2){x*=.5f;r+=3.11916f;}
+ float a=(x-1)/(x+1),b=a*a;
+ return r+9*a*(1+b*(1.f/3+b*(.2f+b*(1.f/7+b/9))));
+}
+static float spacingFor(float size){
+ return .36f+.024f*min(size,550)+max(0,radiusOf(size)-radiusOf(550))*.8f;
+}
+static double milestone(double m){
+ double next=250;
+ while(next<=m)next*=2;
+ return next;
+}
+typedef struct{V p;float a,walk,speed,fear,phase,fall;int type,active;U id;V home;float route;int cx,cz;float landing;} Animal;
+enum{CAP=648};
 static Animal folk[CAP];
 typedef struct {Animal actor;float age,span;} Catch;
 static Catch catch[18];static int gulp;
 static int mode,mute,eye,reduced,level,eaten[7],touch,keys;
-static float mass,girth,speed,heading,turn,elapsed,distRun;
-static float dive,charge,burst,leap,shake,chew,freeze,combo,till,shownSize;
+static double mass,shownSize,distRun;
+static float girth,speed,heading,turn,elapsed;
+static float dive,charge,burst,leap,shake,chew,freeze,combo,till;
 static float intro,headHeight,huntYaw,camY,swell,lastMass,banner,warning,stopTime,streakTime;
 static int diving,fly,chain,target=-1,recent,nextStage,tut,learned,largest;
 static V head;
 static float lastX,lastY,finger,grip,padX,padY;
 static float padRadius(void){return min(W,H)*(wide?.133f:.154f);}
 static int pressed,held;
+// The same three bearings are used for the demonstration and live input.
+// Tutorial state is presentation-only. It never writes to the pilot axes.
+typedef struct {
+ float clock,rest,x,y,press,ring,release,originX,originY;
+ int user,turned,pulled;
+} ThumbGuide;
+static ThumbGuide gesture;
+static void resetGesture(void){gesture=(ThumbGuide){0};}
+static void updateGesture(float dt){
+ if(!touch)return;
+ float t=gesture.clock,oldTime=t;
+ int wasDemo=!gesture.user&&!pressed;
+ int moving=pressed&&(absf(padX)>.005f||absf(padY)>.14f);
+ if(pressed)gesture.release=0;
+ if(moving){
+  gesture.user=1;
+  gesture.turned|=absf(padX)>.005f;
+  gesture.pulled|=held;
+  gesture.rest=0;
+ }else if(!pressed)gesture.rest+=dt;
+ // A pilot who steers immediately can still see the dive once at rest.
+ if(gesture.user&&!pressed&&gesture.turned&&!gesture.pulled&&t<3.70f&&gesture.rest>.68f&&elapsed<9){
+  gesture.user=0;t=2.84f;
+ }
+ if(gesture.user&&gesture.pulled)t=6;
+ if(!gesture.user&&!pressed)t+=dt;
+ gesture.clock=t;
+ float x=0,y=0,pressure=0,filling=0;
+ if(pressed||gesture.user){
+  x=bounded(padX,-1,1);y=padY>0?sat(padY/.79f):max(-.56f,padY*.50f);
+  if(held)y=max(.83f,y);
+  pressure=pressed;filling=held?charge:0;
+ }else if(t<5.5f){
+  float left=ramp(.46f,1.06f,t)*ramp(1.70f,1.22f,t);
+  float right=ramp(1.70f,2.18f,t)*ramp(2.85f,2.34f,t);
+  x=right-left;
+  y=ramp(3.05f,3.59f,t)*ramp(4.77f,4.45f,t);
+  pressure=ramp(.14f,.42f,t)*ramp(4.60f,4.44f,t);
+  filling=ramp(3.49f,4.41f,t)*ramp(4.6f,4.45f,t);
+ }
+ gesture.release=max(0,gesture.release-dt);
+ int lift=wasDemo?(oldTime<4.45f&&t>=4.45f):
+                   (gesture.ring>.14f&&filling==0&&!pressed);
+ if(lift&&!reduced){
+  gesture.release=.43f;gesture.originX=gesture.x;gesture.originY=gesture.y;
+ }
+ float response=reduced?1:min(1,dt*(pressed?54:23));
+ gesture.x=mix(gesture.x,x,response);gesture.y=mix(gesture.y,y,response);
+ gesture.press=mix(gesture.press,pressure,min(1,dt*18));gesture.ring=filling;
+}
+
 static void grit(V p,V speed,float r,float life,U color,int type);
 static void spray(V p,float power,int n,int debris);
 static void note(int id,float power);
 static void clearParticles(void);
 static const float step=1.f/120;
-typedef struct{V p;float along,yaw,raise;} Bend;
+typedef struct{V p;double along;float yaw,raise;} Bend;
 static Bend path[1152];
 static int cur;
 static Bend trail(float d){
- float f=distRun-d;
+ double f=distRun-d;
  int a=0,b=COUNT(path)-1;
  while(b-a>1){int i=(a+b)/2;if(path[(cur-i+COUNT(path))%COUNT(path)].along>f)a=i;else b=i;}
  Bend x=path[(cur-a+COUNT(path))%COUNT(path)],y=path[(cur-b+COUNT(path))%COUNT(path)];
@@ -45,15 +115,25 @@ enum{REGION=334,REACH=3};
 typedef struct{
  V p,track[52];float a,size,pace,cycle,grace,lock,swallowed,alert,run;int idx;
 } Rival;
-static Rival worms[7];
+static Rival worms[10];
 static int threat,quarry,slayer;
 static float dying,pulse,alertDist,roar,chargeTime,momentum;
 static float groundStep;
 static int sectorX,sectorZ,placedX,placedZ;
-static U taken[320],countTaken;
+static U taken[312],countTaken;
 static void removed(U id){taken[countTaken%COUNT(taken)]=id;countTaken++;}
 static int missing(U id){loop(i,COUNT(taken))if(taken[i]==id)return 1;return 0;}
+// One spice bed per streamed sector. Its seed and position outlive the
+// harvester, even on a return visit after that machine has been eaten.
+enum {SPAN=2*REACH+1};
+typedef struct {float x,z;U seed;int heavy;} Bed;
+static Bed beds[SPAN*SPAN];
+static int bedSlot(int x,int z){
+ return (x%SPAN+SPAN)%SPAN+SPAN*((z%SPAN+SPAN)%SPAN);
+}
 static void addBeast(int type,float x,float z,float a,U id){
+ if(type==HARVESTER||type==CARRIER)
+  beds[bedSlot(placedX,placedZ)]=(Bed){x,z,hash(id+world)|1u,type==CARRIER};
  if(id&&missing(id))return;
  loop(i,CAP)if(!folk[i].active){
   Animal *b=folk+i;V p=land(x,z);
@@ -63,10 +143,17 @@ static void addBeast(int type,float x,float z,float a,U id){
  }
 }
 static void camp(int x,int z){
- placedX=x;placedZ=z;
+ placedX=x;placedZ=z;beds[bedSlot(x,z)].seed=0;
  if(x==0&&z==0){
-  loop(i,5)addBeast(FREMEN,(i%2?1:-1)*(.61f+.18f*i),43+i*2.45f,2.8f,1+i);
+  // Stagger silhouettes in depth, keeping the lead runner on the path.
+  addBeast(FREMEN,.12f,35,0,1);
+  addBeast(FREMEN,-3.6f,42,2.51f,2);
+  addBeast(FREMEN,2.51f,45.8f,-2.86f,3);
+  addBeast(FREMEN,7.9f,51,-2.59f,4);
+  addBeast(FREMEN,-7.4f,54.5f,2.96f,5);
   addBeast(HARVESTER,-22,76,2.21f,8);
+  addBeast(HARKONNEN,-11.3f,65.7f,2.56f,9);
+  addBeast(HARKONNEN,-4.1f,73.5f,2.25f,10);
   return;
  }
  U a=hash(x*2017u+z*9209u+world);
@@ -75,11 +162,11 @@ static void camp(int x,int z){
  if(x==0&&z==1){X=64;Z=317;}
  if(blocked(land(X,Z),45)>=0)return;
  int k=(a>>18)%3;
- int n=3+((a>>5)%5);
+ int n=4+((a>>5)%3);
  float dir0=rand01(a+2)*TAU;
  if(x==0&&z==1){dir0=-.85f;k=HARKONNEN;}
  U base=(a|0x40000000u)^0x2291;
- int t=(a>>10)%14;
+ int t=(x==0&&z==1)?12:(a>>10)%14;
  // Broad work sites have two shifts. Sparse patrol spacing stays unchanged.
  int gathering=(t>=8&&rand01(a+114)<.39f)||(x==0&&z==1);
  if(t>3||x==0&&z==1){
@@ -87,14 +174,14 @@ static void camp(int x,int z){
   if(t>8)addBeast(ROVER,X+13,Z+4,dir0,base+1);
  }
  if(gathering){
-  int extra=5+(a>>13)%4;
+  int extra=8-n;
   loop(j,extra){
-   float l=-(j+3)*2.1f,w=(j%2?1:-1)*(4.3f+rand01(a+j)*4.6f);
+   float l=-(j+3)*4.8f,w=(j%2?1:-1)*(7.6f+rand01(a+j)*7.4f);
    addBeast(k,X+cs(dir0)*w+sn(dir0)*l,Z-sn(dir0)*w+cs(dir0)*l,dir0+.13f*sn(j),base+15+j);
   }
  }
  loop(j,n){
-  float s=(j%3-1)*2.68f+rand01(a+j)*1.64f,t=j*2.67f+9;
+  float s=(j%3-1)*5.76f+rand01(a+j)*2.84f,t=j*3.83f+13;
   addBeast(k,X+cs(dir0)*s+sn(dir0)*t,Z-sn(dir0)*s+cs(dir0)*t,dir0+.09f*rand01(a+j),base+3+j);
  }
 }
@@ -113,21 +200,23 @@ static void placeRival(int i,V p,float a,float size){
  Rival*r=worms+i;
  r->p=ground(p);r->a=a;r->size=size;r->pace=10;r->alert=r->run=r->lock=r->swallowed=0;
  r->grace=2.7f;r->cycle=rnd()*TAU;r->idx=0;
- loop(j,COUNT(r->track))r->track[(COUNT(r->track)-j)%COUNT(r->track)]=ground(along(p,dir(a),-j*(.36f+.024f*size)));
+ loop(j,COUNT(r->track))r->track[(COUNT(r->track)-j)%COUNT(r->track)]=ground(along(p,dir(a),-j*spacingFor(size)));
 }
 static void scatterRival(int i,int first){
  if(first&&i==0){placeRival(i,v(87,0,244),-1.02f,14);return;}
  if(first&&i==1){placeRival(i,v(-306,0,450),1.32f,58);return;}
- float scale=i%2==0?.53f+.39f*rnd():1.27f+.95f*rnd();
+ // A smaller worm crosses the valley without forcing an early chase.
+ if(first&&i==8){placeRival(i,v(48,0,146),-1.68f,13);return;}
+ float scale=(i%2==0||i==9)?.53f+.39f*rnd():1.27f+.95f*rnd();
  V p;float a=0;
  loop(j,14){
-  a=angle(heading+(first?(i+1)*TAU/7:rnd()*TAU));
+  a=angle(heading+(first?(i+1)*TAU/COUNT(worms):rnd()*TAU));
   p=along(head,dir(a),(first?438:509)+rnd()*357);
   if(blocked(p,70)<0)break;
  }
- placeRival(i,p,angle(a+PI+(rnd()-.5f)*1.87f),bounded(mass*scale,10,650));
+ placeRival(i,p,angle(a+PI+(rnd()-.5f)*1.87f),max(10,min(3.40282e38f,mass*scale)));
 }
-static float radiusOf(float size){return mouthSize(min(154,size))+max(0,size-154)*.009f;}
+
 // A cinematic owns the encounter from the first collapse to the settling
 // wave. The struck actor leaves the simulation once. The rest of the hunt
 // waits, while the local sand, score, camera and audio continue.
@@ -180,14 +269,18 @@ static void moment(float dt){
  if(banner>3)note(4,1);
 }
 
+#include "senses.h"
+#include "descent.h"
+#include "encounter.h"
 static void resetGame(void){
+ quietSand();clearSky();
  scene=(Sequence){0};afterglow=0;
  solarTime=skyTurn=groundStep=0;
  loop(i,COUNT(rut)){rut[i].h=0;lightMap[i].visibility=0;}
  seed=world*733;heading=huntYaw=turn=0;head=land(0,0);
  mass=shownSize=18;girth=mouthSize(mass);speed=8;
  dive=charge=burst=leap=shake=chew=freeze=combo=till=0;
- elapsed=intro=swell=lastMass=banner=warning=streakTime=0;chain=level=largest=learned=0;
+ resetGesture();elapsed=intro=swell=lastMass=banner=warning=streakTime=0;chain=level=largest=learned=0;
  eye=fly=pressed=keys=held=diving=0;padX=padY=finger=grip=0;target=-1;
  dying=pulse=roar=momentum=chargeTime=0;threat=quarry=slayer=-1;
  headHeight=.26f;ringBuf=0;loop(i,COUNT(fronts))fronts[i].life=0;
@@ -196,7 +289,7 @@ static void resetGame(void){
  loop(i,7)eaten[i]=0;
  clearParticles();resetPath();loop(j,COUNT(catch))catch[j].span=0;
  stream(1);loop(i,COUNT(worms))scatterRival(i,1);
- camY=head.y+5;stopTime=0;
+ camY=head.y+5;stopTime=0;placeThumper(land(.74f,96),1,1);
 }
 static int stage(float m){return m<36?0:m<68?1:m<116?2:m<195?3:4;}
 static int total(void){int n=0;loop(i,7)n+=eaten[i];return n;}
@@ -204,10 +297,14 @@ static void feed(int k,float amount,V p){
  eaten[k]++;recent=k;combo=2.33f;chain++;streakTime=1.1f;
  largest=max(largest,chain);
  float gain=amount*(1+.038f*min(chain-1,8))*(1+.36f*leap);
- float prev=mass;
- mass=min(550,mass+gain/(1+max(0,mass-129)*.018f));
+ double prev=mass;
+ // Food never rounds down to a zero-length reward. Keep precise
+ // increments as the absolute length grows, including small catches.
+ double added=gain/(1+min(421,max(0,mass-129))*.018f);
+ mass+=added<.1?.1:added;
+ if(mass<550)mass=(float)mass;
  int lv=stage(mass);
- if(lv>level){
+ if(lv>level||(level>=4&&mass>=milestone(prev))){
   level=lv;banner=3.12f;note(4,1);
   wavefront(head,girth*1.45f,1.47f,1.58f);
  }
@@ -229,6 +326,12 @@ static void swallow(Animal*b){
  b->active=0;removed(b->id);feed(k,food[k],b->p);
 }
 
+// The front rings surface first. The crest travels down the spine, slows
+// towards the tail and blends back into the regular swimming stroke.
+static float crestRun(float cycle,float t){
+ float phase=cycle*.62f-.39f*t-.013f*t*t;
+ return ramp(.48f,.996f,sn(phase))*ramp(7.2f,1.1f,t);
+}
 static void rivals(float dt){
  int prior=threat;threat=quarry=-1;alertDist=1e4f;
  float huntCost=600;
@@ -265,14 +368,19 @@ static void rivals(float dt){
   float move=big?(pursuing?16.6f+w*1.57f:10+w*.79f):d<40?8.45f+w*.64f:7.2f+.72f*w;
   r->pace=mix(r->pace,move,dt*2);
   r->p=ground(along(r->p,dir(r->a),dt*r->pace));
+  float lastCycle=r->cycle;
   r->cycle+=dt*(1.53f+r->pace*.033f)/(1+.11f*w);
+  if(d<88&&crestRun(lastCycle,0)>.18f&&crestRun(r->cycle,0)<=.18f){
+   wavefront(r->p,w*.76f,.37f,.78f);
+   spray(r->p,w*.68f,18,0);
+  }
   r->run+=dt*r->pace;
-  float spacing=.36f+.024f*r->size;
+  float spacing=spacingFor(r->size);
   if(r->run>=spacing){
    r->idx=(r->idx+1)%COUNT(r->track);r->track[r->idx]=r->p;r->run-=spacing;
   }
   r->alert=mix(r->alert,pursuing?ramp(73,17,d):0,dt*3.4f);
-  if(dive>.61f||r->grace>0||!awake)continue;
+  if(dive>.61f||r->grace>0||!awake||cinematicRide()||(ride.mode==ASTRIDE&&ride.effort>.36f))continue;
   if(!big&&mass>r->size&&d<girth*(1.31f+leap*.91f)+w+1.06f){
    r->swallowed=.01f;feed(RIVAL,1.65f+.066f*r->size,r->p);
    if(quarry==i)quarry=-1;startShot(EAT_WORM,0,i);return;
@@ -284,16 +392,16 @@ static void rivals(float dt){
 }
 static void simulate(float dt){
  if(mode!=PLAY)return;
- solarTime=clockPhase(solarTime+dt);
+ solarTime=clockPhase(solarTime+dt);if(vessel.active&&!amberNight())checkSky();
  if(scene.type){moment(dt);return;}
  afterglow=max(0,afterglow-dt);
  if(freeze>0){freeze-=dt;dt*=.21f;}
  loop(j,COUNT(catch))if(catch[j].age<catch[j].span)catch[j].age+=dt;
- now+=dt;elapsed+=dt;intro=sat(intro+dt*1.16f);pressure(dt);
+ now+=dt;elapsed+=dt;intro=sat(intro+dt*1.16f);pressure(dt);updateGesture(dt);
  float aim=bounded(((keys&2)?1:0)-((keys&1)?1:0)+finger,-1,1);
  float rate=2.05f/(1+.092f*girth);
  float gas=(keys&4)?1:(keys&8)?-1:grip;
- turn=mix(turn,aim*rate*(1-.24f*leap),dt*(aim==0?15:10));
+ turn=mix(turn,aim*(cinematicRide()?.12f:ride.mode==ASTRIDE?.49f:1)*rate*(1-.24f*leap),dt*(touch&&aim==0?22:aim==0?15:10));
  heading=skirt(angle(heading+dt*turn),head,34+6*girth,dt*3.85f);
  huntYaw=angle(huntYaw+angle(heading-huntYaw)*dt*7.8f);
  shownSize+=dt*(mass-shownSize)*4.8f;
@@ -302,6 +410,9 @@ static void simulate(float dt){
  shake=max(0,shake-dt*2.96f);chew=max(0,chew-dt*2.46f);swell=max(0,swell-dt*.69f);
  banner=max(0,banner-dt);till=max(0,till-dt);warning=max(0,warning-dt);streakTime-=dt;
  int down=held||(keys&16);
+ rideStep(dt,touch&&pressed?padX:aim,down);
+ int resisting=onBack()||(ride.mode==FLUNG&&ride.phase<.55f);
+ if(resisting){down=0;diving=0;charge=burst=0;}
  if(down&&burst<=0){
   if(!diving){
    note(0,.73f);wavefront(head,girth,1.36f,.92f);spray(head,.91f+.56f*girth,60,0);
@@ -316,13 +427,15 @@ static void simulate(float dt){
  }
  pulse=approach(pulse,0,dt*1.72f);
  momentum=mix(momentum,pulse,dt*8);
- dive=mix(dive,diving?1:0,dt*(diving?5.1f:13.f));
+ float plunge=diving?1:ride.mode==ASTRIDE?ride.effort*(.155f+.081f*cs(ride.gait*2)):0;
+ dive=mix(dive,plunge,dt*(diving?5.1f:13.f));
  burst=max(0,burst-dt*(1.12f-.19f*charge));
  leap=4*burst*(1-burst)*(.43f+.57f*charge);
  if(!diving&&burst==0)charge=0;
  float cruise=9.36f+girth*1.44f;
  float pace=cruise*mix(1+gas*(gas<0?.68f:.61f)+.59f*leap,2.43f+.45f*max(0,gas)+.88f*min(0,gas),dive);
- speed+=(pace-speed)*dt*(diving?4.3f:3.28f);
+ pace*=ridePace();
+ speed+=(pace-speed)*dt*(cinematicRide()?9.6f:diving?4.3f:3.28f);
  V d=dir(heading);
  float stride=speed*dt;
  head=ground(along(head,d,stride));distRun+=stride;
@@ -330,7 +443,7 @@ static void simulate(float dt){
  if(distRun-path[cur].along>=.145f){
   cur=(cur+1)%COUNT(path);path[cur]=(Bend){head,distRun,heading,headHeight};
  }
- stream(0);rivals(dt);if(scene.type)return;
+ stream(0);advanceDrop(dt);rivals(dt);if(scene.type)return;
  groundStep-=dt;int print=groundStep<=0;
  if(print){
   groundStep=.057f;
@@ -354,6 +467,10 @@ static void simulate(float dt){
    if(score<best){best=score;target=i;}
   }
   if(dist>650)continue;
+  if(b->landing>0){
+   b->landing=max(0,b->landing-dt);
+   if(b->landing>.32f&&dist>girth*1.31f+1.2f)continue;
+  }
   float panic=ramp(47+girth*4,16+girth*2.7f,dist)*(1-dive);
   V away=r;
   loop(j,COUNT(worms)){
@@ -374,10 +491,15 @@ static void simulate(float dt){
    float escape=arc(away.x,away.z)+sn(b->phase)*.39f;
    route+=angle(escape-route)*ramp(.06f,.4f,b->fear);
   }
+  // Spread the runners into separate lanes as they scatter.
+  if(k<ROVER&&b->id!=1&&b->fear>.03f){
+   float space=sn(b->phase*2.17f+(b->id%73)*.14f);
+   route+=space*.37f*ramp(.03f,.6f,b->fear)+.16f*sn(b->phase+now*2.2f);
+  }
   float spin=dt*(k<3?5.1f:k==ROVER?.75f:.21f);
   route=skirt(route,b->p,21,PI);
   b->a=angle(b->a+bounded(angle(route-b->a),-spin,spin));
-  float walk=k<3?1.55f+.20f*sn(b->phase)+3.95f*b->fear:k==ROVER?3.7f+3.16f*b->fear:1.23f;
+  float walk=k<3?1.55f+.20f*sn(b->phase)+(b->id==1?3.95f:3.78f+.34f*sn(b->phase*3.1f))*b->fear:k==ROVER?3.7f+3.16f*b->fear:1.23f;
   b->speed=mix(b->speed,walk,dt*5);
   b->walk+=dt*(k<3?(6.45f+.32f*cs(b->phase)+6.86f*b->fear):b->speed);
   b->p=ground(along(b->p,dir(b->a),dt*b->speed));
@@ -401,9 +523,10 @@ static void simulate(float dt){
    b->p=ground(along(b->p,norm(r),-pull*dt*(speed*1.16f)));
   }
   else b->fall=max(0,b->fall-dt*6);
-  if(dist<mouth&&dive<.6f){
+  if(dist<mouth&&dive<.6f&&!(rideScene()&&k>=HARVESTER)){
    if(ok){swallow(b);if(scene.type){target=-1;return;}if(target==i){target=-1;best=1e6f;}continue;}
    if(f>0&&warning==0){warning=1.7f;nextStage=k;note(5,.2f);}
   }
  }
+ readSand(dt);nearbySteps(dt);
 }

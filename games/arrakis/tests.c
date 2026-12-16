@@ -3,27 +3,31 @@
 #include <math.h>
 #include "engine.c"
 static void moveFor(int frames){loop(i,frames){simulate(step);steerCam(step);dustStep(step,0);}}
-static void isolate(void){loop(i,CAP)folk[i].active=0;loop(i,7)placeRival(i,v(780,0,780),0,16);}
+static void isolate(void){loop(i,CAP)folk[i].active=0;loop(i,COUNT(worms))placeRival(i,v(780,0,780),0,16);}
 // No colour from a previous frame is allowed to survive. This covers the
 // strip below the old horizon as well as fast pitch and camera changes.
 static int cycles;
 static void checkScene(void){
  loop(k,W*H)page[k]=0x12345678u;
- compose(mode==COVER);hud();
+ compose(mode==COVER);illustrate(mode==COVER);hud();
  loop(i,W*H){
   assert((page[i]>>24)==255);
   assert(isfinite(depth[i])&&depth[i]>=0);
  }
  cycles++;
 }
+static void hit(int id){
+ Region a=menuArea(id);assert(a.w&&tapZone(a.x,a.y)==id);
+ contact(1,a.x,a.y);contact(3,a.x,a.y);
+}
 int main(void){
  size(764,360);boot(1,0);advance(.017f);assert(mode==COVER);checkScene();
  contact(1,360,179);contact(3,360,179);assert(mode==PLAY);
  int close=0;V initial=v(0,0,0);int foot=-1;
  loop(i,CAP)if(folk[i].active&&len(sub(folk[i].p,head))<160){
-  close++;if(folk[i].type<3){foot=i;initial=folk[i].p;}
+  close++;if(folk[i].id==1){foot=i;initial=folk[i].p;}
  }
- assert(close==6&&foot>=0);moveFor(252);
+ assert(close==8&&foot>=0);moveFor(252);
  Animal b=folk[foot];assert(b.fear>.12f&&len(sub(initial,b.p))>1);
  moveFor(119);assert(folk[foot].speed>3&&dot(dir(folk[foot].a),sub(folk[foot].p,head))>0);
  moveFor(338);printf("Opening %.1fm after %d catches.\n",mass,total());assert(total()>=1&&mass<25);
@@ -31,9 +35,11 @@ int main(void){
  contact(3,433,224);moveFor(49);assert(leap>.89f&&dive<.1f&&fronts[1].spread>2);checkScene();
  float yaw=heading;contact(1,744,22);assert(mode==PAUSE);
  advance(.09f);assert(yaw==heading);
- contact(1,130,271);assert(mute==1);contact(1,391,269);assert(eye==1);
- contact(1,620,270);assert(reduced==1);
- contact(1,348,50);assert(mode==PLAY);
+ hit(INSTRUCTIONS);assert(panel==GUIDE);hit(RETURN_MENU);
+ hit(OPTIONS);hit(AUDIO_SETTING);assert(mute==1);
+ hit(MOTION_SETTING);assert(reduced==1);hit(RETURN_MENU);
+ hit(START_OVER);assert(mode==CONFIRM);hit(KEEP_HUNT);
+ hit(PRIMARY);assert(mode==PLAY&&eye==0);key(64,1);assert(eye==1);
  loop(i,9){
   key(2048,1);checkScene();assert(phaseOfDay==(i+1)%6);
  }
@@ -108,5 +114,5 @@ int main(void){
  }
  int power=0;loop(j,14){int16_t*b=audio(4096,48000);loop(i,4096)if(b[i]>power)power=b[i];}
  assert(power>100);
- printf("OK. Walking, flight, feeding, enemies, death, evasion, contact controls, unlocks, reload, menus, breach, %d complete frame checks, %.0fm travelled, audio peak %d.\n",cycles,covered,power);
+ printf("OK. Walking, flight, feeding, enemies, death, evasion, contact controls, unlocks, reload, menus, breach, %d complete frame checks, %.0fm travelled, audio peak %d.\n",cycles,covered,power);return 0;
 }

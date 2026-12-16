@@ -3,7 +3,7 @@
 static struct Note{int kind;float age;} voices[9];
 static int noteIndex;
 static void cue(int id){
- if(id==GOOD||id==CRASH||id==BOOST||id==VICTORY||id==GO){jolt=id;eventId++;}
+ if(id==GOOD||id==CRASH||id==BOOST||id==WRECK||id==GO){jolt=id;eventId++;}
  if(mute)return;
  voices[noteIndex]=(struct Note){id,0};noteIndex=(noteIndex+1)%COUNT(voices);
 }
@@ -29,7 +29,8 @@ static float fx(int k,float t,float buzz){
  if(k==PASS)r=.071f*echo(t,.22f,554)+.08f*echo(t-.07f,.25f,740);
  if(k==BOOST)r=.42f*ramp(.57f,0,t)*buzz+.085f*sn(TAU*t*(73+137*t))*ramp(.47f,.06f,t);
  if(k==CRASH)r=.73f*buzz*ramp(.48f,0,t)+.36f*sn(TAU*t*(113-94*t))*sq(ramp(.56f,0,t));
- if(k==VICTORY)r=.21f*(echo(t,.52f,370)+echo(t-.12f,.59f,554)+echo(t-.25f,.77f,740)+echo(t-.47f,.97f,932)+echo(t-.59f,.97f,1109));
+ if(k==WRECK)r=ramp(1.42f,.01f,t)*(.52f*sn(TAU*(75*t-17*t*t))+.91f*buzz*ramp(.85f,0,t)+1.12f*grind)+.30f*echo(t,.51f,166);
+ if(k==SHATTER)r=ramp(.36f,.01f,t)*(.73f*buzz+.29f*sn(692*t+4*sn(31*t)));
  return r;
 }
 int16_t *pan(void){return stereo;}
@@ -43,7 +44,7 @@ int16_t *audio(int n,int rate){
   float dist=len(d);
   float vrel=((r->speed-ship.speed)*d.z+(r->vx-ship.vx)*d.x)/(dist+.1f);
   dop[j]=(128+j*5)*bounded(1-vrel*.00285f,.56f,1.54f)*TAU*tick;
-  gain[j]=ramp(68,0,dist)*.085f;
+  gain[j]=r->dead?0:ramp(68,0,dist)*.085f;
   panF[j]=bounded(d.x/(absf(d.z)+6),-1,1)*.83f;
  }
  loop(i,min(n,9216)){
@@ -58,6 +59,7 @@ int16_t *audio(int n,int rate){
   y*=.85f+.16f*sn(ph(4,TAU*1.53f*tick));
   y+=.318f*grind+(.027f+.094f*ship.thrust+.022f*speed)*(hiss-air);
   y+=ship.thrust*.036f*sn(ph(5,hz*7.92f));
+  if(ship.dead)y*=ramp(.32f,0,stageTime);
   float z=y*ship.bank*-.09f;
   for(int j=1;j<N;j++)if(gain[j]>.0003f){
    float s=ph(5+j,dop[j]);float v=gain[j]*(sn(s)+.41f*sn(3*s)+air);
@@ -68,7 +70,7 @@ int16_t *audio(int n,int rate){
    if(v->kind){
     y+=fx(v->kind,v->age,hiss+.34f*air);
     v->age+=tick;
-    if(v->age>(v->kind==VICTORY?1.61f:.61f))v->kind=0;
+    if(v->age>(v->kind==WRECK?1.61f:.61f))v->kind=0;
    }
   }
   float mixout=mute||mode==TITLE||mode==PAUSED||mode==RESULT?0:.80f;

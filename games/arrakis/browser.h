@@ -22,7 +22,7 @@ int browserStep(int action){
    if(action==CAMERA)view((eye+1)%3);
    if(action==SKY)key(2048,1);
    if(action==RESET)mode=CONFIRM;
-   if(action==SUBMERGE){below=!below;count=below?78:57;}
+   if(action==SUBMERGE){below=onBack()?1:!below;count=below?78:57;}
    if(action==LEFT||action==RIGHT)count=54;
    if(action==TRACK||action==FORWARD){
     float distance=len(aimAtPrey());
@@ -43,8 +43,9 @@ int browserStep(int action){
    V d=aimAtPrey();
    finger=bounded(angle(arc(d.x,d.z)-heading)*4.3f-.12f*turn,-1,1);
   }
-  int shot=scene.type;
+  int shot=scene.type,before=ride.mode;
   simulate(step);steerCam(step);dustStep(step,0);
+  if(before!=ride.mode&&rideScene())break;
   if(shot&&!scene.type){below=0;break;}
   if(scene.type){
    if(scene.phase>=end)break;

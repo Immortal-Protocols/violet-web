@@ -114,8 +114,10 @@ static void pressure(float dt){
  loop(i,COUNT(fronts)){
   Front *r=fronts+i;if(r->age>=r->life)continue;
   r->age+=dt;
-  float k=r->age/r->life;
-  r->spread=.55f*r->r+(12+6*r->r)*r->life*k*(1-.34f*k);
+  // Preserve the first kick, then let compression of the loose sand
+  // brake the crest. Position and velocity both ease out continuously.
+  float k=sat(r->age/r->life);
+  r->spread=.55f*r->r+(12+6*r->r)*r->life*k/(1+2.25f*k);
  }
 }
 // Deposits carry signed height, age and cell identity. Stored in world
@@ -235,7 +237,7 @@ static Ridge dune(float x,float z,float q,float y,float dx,float dz,float haze){
  return (Ridge){HZ+(cam.y-y)*F*q,y,c.x,c.y,c.z,bend,ridge};
 }
 static void landscape(void){
- for(int i=0;i<W*H;i++)depth[i]=0;
+ for(int i=0;i<W*H;i++){depth[i]=0;media[i]=AIR;}brush=0;
  materialGain=1-.46f*atten-.12f*dusk;
  heat=.5f+.5f*sn(cam.z*.007f+cam.x*.002f-.81f);
  sky();
@@ -304,7 +306,7 @@ static void landscape(void){
        c=along(c,v(1,.92f,.74f),l);
       }
       int k=y*W+x;
-      page[k]=tone(c);
+      page[k]=tone(c);media[k]=SAND;
       depth[k]=d;
      }
      floors[x]=l;

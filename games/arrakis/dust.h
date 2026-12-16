@@ -66,8 +66,11 @@ static void dustStep(float dt,int cover){
    Front f=fronts[j];if(f.age>=f.life*.52f)continue;
    loop(i,2){
     V a=dir(rnd()*TAU);float ff=rnd();V p=ground(along(f.p,a,f.spread));
-    V u=mul(a,ff*9+4);u.y=(1.46f+3.1f*ff)*root(f.r);
-    grit(lift(p,f.r*.23f),u,root(f.r)*(.008f+.023f*ff),.24f+ff*.37f,i?0xffdc99:0xb56f3f,0);
+    // Airborne grains leave the lip at a fraction of its current speed.
+    float drag=1+2.25f*f.age/f.life;
+    float speed0=(12+6*f.r)/sq(drag);
+    V u=mul(a,(.16f+.42f*ff)*speed0);u.y=(1.46f+3.1f*ff)*root(f.r);
+    grit(lift(p,f.r*.23f),u,root(f.r)*(.008f+.023f*ff),.19f+ff*.21f,i?0xffdc99:0xb56f3f,0);
    }
   }
  }
@@ -90,11 +93,12 @@ static void vapor(V p,float w,U c,float amount){
    int n=y*W+x;
    if(depth[n]>q.z)continue;
    float a=j-sq(x-q.x)*k;
-   if(a>0)page[n]=blend(page[n],c,a*a*amount);
+   if(a>0)page[n]=blend(page[n],c,sat(a*a*amount));
   }
  }
 }
 static void dustDraw(int cover){
+ brush=SPOOR;
  // A centrifugally thrown lip of sand follows the moving pressure front.
  // Use a coherent row of rising columns in addition to ballistic grains.
  if(!cover){
@@ -133,6 +137,13 @@ static void dustDraw(int cover){
   Animal*b=&folk[i];if(!b->active||b->type<ROVER)continue;
   float z=zdist(b->p);if(z<3||z>138||absf(dot(right,sub(b->p,cam)))>z*CX/F+9)continue;
   float s=factor(b->type);
+  if(i==rigPulse.i&&rigPulse.audible){
+   float pulse=max(rigPulse.shock,rigPulse.echo);
+   if(pulse>.02f)for(int side0=-1;side0<=1;side0+=2){
+    V a=dir(b->a),p=ground(along(along(b->p,a,s*1.7f),side(a),side0*s*(2.25f-pulse*.65f)));
+    vapor(lift(p,.18f*s),(.72f-.38f*pulse)*s,0xffc582,pulse*.67f);
+   }
+  }
   loop(k,23){
    float j=(k+now*4.26f+b->phase)/23;j-=fl(j);
    V p=along(b->p,dir(b->a),-(2.36f+j*5.2f)*s);

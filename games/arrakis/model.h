@@ -60,56 +60,7 @@ static void shadow(V p,float w,float l,float a,float strength){
  }
 }
 #include "penumbra.h"
-static void person(Frame a,int k,float walk,float fear,float phase){
- float s=sn(walk+phase),j=cs(walk+phase);
- int near=F*len(a.y)/max(a.d,.5f)>14;
- U cloth=k==0?0x734833:k==1?0x3a3025:0xc8a57b;
- U suit=k==0?0x665343:k==1?0x36322b:0x837463;
- float bob=(.043f+.084f*fear)*sq(s)+.017f*sn(now*3+phase);
- a.p=along(a.p,a.y,bob);
- for(int m=-1;m<=1;m+=2){
-  float swing=m*s,off=(.352f+.244f*fear)*swing;
-  float liftFoot=max(0,j*m);
-  V hip=v(m*.10f,.93f,0),knee=v(m*.117f,.48f+.16f*liftFoot,.087f+off*.53f+liftFoot*(.08f+.19f*fear)),foot=v(m*.13f,.076f+(.21f+.28f*fear)*liftFoot-bob,off-.19f*fear*liftFoot);
-  if(near&&a.p.y-sand(a.p.x,a.p.z)<.26f){
-   V base=at(a,foot.x,0,foot.z);
-   foot.y+=(sand(base.x,base.z)-sand(a.p.x,a.p.z))/len(a.y);
-  }
-  limb(a,hip,knee,.128f,.67f,suit);
-  limb(a,knee,foot,.103f,.77f,0x3a3029);
-  if(near)block(a,foot.x,foot.y,foot.z+.04f,.086f,.071f,.137f,0x2e241b);
- }
- a.p=along(a.p,a.y,.88f);tilt(&a,-.09f-.38f*fear,.06f*s);
- lathe(a,0,-.063f,0,.19f,.57f,.14f,1.24f,7,suit);
- lathe(a,0,.43f,0,.30f,.15f,.195f,.63f,8,cloth);
- if(k!=1){
-  float tail=sn(now*6+phase)*(.06f+.15f*fear);
-  V h[2][10];
-  loop(i,10){
-   float u=(i/9.f-.5f),t=cs(u*14+now*6+phase);
-   h[0][i]=project(at(a,u*.45f,.52f,-.134f));
-   h[1][i]=project(at(a,.84f*u+tail,-.57f+.08f*t+.56f*fear,-.33f-.67f*fear+u*u*.56f+tail*.23f));
-   if(i)quad(h[0][i],h[1][i],h[1][i-1],h[0][i-1],light(cloth,.65f+.28f*t,a.d));
-  }
- }
- for(int m=-1;m<=1;m+=2){
-  V shoulder=v(.224f*m,.44f,0),elbow=v(.31f*m,.16f+.09f*sq(s),-s*m*(.17f+.157f*fear)),hand=v(.27f*m,.078f+.24f*fear-.14f*s*m,-s*m*(.21f+.16f*fear)+.21f);
-  limb(a,shoulder,elbow,.103f,.8f,suit);
-  limb(a,elbow,hand,.088f,.65f,cloth);
- }
- Frame hood=orient(at(a,0,.55f,0),arc(a.z.x,a.z.z)+.88f*fear*sq(sat(sn(now*2.66f+phase)))+.16f*s,len(a.x));
- tilt(&hood,-.07f,.048f*s);
- lathe(hood,0,.003f,.025f,.159f,.215f,.17f,1.01f,7,cloth);
- lathe(hood,0,.218f,.025f,.165f,.105f,.171f,.5f,7,cloth);
- if(near){
-  block(hood,0,.142f,.183f,.136f,.043f,.018f,0x120f0c);
-  block(hood,0,.146f,.207f,.08f,.012f,.008f,k==0?0x98795b:0xffb356);
-  block(a,0,.195f,0,.214f,.036f,.176f,0x241e18);
-  block(a,.104f,.401f,.191f,.046f,.06f,.02f,0xf2c684);
-  block(a,0,.29f,-.168f,.145f,.217f,.089f,k?0x483528:0x644739);
-  for(int m=-1;m<=1;m+=2)lathe(a,.242f*m,.385f,0,.126f,.158f,.152f,.65f,6,cloth);
- }
-}
+#include "pilgrims.h"
 // Folded plate hulls. Project the octagonal waterlines of two successive
 // decks and light each face in world space.
 static void deck(Frame a,float x,float y,float z,float w,float h,float l,float ratio,float rake,U c){
@@ -399,16 +350,21 @@ static void cast(void){
   else{
    V p=ground(along(b->p,a.z,1.78f)),q=ground(along(b->p,a.z,-1.78f));
    V l=ground(along(b->p,a.x,-1.18f)),r=ground(along(b->p,a.x,1.18f));
+   if(k>=HARVESTER&&i==rigPulse.i&&rigPulse.audible){
+    float stroke=max(rigPulse.shock,rigPulse.echo);
+    float heave=stroke*sn(stroke*TAU);
+    a.p.y+=.027f*s*heave;tilt(&a,.011f*heave,0);
+   }
    tilt(&a,(p.y-q.y)/(s*3.56f)+b->fall*.93f,(l.y-r.y)/(2.36f*s)+.006f*sn(b->walk)+b->fall*.61f);
   }
   if(z<108*s){
    footPlane=b->p;
    planeN=v((b->p.y-sand(b->p.x+.77f,b->p.z))/.77f,1,(b->p.y-sand(b->p.x,b->p.z+.77f))/.77f);
    beginCast();
-   if(k<3)person(a,k,b->walk,b->fear,b->phase);else truck(a,k,b->walk);
+   if(k<3)footSoldier(a,b);else truck(a,k,b->walk);
    finishCast(z,s,k<3?1.08f:1);
   }
-  if(k<3)person(a,k,b->walk,b->fear,b->phase);
+  if(k<3)footSoldier(a,b);
   else{
    spill(a,k);material=ALLOY;truck(a,k,b->walk);material=PLAIN;lamps(a,k);
   }
@@ -496,7 +452,7 @@ static void horizon(int cover){
  loop(i,nMesas){
   Mesa m=mesas[i];float dist=len(sub(m.p,cam));
   if(dist>2110||zdist(m.p)<-m.r)continue;
-  float h=m.h*ramp(2110,1660,dist);
+  float h=m.h*.54f*ramp(1560,860,dist);
   if(h<.5f)continue;
   float base=min(-32,m.p.y-34);
   V p=v(m.p.x,base,m.p.z);

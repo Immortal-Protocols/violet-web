@@ -6,7 +6,7 @@ Each link in the browser collection points to a complete HTML game. Download a f
 
 | Game | Original | Ink | Other editions |
 | --- | --- | --- | --- |
-| Arrakis | [Arrakis](arrakis/index.html) | [Arrakis Ink](arrakis-ink/index.html) | |
+| Arrakis | [Arrakis Cinematic](arrakis/index.html) | [Arrakis Ink](arrakis-ink/index.html) | |
 | Hurl | [Hurl](hurl/index.html) | [Hurl Ink · six rooms](hurl-ink/index.html) | [Creature](hurl/creature/index.html) |
 | Mulholland Drive | [Classic](mulholland-drive/classic/index.html) · [Crossfire](mulholland-drive/index.html) | [Dunes · city chase](mulholland-drive-dunes/index.html) | [Dunes · convoy](mulholland-drive-dunes/convoy/index.html) · [MAD MAX](mad-max/index.html) |
 | Night Shift | [Night Shift](night-shift/index.html) | [Night Shift Ink](night-shift-ink/index.html) | [Sunfall](sunfall/index.html) |

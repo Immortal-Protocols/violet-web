@@ -17,7 +17,7 @@ if "web" in sys.argv or len(sys.argv)==1:
     cc=bin/"clang" if bin.exists() else "clang"
     run(cc,"-target","wasm32","-ffreestanding","-fno-builtin",*flags,"-c","engine.c","-o",tmp/"worm.o")
     ld=[bin/"lld","-flavor","wasm"] if bin.exists() else ["wasm-ld"]
-    run(*ld,"--no-entry","--strip-all","--export-memory",*["--export="+a for a in "boot restore storage bytes key advance pixels contact size pauseGame status audio browserStep controlMode studioLabels buttonMark".split()],tmp/"worm.o","-o",tmp/"game.wasm")
+    run(*ld,"--no-entry","--strip-all","--export-memory",*["--export="+a for a in "boot restore storage bytes key advance pixels contact size pauseGame sceneScale status audio spatialTrack tremorTrack browserStep controlMode studioLabels buttonMark menuRect menuAction menuFocus".split()],tmp/"worm.o","-o",tmp/"game.wasm")
     (out/"Arrakis.html").write_text(Path("shell.html").read_text().replace("__WASM__",base64.b64encode((tmp/"game.wasm").read_bytes()).decode()).replace("__LICENSE__",Path("OFL.txt").read_text()+Path("Inter-OFL.txt").read_text()))
 
 if "phone" in sys.argv or len(sys.argv)==1:

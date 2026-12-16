@@ -22,7 +22,7 @@ int main(void){
  assert(mode==PAUSED);tap(MUTE);assert(mute==1);tap(MUTE);
  advance(.1f);assert(dist==ship.p.z&&time==raceTime);
  tap(CONTINUE);advance(.1f);assert(mode==RUN&&ship.p.z>dist);
- tap(HALT);tap(RETRY);assert(mode==COUNTDOWN&&ship.next==0);
+ tap(HALT);tap(RETRY);assert(mode==COUNTDOWN&&ship.passes==0&&!ship.broken&&!ship.dead);
  tap(HALT);tap(MENU);assert(mode==TITLE);advance(.12f);
  static U fb[SW*SH+1];
  present(fb,SW);assert(!fb[SAFE*SW-1]&&!fb[SW*SH]&&fb[SAFE*SW]==page[0]);

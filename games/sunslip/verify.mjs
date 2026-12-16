@@ -10,7 +10,7 @@ async function test(touch,host){
   const el={},buttons=[],parentEvents=[],imgs=[];
   let g,draw,clock=0,ms=0,first=0;
   const on=(name,f)=>el[name]=f;
-  const cvs={clientWidth:touch?360:800,clientHeight:touch?800:360,style:{},addEventListener:on,
+  const cvs={clientWidth:360,clientHeight:800,style:{},addEventListener:on,
    setPointerCapture(){},getContext:()=>({putImageData(buf){
     assert.equal(buf.data.length,cvs.width*cvs.height*4);
     if(g.status(0)!==2)return;
@@ -50,8 +50,8 @@ async function test(touch,host){
   assert.equal(g.status(0),0);assert.equal(g.status(12),second?record:0);
   if(host)assert(parentEvents.includes('violet:sunslip-ready'));
   if(second){assert.equal(g.status(1),1);break}
-  if(touch)tap('Start race');else{key('Space',true);key('Space',false)}
-  frames(33);assert(g.status(0)===2&&g.status(3)>100);
+  if(touch)tap('Start flight');else{key('Space',true);key('Space',false)}
+  frames(22);assert(g.status(0)===2&&g.status(3)>100);
   if(touch){point('pointerdown',168,590);point('pointermove',216,514);}
   else{key('KeyD',true);key('Space',true)}
   frames(5);
@@ -60,7 +60,7 @@ async function test(touch,host){
   tap('Pause');const dist=g.status(3);
   tap('Sound on');frames(5);assert.equal(g.status(3),dist);assert(g.status(1));
   tap('Resume');frames(4);assert(g.status(3)>dist);
-  [cvs.clientWidth,cvs.clientHeight]=[cvs.clientHeight,cvs.clientWidth];el.resize();frames();
+  [cvs.clientWidth,cvs.clientHeight]=[381,836];el.resize();frames();
   el.blur();frames();assert.equal(g.status(0),5);tap('Restart');assert.equal(g.status(0),1);
   frames(31);
   for(let i=0;i<1000&&g.status(0)!==4;i++){
@@ -68,11 +68,11 @@ async function test(touch,host){
    if(i%17===12)key('Space',false);
    frames()
   }
-  record=g.status(12);assert(g.status(0)===4&&record>45&&record<96);
-  assert(g.status(5)>1);assert(value&&atob(value).length===12);
-  tap('Race again');assert.equal(g.status(0),1);tap('Pause');tap('Title');
+  record=g.status(12);assert(g.status(0)===4&&record>500&&record<2e5);
+  assert(g.status(5)>900);assert(value&&atob(value).length===12);
+  tap('Fly again');assert.equal(g.status(0),1);tap('Pause');tap('Title');
   if(host){tap('Home');assert(parentEvents.includes('violet:sunslip-exit'))}
-  console.log(host?'Violet':'Standalone',touch?'touch':'keyboard',imgs.length,'race frames, finish, restart, pause and best',record);
+  console.log(host?'Violet':'Standalone',touch?'touch':'keyboard',imgs.length,'flight frames, crash, restart, pause and best',record);
  }
 }
 await test(true,true);await test(false,false);

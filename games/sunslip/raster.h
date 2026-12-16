@@ -5,38 +5,33 @@ static float inkWidth,eyeFocal;
 static int state(void){return mode==PAUSED?prior:mode;}
 static void camera(void){
  int st=state(),title=st==TITLE;
- float sideShot=st==COAST?ramp(.12,1.82,stageTime):st==RESULT?1:0;
- float start=st==COUNTDOWN?ramp(2.18f,0,stageTime):0;
+ float sideShot=st==COAST?ramp(.09f,1.8f,stageTime):st==RESULT?1:0;
+ float start=st==COUNTDOWN?ramp(1.53f,0,stageTime):0;
  float speed=ship.thrust+.24f*kick;
  float swing=calm?.12f:1;
  float zoom=1-.108f*speed*swing+.037f*absf(velCam);
- float distance=wide?22.f:19.7f;
- focus=min(H*1.10f,W*(wide?.685f:1.04f))*zoom;
- float xloc=(.50f+.079f*velCam)*W,yloc=(wide?.744f:.666f)*H;
- float skyline=wide?.493f:.465f;
+ float distance=20.4f;
+ focus=W*1.01f*zoom;
+ float xloc=(.50f+.079f*velCam)*W,yloc=(.646f)*H;
+ float skyline=.417f;
  float rise=0;
- yawCam=.39f*panCam;
+ yawCam=.51f*panCam;
  twist=bankCam*.125f*swing;
- if(title){
-  distance=wide?15.6f:14.9f;
-  focus=min(H*1.055f,W*1.135f);
-  float phase0=stageTime*.061f;
-  phase0-=fl(phase0);
-  float sweep=ramp(.146f,.463f,phase0)*ramp(.925f,.57f,phase0);
-  if(calm)sweep=0;
-  xloc=W*(mix(wide?.385f:.469f,wide?.645f:.56f,sweep)+.031f*sn(stageTime*.67f-1));
-  yloc=H*(wide?.701f:.646f);skyline=wide?.602f:.549f;
-  yawCam=mix(-(wide?.54f:.50f),wide?.92f:.61f,sweep)+.113f*sn(stageTime*.52f);
-  twist*=.43f;
- }else if(start||sideShot){
-  float slide=start+sideShot;
-  yawCam=mix(yawCam,-1.48f,slide);
-  focus*=1+.48f*slide;
-  xloc=mix(xloc,W*.426f,slide);
-  distance=mix(distance,wide?19:18,slide);
-  skyline=mix(skyline,.556f,slide);
-  yloc=mix(yloc,H*(wide?.672f:.62f),slide);
-  twist*=1-slide;
+ if(title||start){
+  float orbit=calm?0:sn(.34f*stageTime);
+  float a=title?1:start;
+  distance=mix(distance,14.57f,a);
+  focus=mix(focus,1.12f*W,a);
+  yawCam=mix(yawCam,-.61f+.23f*orbit,a);
+  xloc=mix(xloc,W*.584f,a);
+  yloc=mix(yloc,H*.62f,a);
+  skyline=mix(skyline,.492f,a);
+  twist*=1-a*.67f;
+ }else if(sideShot){
+  yawCam=mix(yawCam,-hitSide*.44f,sideShot);
+  distance+=sideShot*8;
+  twist*=1-sideShot;
+  speed=0;
  }
  distance+=speed*.73f;
  hz=H*skyline+focus*camSlope*.69f;
@@ -46,6 +41,10 @@ static void camera(void){
  look=dir(yawCam);axis=side(look);
  cam=along(along(ship.p,look,-distance),axis,(cx-xloc)*distance/focus);
  cam.y=ship.p.y+(yloc-hz+focus*camSlope*.69f-(xloc-cx)*twist)*distance/focus-.36f*(ship.p.y-trackY)-.29f*camSlope*distance;
+ if(st!=TITLE){
+  float edge=bounded(cam.x,wall(cam.z,-1)+6.2f,wall(cam.z,1)-6.2f);
+  if(edge!=cam.x){cam.x=edge;yawCam=arc(ship.p.x-cam.x,ship.p.z-cam.z);look=dir(yawCam);axis=side(look);}
+ }
  float floor=terrain(cam.x,cam.z)+1.65f;
  if(cam.y<floor)cam.y=floor;
  inkWidth=bounded(unit*.94f,.76f,1.88f);
@@ -111,7 +110,16 @@ static void fill(P a,P b,P c,U ink){
 }
 static void quad(V a,V b,V c,V d,U ink){
  P A=project(a),B0=project(b),C=project(c),D=project(d);
- fill(A,B0,C,ink);fill(C,D,A,ink);
+ if(A.z>0&&B0.z>0&&C.z>0&&D.z>0){fill(A,B0,C,ink);fill(C,D,A,ink);return;}
+ if(A.z<0&&B0.z<0&&C.z<0&&D.z<0)return;
+ V pts[]={a,b,c,d};P ring[8];int n=0;
+ loop(i,4){
+  V u=pts[i],v0=pts[(i+1)%4];
+  float x=dot(sub(u,cam),look),y=dot(sub(v0,cam),look);
+  if(x>=.21f)ring[n++]=project(u);
+  if((x<.21f)!=(y<.21f))ring[n++]=project(between(u,v0,(.21f-x)/(y-x)));
+ }
+ for(int i=2;i<n;i++)fill(ring[0],ring[i-1],ring[i],ink);
 }
 static void rim4(V a,V b,V c,V d,U ink,U outline,float weight){
  quad(a,b,c,d,ink);

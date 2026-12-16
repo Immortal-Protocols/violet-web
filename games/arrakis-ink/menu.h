@@ -9,12 +9,18 @@ typedef struct {float x,y,w,h;} Region;
 static float uiSize(void){
  return min(W/360.f,H/568.f)*(wide?1.34f:1);
 }
+static float titleHeight(void){
+ return wide?min(.083f*W,.162f*H):min(.149f*W,.132f*H);
+}
+static float editionY(void){
+ return H*(wide?.14f:.127f)+titleHeight()*.5f+uiSize()*14.f;
+}
 static Region menuArea(int id){
  float k=uiSize(),h=55*k,w=201*k;
  float space=min(.103f*H,64*k),row=min(47*k,space*.87f);
  float mid=.442f*H;
  if(mode==COVER&&id==PRIMARY&&!webTurns){
-  return (Region){wide?W*.24f:CX,H*(wide?.275f:.226f),w*.94f,h*.91f};
+  return (Region){wide?W*.24f:CX,max(H*.233f,editionY()+k*37.f),w*.94f,h*.91f};
  }
  if(mode==LOST&&id==REPLAY&&!webTurns)return (Region){CX,H*.71f,w,h};
  if(mode==PLAY&&id==PAUSE_HUNT&&!webTurns&&!noHud){

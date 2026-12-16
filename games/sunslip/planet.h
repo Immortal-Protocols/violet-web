@@ -1,78 +1,74 @@
-// Height samples follow the view frustum. Farthest samples are separated by
-// hundreds of metres, pebbles at the eye by a few centimetres.
-static float dusk,alpine,heat,worldZ,lightSea;
-static U soil,skyTop,skyFoot,farSoil,sandLight,haze;
-static U weather(U a,U b,U c,U d){
- return blend(blend(blend(a,b,dusk),c,alpine),d,heat);
-}
-static void season(void){
- int title=state()==TITLE;
- worldZ=ship.p.z;
- alpine=fold(worldZ);heat=flare(worldZ);
- dusk=title?.11f+.105f*sn(stageTime*.39f-1):ramp(530,2360,worldZ)*ramp(4210,2830,worldZ);
- lightSea=alpine;
- skyTop=weather(0xded7fa,0x576994,0xa6bec1,0x89a4b7);
- skyFoot=weather(0xffe2d8,0xab8aa9,0xffffef,0xf9d7c1);
- farSoil=weather(0xa6a0a9,0x698797,0xa6ac8e,0xad8987);
- soil=weather(0x8e8f79,0x27856f,0x394630,0xb7886e);
- sandLight=weather(0x939fa6,0x5abba0,0x939f77,0xd2ac8f);
- haze=weather(0xc5b7cc,0x878eb3,0xe9eee4,0xe0c5b9);
-}
-static float skyX(float angle0){return cx+focus*angle0;}
+// Red shale, bleached towers and the shadow of a violet escarpment.
+static const U soil=0xd75965,sandLight=0xe47371,farSoil=0xb37581,haze=0xffc9b2;
+static const float alpine=.87f;
+static U weather(U a,U b,U c,U d){return a;}
 static void sky(void){
- float solar=state()==TITLE?.255f+.092f*sn(stageTime*.52f):-.19f-yawCam*.84f+.068f*sn(worldZ*.00072f);
- float sx=skyX(solar);
- float rad=min(W*.167f,H*.118f)*(1+.17f*heat);
- float sy=hz+twist*(sx-cx)-rad*(.21f+.4f*heat);
- float motion=state()==TITLE?0:yawCam;
- U mid=weather(0xf5dff8,0x8380a7,0xf6f8eb,0xcccad0);
  loop(y,H){
-  float d=y/max(1,hz);
-  U col=blend(blend(skyTop,mid,ramp(-.1f,.94f,d)),skyFoot,ramp(.68f,1.025f,d));
-  int a=y*W;loop(x,W){page[a+x]=col;depth[a+x]=0;}
+  U c=blend(0x53b3d1,0xbde3cb,ramp(-.31f*hz,hz,y));
+  loop(x,W){int k=y*W+x;page[k]=c;depth[k]=0;}
  }
- if(alpine<.98f){
-  int stars=W*H>800000?560:320;
-  loop(i,stars){
-   float m=rand01(4367+i)*1.5f-.25f-motion*focus/W;
-   m-=1.5f*fl((m+.25f)/1.5f);
-   float x=m*W,y=(rand01(i+243)*.795f-.07f)*H+(x-cx)*twist;
-   if((state()==TITLE&&absf(x-cx)<W*.263f&&absf(y-H*(wide?.36f:.316f))<unit*14)||y>hz+(x-cx)*twist||x<0||x>W||sq(x-sx)+sq(y-sy)<sq(rad*1.02f))continue;
-   float s=rand01(i+7214),r=sq(s)*1.75f*inkWidth;
-   float glow=.5f+.5f*sn(1.73f*clockT+i*17.73f);
-   U ink=blend(0x3a3749,0xfff8d6,dusk*.47f);
-   if(s>.895f){
-    U gold=blend(0xfff3d3,0xffbf86,glow);
-    ball((P){x,y,.000001f},r,r,blend(gold,skyTop,alpine),blend(ink,skyTop,alpine),.56f*inkWidth);
-    if(s>.98f)line((P){x-r*2,y,.000001f},(P){x+r*2,y,.000001f},0xfffbd6,.8f,.87f*sq(glow)*(1-alpine));
-   }else dab(ri(x),ri(y),0,ink,(1-alpine)*(.22f+.52f*s));
+}
+static void nimbus(V a,float radius,float aspect,int fire,float luminous){
+ P p=project(a);if(p.z<0||p.z>1.f/(radius*1.28f))return;
+ float rx=focus*radius*p.z,ry=rx*aspect;
+ if(p.x+rx<0||p.x-rx>=W||p.y+ry<0||p.y-ry>=H||rx<1)return;
+ float iz=p.z,rz=radius*iz*iz;
+ int top=max(0,ri(p.y-ry)),bottom=min(H-1,ri(p.y+ry));
+ U c0=fire?0x55263a:0xaa9dba,c1=fire?0xe15633:0xbcbccf,c2=fire?0xff952c:0xe2dfe4,c3=fire?0xffdec0:0xf5f2f4,c4=fire?0xfff5e3:0xfffffb;
+ float light=sat(luminous);
+ U white0=blend(0xdad7e2,0xffffff,light);
+ c0=blend(c0,c2,light);c1=blend(c1,c3,light);c2=blend(c2,c4,light);
+ for(int y=top;y<=bottom;y++){
+  float b=(p.y-y)/ry;
+  float clip0=max(0,1-b*b),r=rx*root(clip0);
+  int l=max(0,ri(p.x-r)),hi=min(W-1,ri(p.x+r));
+  for(int x=l;x<=hi;x++){
+   int ix=y*W+x;
+   float u=(x-p.x)/rx;
+   float h=root(max(0,clip0-u*u));
+   float z=iz+rz*h;
+   if(depth[ix]>z)continue;
+   float d=.26f*u+.54f*b+.22f*h+.44f*luminous;
+   if(!fire)d+=.39f*b+.18f*h;
+   float s=(h*h)*rx;
+   U c=d<-.87f?c0:d<-.48f?c1:d<-.21f?c2:d<.36f?c3:c4;
+   if(!fire){
+
+    if(b<-.06f&&d<.14f)c=blend(c,white0,.40f);
+    else c=blend(c,white0,.82f);
+   }
+   if(fire){
+    float cool=ramp(-.07f,-.51f,luminous);
+    if(cool>0)c=blend(c,d<-.19f?0x3a2337:d<.14f?0x654358:0xae7173,cool);
+    if(s<1.36f*inkWidth)c=blend(0x503b46,c,.29f);
+    else if(d<-.38f&&s<rx*.22f&&((x+y*2)%7==0))c=c0;
+   }
+   depth[ix]=z;page[ix]=c|0xff000000;
   }
-  for(int i=0;i<4;i++){
-   float a=clockT*.094f+i*.307f;
-   float t=a-fl(a);
-   float x=W*(.97f-.38f*t+signedRand(fl(a)+i)*.38f)-motion*focus,y=H*(.047f+.22f*t+.13f*signedRand(i*705+82));
-   float k=sn(t*PI)*(1-alpine);
-   line((P){x,y,.000006f},(P){x+W*.148f*k,y-H*.069f*k,.000006f},pen,.69f*inkWidth,.69f*k);
-   line((P){x,y-1,.000006f},(P){x+W*.083f*k,y-H*.039f*k-1,.000006f},0xffeab3,inkWidth,k);
-  }
  }
- U sc=weather(0xff7f8b,0xd7bbc2,0xffffdd,0xff9754);
- if(sx+rad>=0&&sx-rad<W){
-  ball((P){sx,sy,.000012f},rad,rad,sc,blend(0x443140,sc,alpine),inkWidth*.91f);
-  if(dusk>.15f)ball((P){sx-rad*.156f,sy+rad*.04f,.000013f},rad*.987f,rad*.978f,blend(sc,mid,ramp(.15f,.96f,dusk)),0,0);
- }
- // Multiple folded ranges. Sky-facing edges keep the width of a pen nib.
- loop(k,3){
-  float prev=0;U land0=blend(haze,farSoil,.28f+k*.27f);
-  for(int x=0;x<W;x++){
-   float a=(x-cx)/focus+motion+worldZ*.000029f+k*9;
-   float n=noise(a*5,5.7f*k+1)+.29f*noise(a*18,k*.3f)+.09f*noise(a*65,k+11);
-   float ht=(.039f+.027f*n-.012f*k)+alpine*(.132f+.065f*n)+heat*(.032f+.046f*n);
-   float y=hz+twist*(x-cx)-ht*H;
-   U sel=blend(land0,sandLight,(.32f+.31f*n)*alpine);
-   for(int j=max(0,ri(y));j<min(H,hz+twist*(x-cx)+H*.225f);j++)paint(x,j,.00004f+.00001f*k,sel);
-   if(x)line((P){x-1,prev,.00004f+.00001f*k},(P){x,y,.00004f+.00001f*k},pen,.76f*inkWidth,(.38f+.1f*k)*(1-alpine*.86f));
-   prev=y;
+}
+
+static void clouds(void){
+ // Two cloud banks at very different radii. A cluster's fine tufts
+ // share its air current. Light wraps from high on the right.
+ loop(b,2){
+  float interval=b?.50f:.62f;
+  int i0=fl(yawCam/interval);
+  for(int i=i0-2;i<i0+3;i++){
+   U id=i*331u+b*19133;
+   float t=i*interval+.16f*signedRand(id+15)+.025f*sn(.077f*elapsed+i);
+   float dist=b?1640:2760;
+   V p=along(cam,dir(t),dist);
+   p.y+=(b?.013f:.123f)*dist+.065f*dist*rand01(id);
+   loop(j,22){
+    U w=id+j*421;
+    float u=signedRand(w+1),h=(1-u*u);
+    float r=(.014f+.058f*rand01(w+7)+h*.044f)*(b?.82f:1)*dist;
+    V a=along(p,side(dir(t)),u*.329f*dist);
+    a=along(a,dir(t),(.26f*rand01(w+5)-.12f)*dist);
+    a.y+=dist*(h*((.09f+.056f*sn(4*i))*rand01(w+3))-.053f*rand01(w+6));
+    nimbus(a,r,.87f,0,b?.05f:.44f);
+   }
   }
  }
 }
@@ -83,7 +79,7 @@ static void land(void){
  // A polar strip is interpolated across short spans. Height and paint
  // share the same samples so hatching doesn't swim over the ridges.
  float prevZ=1;
- for(float z=1.8f;z<3920;z+=.195f+z*.058f){
+ for(float z=1.8f;z<1850;z+=.195f+z*.058f){
   V mid=along(cam,look,z);
   int gap=z<20?24:z<130?14:z<520?8:5;
   float lastY=0,lum=0;
@@ -91,14 +87,27 @@ static void land(void){
   float f=focus/z;
   float vf=ramp(52,210,z);
   U base=blend(blend(soil,sandLight,vf*.76f),farSoil,fog);
-  U lee=weather(0x676979,0x105762,0x32402e,0x784c54);
-  U lit=weather(0xc7b392,0x6bcdb2,0xd7d6a6,0xf9c893);
+  U lee=weather(0x69283c,0x105762,0x32402e,0x784c54);
+  U lit=weather(0xff9c82,0x6bcdb2,0xd7d6a6,0xf9c893);
   for(int i=0;i<W+gap;i+=gap){
    V p=along(mid,axis,(i-cx)/f);
    float h=terrain(p.x,p.z);
    float alt=hz+(i-cx)*twist+(cam.y-h)*f;
    float s=bounded(3*(terrain(p.x+2.1f,p.z+.7f)-h)*.38f,-1,1);
    float l=s*(.42f+alpine*.46f)+.21f*sn(p.x*.05f+h*.2f+p.z*.009f)+.12f*sn(p.x*.014f-p.z*.025f);
+   // Cast the shelf shadow in world coordinates before interpolating
+   // samples. It conforms to the surface even when the valley dips.
+   int sector=fl(p.z/1760);
+   float loc=p.z-sector*1760-1515;
+   if(p.z>0&&loc>=0&&loc<=147){
+    float near=narrows(p.z);
+    if(near>.4f){
+     float span=margin(p.z);
+     float reach=.55f+.44f*sn(.54f*loc/21);
+     float width=span-(sector%2?-1:1)*(p.x-channel(p.z));
+     l-=.93f*ramp(.41f,.51f,near)*ramp(2*span*reach+2,2*span*reach-2,width)*ramp(0,4,loc)*ramp(147,141,loc);
+    }
+   }
    if(i){
     for(int x=i-gap;x<min(i,W);x++){
      float t=(x-i+gap)/(float)gap,y=mix(lastY,alt,t);
@@ -108,7 +117,7 @@ static void land(void){
      if(b.y>y&&y<H+.6f){
       U c=shade<0?blend(base,lee,-shade*(.48f+.47f*alpine)):blend(base,lit,shade*(.37f+.46f*alpine));
       c=blend(c,haze,.55f*veil);
-      if(alpine>.01f)c=blend(c,0xe2e6cc,alpine*.57f*ramp(75,398,z));
+      if(alpine>.01f)c=blend(c,0xd98584,alpine*.23f*ramp(140,640,z));
       int top=max(0,ri(y)),end=min(H,ri(b.y));
       float v0=1/z,dz=1/prevZ-v0;
       float dv=1/(b.y-y+.001f);
@@ -151,11 +160,11 @@ static void rubble(void){
    q.z*=1.026f;
    float weight=ramp(135,54,dist),r=radius*sc;
    int strip=sz<.77f||n>5;
-   if(alpine>.6f||strip){
-    float length=.027f+rand01(s+4)*.12f;
+   if(strip){
+    float length=.021f+rand01(s+4)*.072f;
     V tail=along(a,norm(v(ship.vx,0,ship.speed)),-length*(1+alpine*6+ship.thrust));
     P w=project(tail);w.z*=1.025f;
-    line(q,w,sz>.86f?0xffdb9d:0x282432,inkWidth*min(1.24f,.49f+r*.11f),weight*(.5f+field*.35f));
+    line(q,w,sz>.86f?0xffb88e:0x282432,inkWidth*min(1.24f,.49f+r*.11f),weight*(.5f+field*.35f));
    }else if(r>.9f&&dist<57){
     float h=max(1,.37f*r);
     float tilt=.54f*signedRand(s+341);
@@ -168,199 +177,216 @@ static void rubble(void){
   }
  }
 }
-// Aerolith ribs and signal bollards. The two sloping red faces of
-// each timing gate point into its scoring gap.
-static void post(V anchor,float w,float h,float lean,int gate,int lit){
- V a=anchor;a.y-=.14f*h;
- P p=project(a);
- if(p.z<=0||p.x<-focus*p.z*(w+absf(lean))-4||p.x>W+focus*p.z*(w+absf(lean))+4)return;
- float fog=ramp(80,gate?860:1730,1/p.z);
- float wt=min(1,focus*p.z*w*.34f)*(1-.53f*fog);
- U edge=blend(pen,farSoil,fog*.95f);
- U wall=blend(weather(0x656682,0x22465f,0x49543e,0x654d54),haze,fog*.71f);
- U skin=blend(weather(0x99a0ae,0x679495,0xa89f87,0xad8974),haze,fog*.83f);
- U bright=blend(0xffedc8,farSoil,.6f*fog);
- V offset=v(lean,h*1.14f,0);
- V b=add(a,v(w,0,0)),c=add(a,v(-w,0,0));
- V d=add(c,offset),e=add(b,offset);
- d.x+=w*.28f;e.x-=w*.29f;e.y+=w*.43f;
- V da=add(d,v(0,0,w)),ea=add(e,v(0,0,w));
- rim4(d,e,ea,da,skin,edge,wt);
- rim4(b,e,ea,add(b,v(0,0,w)),skin,edge,wt);
- rim4(c,d,da,add(c,v(0,0,w)),wall,edge,wt);
- rim4(c,b,e,d,wall,edge,wt);
- if(!gate)return;
- U trim=lit?0xff2e37:0xf2845e;
- V a0=between(c,d,.83f),a1=between(b,e,.83f);
- rim4(a0,a1,e,d,trim,edge,wt*.74f);
- V tip=add(between(a0,e,.44f),v(-gate*w*2.8f,0,-.17f));
- V p0=gate>0?a0:a1,p1=gate>0?d:e;
- fill(project(p0),project(p1),project(tip),trim);
- seam(tip,p0,edge,wt);seam(p1,tip,edge,wt);
- if(focus*p.z*w>.87f){
-  seam(between(d,e,.09f),between(d,e,.91f),bright,wt*1.13f);
-  V l0=between(c,b,.51f),l1=between(d,e,.51f);
-  seam(between(l0,l1,.17f),between(l0,l1,.77f),bright,wt*.92f);
-  for(int i=0;i<3;i++){
-   float t=.204f+i*.067f;
-   seam(between(c,d,t),between(b,e,t),i==0?trim:edge,wt*1.08f);
+static U mist(U c,float d){return blend(c,0xe7bfc0,.78f*ramp(85,1100,d));}
+static V shelf(float z,int sign,int band0){
+ float edge=wall(z,sign),weight=z<0?0:narrows(z),t=noise(z*.029f,sign*.94f);
+ float top=z<0?12+4*t:19+41*weight+10*t+8*sn(.01f*z+sign)+5*noise(z*.051f,sign);
+ float b[]={-6,4+t*2,top*.66f,top*.86f,top,top+8,top+27};
+ float x[]={.2f,0,6+4*t,5+3*t,9+3*t,37,97};
+ return v(edge+sign*x[band0],terrain(edge,z)+b[band0],z);
+}
+static void bluff(int i,int s){
+ float z=i*16.f;
+ U key=i*9121u+s*11331u;
+ float x=wall(z,s);
+ V diff=sub(v(x,0,z),cam);
+ float d=dot(diff,look);
+ if(d< -68||absf(dot(diff,axis))>d*cx/focus+132)return;
+ U ink=mist(0x381f33,d);
+ V a=shelf(z,s,0),b=shelf(z+16,s,0);
+ float ridge=(b.x-a.x)*s;
+ U face=s>0?0x732f46:0xaf5459;
+ int tone0=(int)(signedRand(key)*10+ridge*1.45f);
+ for(int k=1;k<=6;k++){
+  V c=shelf(z+16,s,k),e=shelf(z,s,k);
+  U col=mist(tint(k==1?0x572039:k==3?0x642636:k>=5?0xa9656f:face,tone0+(k==4?15:0)),d);
+  quad(a,b,c,e,col);
+  if(k==2||k==4){
+   seam(a,e,ink,.79f);
+   if(d<350){
+    loop(j,6){
+     float f=.05f+.147f*j+rand01(key+j)*.096f;
+     V m=between(a,b,f),n=between(e,c,f);
+     float h=.16f+.78f*rand01(key+j*41);
+     V h0=between(m,n,h),l=between(m,n,.02f);
+     V r=between(b,c,.08f);
+     quad(l,h0,between(h0,r,.013f),between(l,r,.19f),j%3?blend(col,ink,.39f):tint(col,18));
+     seam(m,h0,ink,.44f+rand01(key+j+4)*.43f);
+    }
+   }
   }
-  seam(between(c,d,.795f),between(b,e,.795f),edge,wt);
+  if(k==1||k==3||k==4)seam(e,c,ink,.83f);
+  if(k==1){
+   V t=ground(x-s*min(32,6+rand01(key)*22),z);
+   t.y+=.12f;
+   V o=ground(x-s*.37f,z+16);o.y+=.25f;
+   V q=ground(x-s*.31f,z);q.y+=.25f;
+   quad(q,o,t,t,mist(0x64253d,d));
+  }
+  a=e;b=c;
  }
 }
-static void arches(int s,float z){
- float x=(198+138*rand01(fl(z)))*s;
- V a=ground(x,z);
- float h=a.y+89;
- for(int i=-3;i<=3;i++){
-  float len=75;
-  float zi=z+len*i;
-  V last={0},top={0};
-  for(int j=0;j<=16;j++){
-   float ang=PI*j/16;
-   V p=v(x,h-54+44*sn(ang),zi-cs(ang)*34);
-   V q=v(x,h,p.z);
-   if(j){
-    quad(last,p,q,top,blend(farSoil,soil,.28f));seam(last,p,pen,.68f);seam(q,top,pen,.72f);
-   }
-   top=q;last=p;
+static void spine(V o,V end,float base,float tip,U id,float d,int weak){
+ V spine=sub(end,o),e=norm(spine);
+ V u=norm(cross(e,v(.15f,0,1))),w=cross(e,u);
+ V light=norm(v(.62f,.67f,-.35f));
+ U ink=mist(0x241c2a,d);
+ int n=d>420?6:9;
+ float offset=rand01(id)*TAU;
+ V last[10];
+ int rows=d>380?2:4;
+ for(int j=0;j<=rows;j++){
+  float f=j==0?0:j==rows?1:j==1?.13f:j==2?.53f:.87f;
+  V mid=between(o,end,f);
+  float r=mix(base,tip,f)*(j==0?1.15f:j==3?.91f:1);
+  V ring[10];
+  loop(k,n){
+   float t=offset+k*TAU/n;
+   V v0=add(mul(u,cs(t)),mul(w,sn(t)));
+   float rad=r*(1+signedRand(id+k*117+j)*.106f);
+   float chip=signedRand(id+23*k+j*3)*min(base*.38f,len(spine)*.066f);
+   ring[k]=along(along(mid,v0,rad),e,chip);
   }
-  V b=ground(x,zi+37.5f);
-  if(h>b.y)post(b,4.2f,h-b.y,0,0,0);
+  ring[n]=ring[0];
+  if(j)loop(k,n){
+   V a=last[k],b=last[k+1],c=ring[k+1],q=ring[k];
+   V normal=norm(cross(sub(b,a),sub(q,a)));
+   float lit=dot(normal,light);
+   U dye=lit<-.41f?0x938491:lit<-.22f?0xbbaebb:lit<.10f?0xded8da:lit<.72f?0xece8e5:0xfff8eb;
+   if(j==1&&k%4==1)dye=0x352539;
+   if(weak)dye=blend(dye,0xb56169,.31f);
+   U col=mist(dye,d);
+   quad(a,b,c,q,col);
+   float side0=dot(normal,norm(sub(cam,a)));
+   if(absf(side0)<.47f||lit<-.47f)seam(a,q,ink,.93f);
+   if(j==rows){
+    quad(q,c,end,end,mist(0xfef2e3,d));
+    seam(q,c,ink,.93f);
+   }
+   if(d<310&&side0>-.32f){
+    if(j==2&&k%3==0&&id%3&&base>3){
+     // A chipped-out wedge with a chipped rim and ink on the undercut.
+     V tip=between(a,q,.48f),edge=between(b,c,.45f);
+     V bottom=between(a,q,.29f),point=between(b,c,.4f);
+     quad(tip,edge,point,bottom,mist(0x291e2b,d));
+     seam(tip,edge,ink,.97f);
+     seam(tip,bottom,ink,.84f);
+     V crack=between(tip,between(b,c,.66f),.41f);
+     seam(tip,crack,ink,.63f);
+     seam(crack,between(crack,q,.27f),ink,.47f);
+    }
+    U l=id+11*k+147*j;
+    if(rand01(l)<.42f||j==1){
+     V m=between(a,b,.39f),h=between(q,c,.26f);
+     V toe=between(m,h,.24f+rand01(l+4)*.5f);
+     V knee=between(b,toe,.60f);
+     seam(m,knee,ink,.61f);seam(knee,toe,ink,.49f);
+     if(j==1)quad(a,between(a,b,.65f),knee,between(a,q,.21f),ink);
+     if(d<109)loop(k,4){
+      V stem=between(a,b,.1f+k*.065f);
+      seam(stem,between(stem,knee,.21f+rand01(l+8*k)*.38f),ink,.39f);
+     }
+    }
+   }
+  }
+  loop(k,n+1)last[k]=ring[k];
+ }
+}
+static void tower(Spire s,U key){
+ V a=ground(s.x,s.z),b=add(a,v(s.tilt*s.h,s.h,0));
+ V diff=sub(a,cam);float d=dot(diff,look);
+ if(d< -s.r*1.2f||absf(dot(diff,axis))>d*cx/focus+s.h*.61f+s.r*1.32f)return;
+ // Tapered shadow, reprojected on the rippling shale.
+ if(d<380){
+  V v0=a;
+  float span=min(s.h*.83f,67);
+  loop(i,6){
+   float t=(i+1)/6.f;
+   V v1=ground(a.x+span*t*(s.tilt-.93f),a.z+span*t*.36f);
+   V p[4];
+   loop(j,4){
+    V o=j==0||j==3?v0:v1;
+    p[j]=ground(o.x,o.z+(j<2?-1:1)*s.r*(1.15f-.58f*t));p[j].y+=.14f;
+   }
+   quad(p[0],p[1],p[2],p[3],mist(0x61263d,d));
+   seam(p[0],p[1],mist(0x321e2d,d),.95f);
+   if(d<180){
+    loop(l,4){
+     float f=rand01(key+43*l+i);
+     V n=between(p[3],p[2],f);
+     V o=ground(n.x-.23f,n.z+rand01(key+l)*1.67f);o.y+=.16f;
+     quad(n,between(p[3],p[2],sat(f+.27f)),o,o,0x52233a);
+     seam(n,o,0x301c2b,.79f);
+    }
+   }
+   v0=v1;
+  }
+ }
+ a.y-=1.8f;
+ spine(a,b,s.r,s.r*(s.fragile?.46f:.39f),key,d,s.fragile);
+ if(s.fragile)return;
+ loop(j,2){
+  U k=key+17+j*93;
+  if(rand01(k)<.18f)continue;
+  V o=between(a,b,.33f+.26f*rand01(k+4)+.2f*j);
+  float sign=(j==0?1:-1)*(s.tilt>0?1:-1);
+  V e=add(o,mul(v((.15f+.17f*rand01(k+8))*sign,.12f+.15f*rand01(k+5),.14f*signedRand(k+2)),s.h));
+  spine(o,e,.325f*s.r,.142f*s.r,k,d,0);
+ }
+ if(d<190)loop(j,5){
+  V o=along(a,dir(j*1.73f+key%13),s.r*.95f);
+  spine(o,add(o,v(.86f,1.8f+s.r*(.32f+rand01(key+j)*.38f),0)),s.r*.37f,.84f,key+j,d,0);
  }
 }
 static void course(void){
- int title=state()==TITLE;
- int seedZ=fl(cam.z/108);
- for(int i=seedZ-10;i<=seedZ+13;i++){
-  loop(j,2){
-   int s=j?1:-1;U m=i*117+j*33;
-   float x=s*(129+rand01(m+7)*210);
-   float z=i*108+rand01(m+10)*71;
-   V p=ground(x,z);
-   if(dot(sub(p,cam),look)<140||rand01(m+8)<.795f)continue;
-   float h=(23+rand01(m+9)*85)*(title?.63f:1);
-   post(p,h*.052f,h,h*(.31f*signedRand(m+5)),0,0);
+ int low0=fl(cam.z/16);
+ for(int i=low0-15;i<low0+69;i++){
+  bluff(i,-1);bluff(i,1);
+ }
+ // An overhanging shelf cut by the river. Its floor is high
+ // above flying height. Entry and exit have unequal profiles.
+ if(cam.z>=0)for(int j=fl(cam.z/1760);j<=fl(cam.z/1760)+1;j++){
+  float start=j*1760+1515;
+  if(start-cam.z>1080||start-cam.z< -202)continue;
+  int sign=j%2?-1:1;
+  loop(k,7){
+   float z=start+k*21;
+   if(narrows(z)<.48f)continue;
+   V l=shelf(z,sign,2),r=shelf(z,-sign,2);
+   V a=shelf(z+21,sign,2),b=shelf(z+21,-sign,2);
+   float reach=.55f+.44f*sn(k*.54f);
+   V tip=between(l,r,reach),tip2=between(a,b,.55f+.44f*sn((k+1)*.54f));
+   V edge=along(tip,up,7+3*sn(z*.11f)),edge2=along(tip2,up,7+3*sn((z+21)*.11f));
+   edge.z-=4;edge2.z-=4;
+   U ink=mist(0x321d32,z-cam.z);
+   quad(l,tip,tip2,a,mist(k%3?0x502438:0x4a253b,z-cam.z));
+   quad(tip,edge,edge2,tip2,mist(0x954054,z-cam.z));
+   V crown=along(l,up,12);
+   quad(l,tip,edge,crown,mist(0x813046,z-cam.z));
+   loop(j0,17){
+    V toe=between(l,tip,j0/17.f),head=between(crown,edge,j0/17.f);
+    seam(toe,between(toe,head,.12f+.83f*rand01(k*56+j0)),ink,.93f);
+   }
+   seam(tip,tip2,ink,1.29f);seam(tip,edge,ink,.91f);seam(l,tip,ink,.85f);
+   if(k%3==0)spine(between(l,tip,.64f),along(between(l,tip,.69f),up,-8),3,1.1f,31+k,z-cam.z,0);
   }
  }
- if(!title&&worldZ>80&&worldZ<2560){
-  arches(1,1940);
- }
- if(title)return;
- for(int i=max(0,ship.next-1);i<min(ship.next+3,NG);i++){
-  int goal=i==NG-1;
-  float x=gateX(i),z=gateZ(i),w=span(i);
-  if(z<cam.z+2||z>cam.z+1010)continue;
-  for(int s=-1;s<=1;s+=2){
-   V a=ground(x+s*w,z);
-   post(a,goal?4.3f:2.05f,goal?32:17.2f,goal?0:2.9f*s,s,i==ship.next);
-   if(z-cam.z<330){
-    for(int l=0;l<4;l++){
-     float tx=x+s*(w+2-l*.81f);
-     V p=ground(tx,z-14-14*l);
-     post(p,.41f,1.56f,.25f*s,s,1);
-    }
-   }
-  }
-  if(goal){
-   float y=terrain(x,z)+26;
-   for(int k=0;k<24;k++)loop(j,2){
-    V p=v(x-w+k*w/12,y+j*4,z);
-    quad(p,add(p,v(w/12,0,0)),add(p,v(w/12,4,0)),add(p,v(0,4,0)),(k+j)%2?pen:0xffefda);
-   }
+ // Pillars emerging from the flanks, beyond the collision surface.
+ for(int i=fl(cam.z/73)-3;i<fl(cam.z/73)+15;i++){
+  U id=i*113u+19;
+  int s=i%2?-1:1;
+  float z=i*73+signedRand(id)*26;
+  float h=z<0?26+rand01(id+2)*41:30+rand01(id+2)*89;
+  if(z>0&&narrows(z)>.77f&&rand01(id+84)<.15f){
+   V a=ground(wall(z,-1)-23,z),b=ground(wall(z,1)+20,z);
+   V m=between(a,b,.27f+.48f*rand01(id));m.y+=32+rand01(id)*22;m.z+=17;
+   spine(a,m,16,8,id,absf(z-cam.z),0);spine(b,between(m,a,.08f),12,9,id+56,absf(z-cam.z),0);
+  }else{
+   float radius=6+rand01(id+6)*9;
+   float setback=z<0?3:radius*1.13f+6;
+   tower((Spire){wall(z,s)+s*setback,z,radius,h,-s*(.09f+rand01(id+12)*.33f),0,0},id);
   }
  }
-}
-// Billows are lit in volume. Depth sorting the individual lobes gives
-// scalloped silhouettes without an outline around every adjoining sphere.
-static void nimbus(V a,float radius,float aspect,int fire,float luminous){
- P p=project(a);if(p.z<0||p.z>1.f/(radius*1.28f))return;
- float rx=focus*radius*p.z,ry=rx*aspect;
- if(p.x+rx<0||p.x-rx>=W||p.y+ry<0||p.y-ry>=H||rx<1)return;
- float iz=p.z,rz=radius*iz*iz;
- int top=max(0,ri(p.y-ry)),bottom=min(H-1,ri(p.y+ry));
- U c0=fire?0x94504a:0xadb8a1,c1=fire?0xd67243:0xcfdac8,c2=fire?0xffb465:0xe8ecdb,c3=fire?0xffdec0:0xf8f9ec,c4=fire?0xfff5e3:0xfffffb;
- float light=sat(luminous);
- U white0=blend(0xecf0dd,0xffffff,light);
- c0=blend(c0,c2,light);c1=blend(c1,c3,light);c2=blend(c2,c4,light);
- for(int y=top;y<=bottom;y++){
-  float b=(p.y-y)/ry;
-  float clip0=max(0,1-b*b),r=rx*root(clip0);
-  int l=max(0,ri(p.x-r)),hi=min(W-1,ri(p.x+r));
-  for(int x=l;x<=hi;x++){
-   int ix=y*W+x;
-   float u=(x-p.x)/rx;
-   float h=root(max(0,clip0-u*u));
-   float z=iz+rz*h;
-   if(depth[ix]>z)continue;
-   float d=.26f*u+.54f*b+.22f*h+.44f*luminous;
-   if(!fire)d+=.39f*b+.18f*h;
-   float s=(h*h)*rx;
-   U c=d<-.87f?c0:d<-.48f?c1:d<-.21f?c2:d<.36f?c3:c4;
-   if(!fire){
-
-    if(b<-.06f&&d<.14f)c=blend(c,white0,.40f);
-    else c=blend(c,white0,.82f);
-   }
-   if(fire){
-    if(s<1.36f*inkWidth)c=blend(0x503b46,c,.29f);
-    else if(d<-.38f&&s<rx*.22f&&((x+y*2)%7==0))c=c0;
-   }
-   depth[ix]=z;page[ix]=c|0xff000000;
-  }
- }
-}
-static void clouds(void){
- if(alpine>.002f){
-  for(int k=0;k<3;k++){
-   float distance=1660-k*543;
-   float stride=k==0?410:k==1?284:165;
-   int first=fl(cam.z/stride);
-   for(int i=first-6;i<first+11;i++)for(int side0=-1;side0<=1;side0+=2){
-    U key=131*i+side0*763u+k*83219;
-    float x=(distance*.53f+signedRand(key+3)*stride*.54f)*side0;
-    float z=(i+rand01(key+7))*stride;
-    if(k==0&&i>=first+3)x*=.53f;
-    float top=k==0?300:k==1?92:20;
-    if(rand01(key+819)<(k==1?.49f:.22f))continue;
-    float h=top+stride*(signedRand(key+8)*.26f)-(1-alpine)*500;
-    V o=v(x,h,z);
-    if(dot(look,sub(o,cam))<stride*.65f)continue;
-    float l=k==0?.84f:k==1?.5f:.12f;
-    for(int j=0;j<11;j++){
-     U id=key+1311*j;
-     float q=j/10.f;
-     float r=(.071f+.068f*rand01(id+1)+.084f*sn(PI*q))*stride;
-     V p=add(o,v((q-.5f)*stride*1.23f,stride*(sn(q*PI)*.082f+.039f*signedRand(id-1)),stride*.25f*signedRand(id+2)));
-     nimbus(p,r,.76f,0,l);
-     if(k>0)nimbus(add(p,v(r*.8f,-r*.32f,r*.21f)),r*.59f,.84f,0,l+.1f);
-    }
-   }
-  }
- }
- if(heat>.04f){
-  // Eruptions well beyond the timing pylons.
-  int b=fl(cam.z/318);
-  for(int i=b;i<=b+5;i++){
-   int side0=i%2?1:-1;
-   V p=ground((201+rand01(i)*106)*side0,i*318.f);
-   float time=clockT*.137f+i*.418f;
-   time-=fl(time);
-   float h=ramp(.0f,.42f,time)*ramp(.99f,.63f,time)*heat;
-   if(h<.01f||i%2==0)continue;
-   p.y+=h*95;
-   for(int j=0;j<19;j++){
-    float ang=TAU*j/19;
-    float r=h*(61+6*sn(j*1.3f+i));
-    nimbus(add(p,v(cs(ang)*r,sn(ang)*r,0)),h*(21+rand01(j)*12),1.19f,1,-.51f);
-   }
-   for(int s=-1;s<=1;s+=2)for(int j=0;j<=12;j++){
-    float q=j/12.f;
-    V d=add(p,v(h*(94+48*rand01(i*s))*s*q,h*(-50+66*sn((1.25f+.36f*s)*q)-q*q*(37+18*s)+signedRand(j*s+31)*6),-43+q*10));
-    nimbus(d,h*(23-14*q+signedRand(j)*6),.82f,1,1.37f-q);
-    if(j>4)nimbus(add(d,v(0,q*45,3)),h*6,.83f,1,.38f);
-   }
-   for(int j=0;j<=9;j++)nimbus(add(p,v(signedRand(i*94+j)*19,h*(-33-j*10),-15)),h*(33+signedRand(j)*12),1,1,.68f);
-  }
- }
+ int row=fl((cam.z-516)/187);
+ for(int i=max(0,(row-1)*3);i<(row+7)*3;i++)if(!shattered(i))tower(spike(i),hash(i*757+74));
 }

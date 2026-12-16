@@ -46,34 +46,81 @@ static void bearing(V to,const char*what,int isWorm,float size){
  put(what);put("    ");num((int)len(to));put(" M");
  if(a>.066f)put(a>.82f?"   >>":"   >");
 }
-// A short bearing line, visible only during a drag. Leave the desert
-// clear at rest and keep the active bearing above the player's thumb.
-static float thumbY(void){
- float u=min(W,H)/360.f;
- return bounded(stickY+min(0,padY)*padRadius()-61*u,.38f*H,H-65*u);
+// All marks are white at display resolution, including the charging arc.
+// Coverage is evaluated at pixel centres to retain fine edges on mobile.
+static void whiteMark(int i,int j,float coverage){
+ U *dst=&page[j*W+i];*dst=blend(*dst,0xffffff,sat(coverage));
+}
+static void thumbRing(float x,float y,float r,float weight,float opacity,float sweep){
+ if(opacity<.004f||r<=0||sweep<=0)return;
+ float reach=r+weight*.5f+1;
+ int x0=max(0,fl(x-reach)),x1=min(W-1,x+reach),y0=max(0,fl(y-reach)),y1=min(H-1,y+reach);
+ float bound=cs(PI*sweep);
+ for(int j=y0;j<=y1;j++)for(int i=x0;i<=x1;i++){
+  float a=i+.5f-x,b=j+.5f-y,d=root(a*a+b*b);
+  float cover=weight*.5f+.5f-absf(d-r);
+  if(cover<=0)continue;
+  if(sweep<1)cover=min(cover,.5f-b-bound*d);
+  if(cover>0)whiteMark(i,j,sat(cover)*opacity);
+ }
+}
+static void thumbLine(float x,float y,float a,float b,float w,float opacity){
+ float r=w*.5f;
+ int x0=max(0,fl(x+min(0,a)-r-1)),x1=min(W-1,x+max(0,a)+r+1);
+ int y0=max(0,fl(y+min(0,b)-r-1)),y1=min(H-1,y+max(0,b)+r+1);
+ float inv=1/max(.0001f,a*a+b*b);
+ for(int j=y0;j<=y1;j++)for(int i=x0;i<=x1;i++){
+  float dx=i+.5f-x,dy=j+.5f-y,t=sat((dx*a+dy*b)*inv);
+  float c=r+.5f-root(sq(dx-t*a)+sq(dy-t*b));
+  if(c>0)whiteMark(i,j,sat(c)*opacity);
+ }
+}
+static void thumbArrow(float x,float y,float dx,float dy,float u,float active,float alpha){
+ float len=(9.1f+1.4f*active)*u,half=(10+1.45f*active)*u;
+ float w=(2.7f+.72f*active)*u;
+ for(int s=-1;s<=1;s+=2)
+  thumbLine(x,y,-dx*len+dy*half*s,-dy*len+dx*half*s,w,alpha);
 }
 static void thumbstick(void){
- if(!touch||!pressed||mode!=PLAY||noHud||dying>0)return;
- float u=min(W,H)/360.f,span=32*u;
- float x=bounded(stickX,span+15*u,W-span-15*u),y=thumbY();
- float bead=x+span*padX;
- U dark=0x342319,light=0xfff5d9;
- float alpha=ramp(0,.105f,absf(padX)+absf(padY));
- if(alpha<=0)return;
- // Two tapered edges keep the same fine line visible in both light and shade.
- for(int j=max(0,y-6*u);j<min(H,y+7*u);j++)for(int i=max(0,x-span-7*u);i<min(W,x+span+7*u);i++){
-  float dx=(i-x)/u,dy=(j-y)/u,offset=(i-bead)/u;
-  float t=ramp(33,22,absf(dx)),r=root(sq(offset)+sq(dy));
-  float rail=ramp(1.02f,.12f,absf(dy));
-  float dip=ramp(1.62f,.52f,absf(dy-.52f));
-  U c=page[j*W+i];
-  c=blend(c,dark,t*dip*.56f*alpha);
-  c=blend(c,light,t*rail*.87f*alpha);
-  float rim=ramp(5.18f,3.86f,r),cap=ramp(4.12f,3.24f,r);
-  U bone=blend(light,held?0xffbe65:0xd5b98f,.44f*ramp(-2,3,dy+.23f*offset));
-  if(held)bone=blend(bone,0xffd086,.75f*charge);
-  c=blend(c,dark,.84f*rim*alpha);
-  page[j*W+i]=blend(c,bone,cap*alpha);
+ if(!touch||webTurns||mode!=PLAY||noHud||dying>0||scene.type)return;
+ float u=min(min(W,H)/360.f,H/548.f);
+ float x=CX,y=H-min(H*.226f,141*u);
+ float t=gesture.clock;
+ int demo=!gesture.user&&!pressed&&t<5.4f&&!rideScene();
+ float dx=gesture.x,dy=gesture.y;
+ if(rideScene()&&!pressed){dx=dy=0;}
+ float hold=gesture.press;
+ float k=demo?1-ramp(4.87f,5.4f,t):hold;
+ float alpha=(.74f+.26f*k)*(reduced?1:ramp(.06f,.36f,elapsed));
+ float b=sat(dy);
+ if(reduced&&demo){dx=dy=0;hold=0;}
+ float bx=x+dx*56*u,by=y+dy*46*u;
+ float r=(18+3*hold)*u;
+ float ring=gesture.ring;
+ if((reduced&&demo)||(rideScene()&&!pressed))ring=0;
+ // Keep the horizontal pair alongside the indicator when diving so
+ // steering still reads as available while the worm is underground.
+ float row=y+max(0,dy)*46*u;
+ for(int s=-1;s<=1;s+=2){
+  float act=sat(s*gesture.x);
+  float edge=(89+(reduced?0:act*7))*u;
+  thumbArrow(x+s*edge,row,s,0,u,act,alpha*(.88f+.12f*act-.39f*sat(-s*gesture.x)));
+ }
+ thumbArrow(x+dx*56*u,y+(80+(reduced?0:7*b))*u,0,1,u,b,alpha*(.87f+.13f*b));
+ // Fine guide and hollow origin remain behind a moving thumb.
+ float dist=root(sq(bx-x)+sq(by-y));
+ float move=ramp(3*u,36*u,dist);
+ if(move>0){
+  thumbLine(x,y,bx-x,by-y,2.5f*u,move*.44f*alpha);
+  thumbRing(x,y,6*u,1.85f*u,move*.73f*alpha,1);
+ }
+ thumbRing(bx,by,r,2.25f*u,alpha*(1-.58f*ring),1);
+ thumbRing(bx,by,r,3.6f*u,alpha,ring);
+ float core=(10.4f+2*hold+2.7f*ring)*u;
+ thumbRing(bx,by,core*.5f,core,alpha,1);
+ if(gesture.release>0&&!reduced){
+  float f=1-gesture.release/.43f;
+  thumbRing(x+gesture.originX*56*u,y+gesture.originY*46*u,(21+21*ease(f))*u,2.6f*u,.8f*(1-f),1);
  }
 }
 #include "tracker.h"
@@ -109,8 +156,10 @@ static void hud(void){
   float x=wide?.24f*W:CX;
   float y=wide?.14f*H:.127f*H;
   float tracking=(wide?.0094f:.0188f)*W;
-  float px=W*(wide?min(.083f,.162f*H/W):min(.149f,.132f*H/W));
+  float px=titleHeight();
   label(x,y,px,tracking,"ARRAKIS",1,1,1,lead);
+  float cap=min(uiSize()*10.8f,H*.021f);
+  label(x,editionY(),cap,cap*.37f,"INK",0,1,.87f,lead);
   primaryText();
   return;
  }
@@ -203,15 +252,12 @@ static void hud(void){
   return;
  }
  thumbstick();
- float bottom=touch&&!wide?H*.891f:H-42*u;
- if(touch&&pressed){
-  if(!diving||learned)return;
-  bottom=thumbY()-min(W,H)*.061f;
- }
+ if(touch)return;
+ float bottom=H-42*u;
  U help=ink(5,CX,bottom,283*u);
  if(diving)label(CX,bottom,small,2.12f*u,charge>.95f?"RELEASE TO BREACH":"DIVING",0,1,1,help);
- else if(elapsed<4.1f&&(!touch||!learned))label(CX,bottom,small,1.69f*u,touch?"SLIDE TO STEER":"A D   STEER      W S   SPEED",0,1,ramp(4.1f,3.4f,elapsed),help);
- else if(!learned&&elapsed<13)label(CX,bottom,small,1.39f*u,touch?"PULL DOWN TO DIVE":"HOLD SPACE TO DIVE   /   RELEASE TO BREACH",0,1,ramp(5.5f,6.1f,elapsed)*ramp(13,12.4f,elapsed),help);
+ else if(elapsed<4.1f)label(CX,bottom,small,1.69f*u,"A D   STEER      W S   SPEED",0,1,ramp(4.1f,3.4f,elapsed),help);
+ else if(!learned&&elapsed<13)label(CX,bottom,small,1.39f*u,"HOLD SPACE TO DIVE   /   RELEASE TO BREACH",0,1,ramp(5.5f,6.1f,elapsed)*ramp(13,12.4f,elapsed),help);
 }
 
 void studioLabels(void){studioFace=1;}

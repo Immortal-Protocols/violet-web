@@ -1,10 +1,10 @@
 static float bankedTime;
 static int wasKey,jolt;
 static void render(void){
- camera();season();sky();land();clouds();rubble();stones();course();racers();dial();
+ camera();sky();clouds();land();rubble();stones();course();racers();dial();
 }
 void boot(int touch,int reduce){
- mobile=touch;calm=reduce;waves();grid(1);mode=TITLE;file.tag=0x53554e31;
+ mobile=touch;calm=reduce;waves();alphabet();grid(1);mode=TITLE;file.tag=0x53554e32;
 }
 void studioMode(int value){studio=value;}
 void control(int value){mobile=value;}
@@ -83,12 +83,13 @@ U *pixels(void){
 void *storage(void){return &file;}
 int bytes(void){return sizeof(file);}
 void restore(void){
- if(file.tag!=0x53554e31||file.record<0||file.record>990||file.sound<0||file.sound>1){
-  file.tag=0x53554e31;file.record=0;file.sound=0;
+ if(file.tag==0x53554e31){file.tag=0x53554e32;file.record=0;}
+ if(file.tag!=0x53554e32||!(file.record>=0&&file.record<=1e8f)||file.sound<0||file.sound>1){
+  file.tag=0x53554e32;file.record=0;file.sound=0;
  }
  mute=file.sound;
 }
 float status(int i){
- float a[]={mode,mute,ship.p.x,ship.p.z,ship.speed,place,raceTime,ship.energy,ship.steer,ship.thrust,ship.passes,ship.next,file.record,eventId,jolt,ship.done,stick,pull,slip,elapsed,ship.bank,ship.bump,ship.combo,stageTime,keys};
+ float a[]={mode,mute,ship.p.x,ship.p.z,ship.speed,peak,raceTime,ship.broken,ship.steer,ship.thrust,ship.passes,smashes,file.record,eventId,jolt,ship.done,stick,pull,slip,elapsed,ship.bank,ship.bump,ship.scrape,stageTime,keys};
  return (U)i<COUNT(a)?a[i]:0;
 }

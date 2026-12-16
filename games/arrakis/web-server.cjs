@@ -113,7 +113,7 @@ function page(s,warm){
  }else if(shot){
   tap='next';rows=[[['next','Continue']]];
  }else{
-  rows=[[['left','Left'],['hunt','Hunt'],['right','Right']],[['go','Ahead'],['dive',s.below?'Breach':'Dive'],['view','View']],[['sky','Change sky'],['reset','Restart']]];
+  rows=[[['left','Left'],['hunt','Hunt'],['right','Right']],[['go','Ahead'],['dive',s.below?'Breach':'Dive']],[['sky','Change sky'],['reset','Restart']]];
  }
  // A narrow divider loads each upcoming image into Ladybird's decoded
  // image cache. Unlike browsers with a preload API, it loads only img tags.

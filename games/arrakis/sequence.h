@@ -6,7 +6,7 @@ static Joint basis(V p,V normal,float size){
  return (Joint){p,n,u,cross(n,u),size};
 }
 static void ringSkin(Joint j,int i,int count,int fine,float taper){
- static V previous[98];V row[98];
+ brush=(i/4)&1?BAND_A:BAND_B;static V previous[98];V row[98];
  float fold=i%3==0?1:i%3==1?.964f:1.014f;
  for(int k=0;k<=count;k++){
   float a=k*TAU/count,r=1+ruffle(a)+.013f*(rand01(k%count+37*i)-.5f);
@@ -148,7 +148,7 @@ static void sequenceFrame(void){
  camera(p,a,focal,H*(.516f+settle)-focal*angle0);
  bow=origin;radius=basinRadius=R;collapse=ramp(.04f,.29f,t)*ramp(.996f,.71f,t);
  direction=facing;dig=churn=0;
- landscape();horizon(0);stoneFields();
+ landscape();horizon(0);brush=RUBBLE;stoneFields();brush=0;
  V shade=along(origin,sun,-R*.65f*k);
  shadow(shade,R*1.61f,R*2.24f,arc(sun.x,sun.z),.62f*collapse);
  cast();

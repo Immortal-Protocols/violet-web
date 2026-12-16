@@ -1,12 +1,14 @@
 // A full solar day. The clock advances during the hunt and rests in menus.
 // The cut across the sun and the penumbra on the moon have separate orbits.
-static float solarTime,skyTurn,night,dusk,solar,lunar,atten,az,alt;
+static float solarTime,skyTurn,night,amber,dusk,solar,lunar,atten,az,alt;
 static int phaseOfDay;
 static const char *skyName[]={"DAYLIGHT","SOLAR ECLIPSE","SUNSET","NIGHT","LUNAR ECLIPSE","DAWN"};
 static float clockPhase(float t){return t-184*fl(t/184);}
 static void illumination(int cover){
  float t=cover?0:solarTime;
  solar=ramp(11,1.3f,absf(t-33));lunar=ramp(15,3,absf(t-123));
+ // Full amber across NIGHT and LUNAR ECLIPSE. Always pale on the cover.
+ amber=ramp(58,84,t)*ramp(181,160,t);
  night=ramp(69,89,t)*ramp(172,150,t);
  dusk=ramp(46,72,t)*ramp(90,77,t)+ramp(148,167,t)*ramp(184,167,t);
  atten=max(night,solar*.91f);
@@ -15,24 +17,28 @@ static void illumination(int cover){
  alt=night>.5f?.188f*ramp(76,96,t)*ramp(163,147,t):.174f*ramp(82,49,t)+.174f*ramp(158,182,t);
  horizonColor=blend(0xebb585,0xe67e48,dusk);
  horizonColor=blend(horizonColor,0x524153,solar);
- horizonColor=blend(horizonColor,blend(0x565369,0x774035,lunar),night);
+ horizonColor=blend(horizonColor,blend(0xc4551c,0x774035,lunar),night);
 }
+// Solar eclipse darkens the pale desert too, so brightness alone is
+// insufficient. Transports fly exclusively in the fully amber interval.
+static int amberNight(void){return solarTime>=84&&solarTime<160;}
+static void checkSky(void);
 static void nextSky(float yaw){
  static const float marks[]={4,32,67,95,122,166};
  int p=(phaseOfDay+1)%6;solarTime=marks[p];skyTurn=0;illumination(0);
- skyTurn=angle(yaw-az-.26f);illumination(0);
+ skyTurn=angle(yaw-az-.26f);illumination(0);checkSky();
 }
 // Material response under the moving light. Preserve reflected colour in the
-// highlights, cool the lee slopes, and keep the scotopic floor above black.
+// highlights, warm the lee slopes, and keep the scotopic floor above black.
 static inline V relight(V day){
  float l=(day.x*.44f+day.y*.44f+day.z*.12f)/255;
  V gold=mul(day,1-dusk*.15f);gold.y*=1-.21f*dusk;gold.z*=1-.38f*dusk;
  if(atten<=.0001f)return gold;
  float lit=l*l;
- V moon=v(7+53*l+77*lit,9+73*l+81*lit,17+108*l+68*lit);
+ V moon=v(14+114*l+116*lit,6+27*l+82*lit,9+6*l+26*lit);
  V iron=v(10+119*l+35*lit,9+54*l+32*lit,17+54*l+19*lit);
- V blue=between(moon,iron,.52f*lunar+.29f*solar);
- return between(gold,blue,atten);
+ V reflected=between(moon,iron,.52f*lunar+.29f*solar);
+ return between(gold,reflected,atten);
 }
 static U worldLight(U c){
  if(atten+dusk<.0001f)return c|0xff000000;
@@ -113,7 +119,7 @@ static void sky(void){
   top=between(top,v(91,39,49),dusk);
   bottom=between(bottom,v(255,150,67),dusk);
   top=between(top,v(17,11,26),solar);bottom=between(bottom,v(108,56,47),solar);
-  top=between(top,v(5,10,26),night);bottom=between(bottom,between(v(62,67,96),v(94,43,49),lunar),night);
+  top=between(top,v(69,19,12),night);bottom=between(bottom,between(v(220,97,19),v(94,43,49),lunar),night);
   V far=relight(between(pigment(0xbd7957),pigment(0xfad7a3),.45f*light));
   V mid=relight(between(pigment(0x945539),pigment(0xeaba85),.42f*light));
   for(int y=0;y<end;y++){

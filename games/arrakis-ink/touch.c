@@ -15,6 +15,23 @@ static void touchMenuItem(int id){
  Region a=menuArea(id);assert(a.w>0);
  touchSample(1,a.x,SAFE+a.y);touchSample(3,a.x,SAFE+a.y);
 }
+// The glyph moves, but no demonstration step can steer or dive the worm.
+static void testGuide(void){
+ begin(1);ticks(68);assert(gesture.x<-.88f&&!held&&finger==0);
+ pauseGame();float ts=gesture.clock;advance(.08f);assert(gesture.clock==ts);
+ menuAction(PRIMARY);loop(i,136)updateGesture(step);assert(gesture.x>.85f&&!held&&finger==0);
+ loop(i,208)updateGesture(step);assert(gesture.y>.89f&&!diving&&grip==0&&finger==0);
+ loop(i,85)updateGesture(step);assert(gesture.release>0&&!leap);
+ loop(i,84)updateGesture(step);assert(absf(gesture.x)<.001f&&absf(gesture.y)<.001f);
+ begin(1);ticks(66);
+ touchSample(1,360,1230);touchSample(2,487,1310);ticks(6);
+ assert(gesture.user&&gesture.x>.8f&&gesture.y>.82f&&held&&finger>.62f);
+ touchSample(2,244,1310);ticks(7);assert(held&&finger<-.59f&&gesture.x<-.8f);
+ touchSample(3,244,1310);ticks(24);assert(!held&&leap>0&&gesture.press<.01f);
+ controlMode(0);ticks(12);assert(!gesture.clock);
+ controlMode(1);assert(!gesture.user);
+ puts("Wordless directions, release, simultaneous steering, interruption, pause and keyboard isolation passed.");
+}
 int main(void){
  size(LW,LH);boot(1,0);sceneScale(.686f);
  static U fb[SW*SH+1];
@@ -39,5 +56,6 @@ int main(void){
  touchSample(3,510,1108);ticks(12);assert(!pressed&&finger==0);
  touchSample(1,660,112);assert(mode==PAUSE);
  touchMenuItem(OPTIONS);touchMenuItem(SKY_SETTING);assert(phaseOfDay==1);touchMenuItem(RETURN_MENU);touchMenuItem(PRIMARY);assert(mode==PLAY);
+ testGuide();
  puts("Release, breach, steering and native pause passed.");
 }

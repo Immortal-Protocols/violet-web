@@ -4,11 +4,11 @@ Ink is the default edition of Arrakis in Violet Phone Studio. Pale Sand is the d
 
 [Open Ink in Violet](https://violet-phone-studio.leanderlorenzo.chatgpt.site/?app=arrakis&intro=0)
 
-Select **Begin** to play. It opens your saved hunt automatically if you have one. **Resume** appears only on the pause menu. The standalone HTML file uses its own browser storage.
+Select **Begin** to play. It opens your saved hunt automatically if you have one. **Resume** appears only on the pause menu. The standalone HTML file uses local browser storage.
 
 ## Controls
 
-On a keyboard, A and D steer. W and S adjust speed. Hold Space to burrow and release it to breach. On touchscreens, drag from anywhere on the sand. Slide sideways to steer, push up to surge or pull down and release to breach. A small indicator above your thumb shows your steering while you drag. Short motions make fine corrections. The display keeps text and touch controls sharp even when the world adapts to a slower device.
+On a keyboard, A and D steer. W and S adjust speed. Hold Space to burrow and release it to breach. On touchscreens, drag from anywhere on the sand. Slide sideways to steer, push up to surge or pull down and release to breach. The white thumb control demonstrates left, right and down at the start of a hunt. Drag to take over at any time. Keep steering while you dive. A white ring fills as you charge a breach. Short motions make fine corrections. The display keeps text and touch controls sharp even when the world adapts to a slower device.
 
 Tap the pause mark in the upper right or press Escape or P. **Resume** returns you to the same moment. **Controls** shows the moves for your device. **Settings** lets you change sound, motion and sky. Escape goes back one level or resumes from the main pause screen. **New Hunt** asks for confirmation before replacing your progress.
 
@@ -20,7 +20,7 @@ A Fremen who catches the worm holds the plates open. Hold Space or keep your thu
 
 ## Growing beyond elder
 
-Every catch adds length. Elder begins at 195 m. Growth celebrations continue at 250 m, 500 m, 1,000 m and each doubling after that. There is no final size or final level. Beyond 550 m the body widens more gradually to keep steering and visibility manageable. Ink reads earlier checkpoints and saves growth and a mounted rider's remaining grip. Stay in Ink for these features.
+Every catch adds length. Elder begins at 195 m. Growth celebrations continue at 250 m, 500 m, 1,000 m and each doubling after that. There is no final size or final level. Beyond 550 m the body widens more gradually to keep steering and visibility manageable. Both editions read earlier checkpoints and save growth and a mounted rider's remaining grip. When hosted on the same origin, they share your hunt.
 
 ## Dropships and footsteps
 
