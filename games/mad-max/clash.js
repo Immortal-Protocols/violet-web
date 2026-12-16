@@ -433,17 +433,42 @@ export function clash(h, pack, wear) {
       burst(c.x, c.y + 1.14, c.z, 23, c.dx, c.dz)
     }
   }
-  function landing(c, x, y, z, side) {
-    if (!c) {
-      fx.erupt(x, y + 0.31, z, 0, 0, 0.74)
-      burst(x, y + 0.26, z, 15, 0, 0)
+  function hazard(c, hero, side, amount, fire) {
+    if (c.dead) return
+    if (c === hero) {
+      wear(amount, side, true)
       bodyHit(side)
+      c.impactRoll += 0.071 * side
+      c.dx *= 0.86
+      c.dz *= 0.86
+      shake = max(shake, 0.12)
+      burst(c.x, c.y + 0.76, c.z, 10, c.dx, c.dz, fire)
+      if (fire) fx.erupt(c.x, c.y + 0.5, c.z, c.dx, c.dz, 0.53)
+    } else {
+      damage(c, fire ? c.limit : 8, c.x, c.y + 1, c.z, side, true)
+      if (c.dead && fire) {
+        c.rise += 6
+        c.spin += side * 5
+      }
+    }
+  }
+  function landing(car, x, y, z, side, board) {
+    if (!car) {
+      fx.erupt(x, y + 0.21, z, 0, 0, 0.53)
+      burst(x, y + 0.14, z, 9, 0, 0)
       return
     }
-    damage(c, c.limit + 1, x, y, z, side)
-    fx.erupt(x, y + 0.38, z, c.dx, c.dz, 1.11)
-    c.boom = 0.095
-    shake = max(shake, 0.18)
+    const cost = board ? 0.055 : 0.082
+    wear(cost, side, true)
+    car.bounce = 0.114
+    car.impactRoll += side * 0.068
+    car.dx *= 0.94
+    car.dz *= 0.94
+    stats.received++
+    bodyHit(side)
+    burst(x, y, z, 19, car.dx, car.dz)
+    fx.erupt(x, y + 0.16, z, car.dx, car.dz, board ? 0.42 : 0.75)
+    shake = max(shake, 0.14)
   }
   function step(dt, time, bodies, leap) {
     shake *= exp(-13 * dt)
@@ -461,7 +486,7 @@ export function clash(h, pack, wear) {
       // Let the convoy reach the visible flanks before the rider responds.
       const merit = d + (c.left ? 24 : 0) + (front < -9 ? 26 : 0) - (s.lock === c ? 4 : 0)
       if (front < -11 || d > 23 || (c.order === 1 && front < 0)) continue
-      if (leap?.b !== c && leap?.a !== c && merit < range) {
+      if ((leap?.a !== c || leap.p) && merit < range) {
         best = c
         range = merit
       }
@@ -627,5 +652,5 @@ export function clash(h, pack, wear) {
     fire.draw()
     return shake
   }
-  return { draw, step, reset, wreck, fallout, tumble, solve, landing }
+  return { draw, step, reset, wreck, fallout, tumble, solve, landing, hazard }
 }

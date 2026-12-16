@@ -1,3 +1,5 @@
+import { canyon } from './pass.js'
+import { vortex } from './vortex.js'
 import { vault } from './vault.js'
 import { crane } from './finale.js'
 import { collapse, thunder } from './audio.js'
@@ -47,6 +49,8 @@ const dial = gauge($('health')),
   desert = sand(),
   dust = plume(),
   leap = vault(),
+  whirl = vortex(),
+  ravine = canyon(),
   motorcade = procession(),
   driftSand = spindrift(),
   police = [],
@@ -124,14 +128,14 @@ for (const name of [
 }
 const wound = { time: -10, side: 0, loss: 0 }
 // Count only the hardest blow while cab, wheels and trailer are in contact.
-function wear(amount, side) {
+function wear(amount, side, separate = false) {
   if (time >= impactUntil) {
     impactPeak = 0
     impactUntil = time + 0.43
   }
-  const cost = max(0, amount - impactPeak)
+  const cost = separate ? amount : max(0, amount - impactPeak)
   if (!cost) return
-  impactPeak += cost
+  if (!separate) impactPeak += cost
   integrity = max(0, integrity - cost)
   wound.time = time
   wound.side = side
@@ -246,6 +250,8 @@ function spawn(id, side, front, rate = 17) {
 }
 function reset(retry = false) {
   ending = -1
+  ravine.reset()
+  whirl.reset()
   leap.reset()
   motorcade.clear()
   clearTouch()
@@ -278,7 +284,14 @@ function reset(retry = false) {
   speed = 14.5
   deploy = headStart + 2.19
   stats = {
+    passesEntered: 0,
+    falls: 0,
+    rockHits: 0,
+    whirls: 0,
+    scorched: 0,
     vaults: 0,
+    swings: 0,
+    evaded: 0,
     landings: 0,
     gates: 0,
     boosts: 0,
@@ -872,13 +885,15 @@ function step(dt) {
     if (c.rear) bodies.push(c.rear)
     if (!c.dead) count++
   }
+  drive += ravine.step(dt, time, hero, drive, distance, police, stats, combat)
   const blocked = combat.solve(bodies)
   speed = hero.v = hypot(hero.dx, hero.dz)
   const progress = hero.dx * sin(drive) - hero.dz * cos(drive)
   distance += max(0, progress) * dt
   if (blocked && progress < 4) sideStep = 0.4
   stopped = blocked && progress < 3 ? stopped + dt : max(0, stopped - dt * (progress < 4 ? 0.41 : 2.37))
-  leap.step(dt, time, hero, police, camA, combat, stats)
+  whirl.step(dt, time, hero, drive, police, combat, stats)
+  leap.step(dt, time, hero, police, camA, combat, stats, steer)
   combat.step(dt, time, bodies, leap.active)
   deploy -= dt
   if (
@@ -903,7 +918,9 @@ function display() {
   label('street', lineup[idx][1])
   let cue = ''
   if (stopped > stallWarning) cue = 'Stalled   Turn to break free'
+  else if (leap.message(time)) cue = leap.message(time)
   else if (hazard && !hazard.dead && hazard.order >= 2) cue = 'Cutoff   Break away'
+  else if (ravine.message(time)) cue = ravine.message(time)
   else if (charge >= 1) cue = 'Release to boost'
   else if (boost > 0.14) cue = 'Boost'
   else if (hazard?.order === 1 && hazard.passed) cue = hazard.lane === 1 ? 'Passing right' : 'Passing left'
@@ -1112,6 +1129,8 @@ function view(dt) {
   desert(h, wheels, !intro)
   dust(h, wheels.slice(1), dt, abs(steer), !intro && ending < 0)
   driftSand(h, all, t, intro, max(uni.gust.value, 0.84 * uni.gale.value))
+  ravine.draw(time)
+  whirl.draw(time)
   leap.draw(time)
   hit = combat.draw(dt, !intro && ending < 0, ending)
   draw(h.x, h.z, t, hit, mode === 'play' ? dial : null)
@@ -1179,6 +1198,8 @@ reset()
 if (DEBUG) {
   if (location.hash === '#capture') window.manual = true
   window.md = {
+    ravine,
+    whirl,
     leap,
     musicReady,
     audioInfo,

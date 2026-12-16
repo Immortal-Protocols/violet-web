@@ -1,0 +1,320 @@
+// A chain of sandstone buttresses, fixed in the desert once the pass is
+// in view. Every other ledge sheds its outer face into the ravine.
+import { T, Build, mat, scene, cos, sin, rng, TAU, clamp, hypot, wrap, atan2 } from './core.js'
+import { level } from './sand.js'
+import { smoke, burst } from './effects.js'
+import { thunder, bodyHit } from './audio.js'
+
+function sandstone(seed, small) {
+  const b = new Build(),
+    rand = rng(seed)
+  const sides = small ? 8 : 13
+  const face = Array.from({ length: sides }, (_, j) => {
+    const a = (TAU * (j + 0.32 * rand())) / sides
+    const d = 0.85 + rand() * 0.24
+    return [cos(a) * d, sin(a) * d, rand()]
+  })
+  let prev
+  const ledges = small
+    ? [
+        [0, 0.59],
+        [0.23, 1.05],
+        [0.69, 0.96],
+        [0.98, 0.58],
+      ]
+    : [
+        [0, 1.07],
+        [0.22, 1.04],
+        [0.368, 0.86],
+        [0.39, 0.93],
+        [0.47, 0.88],
+        [0.5, 0.79],
+        [0.63, 0.78],
+        [0.642, 0.85],
+        [0.685, 0.81],
+        [0.755, 0.66],
+        [0.94, 0.67],
+        [0.956, 0.73],
+        [0.99, 0.69],
+        [1, 0.55],
+      ]
+  for (const [height, width] of ledges) {
+    const row = face.map(([x, z, p]) => {
+      const w = width * (0.96 + 0.09 * rand())
+      return [
+        w * x + 0.112 * height,
+        height + 0.019 * (rand() - 0.5) + 0.047 * (p - 0.5),
+        w * z - 0.065 * height,
+      ]
+    })
+    if (prev)
+      for (let j = 0; j < sides; j++) {
+        const n = (j + 1) % sides,
+          v = face[j][2]
+        const hue =
+          height === 0.5 || height === 0.755 || height === 1
+            ? 0xffc581
+            : height === 0.39 || height === 0.642
+              ? 0x854027
+              : v > 0.74
+                ? 0xc3734b
+                : 0xd68c57
+        b.q(prev[j], prev[n], row[n], row[j], hue, 79, 0.78 + 0.18 * v, 1)
+      }
+    prev = row
+  }
+  for (let i = 0; i < sides; i++) b.tri(prev[i], prev[(i + 1) % sides], [0, 1.07, 0], 0xf9bd80, 79)
+  return b.geo()
+}
+function batch(geo, name, n) {
+  const m = new T.InstancedMesh(geo, mat, n)
+  m.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  m.name = name
+  m.frustumCulled = false
+  m.visible = false
+  scene.add(m)
+  return m
+}
+const smooth = (x) => clamp(x) ** 2 * (3 - 2 * clamp(x))
+export function canyon() {
+  const stone = batch(sandstone(125, false), 'Sandstone', 94)
+  const fragments = batch(sandstone(297, true), 'Falling shale', 80)
+  const obj = new T.Object3D()
+  let walls = [],
+    chips = [],
+    next,
+    entered,
+    rand,
+    warning,
+    hitAt,
+    ordinal
+  function reset() {
+    walls.length = chips.length = 0
+    next = 451
+    ordinal = 0
+    warning = hitAt = 0
+    stone.visible = fragments.visible = false
+  }
+  function start(h, a, t, stats) {
+    entered = t
+    rand = rng(538 + ordinal * 91)
+    stats.passesEntered++
+    const sn = sin(a),
+      cs = cos(a)
+    for (let i = 0; i < 5; i++) {
+      const bend = sin(i * 1.15) * 2.1
+      for (const side of [-1, 1]) {
+        const u = 81 + i * 15 + rand() * 2
+        const off = (i === 0 ? 22 : 18 + rand() * 2) * side + bend
+        const x = h.x + off * cs + sn * u,
+          z = h.z + off * sn - cs * u
+        const faces = []
+        const height = 18 + rand() * 16
+        for (let n = 0; n < 8; n++) {
+          const far = n > 3
+          const run = n === 0 ? 0 : rand() * 15 - 7.5
+          const flank = n === 0 ? 0 : far ? 6 + rand() * 10 : rand() * 6 - 3
+          const radius = n === 0 ? 10 : far ? 5 + rand() * 7 : 2 + rand() * 3.9
+          const rise =
+            n === 0 ? height : far ? height * (0.82 + 0.73 * rand()) : height * (0.34 + 0.71 * rand())
+          faces.push({
+            x: x + cs * flank * side + sn * run,
+            z: z + sn * flank * side - cs * run,
+            height: rise,
+            radius,
+            rot: rand() * 6.28,
+          })
+        }
+        walls.push({
+          x,
+          z,
+          side,
+          faces,
+          sn,
+          cs,
+          a,
+          falling: side === ((i + ordinal) % 2 ? 1 : -1),
+          triggered: false,
+        })
+      }
+    }
+    ordinal++
+  }
+  function crumble(w, t, stats) {
+    w.triggered = true
+    stats.falls++
+    warning = t + 1.4
+    thunder(w.side, 0.34)
+    for (let i = 0; i < 14; i++) {
+      const r = i === 0 ? 1.94 : i < 4 ? 0.86 + rand() * 0.63 : 0.19 + rand() * 0.51
+      const along = rand() * 7 - 3.5,
+        inward = -w.side * (6.9 + rand())
+      const v = -w.side * (i === 0 ? 4.35 : 2.1 + rand() * 3.23)
+      const x = w.x + w.cs * inward + w.sn * along,
+        z = w.z + w.sn * inward - w.cs * along
+      const y = 12 + rand() * 6
+      smoke(x, y, z, 0, 0)
+      chips.push({
+        x,
+        y,
+        z,
+        r,
+        vx: w.cs * v + w.sn * along * 0.45,
+        vz: w.sn * v - w.cs * along * 0.45,
+        vy: rand() * 2.5,
+        rot: rand() * 5,
+        spin: -w.side * (1.3 + rand() * 3.2),
+        side: w.side,
+        age: 0,
+        contacts: new Set(),
+        bounces: 0,
+      })
+    }
+  }
+  function step(dt, t, h, heading, distance, cars, stats, combat) {
+    if (!walls.length && distance >= next) {
+      start(h, heading, t, stats)
+      next = distance + 773
+    }
+    if (!walls.length) return 0
+    let near = 0,
+      change = 0
+    const convoy = [h, ...cars]
+    for (const w of walls) {
+      const dx = w.x - h.x,
+        dz = w.z - h.z
+      const ahead = dx * w.sn - dz * w.cs
+      const lateral = dx * w.cs + dz * w.sn
+      if (Math.abs(lateral) < 58 && ahead > -64 && ahead < 210) near++
+      if (!w.triggered && w.falling && ahead < 47 && ahead > 14 && Math.abs(lateral) < 36)
+        crumble(w, t, stats)
+      if (Math.abs(lateral) > 55 || Math.abs(ahead) > 52) continue
+      for (const c of convoy) {
+        if (c.dead) continue
+        const x = c.x - w.x,
+          z = c.z - w.z,
+          rr = 9.05 + c.W
+        const d = hypot(x, z)
+        if (d >= rr) continue
+        const nx = x / (d || 1),
+          nz = z / (d || 1)
+        const hit = Math.max(0, -c.dx * nx - c.dz * nz)
+        c.x += nx * (rr - d)
+        c.z += nz * (rr - d)
+        c.dx += nx * hit * 1.12
+        c.dz += nz * hit * 1.12
+        if (c === h) {
+          const target = atan2(-nz, -nx)
+          const bend = wrap(target - heading)
+          const towards = Math.abs(bend) > Math.PI / 2 ? wrap(bend + Math.PI) : bend
+          change = clamp(towards, -2.1 * dt, 2.1 * dt)
+          if (hit > 8 && t > hitAt) {
+            hitAt = t + 0.83
+            bodyHit(w.side)
+            burst(c.x, c.y + 0.67, c.z, 11, c.dx, c.dz, false)
+          }
+        } else if (hit > 9) c.stun = 0.26
+      }
+    }
+    for (let i = chips.length - 1; i >= 0; i--) {
+      const p = chips[i]
+      p.age += dt
+      if (p.age > 5) {
+        chips.splice(i, 1)
+        continue
+      }
+      p.vy -= 20 * dt
+      p.x += p.vx * dt
+      p.z += p.vz * dt
+      p.y += p.vy * dt
+      p.rot += p.spin * dt
+      const floor = level(p.x, p.z) + p.r * 0.56
+      if (p.y < floor) {
+        const speed = -p.vy
+        if (speed > 5 && p.bounces < 3) {
+          for (let n = 0; n < (p.r > 1 ? 5 : 1); n++)
+            smoke(p.x + rand() - 0.5, floor + 0.21, p.z + rand() - 0.5, p.vx, p.vz)
+          if (p.r > 1.6) {
+            thunder(p.side, 0.39)
+            burst(p.x, p.y, p.z, 14, p.vx, p.vz, false)
+          }
+        }
+        p.bounces++
+        p.y = floor
+        p.vy = speed > 2 ? speed * 0.31 : 0
+        p.vx *= 0.57
+        p.vz *= 0.57
+        p.spin *= 0.7
+      }
+      if (p.r < 0.78 || p.age > 3.35) continue
+      for (const c of convoy) {
+        if (c.dead || p.contacts.has(c) || p.y - p.r > c.y + Math.min(c.height, 3.5)) continue
+        const dx = c.x - p.x,
+          dz = c.z - p.z
+        if (
+          Math.abs(dx * cos(c.a) + dz * sin(c.a)) > c.W + p.r * 0.86 ||
+          Math.abs(dz * cos(c.a) - dx * sin(c.a)) > c.L + p.r * 0.86
+        )
+          continue
+        p.contacts.add(c)
+        if (c !== h || t > hitAt) {
+          if (c === h) hitAt = t + 0.72
+          stats.rockHits++
+          combat.hazard(c, h, p.side, 0.035, false)
+        }
+        p.vx = c.dx * 0.46
+        p.vz = c.dz * 0.46
+        p.vy = 3.6
+        p.spin += 3
+      }
+    }
+    if ((!near && t - entered > 4) || t - entered > 32) {
+      walls.length = chips.length = 0
+    }
+    return change
+  }
+  function draw(t) {
+    let count = 0
+    const open = smooth((t - entered) / 1.12)
+    for (const w of walls) {
+      for (const f of w.faces) {
+        obj.position.set(f.x, -9 - (1 - open) * (f.height + 3), f.z)
+        obj.scale.set(f.radius, f.height + 9, f.radius)
+        obj.rotation.set(0, f.rot, 0)
+        obj.updateMatrix()
+        stone.setMatrixAt(count++, obj.matrix)
+      }
+    }
+    stone.visible = count > 0
+    if (count) {
+      stone.count = count
+      stone.instanceMatrix.needsUpdate = true
+    }
+    count = 0
+    for (const p of chips) {
+      const r = p.r * (1 - smooth((p.age - 3.58) / 1.42))
+      obj.position.set(p.x, p.y - r * 0.75, p.z)
+      obj.scale.set(r, r * 1.43, r * 0.92)
+      obj.rotation.set(p.rot * 0.52, p.rot, p.rot * 0.74)
+      obj.updateMatrix()
+      fragments.setMatrixAt(count++, obj.matrix)
+    }
+    fragments.visible = count > 0
+    if (count) {
+      fragments.count = count
+      fragments.instanceMatrix.needsUpdate = true
+    }
+  }
+  return {
+    step,
+    draw,
+    reset,
+    message: (t) => (t < warning ? 'Rockfall' : ''),
+    get walls() {
+      return walls
+    },
+    get chips() {
+      return chips
+    },
+  }
+}

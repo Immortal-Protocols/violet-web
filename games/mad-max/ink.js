@@ -30,6 +30,13 @@ void main(){
  #ifdef USE_INSTANCING
  p=modelMatrix*instanceMatrix*vec4(position,1.);
  #endif
+ if(kind==79.){
+   vec2 along=normalize(cameraPosition.xz-centre.xz);
+   float behind=dot(p.xz-centre.xz,along);
+   float crossline=abs(dot(p.xz-centre.xz,vec2(along.y,-along.x)));
+   float cut=smoothstep(1.,9.,behind)*(1.-smoothstep(4.,12.,crossline));
+   p.y-=cut*max(0.,p.y-1.35);
+ }
  if(kind==72.||kind==73.||kind==74.){
    float u=uv.x;float tick=floor(time*16.)*.0625;
    float w=tick*10.3+modelMatrix[3].x*.01;
@@ -76,6 +83,7 @@ uniform vec3 centre,sun;
 varying float sandKey;
 uniform float time,brake,evening,twilight,gale,ochre,parade,gust;
 varying float windward;
+uniform vec4 thermal;
 uniform vec4 flare,strike,blast,reply,stageFire,afterglow;
 uniform vec3 twinJet;
 uniform vec4 vehicleLight[14];
@@ -202,6 +210,7 @@ void main(){
  vec3 eye=toEye/d;
  vec3 n=normalize(cross(dFdx(pos),dFdy(pos)));
  if(dot(n,eye)<0.)n=-n;
+ if(k==78){gl_FragColor=vec4(1.,1.,1.,.91);return;}
  if(k==69){gl_FragColor=vec4(sky(-eye),.99);return;}
  float bright=dot(n,normalize(vec3(-.66,.92,-.57)));
  float lit=smoothstep(-.09,.14,bright);
@@ -344,6 +353,20 @@ void main(){
    if(k==31||k==28||k==39)c=vec3(1.,.951,.792);
    if(k>=36&&k<=42)c=base*1.1;
    if(k==40||k==41||k==42){ c=base*1.18;tag=.89; }
+   if(k==79){
+    float y=pos.y+.26*gentle+.38*sin(.091*pos.x+.139*pos.z);
+    float rib=fract(.32*y-.038*gentle);
+    float face=smoothstep(-.17,.08,bright);
+    float layer=inkNoise(vec3(.093*pos.x,y*1.3,.062*pos.z));
+    vec3 wall=mix(base*vec3(.487,.437,.54)+vec3(.09,.032,.046),base*vec3(1.04,.99,.91),face*(.67+.33*shade));
+    wall+=vec3(.145,.102,.076)*layer+grain*.053;
+    wall+=.047*smoothstep(.8,.96,rib);
+    wall-=vec3(.16,.107,.08)*(1.-smoothstep(.01,.078,rib))*smoothstep(-.18,.26,gentle);
+    float scratches=fract((pos.x+pos.z)*2.1+pos.y*.74+.11*grain);
+    wall-=.162*smoothstep(.94,.98,scratches)*smoothstep(.09,.36,gentle)*smoothstep(.0,.5,-bright);
+    c=mix(wall,vec3(.973,.664,.405),.32*(1.-smoothstep(-.2,4.,pos.y)));
+    tag=.39;
+   }
    if(k==77){tag=.721;c=base*(.91+.29*lit)+.035*grain+vec3(.028,.019,.018);}
    if(k==70)c=base*(.72+.33*lit)+grain*.031;
    if(ochre>.001&&k<40&&k!=28&&k!=31){
@@ -422,6 +445,10 @@ void main(){
     }
     c+=squallLight.z*(.28+.23*bright)*vec3(.8,.66,.56)*(.57+.43*shade);
  }
+ if(thermal.w>.001){
+   float burn=thermal.w*exp(-length(pos.xz-thermal.xz)*.135);
+   c+=vec3(1.,.423,.059)*burn*(1.14+.22*sin(19.*time)+.38*grain);
+ }
  gl_FragColor=vec4(clamp(c,0.,1.),tag);
 }`
 
@@ -443,6 +470,7 @@ void main(){
  vec2 p=gl_FragCoord.xy*px;
  vec4 mid=texelFetch(pic,ivec2(gl_FragCoord.xy),0);
  float field=mid.a;
+ if(field>.901&&field<.92){gl_FragColor=vec4(mid.rgb,1.);return;}
  bool desert=field>.96||field<.17;
  float w=desert?1.:clamp(.00125/px.y,.79,1.85);
  vec2 a=vec2(px.x,0.)*w;

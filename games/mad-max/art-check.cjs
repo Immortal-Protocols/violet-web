@@ -119,7 +119,7 @@ const controls = require('./controls.cjs')
       }
       for (let i = 0; i < 120 * 2; i++) md.advance()
       md.view(1 / 60)
-      if (!airborne || !md.state.stats.landings) throw Error('No completed vault')
+      if (!airborne || !(md.state.stats.evaded + md.state.stats.landings)) throw Error('No completed vault')
       if (!(md.uni.gale.value > 0.1 && md.uni.gale.value < 0.45)) throw Error('Storm not approaching')
       for (let i = 0; i < 120 * 8; i++) {
         md.advance()
@@ -167,6 +167,14 @@ const controls = require('./controls.cjs')
         md.uni.gale.value
       )
         throw Error('Effects remained after reset')
+      md.begin()
+      for (let i = 0; i < 120 * 13; i++) {
+        md.advance()
+        const q = md.leap.active
+        if (q && (q.a === md.hero || q.b !== md.hero)) throw Error('Reversed jump')
+      }
+      if (!md.state.stats.landings || md.state.integrity >= 1) throw Error('Missing boarder damage')
+      md.select(0)
       return {
         vehicles: md.lineup.length,
         poses: poses.size,

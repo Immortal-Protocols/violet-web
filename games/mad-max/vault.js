@@ -36,6 +36,16 @@ function figure() {
     torso = group(root)
   root.name = 'Twin pennants'
   root.visible = false
+  const shorts = contour(
+    new Build(),
+    [
+      [-0.112, 0.072, 0.07],
+      [-0.06, 0.184, 0.131],
+      [0.065, 0.199, 0.147],
+      [0.14, 0.144, 0.103],
+    ],
+    ink,
+  ).done(root)
   const ribs = contour(
     new Build(),
     [
@@ -112,9 +122,9 @@ function figure() {
     const arm = contour(
       new Build(),
       [
-        [0, 0.085, 0.095],
-        [0.19, 0.112, 0.123],
-        [0.41, 0.099, 0.102],
+        [0, 0.074, 0.078],
+        [0.19, 0.092, 0.099],
+        [0.41, 0.084, 0.089],
         [0.79, 0.087, 0.097, 0, skin],
         [1, 0.068, 0.076],
       ],
@@ -139,8 +149,8 @@ function figure() {
       new Build(),
       [
         [0, 0.133, 0.113],
-        [0.22, 0.133, 0.142],
-        [0.56, 0.127, 0.126],
+        [0.22, 0.113, 0.117],
+        [0.56, 0.105, 0.109],
         [0.69, 0.111, 0.12, 0, ink],
         [1, 0.087, 0.097],
       ],
@@ -161,13 +171,8 @@ function figure() {
     )
     stroke(boot, [s * 0.085, 0.24, -0.04], [s * 0.061, 0.71, -0.046], 0.024, leather)
     const p = new Build()
-    p.tube([0, -1.31, 0], [0, 1.86, 0], 0.045, 0.055, ink, 77, 7)
-    p.tube([0, 0.21, 0], [0, 1.8, 0], 0.056, 0.062, ivory, 77, 7)
-    p.tube([0, -1.34, 0], [0, -0.53, 0], 0.045, 0.043, ivory, 77, 7)
-    p.tube([0, 1.52, 0], [0, 1.88, 0], 0.116, 0.117, red, 77, 7)
-    p.tube([0, 1.85, 0], [0, 2.27, 0], 0.119, 0.001, ivory, 77, 5)
-    p.tri([0, 1.83, 0], [0.37 * s, 1.29, 0], [0, 1.51, 0], red, 77)
-    p.tri([0, 1.79, 0], [0.46 * s, 1.62, 0], [0, 1.67, 0], 0xff7d27, 77)
+    p.tube([0, -1.14, 0], [0, 1.92, 0], 0.025, 0.031, 0xffffff, 78, 7)
+    p.tube([0, 1.86, 0], [0, 2.19, 0], 0.059, 0.002, 0xffffff, 78, 6)
     limbs.push({
       s,
       arm: arm.done(root),
@@ -185,67 +190,84 @@ function figure() {
     m.scale.y = v.length()
     m.quaternion.setFromUnitVectors(up, v.normalize())
   }
-  // Keys run from the planted crouch, through extension and a split-knee
-  // hold, to the downward sweep. Pose on twos, trajectory on every tick.
-  function pose(t, phase) {
-    const u = Math.floor(phase * 20) / 20
-    const coil = smooth((u + 0.41) / 0.28) * (1 - smooth((u + 0.13) / 0.19))
-    const fly = smooth(u / 0.26),
-      tuck = smooth((u - 0.09) / 0.32),
-      dive = smooth((u - 0.52) / 0.41)
-    const arch = 0.18 + 0.47 * coil + 0.28 * fly + 0.68 * dive
-    const hip = 0.94 - 0.39 * coil + 0.027 * sin(t * 15) * (1 - fly)
-    torso.position.y = hip
-    torso.rotation.set(-arch, 0.21 * sin(u * 6), 0.18 * fly - 0.1 * coil)
-    head.rotation.x = arch * 0.62 - 0.45 * dive
-    scarf.rotation.x = -0.35 + 0.79 * fly + 0.11 * sin(16 * t)
-    scarf.rotation.y = 0.2 * sin(t * 11) + 0.19 * fly
+  // Angles are drawn from the downward vertical, positive towards the chest.
+  // Separate keys for each side keep the legs apart in a side-on silhouette.
+  const keys = [
+    // phase, spine, twist, roll, L thigh, shin, R thigh, shin, L arm, forearm, R arm, forearm, shaft angles
+    [-1, 0.19, -0.18, -0.05, 0.43, -0.12, 0.06, -0.45, -0.6, 1.23, 0.03, 1.51, 0.13, 0.61],
+    [-0.49, 0.29, -0.35, -0.18, 0.62, -0.38, 0.27, -0.71, -1.12, 0.54, 0.22, 1.64, -0.39, 0.28],
+    [-0.19, 1.13, -0.49, -0.14, 1.47, -0.91, 1.02, -1.43, -1.45, 0.06, -0.74, 1.14, -0.86, -0.36],
+    [-0.09, 0.85, -0.36, 0.02, 1.36, -0.72, 0.78, -1.26, -1.69, 0.74, -0.21, 1.86, -0.58, 0.22],
+    [0.04, 0.72, 0.17, 0.23, 1.21, -0.83, -0.31, -0.67, -0.65, 1.68, 1.84, 2.63, -0.06, 1.18],
+    [0.22, 0.37, 0.52, 0.28, 1.78, -0.37, -0.74, -1.38, 1.21, 2.59, 2.37, 2.94, 0.43, 1.45],
+    [0.43, -0.23, 0.57, 0.14, 1.86, -0.23, -0.51, -1.81, 2.31, 3.23, 1.8, 2.85, -0.22, 1.02],
+    [0.57, 0.03, 0.28, -0.08, 1.71, -0.63, 0.12, -1.92, 2.64, 3.31, 1.52, 2.32, -0.31, 0.43],
+    [0.74, 0.77, -0.38, -0.25, 1.06, -1.07, 0.61, -1.87, 1.42, 2.59, 0.47, 1.42, 0.81, 1.74],
+    [0.91, 1.28, -0.61, -0.18, 0.44, -0.98, 0.02, -1.26, 0.36, 1.24, 0.04, 0.89, 2.01, 2.63],
+    [1.08, 1.06, -0.19, 0.11, 1.16, -0.45, 0.51, -0.87, 0.07, 0.77, 0.29, 0.98, 2.58, 2.96],
+    [1.28, 1.23, -0.42, 0.23, 1.64, -0.73, 0.82, -1.29, 0.28, 0.86, 0.64, 0.97, 2.65, 2.95],
+  ]
+  const stride = (p, swing, len, out) => [p[0] + out, p[1] - len * cos(swing), p[2] - len * sin(swing)]
+  function pose(t, phase, board, grip) {
+    const u = clamp(phase, -1, 1.28)
+    let j = 1
+    while (j < keys.length - 1 && keys[j][0] < u) j++
+    const left = keys[j - 1],
+      right = keys[j],
+      f = (u - left[0]) / (right[0] - left[0])
+    const k = left.map((a, i) => mix(a, right[i], 0.53 * f + 0.47 * smooth(f)))
+    const airborne = smooth((u + 0.07) / 0.16) * (1 - smooth((u - 0.92) / 0.25))
+    const hip = mix(0.46 * (cos(k[4]) + cos(k[5]) + cos(k[6]) + cos(k[7])) * 0.5 + 0.08, 0.89, airborne)
+    shorts.position.y = torso.position.y = hip
+    torso.rotation.set(-k[1], k[2], k[3], 'YXZ')
+    head.rotation.x = 0.51 * k[1] - 0.18 + 0.17 * sin(7 * u)
+    head.rotation.y = -0.46 * k[2]
+    scarf.rotation.set(
+      0.11 + 0.37 * airborne * cos(Math.PI * clamp(u)) + 0.1 * sin(21 * t) + k[1],
+      0.17 * sin(t * 13) - k[2],
+      0.16 * sin(17 * t),
+    )
     for (const { s, arm, wrist, thigh, boot, staff } of limbs) {
-      const kneeUp = (s > 0 ? 0.53 : 0.16) * tuck
-      const knee = [
-        s * (0.185 + 0.14 * coil + 0.095 * fly),
-        hip - 0.459 + 0.211 * coil + kneeUp,
-        -0.17 - 0.277 * coil - 0.78 * kneeUp + 0.282 * fly * (s < 0 ? 1 : 0),
-      ]
-      const ankle = [
-        s * (0.27 + 0.12 * fly),
-        0.042 + fly * (0.29 + 0.66 * kneeUp + 0.21 * dive),
-        0.16 * s + 0.113 + fly * (s < 0 ? 0.71 : -0.43),
-      ]
-      line(thigh, [s * 0.112, hip, 0], knee)
+      const i = s < 0 ? 0 : 2
+      const pelvis = [s * 0.091, hip, 0.058 * s * sin(k[2])]
+      const knee = stride(pelvis, k[4 + i], 0.485, s * (0.09 + 0.065 * airborne))
+      const ankle = stride(knee, k[5 + i], 0.492, s * 0.033)
+      if (u < 0) ankle[1] = mix(0.046, ankle[1], airborne)
+      line(thigh, pelvis, knee)
       line(boot, knee, ankle)
-      const y = hip + cos(arch) * 0.55,
-        z = -sin(arch) * 0.55
-      const lift = 0.47 * fly - 0.26 * coil - 0.55 * dive
-      const elbow = [
-        s * (0.528 + 0.095 * fly),
-        y - 0.168 + lift * 0.6,
-        z + 0.063 + 0.148 * fly - 0.242 * dive,
-      ]
-      const fist = [
-        s * (0.56 + 0.253 * fly),
-        y + 0.083 + lift + 0.093 * s * fly,
-        z - 0.233 + 0.31 * fly - 0.39 * dive + 0.22 * fly * s,
-      ]
-      line(arm, [s * 0.211, y, z], elbow)
+      v.set(s * 0.231, 0.567, 0).applyQuaternion(torso.quaternion)
+      const shoulder = [v.x, hip + v.y, v.z]
+      const elbow = stride(shoulder, k[8 + i], 0.32, s * (0.12 + 0.13 * airborne))
+      const fist = stride(elbow, k[9 + i], 0.343, s * (0.031 + 0.048 * airborne))
+      if (board && grip && s === 1) {
+        // The free arm counterbalances as the hand follows the mast.
+        for (let n = 0; n < 3; n++) fist[n] = mix(fist[n], grip[n], smooth((0.38 - u) / 0.24))
+        for (let n = 0; n < 3; n++)
+          elbow[n] = mix(
+            elbow[n],
+            (shoulder[n] + fist[n]) * 0.5 + (n === 0 ? 0.11 : 0),
+            smooth((0.38 - u) / 0.24),
+          )
+      }
+      line(arm, shoulder, elbow)
       line(wrist, elbow, fist)
+      staff.visible = !board
       staff.position.set(...fist)
-      staff.rotation.set(
-        -0.23 +
-          0.49 * coil -
-          0.51 * fly -
-          1.8 * dive +
-          s * (0.119 + 0.46 * fly - 0.31 * dive) +
-          0.037 * sin(17 * t),
-        0,
-        -s * (0.32 + 0.24 * fly - 0.48 * dive),
-      )
+      staff.rotation.set(-k[12 + i / 2] + 0.041 * sin(15 * t + s), 0.07 * s, -s * (0.18 + 0.24 * airborne))
     }
   }
-
   return { root, pose }
 }
-const decks = { rig: 3.91, eater: 3.56, carrier: 4.07, mack: 3.12, giga: 4.11, doof: 5.03, rhino: 2.58 }
+const decks = {
+  pole: 1.5,
+  rig: 3.91,
+  eater: 3.56,
+  carrier: 4.07,
+  mack: 3.12,
+  giga: 4.11,
+  doof: 5.03,
+  rhino: 2.58,
+}
 function deck(c, side) {
   const base = c.rear || c,
     z = c.rear ? -0.91 : c.id === 'giga' ? 1.31 : c.id === 'doof' ? 2.79 : c.seat[2] + 0.57
@@ -258,124 +280,263 @@ function deck(c, side) {
 }
 export function vault() {
   const { root, pose } = figure()
-  let active, ready
-  function reset() {
-    root.visible = false
+  const pole = new Build()
+  pole.tube([0, 0, 0], [0, 1, 0], 0.074, 0.044, ink, 77, 7)
+  for (let i = 1; i <= 7; i++)
+    pole.tube([0, i / 8 - 0.013, 0], [0, i / 8 + 0.013, 0], 0.08, 0.075, i % 2 ? ivory : red, 77, 6)
+  const mast = pole.done(scene)
+  mast.name = 'Boarding mast'
+  const up = new T.Vector3(0, 1, 0),
+    direction = new T.Vector3()
+  let active, ready, turn, notice, until
+  function detach() {
+    if (active?.a.poleArm && active.a.rank === active.origin) active.a.poleArm.visible = true
+    mast.visible = root.visible = false
     active = null
-    ready = 3.7
   }
-  function cancel(t) {
-    reset()
-    ready = t + 0.43
+  function reset() {
+    detach()
+    ready = 3.55
+    turn = 0
+    notice = ''
+    until = 0
+  }
+  function cue(msg, t, life) {
+    notice = msg
+    until = t + life
   }
   function choose(h, cars, angle, t) {
     const sn = sin(angle),
-      cs = cos(angle),
-      tail = h.rear ? 11 : 0
-    const visible = (c) => {
-      const x = c.x - h.x,
-        z = c.z - h.z,
-        rear = z * cs - x * sn
-      return !c.dead && !c.left && rear < tail + 5.9 && rear > -11 && Math.abs(x * cs + z * sn) < 8.6
-    }
-    let best = 1e6,
+      cs = cos(angle)
+    let best = Infinity,
       pair
-    for (const a of [h, ...cars]) {
-      if (!decks[a.id] || !visible(a) || (a !== h && a.riderOut)) continue
-      for (const b of cars) {
-        if (a === b || !visible(b) || b.bike || b.rear || b.id === 'doof') continue
-        const src = a.rear || a,
-          x = b.x - src.x,
-          z = b.z - src.z
-        const side = x * cs + z * sn
-        const r = hypot(x, z)
-        if (r < 3.1 || r > 14 || Math.abs(side) < 2.69 || Math.abs(src.y - b.y) > 4.1) continue
-        const score = Math.abs(7 - r) + 0.66 * Math.abs(x * sn - z * cs) + (a === h ? 0 : 9) + b.stage * 1.5
-        if (score >= best) continue
-        best = score
-        pair = {
-          a,
-          b,
-          origin: a.rank,
-          id: b.rank,
-          side: Math.sign(side),
-          start: t,
-          angle: atan2(x, -z),
-          phase: -1,
-        }
+    const board = turn % 2 === 1
+    for (const a of cars) {
+      if (
+        !decks[a.id] ||
+        (a.poleArm && !a.poleArm.children[0].visible) ||
+        a.dead ||
+        a.left ||
+        a.order === 3 ||
+        a.riderOut ||
+        (!board && a.poleArm)
+      )
+        continue
+      const base = a.rear || a
+      const x = base.x - h.x,
+        z = base.z - h.z
+      const lateral = x * cs + z * sn,
+        behind = z * cs - x * sn
+      const target = h.rear && behind > 3 ? h.rear : h
+      const d = hypot(base.x - target.x, base.z - target.z)
+      if (
+        behind < -8 ||
+        behind > (h.rear ? 12 : 5.7) ||
+        Math.abs(lateral) > 8.8 ||
+        Math.abs(lateral) < 3.2 ||
+        d > 11
+      )
+        continue
+      const cost = Math.abs(d - 6) + 0.43 * Math.abs(behind) + (a.poleArm ? -6 : 0) + a.stage
+      if (cost >= best) continue
+      best = cost
+      pair = {
+        a,
+        b: h,
+        origin: a.rank,
+        side: Math.sign(lateral),
+        board,
+        start: t,
+        phase: -1,
+        target,
+        angle: atan2(target.x - base.x, base.z - target.z),
+        prep: board ? 1.12 : 0.83,
+        flight: board ? 0.79 : 1.04,
       }
     }
     return pair
   }
-  function step(dt, t, h, cars, angle, combat, stats) {
+  function recover(t, msg) {
+    until = 0
+    if (msg) cue(msg, t, 0.64)
+    detach()
+    ready = t + (turn % 2 ? 4.42 : 6.52)
+  }
+  function slip(q, t, h, stats) {
+    stats.evaded++
+    q.toss = t
+    q.p = root.position.clone()
+    q.vx = h.dx * 0.77 + q.side * cos(h.a) * 6
+    q.vz = h.dz * 0.77 + q.side * sin(h.a) * 6
+    cue('Shaken off', t, 0.74)
+  }
+  function step(dt, t, h, cars, angle, combat, stats, steer) {
     if (t < ready) return
-    if (!active) active = choose(h, cars, angle, t)
+    if (!active) {
+      active = choose(h, cars, angle, t)
+      if (active)
+        cue(active.board ? 'Boarder   Drift to shake' : 'Jumper   Drift to dodge', t, active.prep + 0.84)
+    }
     const q = active
     if (!q) return
-    const { a, b, side } = q
-    const elapsed = t - q.start,
-      u = (elapsed - 0.74) / 0.99
+    const { a, side, board } = q
+    const u = (t - q.start - q.prep) / q.flight
+    if (q.toss) {
+      const sec = t - q.toss
+      root.position.set(q.p.x + q.vx * sec, q.p.y + sec * (3.3 - 14 * sec), q.p.z + q.vz * sec)
+      root.rotation.z = side * sec * 7.6
+      if (root.position.y <= level(root.position.x, root.position.z) + 0.26) {
+        smoke(root.position.x, root.position.y, root.position.z, 0, 0)
+        recover(t)
+      }
+      return
+    }
+    if (q.latched) {
+      const c = q.latched,
+        v = t - q.hold
+      const x = side * c.W * 0.76
+      root.position.set(c.x + x * cos(c.a), c.y + q.roof - 0.09, c.z + x * sin(c.a))
+      root.rotation.set(0, -c.a - side * 1.19, side * 0.21 * sin(v * 16))
+      q.phase = 1.23
+      if (Math.abs(steer) > 0.62 || h.boost > 0.1) return slip(q, t, h, stats)
+      if (v > 0.86) {
+        combat.landing(h, ...root.position.toArray(), side, true)
+        stats.landings++
+        recover(t, 'Boarded')
+      }
+      return
+    }
     q.phase = u
-    const valid = !b.dead && cars.includes(b) && q.id === b.rank
-    if (!q.startPoint) {
-      if (!valid || a.dead || (a !== h && (!cars.includes(a) || a.rank !== q.origin))) return cancel(t)
-      const p = deck(a, side)
-      let r = hypot(b.x - p[0], b.z - p[2])
-      if (r > 18 || r < 1.3) return cancel(t)
-      q.angle += clamp(wrap(atan2(b.x - p[0], p[2] - b.z) - q.angle), -dt * 6, dt * 6)
-      root.position.set(p[0], p[1] - 2.38 * (1 - smooth(elapsed / 0.35)), p[2])
+    if (!q.p) {
+      if (a.dead || !cars.includes(a) || a.rank !== q.origin || a.left) {
+        detach()
+        ready = t + 0.62
+        until = 0
+        return
+      }
+      const p = deck(a, -side)
+      const target = q.target
+      const distance = hypot(target.x - p[0], target.z - p[2])
+      if (distance > 16) {
+        detach()
+        ready = t + 0.5
+        until = 0
+        return
+      }
+      q.angle += clamp(wrap(atan2(target.x - p[0], p[2] - target.z) - q.angle), -dt * 5, dt * 5)
+      const w = clamp((t - q.start) / q.prep)
+      if (board) {
+        if (a.poleArm) {
+          a.poleArm.visible = false
+          p[1] = a.y + 1.5
+        }
+        const arc = -0.5 * sin(Math.PI * smooth(w / 0.64)) + 0.76 * smooth((w - 0.35) / 0.65)
+        const len = (a.poleArm ? 6.4 : 5.26) * (a.poleArm ? 1 : smooth(w / 0.34))
+        const forward = len * sin(arc)
+        direction.set(sin(q.angle) * forward, len * cos(arc), -cos(q.angle) * forward)
+        mast.position.set(...p)
+        mast.quaternion.setFromUnitVectors(up, direction.clone().normalize())
+        mast.scale.y = len
+        mast.visible = true
+        p[0] += direction.x
+        p[1] += direction.y
+        p[2] += direction.z
+        q.grip = [0, 1.61, 0.295]
+        p[1] -= 1.92
+        p[0] += sin(q.angle) * 0.35
+        p[2] -= cos(q.angle) * 0.35
+      } else p[1] -= 2.34 * (1 - smooth(w / 0.38))
+      root.position.set(...p)
       if (u >= 0) {
-        q.startPoint = p
-        q.dx = a.dx
-        q.dz = a.dz
-        q.end = [b.x, b.y + Math.min(b.height, 3.4), b.z]
+        q.p = p
+        if (a.poleArm) a.poleArm.children[0].visible = false
+        // Momentum is fixed on release. Predict constant travel, never
+        // correct the path when the driver changes heading or boosts.
+        const lead = q.flight
+        q.vx = (target.x - p[0]) / lead + h.dx
+        q.vz = (target.z - p[2]) / lead + h.dz
+        const roof = target === h ? Math.min(h.height, 3.67) : 3.63
+        const ground = level(p[0] + q.vx * lead, p[2] + q.vz * lead)
+        q.g = board ? 36 : 34
+        q.vy = (ground + roof - p[1]) / lead + 0.5 * q.g * lead
         smoke(...p, a.dx, a.dz)
-        q.peak = clamp(3.93 + r * 0.13, 4, 5.43)
-        rush(side)
+        rush(-side)
         stats.vaults++
+        turn++
+        if (board) stats.swings++
       }
     }
-    if (q.startPoint) {
-      const p = q.startPoint,
-        end = q.end
-      if (valid) {
-        end[0] = b.x
-        end[1] = b.y + Math.min(b.height, 3.4)
-        end[2] = b.z
-        q.vx = b.dx
-        q.vz = b.dz
-      } else {
-        end[0] += (q.vx || 0) * dt
-        end[2] += (q.vz || 0) * dt
-        end[1] = level(end[0], end[2])
-      }
-      const v = clamp(u),
-        hang = 4 * v * (1 - v)
+    if (q.p) {
+      const elapsed = u * q.flight
+      const p = q.p
       root.position.set(
-        mix(p[0] + q.dx * v * 0.99, end[0], v),
-        mix(p[1], end[1], v) + q.peak * hang,
-        mix(p[2] + q.dz * v * 0.99, end[2], v),
+        p[0] + q.vx * elapsed,
+        p[1] + (q.vy - 0.5 * q.g * elapsed) * elapsed,
+        p[2] + q.vz * elapsed,
       )
-      if (v === 1) {
-        combat.landing(valid ? b : null, ...end, side)
-        if (valid) stats.landings++
-        reset()
-        ready = t + 8.3
-        return
+      if (board && mast.visible) {
+        if (a.rank !== q.origin || a.dead || u > 0.52) mast.visible = false
+        else {
+          const pivot = deck(a, -side)
+          if (a.poleArm) pivot[1] = a.y + 1.5
+          const recoil = 0.76 * cos(7 * elapsed) * Math.exp(-2 * elapsed)
+          direction.set(sin(q.angle) * sin(recoil), cos(recoil), -cos(q.angle) * sin(recoil))
+          mast.position.set(...pivot)
+          mast.quaternion.setFromUnitVectors(up, direction)
+          mast.scale.y = (a.poleArm ? 6.4 : 5.26) * (1 - smooth((u - 0.23) / 0.29))
+        }
+      }
+      const { x, y, z } = root.position
+      if (u > 0.56 && q.vy < q.g * elapsed) {
+        for (const c of h.rear ? [h, h.rear] : [h]) {
+          const roof = c === h ? Math.min(h.height, 3.67) : 3.63
+          const dx = x - c.x,
+            dz = z - c.z
+          const above = y - c.y - roof
+          if (
+            above > 0.14 ||
+            above < -0.68 ||
+            Math.abs(dx * cos(c.a) + dz * sin(c.a)) > c.W + 0.26 ||
+            Math.abs(dz * cos(c.a) - dx * sin(c.a)) > c.L + 0.12
+          )
+            continue
+          if (board) {
+            q.latched = c
+            q.hold = t
+            q.roof = roof
+            cue('Drift to shake', t, 0.9)
+            return
+          }
+          combat.landing(h, x, y, z, side, false)
+          stats.landings++
+          recover(t, '')
+          return
+        }
+        if (y <= level(x, z) + 0.07 || u > 1.52) {
+          combat.landing(null, x, y, z, side)
+          stats.evaded++
+          recover(t, 'Dodged')
+          return
+        }
       }
     }
     root.visible = true
-    root.rotation.y = -q.angle - 0.38 * side * smooth(u / 0.3) * (1 - smooth((u - 0.64) / 0.36))
-    root.scale.setScalar(1.27 + 0.22 * smooth(u / 0.31))
+    root.rotation.set(
+      0,
+      -q.angle + 0.36 * side * smooth(u / 0.3) * (1 - smooth((u - 0.64) / 0.36)),
+      0.18 * side * sin(5.7 * clamp(u)),
+    )
+    root.scale.setScalar(1.19)
   }
   function draw(t) {
-    if (active && root.visible) pose(t, active.phase)
+    if (active && root.visible) pose(t, active.phase, active.board, active.grip)
   }
   return {
     step,
     draw,
     reset,
     root,
+    message: (t) => (t < until ? notice : ''),
     get active() {
       return active
     },

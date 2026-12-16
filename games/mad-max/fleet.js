@@ -269,6 +269,7 @@ export function vehicle(id, player = false) {
   if (player && !c.exhaust) c.exhaust = exhaust(c)
   for (const { m } of c.wheels) m.visible = true
   c.rider.body.geometry = crew[+player]
+  if (c.poleArm) c.poleArm.visible = c.poleArm.children[0].visible = true
   c.root.visible = true
   scene.add(c.root)
   return Object.assign(c, {
