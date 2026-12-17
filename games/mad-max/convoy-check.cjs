@@ -50,10 +50,19 @@ async function check(engine) {
         enemyGone = false,
         refraction = false,
         tumble = false
+      let surgeTicks = 0,
+        topSpeed = 0,
+        rockResponse = false
       const cans = new Map()
       for (let i = 0; i < 5900 && md.state.mode === 'play'; i++) {
         md.advance()
         const h = md.hero
+        if (md.state.stats.pickups === 1 && h.nitro > 0) {
+          surgeTicks++
+          topSpeed = Math.max(topSpeed, h.v)
+        }
+        if (h.strike?.cause === 'rock' && h.strike.age < 0.03 && Math.abs(h.impactRoll) > 0.01)
+          rockResponse = true
         peak = Math.max(peak, h.clearance)
         spin = Math.max(spin, Math.abs(h.rollAir))
         for (const c of md.police) {
@@ -75,7 +84,7 @@ async function check(engine) {
           if (md.ravine.walls.length) seen = true
         }
       }
-      const { caught, chrome, refills, salutes, snags } = md.state.stats
+      const { caught, chrome, pickups, salutes, snags, rows } = md.state.stats
       const grounded = !md.hero.flight && md.hero.clearance === 0
       md.select(0)
       md.begin()
@@ -99,14 +108,18 @@ async function check(engine) {
       const fresh =
         !md.traps.pit &&
         !md.scene.getObjectByName('Sunken basin').visible &&
-        md.hero.fuel === 1 &&
+        md.hero.nitro === 0 &&
         !md.hero.pin &&
         !md.hero.flight &&
         !md.petrol.pieces.some((p) => p.m.visible)
       return {
+        rows,
+        surgeTicks,
+        topSpeed,
+        rockResponse,
         caught,
         chrome,
-        refills,
+        pickups,
         salutes,
         snags,
         plunge,
@@ -124,7 +137,9 @@ async function check(engine) {
       }
     })
     console.log(engine.name(), results)
-    assert(results.caught && results.chrome && results.refills && results.salutes === 1)
+    assert.equal(results.surgeTicks, 4 * 120)
+    assert(results.topSpeed > 36 && results.rockResponse && results.rows >= 2)
+    assert(results.caught && results.chrome && results.pickups && results.salutes === 1)
     assert(results.plunge > 6 && results.enemyGone && results.snags === 0)
     assert(results.peak > 1.8 && results.spin > 0.42 && results.grounded && results.seen)
     assert(results.fall > 6 && results.fatal && results.tailLag && results.fresh)

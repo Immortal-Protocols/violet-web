@@ -55,11 +55,7 @@ void main(){
    p.xyz+=ball*(r-.775);
    st=vec2(a,r);
  }
- if(kind==82.||kind==83.){
-   vec2 q=p.xz;
-   p.y+=dune(q)+.52*sin(.106*q.x+.087*q.y)+.39*cos(.146*q.y-.049*q.x)+.18*sin(.209*q.x-.135*q.y);
- }
- if(kind==63.||kind==76.){
+ if(kind==63.||kind==76.||kind==82.||kind==83.){
    float r=length(p.xz-centre.xz);
    sandKey=(dune(p.xz+vec2(1.68,.44))-dune(p.xz-vec2(1.68,.44)))*.25;
    vec2 q=p.xz;
@@ -71,7 +67,7 @@ void main(){
       windward=slope;
    }
    float tide=.52*sin(.106*q.x+.087*q.y)+.39*cos(.146*q.y-.049*q.x)+.18*sin(.209*q.x-.135*q.y);
-   if(kind==63.)p.y+=tide;
+   if(kind!=76.)p.y+=tide;
    else p.y=modelMatrix[3].y+position.y+tide+.018;
    p.y+=dune(q);
  }
@@ -85,7 +81,7 @@ uniform sampler3D salt;
 uniform highp sampler2DShadow depth;
 uniform mat4 lightVP;
 uniform vec3 centre,sun;
-uniform vec4 basin;
+uniform vec4 basin,nitroLight;
 varying float sandKey;
 uniform float time,brake,evening,twilight,gale,ochre,parade,gust;
 varying float windward;
@@ -307,6 +303,12 @@ void main(){
       float run=length((pos-blast.xyz)*vec3(.64,.44,.64));
       c+=vec3(1.,.482,.121)*blast.w*exp(-run*.439)*(.473+.35*twilight);
     }
+    if(nitroLight.w>.0 && h<29.){
+      vec2 trail=p-nitroLight.xy, axis=vec2(cos(nitroLight.z),sin(nitroLight.z));
+      float off=abs(dot(trail,axis))-1.1, back=dot(trail,vec2(-axis.y,axis.x));
+      float halo=exp(-.52*off*off-.23*back*back);
+      c+=vec3(.86,.346,.061)*halo*nitroLight.w*(.36+.37*twilight+.12*grain);
+    }
     // Warm bounce on the actual sand surface under the flash.
     if(flare.w>.01){
       vec3 away=pos-flare.xyz;
@@ -333,11 +335,16 @@ void main(){
     c=base*(.63+.34*lit+.16*bright)*(1.-.31*below)+.043*grain;
     if(k==82){
       c*=1.-.16*hatch*step(.1,grain+.21*below);
-      c=mix(c,mix(coldSand,sunSand,.69+.27*bright),smoothstep(-.5,.33,obj.y)*.61);
-      c=mix(c,vec3(.93,.75,.52),ochre*.38*smoothstep(-.7,.14,obj.y));
     }else c+=vec3(.18,.125,.07)*max(0.,bright)*base;
     c=mix(c,c*vec3(.154,.37,.59)+vec3(.018,.057,.093)*(1.-below),twilight*.88);
-    tag=k==82?.46:.61;
+    // Windblown sand settles on the upper terraces and pales the points.
+    // Follow the same slipface and time of day as the surrounding dune.
+    vec3 dust=mix(coldSand,sunSand,.21+.79*smoothstep(.155,.37,.428+sandKey+.021*gentle));
+    dust=mix(dust,mix(vec3(.548,.41,.274),vec3(.809,.711,.568),smoothstep(-.112,.337,.14+windward+.043*gentle)),ochre);
+    dust=mix(dust,vec3(.964,.525,.183),.479*gale)+(.083*gentle+.038*grain)*(1.-.59*twilight);
+    float sand=k==82 ? .12+.28*smoothstep(-5.,-.3,obj.y)+.41*smoothstep(-.78,.14,obj.y) : .21;
+    c=mix(c,dust*(1.-.52*below),sand);
+    tag=k==82?mix(.38,.15,smoothstep(-.81,.12,obj.y)):.54;
  }else if(k==65||k==66){
    // The dust volumes meet along a soft internal line, with a crisp outer edge.
    tag=k==65?.803:.785;

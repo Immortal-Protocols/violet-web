@@ -415,19 +415,12 @@ export function sounds(ac, out, music) {
       0.518,
       1.774,
     )
-    const miss = h.starved ? 0.57 + 0.43 * sin(t * 26 + sin(t * 32) * 1.3) : 1
     if (h.id === 'elvis')
-      bed(
-        'twin',
-        'motor0',
-        0.143 * miss * (0.92 + 0.08 * sin(t * 13)),
-        rev * (0.924 + 0.015 * sin(t * 8)),
-        0.5,
-      )
+      bed('twin', 'motor0', 0.143 * (0.92 + 0.08 * sin(t * 13)), rev * (0.924 + 0.015 * sin(t * 8)), 0.5)
     bed(
       'engine',
       'motor' + engine,
-      (engine === 0 ? 0.222 : 0.189) * (0.67 + 0.34 * load + rush * 0.42) * (1 - drag * 0.68) * miss,
+      (engine === 0 ? 0.222 : 0.189) * (0.67 + 0.34 * load + rush * 0.42) * (1 - drag * 0.68),
       rev * (engine === 2 ? 1.28 : engine === 0 ? 0.846 : 1),
       h.id === 'elvis' ? -0.5 : 0,
       0.035,

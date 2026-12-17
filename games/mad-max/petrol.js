@@ -1,9 +1,8 @@
-// Fuel belongs to the chase, not the HUD. A can keeps the donor's
-// velocity, bounces, then drops onto its side on the local dune.
+// Wrecks throw loose cans. A pickup starts a timed surge, independent of the drift charge.
 import { Build, mesh, scene, sin, cos, clamp, hypot, rng } from './core.js'
 import { bar, coal, salt, brass, signs } from './hardware.js'
 import { pitRadius, roadless } from './sand.js'
-import { reclaim } from './audio.js'
+import { ignite } from './audio.js'
 import { smoke } from './effects.js'
 const b = new Build()
 b.box(0, 0, 0, 0.73, 0.858, 0.422, 0xe02d0f, 3)
@@ -39,7 +38,8 @@ export function salvageFuel() {
   })
   let next, spare, r
   function reset() {
-    next = spare = 0
+    next = 5.4
+    spare = 6.25
     r = rng(159)
     for (const p of pieces) p.m.visible = false
   }
@@ -67,32 +67,27 @@ export function salvageFuel() {
   function step(dt, h, pack, stats, heading, open) {
     next -= dt
     spare -= dt
-    h.fuel = Math.max(0, h.fuel - dt * (0.002 + h.v * 0.00084 + h.boost * 0.043))
-    h.starved = h.fuel < 0.11
+    let picked = false
     for (const c of pack) {
       if (!c.dead || c.dead < 3.53 || c.spent || c.whirled || c.bike) continue
       c.spent = true
-      if (next > 0 || h.fuel > 0.86 || hypot(c.x - h.x, c.z - h.z) > 24) continue
+      if (next > 0 || hypot(c.x - h.x, c.z - h.z) > 24) continue
       const s = c.lane || 1
       drop(c.x, c.y + 1.52, c.z, c.dx * 0.82 + h.dx * 0.26 + 2.4 * s, c.dz * 0.82 + h.dz * 0.26, false)
-      next = 5.8
+      next = 7.8
     }
-    // An old stash comes into view in open sand if the last wrecks were
-    // too far behind to scavenge. Keep reserve power for missed pickups.
-    if (h.fuel < 0.32 && spare <= 0 && open) {
+    // A lone can ahead gives the driver a line to aim for even when
+    // the last wreck was too far back. Never place a stash inside a pit.
+    if (spare <= 0 && open && !h.nitro) {
       const sn = sin(heading),
         cs = cos(heading),
-        side = (r() - 0.5) * 3.7
-      for (let i = 0; i < 2; i++)
-        drop(
-          h.x + sn * (89 + 1.3 * i) + cs * (side + i),
-          0,
-          h.z - cs * (89 + 1.3 * i) + sn * (side + i),
-          0,
-          0,
-          true,
-        )
-      spare = 8.2
+        side = (r() - 0.5) * 4.8,
+        x = h.x + sn * 93 + cs * side,
+        z = h.z - cs * 93 + sn * side
+      if (pitRadius(x, z) > 1.65 && pieces.some((p) => !p.m.visible)) {
+        drop(x, 0, z, 0, 0, true)
+        spare = 15.5 + 4 * r()
+      } else spare = 0.56
     }
     for (const p of pieces) {
       if (!p.m.visible) continue
@@ -142,11 +137,13 @@ export function salvageFuel() {
       const side = a * cos(h.a) + b * sin(h.a),
         along = b * cos(h.a) - a * sin(h.a)
       const near = Math.abs(side) < h.W + 1.85 && Math.abs(along) < h.L + 1.34
-      if (near && p.age > 0.14 && h.clearance < 1 && h.fuel < 0.96) {
-        h.fuel = Math.min(1, h.fuel + 0.48)
-        h.starved = false
-        reclaim(clamp(side * 0.3, -0.8, 0.8))
-        stats.refills++
+      if (near && p.age > 0.14 && h.clearance < 1 && Math.abs(p.y - h.y) < Math.max(1.8, h.height)) {
+        if (!picked) {
+          ignite(clamp(side * 0.3, -0.8, 0.8))
+          stats.pickups++
+          picked = true
+          spare = Math.max(spare, 10)
+        }
         p.m.visible = false
         smoke(p.x, p.y, p.z, h.dx, h.dz)
         continue
@@ -164,6 +161,7 @@ export function salvageFuel() {
       )
       p.m.scale.setScalar(1.15 * clamp(p.age * 5) * clamp(((p.staticCan ? 11 : 5.2) - p.age) * 2))
     }
+    return picked
   }
   return { reset, step, pieces }
 }

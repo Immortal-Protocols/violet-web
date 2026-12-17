@@ -5,6 +5,17 @@ import { level } from './sand.js'
 import { smoke, burst } from './effects.js'
 import { thunder, bodyHit } from './audio.js'
 
+function touches(part, p, height) {
+  if (p.y - p.r > part.y + Math.min(height, 3.5) || p.y + p.r < part.y) return false
+  const dx = part.x - p.x,
+    dz = part.z - p.z,
+    cs = cos(part.a),
+    sn = sin(part.a)
+  return (
+    Math.abs(dx * cs + dz * sn) <= part.W + p.r * 0.86 && Math.abs(dz * cs - dx * sn) <= part.L + p.r * 0.86
+  )
+}
+
 function sandstone(seed, small) {
   const b = new Build(),
     rand = rng(seed)
@@ -88,6 +99,8 @@ export function canyon() {
     rand,
     warning,
     hitAt,
+    chipAt,
+    clear,
     ordinal,
     nearest
   function reset() {
@@ -95,7 +108,8 @@ export function canyon() {
     next = 309
     reveal(0)
     ordinal = 0
-    warning = hitAt = 0
+    warning = hitAt = chipAt = 0
+    clear = true
     stone.visible = fragments.visible = false
   }
   function start(h, a, t, stats) {
@@ -152,7 +166,8 @@ export function canyon() {
       const r = i === 0 ? 1.94 : i < 4 ? 0.86 + rand() * 0.63 : 0.19 + rand() * 0.51
       const along = rand() * 7 - 3.5,
         inward = -w.side * (6.9 + rand())
-      const v = -w.side * (i === 0 ? 4.35 : 2.1 + rand() * 3.23)
+      // The outer chips skip farther across the pass than the heavy slabs.
+      const v = -w.side * (i === 0 ? 4.35 : (i >= 10 ? 5.35 : 2.1) + rand() * 3.23)
       const x = w.x + w.cs * inward + w.sn * along,
         z = w.z + w.sn * inward - w.cs * along
       const y = 12 + rand() * 6
@@ -174,13 +189,14 @@ export function canyon() {
       })
     }
   }
-  function step(dt, t, h, heading, distance, cars, stats, combat, clearAhead) {
+  function step(dt, t, h, heading, distance, cars, stats, combat, clearAhead, wear) {
     if (!walls.length && distance >= next && t > 21.3 && clearAhead) {
       start(h, heading, t, stats)
       next = distance + 773
     }
     if (!walls.length) return 0
     nearest = Infinity
+    clear = true
     let change = 0
     const convoy = [h, ...cars]
     for (const w of walls) {
@@ -189,7 +205,18 @@ export function canyon() {
       const ahead = dx * w.sn - dz * w.cs
       const lateral = dx * w.cs + dz * w.sn
       nearest = Math.min(nearest, hypot(dx, dz))
-      if (!w.triggered && w.falling && ahead < 47 && ahead > 14 && Math.abs(lateral) < 36)
+      // Scenery stays in view well after the exit. Check the route to the
+      // next pickup or pit instead of waiting for the entire pass to despawn.
+      const forward = dx * sin(heading) - dz * cos(heading)
+      if (forward > -24 && forward < 158 && Math.abs(dx * cos(heading) + dz * sin(heading)) < 49)
+        clear = false
+      if (
+        !w.triggered &&
+        w.falling &&
+        ahead < clamp(h.v * 1.52, 31, 68) &&
+        ahead > 14 &&
+        Math.abs(lateral) < 36
+      )
         crumble(w, t, stats)
       if (Math.abs(lateral) > 55 || Math.abs(ahead) > 52) continue
       for (const c of convoy) {
@@ -256,26 +283,50 @@ export function canyon() {
         p.vz *= 0.57
         p.spin *= 0.7
       }
-      if (p.r < 0.78 || p.age > 3.35) continue
+      if (p.r < 0.32 || p.age > 3.35) continue
       for (const c of convoy) {
-        if (c.dead || p.contacts.has(c) || p.y - p.r > c.y + Math.min(c.height, 3.5)) continue
-        const dx = c.x - p.x,
-          dz = c.z - p.z
-        if (
-          Math.abs(dx * cos(c.a) + dz * sin(c.a)) > c.W + p.r * 0.86 ||
-          Math.abs(dz * cos(c.a) - dx * sin(c.a)) > c.L + p.r * 0.86
-        )
-          continue
+        if (c.dead || c.flight || p.contacts.has(c)) continue
+        const part = touches(c, p, c.height) ? c : c.rear && touches(c.rear, p, 3.27) ? c.rear : null
+        if (!part) continue
         p.contacts.add(c)
-        if (c !== h || t > hitAt) {
-          if (c === h) hitAt = t + 0.72
+        if (c === h && t > chipAt) {
+          const sn = sin(part.a),
+            cs = cos(part.a)
+          const offset = (p.x - part.x) * cs + (p.z - part.z) * sn
+          const side = Math.abs(offset) > 0.12 ? Math.sign(offset) : p.side
+          const fall = clamp(-p.vy / 20)
+          const heft = clamp((p.r - 0.26) / 1.56)
+          const rear = part !== h
+          const strength =
+            ((0.26 + 0.46 * heft + 0.28 * fall) * (rear ? 0.74 : 1)) / Math.sqrt(clamp(c.mass, 0.85, 2.4))
+          chipAt = t + 0.34
+          stats.rockKicks++
+          // Deflect the chassis away from contact. A trailer strike tugs
+          // the hitch in the opposite yaw direction to a front impact.
+          const push = -side * 2.65 * strength
+          const drag = (0.36 + 1.3 * heft) * strength
+          c.dx += cs * push - sn * drag
+          c.dz += sn * push + cs * drag
+          c.yawRate += push * (rear ? -0.31 : 0.23)
+          c.impactRoll += side * strength * 0.09
+          if (!c.strike || c.strike.age > 0.28)
+            c.strike = { age: 0, side, rear, cause: 'rock', strength: strength * 0.83 }
+          bodyHit(side * 0.64)
+          smoke(p.x, p.y, p.z, p.vx, p.vz)
+          if (p.r >= 0.86 && t > hitAt) {
+            hitAt = t + 0.85
+            stats.rockHits++
+            wear(0.009 + 0.011 * heft, side)
+          }
+        } else if (c !== h && p.r >= 0.78) {
           stats.rockHits++
           combat.hazard(c, h, p.side, 0.035, false)
         }
-        p.vx = c.dx * 0.46
-        p.vz = c.dz * 0.46
-        p.vy = 3.6
-        p.spin += 3
+        p.vx = c.dx * 0.46 - p.vx * 0.54
+        p.vz = c.dz * 0.46 - p.vz * 0.54
+        p.vy = 2.1 + Math.max(0, -p.vy) * 0.23
+        p.spin = -p.spin * 1.25
+        break
       }
     }
     if (nearest > 249 && t - entered > 4 && !chips.length) {
@@ -321,6 +372,9 @@ export function canyon() {
     draw,
     reset,
     message: (t) => (t < warning ? 'Rockfall' : ''),
+    get clear() {
+      return clear
+    },
     get walls() {
       return walls
     },

@@ -38,6 +38,7 @@ export const uni = {
   gust: { value: 0 },
   gale: { value: 0 },
   basin: { value: new T.Vector4() },
+  nitroLight: { value: new T.Vector4() },
   liftVeil: { value: 0 },
   dustLoad: { value: 0 },
   thermal: { value: new T.Vector4() },

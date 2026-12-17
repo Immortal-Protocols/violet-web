@@ -98,7 +98,7 @@ export function snags() {
     shell.rotation.y = -heading
     shell.visible = true
     cut.set(pit.x, pit.z, cs, sn)
-    next = distance + 415 + 135 * random()
+    next = distance + 317 + 105 * random()
   }
   function catchEdge(c, h, stats) {
     if (c.pin || c.flight || c.clearance > 0.21 || radius(c.x, c.z) > 1.4) return

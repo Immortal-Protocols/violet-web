@@ -262,7 +262,12 @@ function exhaust(c) {
       if (!jet.visible) continue
       expose(jet, t * 1.47, side > 0 ? 2 : 9)
       const size = (c.bike ? 0.52 : c.mass > 2 ? 1.14 : 0.91) * c.boost
-      jet.scale.set(size * 0.56, size * 0.57, size * 0.684)
+      const u = c.nitro
+      const flare = u > 0 ? Math.min(1, u * 3) * (0.55 + 1.04 * Math.exp(-6.4 * (4 - u))) : 0
+      const lick = sin(Math.floor(t * 19) * 2.31 + side * 1.42)
+      const width = size * (0.56 + flare * (0.24 + 0.052 * lick))
+      jet.scale.set(width, width, size * (0.684 + flare * (0.71 + 0.18 * lick)))
+      jet.rotation.y = PI + side * (0.147 + flare * (0.021 + 0.029 * lick))
     }
   }
 }
@@ -325,8 +330,7 @@ export function vehicle(id, player = false) {
     rollAir: 0,
     pitchAir: 0,
     swingAir: 0,
-    fuel: 1,
-    starved: false,
+    nitro: 0,
     spent: false,
     grip: 1,
     impactRoll: 0,
@@ -383,7 +387,8 @@ export function trailer(c, dt) {
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 function jolt(c) {
   const { age, side, rear } = c.strike
-  const amplitude = (reduced.matches ? 0.34 : 1) * (c.bike ? 0.65 : c.mass > 2 ? 1 : 0.9)
+  const amplitude =
+    (c.strike.strength ?? 1) * (reduced.matches ? 0.34 : 1) * (c.bike ? 0.65 : c.mass > 2 ? 1 : 0.9)
   function pulse(t, rate) {
     if (t <= 0) return 0
     return amplitude * Math.exp(-4.83 * t) * sin(rate * t) * clamp((0.84 - age) / 0.18)

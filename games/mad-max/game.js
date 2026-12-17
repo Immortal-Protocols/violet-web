@@ -306,7 +306,8 @@ function reset(retry = false) {
     passesEntered: 0,
     impaled: 0,
     playerToss: 0,
-    refills: 0,
+    pickups: 0,
+    rockKicks: 0,
     salutes: 0,
     rows: 0,
     snags: 0,
@@ -748,8 +749,12 @@ function drivePlayer(dt) {
     integrity = min(1, integrity + 0.035)
     lastRepair = time
   }
-  c.boost = ramp(0, 0.63, boost)
-  driveKick = damp(driveKick, c.boost, boost ? 6.8 : 3.35, dt)
+  // Nitro always gets four seconds, even while carving. A drift can
+  // overlap it without prematurely spending the can or stacking speed.
+  c.nitro = c.nitro > dt + 1e-8 ? c.nitro - dt : 0
+  const surge = ramp(0, 0.64, c.nitro)
+  c.boost = max(ramp(0, 0.63, boost), surge)
+  driveKick = damp(driveKick, c.boost + 0.95 * surge, c.boost ? 6.8 : 3.35, dt)
   c.snared = max(0, (c.snared || 0) - dt)
   drive += turn * dt
   c.flinch = damp(c.flinch, 0, 5.5, dt) + c.yawRate * dt
@@ -761,9 +766,9 @@ function drivePlayer(dt) {
     cs = cos(drive)
   let forward = c.dx * sn - c.dz * cs,
     side = c.dx * cs + c.dz * sn
-  const missing = c.starved ? (1 - c.fuel / 0.11) * (4.9 + 1.26 * sin(time * 24)) : 0
-  const limit = c.handling.cruise - missing + stats.pressure * 0.44 - abs(steer) * 7.33 + 10.26 * c.boost
-  forward += clamp((limit - forward) * 1.88, -12, c.handling.pull + 8.52 * c.boost) * dt
+  const limit = c.handling.cruise + stats.pressure * 0.44 - abs(steer) * 7.33 + 10.26 * c.boost + 5.4 * surge
+  forward +=
+    clamp((limit - forward) * (1.88 + 2.45 * surge), -12, c.handling.pull + 8.52 * c.boost + 18 * surge) * dt
   side *= exp(-dt * (c.flight ? 0.32 : 4.75 - abs(steer) * 1.79 - 2.15 * c.snared))
   if (stopped > 0.015 || sideStep > 0) {
     sideStep = max(0, sideStep - dt)
@@ -1010,7 +1015,13 @@ function hunt(c, dt) {
     7,
     c.order ? 37.6 : c.pace + 0.58 * stats.pressure + 6 * surge + approach,
   )
-  const v = blocking ? max(1, speed - 15.2) : min(chase, (c.order ? 40 : 36.5 + 4 * surge) * c.grip)
+  // The convoy cannot mirror the player's extra acceleration.
+  const chaseLimit = mix(
+    c.order ? 40 : 36.5 + 4 * surge,
+    hero.handling.cruise + 5.5,
+    ramp(0, 0.8, hero.nitro),
+  )
+  const v = blocking ? max(1, speed - 15.2) : min(chase, chaseLimit * c.grip)
   const lateral = clamp((target - side) * 1.527, -10.3, 10.3)
   const tx = sin(c.heading) * v + cs * lateral,
     tz = -cos(c.heading) * v + sn * lateral
@@ -1077,11 +1088,11 @@ function step(dt) {
   if ((!serial && time >= headStart - 1e-8) || mission.due(time)) {
     mission.start(time)
     deploy = 2.19
-    gap = 0
+    gap = hero.nitro
     launchPack()
   }
   const feeding = continuous || mission.feeding(time)
-  if (feeding && serial && !hazard && distance > breakAt && police.length < 12) intercept()
+  if (feeding && serial && !hero.nitro && !hazard && distance > breakAt && police.length < 12) intercept()
   const old = stats.pressure
   stats.pressure =
     1 + Number(distance > 138) + Number(distance > 338) + Number(distance > 693) + Number(distance > 1142)
@@ -1121,7 +1132,7 @@ function step(dt) {
     if (c.rear) bodies.push(c.rear)
     if (!c.dead) count++
   }
-  drive += ravine.step(dt, time, hero, drive, distance, police, stats, combat, storm(time + 9) < 0.36)
+  drive += ravine.step(dt, time, hero, drive, distance, police, stats, combat, storm(time + 9) < 0.36, wear)
   traps.step(
     dt,
     hero,
@@ -1130,7 +1141,7 @@ function step(dt) {
     police,
     combat,
     stats,
-    !ravine.walls.length && !hero.flight && storm(time + 4.7) < 0.27 && storm(time) < 0.25 && !hazard,
+    ravine.clear && !hero.flight && storm(time + 4.7) < 0.27 && storm(time) < 0.25 && !(hazard?.order >= 2),
   )
   if (hero.pin) {
     stopped = 0
@@ -1151,7 +1162,16 @@ function step(dt) {
   whirl.step(dt, time, hero, drive, police, combat, stats)
   leap.step(dt, time, hero, police, camA, combat, stats)
   combat.step(dt, time, bodies, leap.active)
-  petrol.step(dt, hero, police, stats, drive, storm(time) < 0.21 && !ravine.walls.length && !hero.flight)
+  if (petrol.step(dt, hero, police, stats, drive, storm(time) < 0.21 && ravine.clear && !hero.flight)) {
+    const kick = 5.1 * (1 - ramp(0, 0.5, hero.nitro))
+    hero.nitro = 4
+    hero.boost = 1
+    hero.dx += sin(drive) * kick
+    hero.dz -= cos(drive) * kick
+    hero.kick = 0.86
+    speed = hero.v = hypot(hero.dx, hero.dz)
+    gap = max(gap, 4)
+  }
   deploy -= dt
   if (
     feeding &&
@@ -1164,7 +1184,7 @@ function step(dt) {
     join(pool[next++ % pool.length])
     deploy = 0.72 + rand() * 0.49
   }
-  if (!continuous && mission.track(dt, time, hero, drive, police, boost)) {
+  if (!continuous && mission.track(dt, time, hero, drive, police, max(boost, hero.nitro))) {
     hazard = null
     signal()
   }
@@ -1185,6 +1205,7 @@ function display() {
   else if (direction) cue = direction
   else if (hazard && !hazard.dead && hazard.order >= 2) cue = 'Cutoff   Break away'
   else if (ravine.message(time)) cue = ravine.message(time)
+  else if (hero.nitro > 0.14) cue = 'Nitro'
   else if (charge >= 1) cue = 'Release to boost'
   else if (boost > 0.14) cue = 'Boost'
   else if (hazard?.order === 1 && hazard.passed) cue = hazard.lane === 1 ? 'Passing right' : 'Passing left'
@@ -1394,6 +1415,20 @@ function view(dt) {
   uni.evening.value = ramp(6, 15, phase) * (1 - ramp(72, 82, phase))
   let bearing = mix(2.61, -0.102, cut)
   uni.sun.value.set(sin(bearing), 0.088 + 0.039 * cut + 0.046 * sin(time * 0.139), -cos(bearing)).normalize()
+  // Project the exhaust glow from the back axle, following trailer yaw.
+  const light = uni.nitroLight.value
+  light.w = 0
+  if (h.nitro && !h.pin && ending < 0) {
+    const tail = h.rear || h
+    const reach = tail.L + (h.bike ? 1.05 : 1.98)
+    const power = ramp(0, 0.52, h.nitro) * (1 - clamp(h.clearance * 0.57))
+    light.set(
+      tail.x - sin(tail.a) * reach,
+      tail.z + cos(tail.a) * reach,
+      tail.a,
+      power * (0.87 + 0.13 * sin(floor(time * 16) * 2.66) + 0.7 * exp(-6 * (4 - h.nitro))),
+    )
+  }
   uni.stageFire.value.w = 0
   let i = 0,
     all = [h, ...(intro ? motorcade.pack : police)],
