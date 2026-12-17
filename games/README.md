@@ -10,6 +10,8 @@ Each link in the browser collection points to a complete HTML game. Download a f
 
 [Synth](synth/index.html) plays chords and records layered loops. See the [source and build instructions](synth/README.md).
 
+[Sketch](sketch/index.html) supports freehand drawing, photo tracing and a local sketchbook. See the [source and build instructions](sketch/README.md).
+
 ## Sound
 
 Tap the sketched speaker in an upper corner or press **M** to switch sound on or off. Sound starts enabled and browsers may wait for your first interaction. Each game remembers its setting in local storage when available. In-game music and effects share the same switch.
