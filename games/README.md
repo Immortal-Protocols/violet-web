@@ -8,6 +8,8 @@ Each link in the browser collection points to a complete HTML game. Download a f
 
 [Typewriter](typewriter/index.html) pairs a mechanical Studio keyboard with moving paper, recorded key sounds and locally saved sheets. See the [source and build instructions](typewriter/README.md).
 
+[Synth](synth/index.html) plays chords and records layered loops. See the [source and build instructions](synth/README.md).
+
 ## Sound
 
 Tap the sketched speaker in an upper corner or press **M** to switch sound on or off. Sound starts enabled and browsers may wait for your first interaction. Each game remembers its setting in local storage when available. In-game music and effects share the same switch.
