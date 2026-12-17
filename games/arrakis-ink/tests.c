@@ -34,7 +34,13 @@ int main(void){
  moveFor(487);printf("Opening %.1fm after %d catches.\n",mass,total());assert(eaten[HARKONNEN]==2&&eaten[ROVER]==1&&mass>25&&mass<26);
  assert(scene.type==EAT_RIG&&scene.rig.type==ROVER&&scene.small==factor(ROVER));
  moveFor(154);checkScene();assert(scene.phase>.4f);
- moveFor(204);assert(!scene.type&&afterglow>0);
+ // Compare the actual last feeding frame to the first chase frame.
+ while(scene.type&&scene.t+step<scene.span)moveFor(1);
+ checkScene();V previousEye=cam;float oldYaw=camYaw,oldLens=F,oldHorizon=HZ;
+ moveFor(1);assert(!scene.type&&afterglow>0&&returning>0);
+ checkScene();assert(len(sub(cam,previousEye))<.35f&&absf(angle(camYaw-oldYaw))<.024f);
+ assert(absf(F-oldLens)<.018f*F&&absf(HZ-oldHorizon)<.032f*H);
+ assert(headHeight< -1.5f&&trail(2).raise< -1.5f);
  float cruise0=speed;contact(1,380,144);contact(2,433,224);moveFor(125);assert(charge>.98f&&heading>.6f&&dive>.91f&&speed>2.2f*cruise0);checkScene();
  contact(3,433,224);moveFor(49);assert(leap>.89f&&dive<.1f&&fronts[1].spread>2);checkScene();
  float yaw=heading;contact(1,744,22);assert(mode==PAUSE);

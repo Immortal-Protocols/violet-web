@@ -120,39 +120,68 @@ static void captive(Joint j,float t){
  }
  material=PLAIN;aperture=.51f+.13f*sn(25*t);throat(front,0);aperture=-1;
 }
+// Orbit about the feeding site, then move the centre of the orbit onto
+// the moving chase target. Keep the eye above the dunes for the entire arc.
+static void rigCamera(float t,float k,float land,float settle){
+ float R=scene.R;
+ float orbit=scene.bearing+(reduced?0:mix(-.29f,.35f,ramp(0,1,t)));
+ float reach=(5.41f-.57f*k+.42f*land)*R;
+ float pitch=.235f+.453f*k-.21f*land;
+ V aim=lift(scene.center,(.35f+.86f*k-.86f*land)*R);
+ float time=t*scene.span+(returning>0?returnSpan-returning:0);
+ float blend=ramp(.708f*scene.span,scene.span+returnSpan,time);
+ float yaw=angle(orbit+angle(camYaw-orbit)*blend);
+ float target=max(1,zdist(head));
+ V center=between(aim,along(cam,dir(camYaw),target),blend);
+ V p=along(center,dir(yaw),-mix(reach,target,blend));
+ p.y=max(sand(p.x,p.z)+.94f,mix(aim.y+reach*pitch,cam.y,blend));
+ float lens=min(W*(wide?1.04f:1.36f),H*1.16f);
+ // Interpolate in angular space to keep the feeding site in frame.
+ float slope=mix(pitch,(H*.516f-HZ)/F,blend);
+ float f=mix(lens,F,blend);
+ camera(p,yaw,f,H*(.516f+settle*(1-blend))-f*slope);
+}
 static void sequenceFrame(void){
  float t=scene.phase,R=scene.R;
  int rig=scene.type==EAT_RIG,loss=scene.type==EATEN;
  V origin=scene.center;
  float k=ramp(.152f,.512f,t),land=loss?0:ramp(.693f,1,t);
- float height=mix(-.72f,rig?1.16f:1.68f,k)-land*2.76f;
+ float height=mix(-.72f,rig?1.16f:1.68f,k)-land*(rig?3.02f:2.76f);
  float strike=sq(sat(1-absf(t-.595f)*9));
  float high=rig?.93f:.287f;
- float a=scene.bearing+(rig?0:-.38f*(1-ramp(.51f,.89f,t)))+(reduced?0:mix(-.29f,.35f,ramp(0,1,t)));
  V facing=dir(scene.bearing);
  V normal=norm(lift(mul(facing,-1),high+(rig?1.19f-.49f*k:0)+.13f*sn(t*7)-.14f*strike));
  V center=lift(origin,R*height);
  center=along(center,facing,R*(rig?.44f:.53f)*(1-k));
+ if(rig){
+  // Roll the closed mouth forward, leaving the trailing rings visible
+  // for a moment as they follow it through the collapsing rim.
+  float curl=ramp(.67f,.96f,t);
+  normal=norm(between(normal,lift(mul(facing,-1),-.72f),curl));
+  center=along(center,facing,-.63f*R*curl);
+ }
  Joint jaw=basis(center,normal,R);
  float finish=loss?ramp(.62f,1,t):0;
- float dist=rig?5.41f-.57f*k+1.36f*land:5.18f-.72f*k+1.08f*land;
- dist-=finish*(reduced?1.27f:3.31f);
  float settle=reduced?0:.018f*sn(t*186)*(strike+ramp(.14f,.19f,t)*ramp(.36f,.25f,t));
- float focal=min(W*(wide?1.04f:1.36f),H*1.16f);
- float pivot=rig?.35f+.86f*k-.68f*land:.58f+.93f*k-.96f*land;
- float angle0=rig?.235f+.453f*k-.522f*land:.259f+.067f*k-.116f*land;
- V focus=lift(origin,pivot*R);
- focus=along(focus,side(facing),(!rig?.38f:0)*(1-finish)*R);
- V p=along(focus,dir(a),-dist*R);
- p.y+=R*dist*angle0;
- camera(p,a,focal,H*(.516f+settle)-focal*angle0);
+ if(rig)rigCamera(t,k,land,settle);
+ else{
+  float a=scene.bearing-.38f*(1-ramp(.51f,.89f,t))+(reduced?0:mix(-.29f,.35f,ramp(0,1,t)));
+  float dist=5.18f-.72f*k+1.08f*land-finish*(reduced?1.27f:3.31f);
+  float focal=min(W*(wide?1.04f:1.36f),H*1.16f);
+  float angle0=.259f+.067f*k-.116f*land;
+  V focus=lift(origin,(.58f+.93f*k-.96f*land)*R);
+  focus=along(focus,side(facing),.38f*(1-finish)*R);
+  V p=along(focus,dir(a),-dist*R);
+  p.y+=R*dist*angle0;
+  camera(p,a,focal,H*(.516f+settle)-focal*angle0);
+ }
  bow=origin;radius=basinRadius=R;collapse=ramp(.04f,.29f,t)*ramp(.996f,.71f,t);
  direction=facing;dig=churn=0;
  landscape();horizon(0);brush=RUBBLE;stoneFields();brush=0;
  V shade=along(origin,sun,-R*.65f*k);
  shadow(shade,R*1.61f,R*2.24f,arc(sun.x,sun.z),.62f*collapse);
  cast();
- if(t>.12f&&height>-.98f){
+ if(t>.12f&&(rig||height>-.98f)){
   float open=.11f+.89f*ramp(.154f,.505f,t)-.94f*ramp(.614f,.766f,t)+finish*.84f;
   giant(jaw,sat(open));
  }

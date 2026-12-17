@@ -4,11 +4,13 @@ enum {QUIET_DUNES,THUMPING,VAULT,ASTRIDE,FLUNG};
 typedef struct {
  int mode,ambush,side,lastSide;
  U serial;
- V point,runFrom,release,land,beatAt;
+ V point,runFrom,release,land,beatAt,velocity,contact;
+ float launchSpeed,airTime,slipYaw,rollSpeed,exitPhase;
  float phase,beat,distance,wait,slip,roll,buck,effort,drive,hit;
  float gait,snap,lock,exitSide,throwRoll,catchTilt,impact,exitAngle;
 } Ride;
 static Ride ride;
+static const float kickTime=.18f;
 static const float jumpTime=1.64f,throwTime=1.41f,catchTime=1.96f;
 static void stepAt(V p,float amp,int k);
 static V saddle(void);
@@ -61,16 +63,43 @@ static void startRide(void){
 static void fling(void){
  Ride*r=&ride;
  r->exitAngle=-r->side*(.43f+.51f*ramp(1.12f,0,r->phase)+.12f*sn(2.3f*r->phase));
- r->mode=FLUNG;r->phase=0;r->impact=0;
+ r->exitPhase=r->phase;r->launchSpeed=speed;
+ r->mode=FLUNG;r->phase=0;r->impact=0;r->snap=0;
  r->throwRoll=r->roll;r->catchTilt=r->buck;
- // Fling the rider into the open side of the curve, keeping their
- // momentum along the worm. The ground height sets the end of flight.
- r->exitSide=r->roll>.02f?1:r->roll<-.02f?-1:r->side;
+ // The side moving fastest when the last hand comes free sets the fall.
+ float impulse=r->roll+.14f*r->rollSpeed;
+ r->exitSide=absf(impulse)>.045f?(impulse>0?1:-1):r->side;
  r->release=saddle();
- V d=dir(heading);
- r->land=ground(along(along(r->release,d,7.39f+girth*1.72f),side(d),r->exitSide*(5.41f+girth*1.62f)));
  stepAt(r->release,1.18f,5);
  note(8,.67f);shake=.46f;
+}
+static V slipOff(void){
+ float t=ramp(0,kickTime,ride.phase);
+ return along(saddle(),side(dir(heading)),ride.exitSide*.29f*t*min(girth,2));
+}
+static void letGo(void){
+ Ride*r=&ride;
+ r->release=slipOff();
+ V d=dir(heading);
+ // Inherit forward speed and the lateral impulse of the rolling plates.
+ float lateral=3.3f+min(2.2f,.42f*absf(r->rollSpeed))+.62f*girth;
+ r->velocity=along(mul(d,.87f*r->launchSpeed),side(d),r->exitSide*lateral);
+ float rise=1.55f+.36f*min(2,girth);
+ float gravity=9.81f;
+ // Solve the flight against the sloping sand. A high ridge can shorten
+ // the flight. Keep a short interval for boots to slide before handoff.
+ float t=.95f;
+ loop(i,5){
+  V hit=ground(along(r->release,r->velocity,t));
+  float h=r->release.y-hit.y;
+  t=bounded((rise+root(max(0,rise*rise+2*gravity*h)))/gravity,.47f,1.04f);
+ }
+ r->airTime=t;
+ r->contact=ground(along(r->release,r->velocity,t));
+ r->land=ground(along(r->contact,r->velocity,.46f*(throwTime-kickTime-t)));
+ r->slipYaw=arc(r->velocity.x,r->velocity.z);
+ // Match the contact point exactly, including on steep faces and elders.
+ r->velocity.y=rise;
 }
 static void dropRunner(void){
  // Hand the same person back to the normal running / feeding simulation.
@@ -78,11 +107,11 @@ static void dropRunner(void){
  V p=ride.land;
  int x=fl(p.x/REGION+.5f),z=fl(p.z/REGION+.5f);
  if(!missing(id))loop(i,CAP)if(!folk[i].active){
-  V delta=sub(p,head);float yaw=arc(delta.x,delta.z);
-  folk[i]=(Animal){p,yaw,0,.9f,.88f,1.3f,0,FREMEN,1,id,p,yaw,x,z,.48f};
+  float yaw=ride.slipYaw;
+  folk[i]=(Animal){p,yaw,0,.9f,.88f,1.3f,0,FREMEN,1,id,p,yaw,x,z,.35f};
   break;
  }
- spray(p,1.04f,42,0);stepAt(p,1,3);
+ trench(p,.49f,.056f);
 }
 // A continuous dive is sufficient. Reversals load the opposite side of
 // the bridle, so skilled steering shortens the struggle substantially.
@@ -90,6 +119,17 @@ static void rideStep(float dt,float aim,int down){
  Ride*r=&ride;
  r->phase+=dt;
  if(r->mode==QUIET_DUNES){
+  // Serial zero is the opening grace period, saved in seconds of
+  // active travel. Subsequent lures keep their distance-based spacing.
+  if(!r->serial){
+   r->wait-=dt;
+   if(r->wait<=0){
+    V p=along(head,dir(heading),6.7f+1.05f*girth+6.28f*speed);
+    if(blocked(p,20)>=0){r->wait=1;return;}
+    placeThumper(p,1,1);
+   }
+   return;
+  }
   r->wait-=speed*dt;
   if(r->wait<=0)seekDune();
   return;
@@ -156,7 +196,9 @@ static void rideStep(float dt,float aim,int down){
   float want=pulse*(.058f+r->effort*(.47f+.31f*r->slip))+.37f*r->drive+r->side*.19f*r->impact;
   // More inertia on elder worms. Keep the rider above the rolling shoulder.
   float elder=ramp(2,12,girth);
-  r->roll=mix(r->roll,want*(1-.49f*elder),dt*(17-6*elder));
+  float oldRoll=r->roll;
+  r->roll=mix(oldRoll,want*(1-.49f*elder),dt*(17-6*elder));
+  r->rollSpeed=mix(r->rollSpeed,(r->roll-oldRoll)/dt,dt*18);
   r->buck=mix(r->buck,(1-.42f*elder)*r->effort*(.25f-.48f*cs(2*r->gait))-.23f*r->impact,dt*16);
   if(r->slip>=1){r->slip=1;fling();}
   return;
@@ -166,10 +208,16 @@ static void rideStep(float dt,float aim,int down){
   r->roll=mix(r->throwRoll,0,e)-r->exitSide*(.54f-.24f*ramp(2,12,girth))*launchKick();
   r->buck=r->catchTilt*(1-e)+.89f*launchKick();
   r->effort*=1-6*dt;
-  if(dt0>=.155f&&r->impact==0){
-   r->impact=1;r->release=saddle();
+  if(dt0>=kickTime&&r->impact==0){
+   r->impact=1;letGo();
    spray(head,1.22f+.41f*girth,73,0);
    wavefront(head,girth,1.19f,.7f);note(2,.67f);
+  }
+  if(r->impact==1&&dt0>=kickTime+r->airTime&&!r->snap){
+   r->snap=1;
+   stepAt(r->contact,.87f,3);
+   spray(r->contact,.58f,23,0);
+   loop(i,6)trench(between(r->contact,r->land,i*.2f),.34f,.061f);
   }
   if(dt0>=throwTime&&r->impact<2){dropRunner();r->impact=2;shake=max(shake,.14f);}
   if(dt0>=catchTime)openDesert();

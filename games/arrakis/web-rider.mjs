@@ -41,6 +41,9 @@ async function test(pointer,points,length,calm=false) {
   const cp=new DataView(bytes.buffer);
   cp.setFloat32(4,length,true);
   cp.setFloat32(12,79,true);cp.setFloat32(20,79,true);
+  // An existing first lure remains fixed when loading an older hunt.
+  cp.setUint32(1324,1,true);cp.setFloat32(1328,.74,true);cp.setFloat32(1332,96,true);
+  cp.setUint32(1348,17,true);
   core.boot(touch?1:0,0);
   new Uint8Array(core.memory.buffer,core.storage(),core.bytes()).set(bytes);
   core.restore();
@@ -55,7 +58,9 @@ async function test(pointer,points,length,calm=false) {
   console.log(hosted?'Violet':'Standalone',pointer,length,'m passed the thumper and dived freely');return;
  }
  let truckShot=false;
- for(let i=0;i<320&&s(45)!==2;i++){frame();truckShot ||= s(27)===2;}
+ let elapsed=0;
+ for(;elapsed<620&&s(45)!==2;elapsed++){frame();truckShot ||= s(27)===2;}
+ if(!length)assert(elapsed>=515&&elapsed<=570);
  if(!length)assert(truckShot);
  assert.equal(s(45),2);
  if(!length)assert(s(11)===1&&s(3)>=3&&s(1)>25);

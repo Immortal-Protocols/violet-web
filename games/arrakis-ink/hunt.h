@@ -209,7 +209,8 @@ static void placeRival(int i,V p,float a,float size){
 }
 static void scatterRival(int i,int first){
  if(first&&i==0){placeRival(i,v(87,0,244),-1.02f,14);return;}
- if(first&&i==1){placeRival(i,v(-306,0,450),1.32f,58);return;}
+ // Leave room for the opening rider before the persistent hunter closes.
+ if(first&&i==1){placeRival(i,v(-494,0,490),1.32f,58);return;}
  // A smaller worm crosses the valley without forcing an early chase.
  if(first&&i==8){placeRival(i,v(48,0,146),-1.68f,13);return;}
  float scale=(i%2==0||i==9)?.53f+.39f*rnd():1.27f+.95f*rnd();
@@ -233,14 +234,22 @@ typedef struct{
  float t,span,R,small,bearing,phase;
 } Sequence;
 static Sequence scene;
-static float afterglow;
+static float afterglow,returning;
+static const float returnSpan=.94f;
 static void startShot(int type,Animal *b,int victim){
+ returning=0;
  float big=type==EATEN?radiusOf(worms[victim].size):girth;
  float small=type==EATEN?girth:type==EAT_RIG?factor(b->type):radiusOf(worms[victim].size);
  if(type==EAT_RIG)big=max(big*1.17f,small*3.43f);
  else big=max(big*1.14f,small*1.32f);
  V p=type==EAT_RIG?ground(b->p):ground(between(head,worms[victim].p,.46f));
  float a=type==EAT_RIG?b->a+1.96f:type==EATEN?worms[victim].a+PI:heading+PI;
+ // Shoot from the nearer flank so the follow camera never whips around
+ // the far side of a truck, even if the vehicle was facing the worm.
+ if(type==EAT_RIG){
+  if(absf(angle(a-huntYaw))>2.25f)a+=PI;
+  a=huntYaw+bounded(angle(a-huntYaw),-.99f,.99f)-.18f;
+ }
  scene=(Sequence){type,victim,{0},p,0,type==EAT_RIG?3.24f:type==EATEN?2.79f:2.03f,big,small,angle(a),0};
  if(b)scene.rig=*b;
  freeze=0;shake=.48f;
@@ -252,6 +261,11 @@ static void moment(float dt){
  now+=dt;pressure(dt);
  float t=scene.phase,R=scene.R;V p=scene.center;
  if(scene.type==EATEN)dying+=dt;
+ if(scene.type==EAT_RIG&&t>.6f){
+  // Settle the chase lens before it starts contributing to the orbit.
+  leap=burst=dive=charge=momentum=pulse=0;
+  shake=mix(.48f,.13f,ramp(.60f,.83f,t));
+ }
  if(was<.21f&&t>=.21f){
   note(2,1.12f);wavefront(p,R,.84f,1.47f);
   spray(p,R*1.87f,96,0);
@@ -265,9 +279,17 @@ static void moment(float dt){
  if(t<1)return;
  if(scene.type==EATEN){mode=LOST;pressed=keys=held=0;return;}
  if(scene.type==EAT_WORM)scatterRival(scene.victim,0);
+ int rig=scene.type==EAT_RIG;
  afterglow=.57f;scene.type=NORMAL;
  shake=.4f;freeze=0;chew=swell=1;leap=burst=dive=charge=0;diving=0;
  headHeight=.14f;
+ if(rig){
+  // The throat has sunk below the crater. The old exposed spine must
+  // follow it down, including the bends retained before the catch.
+  returning=returnSpan;headHeight=-1.89f;
+  loop(i,COUNT(path))path[i].raise=-1.89f;
+  shake=.13f;momentum=pulse=0;
+ }
  loop(j,COUNT(catch))catch[j].span=0;
  loop(j,COUNT(worms))if(len(sub(worms[j].p,head))<32)worms[j].grace=max(worms[j].grace,1.04f);
  wavefront(head,girth,1.04f,.88f);note(1,.63f);
@@ -279,7 +301,7 @@ static void moment(float dt){
 #include "encounter.h"
 static void resetGame(void){
  quietSand();clearSky();
- scene=(Sequence){0};afterglow=0;
+ scene=(Sequence){0};afterglow=returning=0;
  solarTime=skyTurn=groundStep=0;
  loop(i,COUNT(rut)){rut[i].h=0;lightMap[i].visibility=0;}
  seed=world*733;heading=huntYaw=turn=0;head=land(0,0);
@@ -294,7 +316,7 @@ static void resetGame(void){
  loop(i,7)eaten[i]=0;
  clearParticles();resetPath();loop(j,COUNT(catch))catch[j].span=0;
  stream(1);loop(i,COUNT(worms))scatterRival(i,1);
- camY=head.y+5;stopTime=0;placeThumper(land(.74f,96),1,1);
+ camY=head.y+5;stopTime=0;ride=(Ride){.wait=17};
 }
 static int stage(float m){return m<68?1:m<116?2:m<195?3:4;}
 static int total(void){int n=0;loop(i,7)n+=eaten[i];return n;}
@@ -407,7 +429,7 @@ static void simulate(float dt){
  if(mode!=PLAY)return;
  solarTime=clockPhase(solarTime+dt);if(vessel.active&&!amberNight())checkSky();
  if(scene.type){moment(dt);return;}
- afterglow=max(0,afterglow-dt);
+ afterglow=max(0,afterglow-dt);returning=max(0,returning-dt);
  if(freeze>0){freeze-=dt;dt*=.21f;}
  loop(j,COUNT(catch))if(catch[j].age<catch[j].span)catch[j].age+=dt;
  now+=dt;elapsed+=dt;intro=sat(intro+dt*1.16f);pressure(dt);updateGesture(dt);
@@ -453,6 +475,7 @@ static void simulate(float dt){
  float stride=speed*dt;
  head=ground(along(head,d,stride));distRun+=stride;
  headHeight=.25f+.139f*sn(distRun/(2.65f+.66f*girth))+.18f*chew-1.93f*dive+leap*2.04f;
+ if(returning>0)headHeight=mix(headHeight,-1.89f,ramp(.06f,.87f,returning/returnSpan));
  if(distRun-path[cur].along>=.145f){
   cur=(cur+1)%COUNT(path);path[cur]=(Bend){head,distRun,heading,headHeight};
  }

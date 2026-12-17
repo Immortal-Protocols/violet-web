@@ -56,7 +56,7 @@ static void drawCatch(void){
 }
 static void compose(int cover){
  illumination(cover);brush=0;
- if(!cover&&scene.type){sequenceFrame();return;}
+ if(!cover&&scene.type&&scene.type!=EAT_RIG){sequenceFrame();return;}
  if(cover){
   camera(v(0,sand(3,-10.6f)+1.12f,-21),0,wide?min(1.043f*H,.72f*W):min(.69f*H,1.39f*W),H*(wide?.648f:.619f));
  }else{
@@ -74,7 +74,7 @@ static void compose(int cover){
   p.y=max(p.y,sand(p.x,p.z)+.94f);
   if(eye==2)p=along(p,side(dir(huntYaw)),.62f*girth);
   float shakeX=shake*(sn(now*68)*.006f+.0035f*sn(now*113))*motion;
-  float entering=motion*max(.175f*ramp(.77f,0,intro),sq(afterglow/.57f));
+  float entering=motion*max(.175f*ramp(.77f,0,intro),returning>0?0:sq(afterglow/.57f));
   if(eye==0){p.y+=entering*.89f;zoom-=entering*.17f;}
   float focal=min(H*(eye?.99f:.918f),W*(eye==2?1.31f:wide?.873f:.847f))*zoom;
   float hz=H*.44f;
@@ -104,9 +104,12 @@ static void compose(int cover){
   }
   camera(p,(eye==2?angle(huntYaw+PI+.146f):eye?heading:huntYaw)+shakeX,focal,hz);
   if(rideScene())followRider();
+  // The shot and the chase share this same live end pose and lens.
+  if(scene.type==EAT_RIG){sequenceFrame();return;}
+  if(returning>0)rigCamera(1,1,1,0);
  }
  bow=head;direction=dir(heading);radius=cover?0:girth;
- dig=dive;churn=distRun/(girth+.6f);surge=burst;breakTime=1-burst;
+ dig=max(dive,ramp(.08f,.86f,returning));churn=distRun/(girth+.6f);surge=burst;breakTime=1-burst;
  if(cover)formations(1,cam);landscape();horizon(cover);
  if(!cover){
   if((eye!=1||rideScene())&&!dying){

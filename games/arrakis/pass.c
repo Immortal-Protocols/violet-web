@@ -11,11 +11,11 @@ int main(){
  loop(i,frames){
   if(!i){
    key(16,1);key(16,0);
-   // Isolated recording checkpoint at the minimum length. The playable
+   // Isolated recording checkpoint beside a thumper. The playable
    // game always starts a new hunt at 20 metres. Remove the introductory
    // patrol from this fixture to keep the measurement fixed at 70 m.
-   mass=shownSize=70;girth=radiusOf(mass);level=stage(mass);resetPath();
-   loop(k,CAP)if(folk[k].active&&folk[k].type<ROVER&&folk[k].id<=10)folk[k].active=0;
+   mass=shownSize=70;girth=radiusOf(mass);level=stage(mass);resetPath();placeThumper(land(.74f,96),1,1);
+   loop(k,CAP)if(folk[k].active&&folk[k].type<=ROVER&&folk[k].id<=10)folk[k].active=0;
    camY=G+3.15f+2.41f*girth;
    if(amberRun)loop(j,3)key(2048,1);
   }

@@ -8,7 +8,7 @@ static void ticks(int n){
 }
 static void opening(int phone){
  size(phone?360:640,phone?764:352);boot(phone,0);begin(0);
- assert(ride.mode==THUMPING&&ride.ambush&&ride.serial==1);
+ assert(ride.mode==QUIET_DUNES&&!ride.serial&&ride.wait==17);
 }
 static void waitFor(int state,int n){
  while(n-->0&&ride.mode!=state)ticks(1);
@@ -20,7 +20,7 @@ static void reloadHunt(int phone){
 }
 static void readyAt(double length){
  mass=shownSize=length;level=stage(length);girth=radiusOf(length);
- head=land(0,79);resetPath();
+ head=land(0,79);resetPath();placeThumper(land(.74f,96),1,1);
  loop(i,CAP)folk[i].active=0;
 }
 static void threshold(void){
@@ -71,7 +71,13 @@ static float struggle(int phone,int rock,int restart){
   }
  }
  assert(ride.mode==FLUNG&&ride.slip==1);
- ticks(120);assert(dive>.8f&&diving);
+ ticks(30);assert(ride.impact==1&&ride.airTime>.46f&&ride.airTime<1.05f);
+ V from=runnerPos();
+ loop(i,90){
+  ticks(1);V p=runnerPos();assert(len(sub(p,from))<.34f);
+  assert(p.y>=sand(p.x,p.z)-.001f);from=p;
+ }
+ assert(dive>.8f&&diving);
  ticks(58);int landed=0;
  loop(i,CAP)if(folk[i].active&&folk[i].type==FREMEN&&(folk[i].id>>24)==0xc4)landed++;
  assert(landed==1);waitFor(QUIET_DUNES,90);assert(ride.wait>=425);
@@ -100,10 +106,16 @@ static void growth(void){
   printf("Saved %.3f m. Radius %.2f m. Next %.0f m.\n",mass,girth,milestone(mass));
  }
  opening(0);ticks(120);remember();gameSave.tag=0;gameSave.size=550;restore();begin(0);
- assert(mass==550&&ride.mode==THUMPING);
+ assert(mass==550&&ride.mode==QUIET_DUNES);
 }
 int main(void){
  setbuf(stdout,NULL);
+ // The first lure now follows the opening truck, about 15 seconds
+ // later than the previous 11.6 second encounter.
+ opening(1);ticks(1200);assert(ride.mode==QUIET_DUNES&&ride.wait>0);
+ float delay=ride.wait;reloadHunt(1);assert(ride.wait==delay);
+ opening(1);ticks(3120);assert(ride.mode==THUMPING&&ride.ambush);
+ waitFor(VAULT,144);
  growth();threshold();
  loop(p,2){
   float a=struggle(p,0,1),b=struggle(p,1,0);

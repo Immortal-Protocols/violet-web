@@ -320,11 +320,12 @@ static void cast(void){
   if(scene.type){
    V delta=sub(b->p,scene.center);
    float ds=len(delta);
-   if(ds<(b->type<3?1.54f:2.12f)*scene.R||zdist(b->p)<2.5f*scene.R)continue;
+   float screen=scene.type==EAT_RIG?ramp(.99f,.77f,scene.phase):1;
+   if(ds<(b->type<3?1.54f:2.12f)*scene.R*screen||zdist(b->p)<2.5f*scene.R*screen)continue;
    extra=*b;b=&extra;
    if(b->type<3){
-    float retreat=scene.t*1.26f;
-    b->a=angle(b->a+angle(arc(delta.x,delta.z)-b->a)*ramp(.02f,.53f,scene.t));
+    float retreat=scene.t*1.26f*screen;
+    b->a=angle(b->a+angle(arc(delta.x,delta.z)-b->a)*ramp(.02f,.53f,scene.t)*screen);
     b->p=ground(along(b->p,dir(b->a),retreat));
     b->walk+=retreat*3.75f;b->fear=1;
    }
