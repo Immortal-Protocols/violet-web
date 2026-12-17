@@ -104,8 +104,8 @@ export function procession() {
 }
 
 // Dust rolls outwards from each wheel track. Each puff is a 3D ellipsoid
-// with turbulent extinction through its thickness. Soften the ink layer
-// underneath the translucent grit in the render target's alpha channel.
+// with turbulent extinction through its thickness. Keep the sand visible
+// below the grit by preserving material IDs in the alpha channel.
 export function spindrift() {
   const mat = new T.ShaderMaterial({
     uniforms: uni,
@@ -114,8 +114,8 @@ export function spindrift() {
     blending: T.CustomBlending,
     blendSrc: T.SrcAlphaFactor,
     blendDst: T.OneMinusSrcAlphaFactor,
-    blendSrcAlpha: T.OneFactor,
-    blendDstAlpha: T.OneMinusSrcAlphaFactor,
+    blendSrcAlpha: T.ZeroFactor,
+    blendDstAlpha: T.OneFactor,
     vertexShader: `
    varying vec3 local,shade; varying float thickness;
    void main(){

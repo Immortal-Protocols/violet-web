@@ -1,7 +1,7 @@
 // Steering only, at 60 Hz. No edits to world or vehicle state.
 module.exports = [
   [0, 1, 14],
-  [256, 1, 25],
+  [256, 1, 24],
   [467, -1, 32],
   [772, 1, 16],
   [855, -1, 31],

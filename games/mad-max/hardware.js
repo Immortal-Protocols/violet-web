@@ -89,6 +89,7 @@ export function stack(b, x, y, z, h, r = 0.098, out = 0.21) {
   for (let a of [0.21, 0.71]) bar(b, [x, y + a * h, z], [x, y + a * h + 0.088, z], r * 1.182, salt, 8, 8)
   const a = [x, y + h - 0.27, z],
     p = [x + out * s, y + h, z + 0.156]
+  ;(b.ports ??= []).push({ p, pitch: 0.91, cant: Math.atan2(out, 0.156), r })
   bar(b, a, p, r, chrome, 8, 8)
   bar(b, p, [p[0] + s * 0.009, p[1] + 0.013, p[2] + 0.01], r * 0.821, black, 0, 8)
 }

@@ -60,6 +60,7 @@ export function sounds(ac, out, music) {
     prevSide = 0,
     nextHonk = 0,
     duck = 0,
+    nitro = 0,
     rush = 0,
     lastSpeed = 0,
     gear = 0
@@ -188,7 +189,7 @@ export function sounds(ac, out, music) {
     prev = -1
     lastSpeed = h.v
     gear = 0
-    rush = duck = pass = turn = drive = slide = other = prevSide = hot = gust = prevCrest = 0
+    nitro = rush = duck = pass = turn = drive = slide = other = prevSide = hot = gust = prevCrest = 0
     nextHonk = 0.88
     skid = family(h)
     engine = family(h)
@@ -388,7 +389,7 @@ export function sounds(ac, out, music) {
     if (slide > 0.413 && slip <= 0.413 && v > 9)
       play('spray' + ((skid + 2) % 3), 0.129, -0.38 * prevSide, 0.783, 0, 0.342)
     slide = slip
-    const ridge = clamp(abs(h.slope || 0) * 9.13),
+    const ridge = clamp(abs(h.slope || 0) * 3.15),
       crest = (h.slope || 0) - prevCrest
     prevCrest = h.slope || 0
     const load = clamp(0.49 + 0.4 * steer * steer + (0.12 * (v - lastSpeed)) / max(0.01, dt))
@@ -400,7 +401,13 @@ export function sounds(ac, out, music) {
     gear = g
     lastSpeed = v
     const driveOut = h.boost || 0
-    if (driveOut > 0.38 && rush <= 0.38) {
+    const overdrive = clamp((v - 26) / 19) * driveOut
+    if (h.nitro > nitro) {
+      play('jet2', 0.52, -0.24, 0.74, 0.04, 1.23, 1.68)
+      play('motor' + engine, 0.35, 0.16, 0.61, 0.19, 1.41, 2.25)
+      duck = max(duck, 0.33)
+    }
+    if ((driveOut > 0.38 && rush <= 0.38) || h.nitro > nitro) {
       play('thud2', 0.418, 0, 0.581)
       play('jet1', 0.413, -0.55, 1.25, 0.021, 0.68, 0.67)
       play('jet0', 0.387, 0.61, 0.72, 0.066, 0.87, 1.36)
@@ -409,6 +416,7 @@ export function sounds(ac, out, music) {
       duck = max(duck, 0.22)
       count('boost')
     }
+    nitro = h.nitro || 0
     rush = driveOut
     const rev = clamp(
       0.567 + 0.038 * v - 0.181 * gear + 0.219 * slip + 0.062 * load + 0.022 * sin(t * 17),
@@ -436,8 +444,8 @@ export function sounds(ac, out, music) {
     bed(
       'gust',
       'gust',
-      (0.032 + 0.164 * weather + 0.171 * rush) * (0.258 + 0.742 * ratio),
-      0.801 + 0.13 * sin(0.61 * t) + 0.124 * ratio,
+      (0.032 + 0.164 * weather + 0.19 * rush + 0.16 * overdrive) * (0.258 + 0.742 * ratio),
+      0.801 + 0.13 * sin(0.61 * t) + 0.124 * ratio + 0.395 * overdrive,
       0.41 * sin(0.74 * t),
       0.147,
     )

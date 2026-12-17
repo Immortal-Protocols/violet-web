@@ -40,6 +40,15 @@ const controls = require('./controls.cjs')
     const stats = await p.evaluate((controls) => {
       for (let i = 0; i < md.lineup.length; i++) {
         md.select(i)
+        const jets = md.hero.shell.children.filter((part) => part.name === 'Exhaust flame')
+        if (
+          !jets.length ||
+          jets.length !== md.hero.ports.length ||
+          jets.some((jet, j) =>
+            jet.position.toArray().some((x, k) => !Number.isFinite(x) || x !== md.hero.ports[j].p[k]),
+          )
+        )
+          throw Error('Missing exhaust on ' + md.hero.id)
         const ids = new Set([md.hero, ...md.pack].map((c) => c.id))
         if (ids.size !== md.lineup.length || md.pack.length !== md.lineup.length - 1)
           throw Error('Missing convoy member')

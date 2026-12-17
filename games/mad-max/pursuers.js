@@ -478,6 +478,8 @@ function rod(id, b, f) {
         y + (nux ? 0.816 : elvis ? 0.371 : 0.488) + 0.089 * j,
         q + 0.596,
       ]
+      if (!giant && (j === 0 || j === (elvis ? 7 : 3)))
+        (b.ports ??= []).push({ p: end, pitch: 0.76, cant: 0.38, r: 0.069 })
       bar(b, [s * 0.912, y - 0.311, q - 0.122], end, 0.069, nux || elvis ? salt : steel)
       bar(b, end, [end[0] + s * 0.008, end[1] + 0.023, end[2] + 0.012], 0.053, black, 0)
     }

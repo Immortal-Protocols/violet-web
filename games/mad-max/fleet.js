@@ -86,6 +86,21 @@ export function spec(id) {
   if (['rig', 'doof', 'cathedral', 'mack', 'eater', 'carrier', 'jaw', 'bristle'].includes(id)) truck(id, b, f)
   else if (['digger', 'rhino', 'blitz', 'scout', 'jerry'].includes(id)) outlier(id, b, f)
   else small(id, b, f)
+  // Vehicles with no exposed headers get two short, collared tailpipes.
+  // Store their actual mouth positions with the model, as for upright stacks.
+  if (!b.ports?.length) {
+    b.ports = []
+    for (const s of signs) {
+      const y = (f.axes.at(-1)?.[1] ?? 1.09) * 0.93
+      const p = [s * f.W * 0.61, y + 0.12, f.L + 0.224]
+      bar(b, [s * f.W * 0.51, y, f.L - 0.91], p, 0.112, steel, 8, 8)
+      bar(b, [p[0] - s * 0.021, p[1] - 0.018, p[2] - 0.18], p, 0.132, salt, 8, 8)
+      bar(b, p, [p[0], p[1], p[2] + 0.01], 0.096, tire, 3, 8)
+      b.ports.push({ p, pitch: 0.11, cant: 0.15, r: 0.112 })
+    }
+  }
+  f.ports = b.ports
+  f.exhaustZ = f.ports.reduce((z, v) => z + v.p[2], 0) / f.ports.length
   f.geo = b.geo()
   if (f.trailer) {
     f.trailer.geo = f.trailer.b.geo()
@@ -249,25 +264,30 @@ function stacks(c) {
     })
 }
 function exhaust(c) {
-  const beams = signs.map((side) => {
-    const tail = c.rear || c,
-      jet = torchMesh(c.bed || c.shell)
-    jet.position.set(side * tail.W * 0.625, c.bike ? 0.52 : tail.W * 0.672, tail.L - 0.12)
-    jet.rotation.set(0.067, PI + side * 0.147, 0, 'YXZ')
-    return { jet, side }
+  const beams = c.ports.map(({ p, pitch, cant, r }, i) => {
+    const jet = torchMesh(c.shell)
+    jet.name = 'Exhaust flame'
+    jet.position.fromArray(p)
+    return { jet, side: Math.sign(p[0]), pitch, cant, r, i }
   })
   return (t) => {
-    for (const { jet, side } of beams) {
-      jet.visible = !!(c.player && c.boost > 0.01)
+    for (const { jet, side, pitch, cant, r, i } of beams) {
+      jet.visible = !!(c.player && !c.pin && c.boost > 0.01)
       if (!jet.visible) continue
-      expose(jet, t * 1.47, side > 0 ? 2 : 9)
-      const size = (c.bike ? 0.52 : c.mass > 2 ? 1.14 : 0.91) * c.boost
+      expose(jet, t * 1.47, (i * 5) % 12)
+      const size = (c.bike ? 0.5 : clamp(r * 8.4, 0.61, 1.04)) * c.boost
       const u = c.nitro
       const flare = u > 0 ? Math.min(1, u * 3) * (0.55 + 1.04 * Math.exp(-6.4 * (4 - u))) : 0
-      const lick = sin(Math.floor(t * 19) * 2.31 + side * 1.42)
-      const width = size * (0.56 + flare * (0.24 + 0.052 * lick))
-      jet.scale.set(width, width, size * (0.684 + flare * (0.71 + 0.18 * lick)))
-      jet.rotation.y = PI + side * (0.147 + flare * (0.021 + 0.029 * lick))
+      const lick = sin(Math.floor(t * 19) * 2.31 + side * 1.42 + i)
+      const width = size * (0.57 + flare * (0.24 + 0.052 * lick))
+      jet.scale.set(width, width, size * (0.76 + flare * (0.69 + 0.16 * lick)))
+      const wind = clamp(c.v / 47)
+      jet.rotation.set(
+        pitch * (1 - 0.51 * wind) + 0.033 * lick,
+        PI + side * (cant * (1 - 0.54 * wind) + 0.034 * lick),
+        0,
+        'YXZ',
+      )
     }
   }
 }

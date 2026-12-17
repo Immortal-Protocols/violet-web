@@ -1,7 +1,19 @@
 // Sunlit line-and-wash renderer. The fields are evaluated on the actual
 // surfaces. A final depth pass inks silhouettes including moving shadows.
 import { extinction } from './haboob.js'
+const collapse = `
+uniform vec4 basin,breach;
+vec2 oval(vec2 point) {
+  vec2 off=point-basin.xy;
+  return vec2(dot(off,basin.zw),dot(off,vec2(-basin.w,basin.z)))/vec2(6.8,11.6);
+}
+float breakFront(vec2 q){
+  vec2 delta=q-breach.xy;
+  return breach.z*2.64-length(delta)+.22*dot(delta,vec2(sin(breach.w),-cos(breach.w)));
+}
+`
 export const vertex = `
+${collapse}
 attribute vec3 tint;
 uniform vec3 centre;
 uniform float ochre,parade;
@@ -11,19 +23,25 @@ varying vec3 pos,base,obj;
 varying vec2 st;
 varying float mode;
 varying float sandKey;
+float ridge(vec2 q){
+ float a = .034*q.x - .041*q.y + .65*sin(.026*q.x+.015*q.y);
+ float b = .025*q.x + .031*q.y + .75*cos(.019*q.x-.018*q.y);
+ return smoothstep(28.,87.,length(q))*(5.55*sin(a-1.72)+1.07*sin(2.*a-2.11)+3.8*cos(b-.3)+1.31*sin(.049*q.x+.014*q.y));
+}
 float dune(vec2 q){
  float r=length(q-centre.xz);
  float u=.046*q.y+.013*q.x+1.24*sin(.033*q.x-.007*q.y);
  float v=.024*q.x-.036*q.y+.78*sin(.043*q.y);
- float dunes=smoothstep(22.,114.,r)*(6.4+8.37*(sin(u)+.28*sin(2.*u+.7))+6.17*(sin(v)-.31*abs(sin(v+.45)))+2.7*cos(q.x*.066+q.y*.015))+smoothstep(112.,362.,r)*(13.+11.*cos(.021*q.x+.019*q.y));
+ float dunes=smoothstep(112.,204.,r)*(6.4+8.37*(sin(u)+.28*sin(2.*u+.7))+6.17*(sin(v)-.31*abs(sin(v+.45)))+2.7*cos(q.x*.066+q.y*.015))+smoothstep(112.,362.,r)*(13.+11.*cos(.021*q.x+.019*q.y));
  float mask=mix(1.,smoothstep(67.,96.,r),parade);
- if(ochre<=0.)return dunes*mask;
+ float local=ridge(q);
+ if(ochre<=0.)return local+dunes*mask;
  // Tighter folded slip faces beyond the lineup. Tyres and chassis remain
  // seated on the same ground, and the extra ridges end behind the vehicles.
  float curl=.164*q.y+.069*q.x+.94*sin(.092*q.x-.072*q.y);
  float fold=sin(curl)+.38*sin(.18*q.x-.061*q.y);
- float waves=ochre*smoothstep(23.,58.,r)*(2.7-3.05*abs(fold)+.82*cos(curl*1.82+.39));
- return (waves+(1.-.66*ochre)*dunes)*mask;
+ float waves=ochre*smoothstep(99.,168.,r)*(2.7-3.05*abs(fold)+.82*cos(curl*1.82+.39));
+ return local+(waves+(1.-.66*ochre)*dunes)*mask;
 }
 uniform float time;
 void main(){
@@ -36,7 +54,7 @@ void main(){
    float behind=dot(p.xz-centre.xz,along);
    float crossline=abs(dot(p.xz-centre.xz,vec2(along.y,-along.x)));
    float cut=smoothstep(1.,9.,behind)*(1.-smoothstep(4.,12.,crossline));
-   p.y-=cut*max(0.,p.y-1.35);
+   p.y-=cut*max(0.,p.y-centre.y-1.35);
  }
  if(kind==72.||kind==73.||kind==74.){
    float u=uv.x;float tick=floor(time*16.)*.0625;
@@ -57,6 +75,25 @@ void main(){
  }
  if(kind==63.||kind==76.||kind==82.||kind==83.){
    float r=length(p.xz-centre.xz);
+   if((kind==63.||kind==76.) && breach.z>.0 && breach.z<1. && dot(basin.zw,basin.zw)>.5){
+      vec2 q=oval(p.xz);
+      float wave=breakFront(q);
+      float edge=(1.-smoothstep(.76,1.,length(q)))*smoothstep(-.31,.23,wave);
+      p.y-=edge*.84;
+   }
+   if(kind==82.||kind==83.){
+      vec2 q=oval(p.xz);
+      float wave=breakFront(q);
+      float give=breach.z>.0?smoothstep(-.06,.52,wave):0.;
+      if(kind==82.)p.y-=(1.-give)*.81;
+      else {
+         float tip=smoothstep(-8.5,.27,p.y);
+         float lean=give*tip*(1.13+1.18*exp(-2.9*max(0.,wave)));
+         vec2 run=sin(breach.w)*basin.zw-cos(breach.w)*vec2(-basin.w,basin.z);
+         p.xz+=lean*run;
+         p.y-=give*tip*(2.6+.71*sin(17.*q.x+9.*q.y));
+      }
+   }
    sandKey=(dune(p.xz+vec2(1.68,.44))-dune(p.xz-vec2(1.68,.44)))*.25;
    vec2 q=p.xz;
    windward=0.;
@@ -81,7 +118,8 @@ uniform sampler3D salt;
 uniform highp sampler2DShadow depth;
 uniform mat4 lightVP;
 uniform vec3 centre,sun;
-uniform vec4 basin,nitroLight;
+uniform vec4 nitroLight;
+${collapse}
 varying float sandKey;
 uniform float time,brake,evening,twilight,gale,ochre,parade,gust;
 varying float windward;
@@ -234,10 +272,9 @@ void main(){
  vec3 sunSand=day(vec3(.957,.647,.297),vec3(.978,.579,.288),vec3(.058,.171,.301));
  vec3 coldSand=day(vec3(.639,.342,.237),vec3(.582,.281,.239),vec3(.008,.037,.083));
  if(k==63||k==76){
-    if(dot(basin.zw,basin.zw)>.5){
-      vec2 off=pos.xz-basin.xy;
-      vec2 q=vec2(dot(off,basin.zw),dot(off,vec2(-basin.w,basin.z)))/vec2(6.8,11.6);
-      if(dot(q,q)<1.)discard;
+    if(breach.z>0. && dot(basin.zw,basin.zw)>.5){
+      vec2 q=oval(pos.xz);
+      if(dot(q,q)<1. && breakFront(q)>.052+.094*grain)discard;
     }
     tag=.11;
     vec2 p=sandPos.xz;
@@ -345,6 +382,9 @@ void main(){
     float sand=k==82 ? .12+.28*smoothstep(-5.,-.3,obj.y)+.41*smoothstep(-.78,.14,obj.y) : .21;
     c=mix(c,dust*(1.-.52*below),sand);
     tag=k==82?mix(.38,.15,smoothstep(-.81,.12,obj.y)):.54;
+ }else if(k==86){
+   c=mix(coldSand,sunSand,.21+.75*lit)*(.48+.52*base.r)+.065*grain;
+   tag=.27;
  }else if(k==65||k==66){
    // The dust volumes meet along a soft internal line, with a crisp outer edge.
    tag=k==65?.803:.785;
@@ -471,7 +511,7 @@ void main(){
    vec3 sp=pos*vec3(.041,.52,.185)+vec3(-.72*time,.054*time,.13*time);
    float wind=.66+.54*inkNoise(sp)+.24*inkNoise(sp*2.45);
    vec3 cloud=mix(mix(vec3(.987,.789,.49),vec3(.956,.88,.78),ochre),vec3(.099,.243,.385),twilight);
-   float layer=1.-smoothstep(.0,6.,pos.y);
+   float layer=1.-smoothstep(.0,6.,pos.y-centre.y);
    float sweep=inkNoise(vec3(.21*pos.x-2.6*time,.86*pos.y+.104*pos.x,.68*pos.z+.38*time));
    float scud=layer*smoothstep(.02,.41,sweep+.33*(wind-.5))*smoothstep(6.,19.,d);
    c=mix(c,cloud,gust*(wind*(.59*smoothstep(9.,55.,d)+.39*layer*smoothstep(4.,28.,d))+.29*scud*(1.-parade)));
@@ -493,7 +533,7 @@ void main(){
     vec3 shadeColor=(k==63||k==76)?vec3(.56,.295,.228):vec3(.97,.716,.585);
     c=mix(c,c*shadeColor+vec3(.077,.013,.009),front);
     float streak=inkNoise(vec3(pos.x*.153-time*4.7,pos.y*1.41,pos.z*.74+time*.6+.057*pos.x));
-    float sandJet=front*smoothstep(.12,.57,streak+.3*roll)*(1.-smoothstep(0.,3.,pos.y));
+    float sandJet=front*smoothstep(.12,.57,streak+.3*roll)*(1.-smoothstep(0.,3.,pos.y-centre.y));
     c+=vec3(.344,.164,.066)*sandJet;
     c=mix(c,veil,clamp(gale*distanceWash*.96+front*(.079+.15*roll),0.,1.));
     float curtain=smoothstep(19.,94.,forwardDist)*inside;

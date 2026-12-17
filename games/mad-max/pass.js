@@ -137,6 +137,7 @@ export function canyon() {
           faces.push({
             x: x + cs * flank * side + sn * run,
             z: z + sn * flank * side - cs * run,
+            base: level(x + cs * flank * side + sn * run, z + sn * flank * side - cs * run),
             height: rise,
             radius,
             rot: rand() * 6.28,
@@ -167,10 +168,10 @@ export function canyon() {
       const along = rand() * 7 - 3.5,
         inward = -w.side * (6.9 + rand())
       // The outer chips skip farther across the pass than the heavy slabs.
-      const v = -w.side * (i === 0 ? 4.35 : (i >= 10 ? 5.35 : 2.1) + rand() * 3.23)
+      const v = -w.side * (i === 0 ? 4.35 : (i >= 8 ? 6.12 : 2.1) + rand() * 3.23)
       const x = w.x + w.cs * inward + w.sn * along,
         z = w.z + w.sn * inward - w.cs * along
-      const y = 12 + rand() * 6
+      const y = level(x, z) + 12 + rand() * 6
       smoke(x, y, z, 0, 0)
       chips.push({
         x,
@@ -283,7 +284,7 @@ export function canyon() {
         p.vz *= 0.57
         p.spin *= 0.7
       }
-      if (p.r < 0.32 || p.age > 3.35) continue
+      if (p.r < 0.24 || p.age > 3.35) continue
       for (const c of convoy) {
         if (c.dead || c.flight || p.contacts.has(c)) continue
         const part = touches(c, p, c.height) ? c : c.rear && touches(c.rear, p, 3.27) ? c.rear : null
@@ -298,21 +299,22 @@ export function canyon() {
           const heft = clamp((p.r - 0.26) / 1.56)
           const rear = part !== h
           const strength =
-            ((0.26 + 0.46 * heft + 0.28 * fall) * (rear ? 0.74 : 1)) / Math.sqrt(clamp(c.mass, 0.85, 2.4))
-          chipAt = t + 0.34
+            ((0.44 + 0.51 * heft + 0.36 * fall) * (rear ? 0.74 : 1)) / Math.sqrt(clamp(c.mass, 0.85, 2.4))
+          chipAt = t + 0.265
           stats.rockKicks++
           // Deflect the chassis away from contact. A trailer strike tugs
           // the hitch in the opposite yaw direction to a front impact.
-          const push = -side * 2.65 * strength
-          const drag = (0.36 + 1.3 * heft) * strength
+          const push = -side * 4.8 * strength
+          const drag = Math.min(Math.max(0, c.v - 3), (1.7 + 3.5 * heft) * strength)
           c.dx += cs * push - sn * drag
           c.dz += sn * push + cs * drag
           c.yawRate += push * (rear ? -0.31 : 0.23)
-          c.impactRoll += side * strength * 0.09
+          c.impactRoll += side * strength * 0.137
           if (!c.strike || c.strike.age > 0.28)
-            c.strike = { age: 0, side, rear, cause: 'rock', strength: strength * 0.83 }
+            c.strike = { age: 0, side, rear, cause: 'rock', strength: strength * 1.08 }
           bodyHit(side * 0.64)
           smoke(p.x, p.y, p.z, p.vx, p.vz)
+          if (fall > 0.28 || heft > 0.3) burst(p.x, p.y, p.z, 7, c.dx * 0.36, c.dz * 0.36, false)
           if (p.r >= 0.86 && t > hitAt) {
             hitAt = t + 0.85
             stats.rockHits++
@@ -322,8 +324,8 @@ export function canyon() {
           stats.rockHits++
           combat.hazard(c, h, p.side, 0.035, false)
         }
-        p.vx = c.dx * 0.46 - p.vx * 0.54
-        p.vz = c.dz * 0.46 - p.vz * 0.54
+        p.vx = c.dx * 0.59 - p.vx * 0.69
+        p.vz = c.dz * 0.59 - p.vz * 0.69
         p.vy = 2.1 + Math.max(0, -p.vy) * 0.23
         p.spin = -p.spin * 1.25
         break
@@ -340,8 +342,8 @@ export function canyon() {
     const open = walls.length ? smooth((t - entered) / 3.4) * (1 - smooth((nearest - 56) / 184)) : 0
     for (const w of walls) {
       for (const f of w.faces) {
-        obj.position.set(f.x, -9, f.z)
-        obj.scale.set(f.radius, f.height + 9, f.radius)
+        obj.position.set(f.x, f.base - 11, f.z)
+        obj.scale.set(f.radius, f.height + 11, f.radius)
         obj.rotation.set(0, f.rot, 0)
         obj.updateMatrix()
         stone.setMatrixAt(count++, obj.matrix)

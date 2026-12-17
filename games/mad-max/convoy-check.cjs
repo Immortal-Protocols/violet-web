@@ -40,7 +40,8 @@ async function check(engine) {
     ])
     const results = await page.evaluate(() => {
       const jaw = md.lineup.findIndex(([id]) => id === 'jaw')
-      md.select(jaw)
+      // The heavier rig meets the first fire whirl after the nitro burst.
+      md.select(0)
       md.begin()
 
       let peak = 0,
@@ -54,9 +55,22 @@ async function check(engine) {
         topSpeed = 0,
         rockResponse = false
       const cans = new Map()
+      let minY = Infinity,
+        maxY = -Infinity,
+        lens = 0,
+        portCount = 0
+      let hidden = false,
+        opening = false,
+        exposed = false,
+        rearStrike = false
       for (let i = 0; i < 5900 && md.state.mode === 'play'; i++) {
         md.advance()
         const h = md.hero
+        if (!h.flight) {
+          minY = Math.min(minY, h.y)
+          maxY = Math.max(maxY, h.y)
+        }
+        if (h.strike?.cause === 'rock' && h.strike.rear) rearStrike = true
         if (md.state.stats.pickups === 1 && h.nitro > 0) {
           surgeTicks++
           topSpeed = Math.max(topSpeed, h.v)
@@ -80,6 +94,14 @@ async function check(engine) {
         }
         if (i % 14 === 0) {
           md.view(14 / 120)
+          if (h.nitro > 2) {
+            lens = Math.max(lens, md.camera.fov)
+            const jets = h.shell.children.filter((o) => o.name === 'Exhaust flame' && o.visible)
+            portCount = Math.max(
+              portCount,
+              jets.filter((j, i) => j.position.toArray().every((x, k) => x === h.ports[i].p[k])).length,
+            )
+          }
           if (md.scene.getObjectByName('Ridge rider')) throw Error('Unexpected canyon flyover')
           if (md.ravine.walls.length) seen = true
         }
@@ -91,12 +113,18 @@ async function check(engine) {
       let tailLag = false,
         fall = 0
       for (let i = 0; i < 1200 && md.state.mode === 'play'; i++) {
-        if (i === 710) md.press(1)
+        if (i === 710) {
+          hidden = !!md.traps.pit && md.uni.breach.value.z === 0
+          md.press(1)
+        }
         if (i === 749) md.lift()
         md.advance()
         const h = md.hero
         if (h.pin) {
-          if (h.rear.y > h.y + 1) tailLag = true
+          const wave = md.uni.breach.value.z
+          if (wave > 0 && wave < 1) opening = true
+          if (wave === 1) exposed = true
+          if (h.pin.drop > 1 && h.rear.slope > h.slope + 0.1) tailLag = true
           fall = Math.max(fall, h.pin.drop)
         }
         if (i % 6 === 0) md.view(0.05)
@@ -115,6 +143,13 @@ async function check(engine) {
       return {
         rows,
         surgeTicks,
+        heightRange: maxY - minY,
+        lens,
+        portCount,
+        hidden,
+        opening,
+        exposed,
+        rearStrike,
         topSpeed,
         rockResponse,
         caught,
@@ -138,7 +173,9 @@ async function check(engine) {
     })
     console.log(engine.name(), results)
     assert.equal(results.surgeTicks, 4 * 120)
-    assert(results.topSpeed > 36 && results.rockResponse && results.rows >= 2)
+    assert(results.heightRange > 10 && results.lens > 73 && results.portCount === 4)
+    assert(results.hidden && results.opening && results.exposed && results.rearStrike)
+    assert(results.topSpeed > 42 && results.rockResponse && results.rows >= 2)
     assert(results.caught && results.chrome && results.pickups && results.salutes === 1)
     assert(results.plunge > 6 && results.enemyGone && results.snags === 0)
     assert(results.peak > 1.8 && results.spin > 0.42 && results.grounded && results.seen)

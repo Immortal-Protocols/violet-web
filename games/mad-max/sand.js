@@ -1,6 +1,23 @@
 import { T, uni, Build, mesh, scene, mat, TAU, sin, cos, atan2, abs, hypot, clamp } from './core.js'
+// The playable ridges stay fixed in world space. Keep this profile in
+// sync with ridge() in ink.js. Only the distant skyline follows the camera.
+function ridge(x, z) {
+  const t = clamp((hypot(x, z) - 28) / 59)
+  if (!t) return 0
+  const a = 0.034 * x - 0.041 * z + 0.65 * sin(0.026 * x + 0.015 * z)
+  const b = 0.025 * x + 0.031 * z + 0.75 * cos(0.019 * x - 0.018 * z)
+  return (
+    t *
+    t *
+    (3 - 2 * t) *
+    (5.55 * sin(a - 1.72) + 1.07 * sin(2 * a - 2.11) + 3.8 * cos(b - 0.3) + 1.31 * sin(0.049 * x + 0.014 * z))
+  )
+}
 export const level = (x, z) =>
-  0.52 * sin(0.106 * x + 0.087 * z) + 0.39 * cos(0.146 * z - 0.049 * x) + 0.18 * sin(0.209 * x - 0.135 * z)
+  ridge(x, z) +
+  0.52 * sin(0.106 * x + 0.087 * z) +
+  0.39 * cos(0.146 * z - 0.049 * x) +
+  0.18 * sin(0.209 * x - 0.135 * z)
 // Normalized distance in the same rotated frame as the cut in the dune shader.
 export const bowlWidth = 6.8,
   bowlLength = 11.6
@@ -13,7 +30,15 @@ export function pitRadius(x, z) {
 }
 export function looseFloor(x, z) {
   const r = pitRadius(x, z)
-  return level(x, z) - (r < 1 ? 8.14 * clamp((1 - r) * 3.9) : 0)
+  if (r >= 1 || !uni.breach.value.z) return level(x, z)
+  const b = uni.basin.value,
+    q = uni.breach.value
+  const dx = x - b.x,
+    dz = z - b.y
+  const u = (dx * b.z + dz * b.w) / bowlWidth - q.x,
+    v = (dz * b.z - dx * b.w) / bowlLength - q.y
+  const front = q.z * 2.64 - hypot(u, v) + 0.22 * (u * sin(q.w) - v * cos(q.w))
+  return level(x, z) - 8.14 * clamp((1 - r) * 3.9) * clamp(front * 3.2)
 }
 let focusX = 0,
   focusZ = 0
@@ -23,8 +48,8 @@ export function focus(h) {
 }
 export function roadless(x, z) {
   let r = hypot(x - focusX, z - focusZ)
-  if (r <= 22) return level(x, z)
-  const t = clamp((r - 22) / 92),
+  if (r <= 112) return level(x, z)
+  const t = clamp((r - 112) / 92),
     u = 0.046 * z + 0.013 * x + 1.24 * sin(0.033 * x - 0.007 * z),
     v = 0.024 * x - 0.036 * z + 0.78 * sin(0.043 * z)
   return (
@@ -43,9 +68,13 @@ export function surface(c, height = roadless) {
     z = c.z,
     dx = sin(c.a),
     dz = -cos(c.a)
-  c.y = height(x, z)
-  c.slope = (height(x + dx * c.L, z + dz * c.L) - height(x - dx * c.L, z - dz * c.L)) / (2 * c.L)
-  c.cross = (height(x - dz * c.W, z + dx * c.W) - height(x + dz * c.W, z - dx * c.W)) / (2 * c.W)
+  const axle = c.L * 0.72
+  const fore = height(x + dx * axle, z + dz * axle)
+  const aft = height(x - dx * axle, z - dz * axle)
+  const lateral = (height(x - dz * c.W, z + dx * c.W) - height(x + dz * c.W, z - dx * c.W)) / (2 * c.W)
+  c.slope = atan2(fore - aft, 2 * axle)
+  c.cross = atan2(lateral * cos(c.slope), 1)
+  c.y = (fore + aft) * 0.5 + 0.012
 }
 export function sand() {
   const sphere = new T.SphereGeometry(540, 32, 20),

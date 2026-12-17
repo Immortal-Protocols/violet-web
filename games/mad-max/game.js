@@ -730,7 +730,7 @@ function drivePlayer(dt) {
   cooldown = max(0, cooldown - dt)
   if (dir && swing && swing !== dir) charge = 0
   if (dir) swing = dir
-  if (!cooldown && speed > 9 && dir && abs(steer) > 0.37) charge = min(1, charge + dt * 2.37)
+  if (!cooldown && speed > 9 && dir && abs(steer) > 0.37) charge = min(1, charge + dt * 2.86)
   if (!dir && charge >= 1 && abs(steer) < 0.52 && !cooldown) {
     boost = 1.83
     cooldown = 3.22
@@ -738,8 +738,8 @@ function drivePlayer(dt) {
     charge = 0
     gap = max(gap, 0.94)
     if (c.v > 4) {
-      c.dx += sin(drive) * 2.36
-      c.dz -= cos(drive) * 2.36
+      c.dx += sin(drive) * 4.32
+      c.dz -= cos(drive) * 4.32
     }
   }
   if ((!dir && charge < 1) || stopped > 0.05 || speed < 5) charge = 0
@@ -754,7 +754,8 @@ function drivePlayer(dt) {
   c.nitro = c.nitro > dt + 1e-8 ? c.nitro - dt : 0
   const surge = ramp(0, 0.64, c.nitro)
   c.boost = max(ramp(0, 0.63, boost), surge)
-  driveKick = damp(driveKick, c.boost + 0.95 * surge, c.boost ? 6.8 : 3.35, dt)
+  // Fast lens attack on ignition, much slower catch-up as power falls.
+  driveKick = damp(driveKick, 0.62 * c.boost + 0.38 * surge, c.boost ? 14.8 : 3.75, dt)
   c.snared = max(0, (c.snared || 0) - dt)
   drive += turn * dt
   c.flinch = damp(c.flinch, 0, 5.5, dt) + c.yawRate * dt
@@ -766,9 +767,17 @@ function drivePlayer(dt) {
     cs = cos(drive)
   let forward = c.dx * sn - c.dz * cs,
     side = c.dx * cs + c.dz * sn
-  const limit = c.handling.cruise + stats.pressure * 0.44 - abs(steer) * 7.33 + 10.26 * c.boost + 5.4 * surge
+  const grade = c.flight ? 0 : sin(c.slope)
+  const limit =
+    c.handling.cruise +
+    stats.pressure * 0.44 -
+    abs(steer) * (7.33 - 2.85 * surge) +
+    12.9 * c.boost +
+    9.8 * surge
+  // Grade resists the driven wheels on climbs and carries speed over crests.
+  forward -= 14.4 * grade * dt
   forward +=
-    clamp((limit - forward) * (1.88 + 2.45 * surge), -12, c.handling.pull + 8.52 * c.boost + 18 * surge) * dt
+    clamp((limit - forward) * (1.88 + 2.45 * surge), -12, c.handling.pull + 14.2 * c.boost + 31 * surge) * dt
   side *= exp(-dt * (c.flight ? 0.32 : 4.75 - abs(steer) * 1.79 - 2.15 * c.snared))
   if (stopped > 0.015 || sideStep > 0) {
     sideStep = max(0, sideStep - dt)
@@ -812,10 +821,11 @@ function drivePlayer(dt) {
   // Follow the travel line, never the truck's visual yaw or collision impulses.
   camA += wrap(drive - camA) * (1 - exp(-dt * (c.rear ? 6.4 : 5.58)))
   // Follow a fraction of the rise. Keep the horizon stable through the roll.
-  elevation = damp(elevation, c.y + c.clearance * 0.28, 6.6, dt)
+  elevation = damp(elevation, c.y + c.clearance * 0.28 + 0.083 * c.v * sin(c.slope), 9.8, dt)
   c.y += c.clearance
   if (c.rear) c.rear.y += c.clearance
-  horizon = damp(horizon, c.slope, 2.65, dt)
+  const leadGrade = (level(c.x + sn * 13, c.z - cs * 13) - level(c.x - sn * 5, c.z + cs * 5)) / 18
+  horizon = damp(horizon, clamp(leadGrade, -0.32, 0.32), 4.4, dt)
   uni.brake.value = abs(steer)
 }
 // Reserves enter far behind the camera. A flanker has to drive the
@@ -1163,7 +1173,7 @@ function step(dt) {
   leap.step(dt, time, hero, police, camA, combat, stats)
   combat.step(dt, time, bodies, leap.active)
   if (petrol.step(dt, hero, police, stats, drive, storm(time) < 0.21 && ravine.clear && !hero.flight)) {
-    const kick = 5.1 * (1 - ramp(0, 0.5, hero.nitro))
+    const kick = 10.7 * (1 - ramp(0, 0.5, hero.nitro))
     hero.nitro = 4
     hero.boost = 1
     hero.dx += sin(drive) * kick
@@ -1340,9 +1350,15 @@ function view(dt) {
   const accent = quietSky.matches
     ? 0
     : ramp(-0.48, 0.25, leap.active?.phase ?? -1) * (1 - ramp(0.56, 1, leap.active?.phase ?? -1))
+  const punch = quietSky.matches || intro ? 0 : driveKick * (h.pin ? 1 - ramp(0, 0.34, h.pin.age) : 1)
+  const snap = h.nitro ? Math.exp(-4.9 * (4 - h.nitro)) : Math.exp(-6.1 * (1.83 - boost))
   const focal = intro
     ? 61
-    : 59.8 - accent * (rear ? 6.2 : 3.6) + 6.2 * reach + 1.85 * driveKick + 2.25 * (1 - ramp(0, 0.84, time))
+    : 59.8 -
+      accent * (rear ? 6.2 : 3.6) +
+      6.2 * reach +
+      (14.6 + 10.6 * snap) * punch +
+      2.25 * (1 - ramp(0, 0.84, time))
   if (camera.fov !== focal) {
     camera.fov = focal
     camera.updateProjectionMatrix()
@@ -1365,7 +1381,7 @@ function view(dt) {
           : tall
             ? 20.14
             : 13.68 + heavy * 3.65
-    const len = (follow + reach * (h.bike ? 10.82 : rear ? 12.74 : 13.45)) * spread
+    const len = (follow + reach * (h.bike ? 10.82 : rear ? 12.74 : 13.45)) * spread * (1 - 0.074 * punch)
     const lift = h.bike
       ? 5.82
       : rear
@@ -1375,33 +1391,37 @@ function view(dt) {
           : tall
             ? 12.91
             : 7.53 + heavy * 2.53
-    const alt = (lift + reach * (h.bike ? 3.78 : rear ? 4.46 : tall ? 3.91 : 5.26)) * spread
+    const normalHeight = (lift + reach * (h.bike ? 3.78 : rear ? 4.46 : tall ? 3.91 : 5.26)) * spread
+    const nominal = mix(
+      rear ? 0.337 : tall ? 0.394 : 0.349,
+      atan2(normalHeight - h.height * 0.43, len) - 0.019,
+      reach,
+    )
+    // Drop the eye behind the car on boost. Guard the chase ray on steep descents.
+    const floor = level(h.x - sn * len, h.z + cs * len) - elevation + 2.4
+    const alt = max(floor, normalHeight * (1 - 0.245 * punch) - horizon * len * 0.32)
     const pitch =
-      mix(rear ? 0.337 : tall ? 0.394 : 0.349, atan2(alt - h.height * 0.43, len) - 0.019, reach) -
-      0.137 * horizon
+      nominal + atan2(alt - h.height * 0.43, len) - atan2(normalHeight - h.height * 0.43, len) - 0.041 * punch
     const side = h.rear ? clamp(sin(camA - h.tow) * rig * 0.32, -2.18, 2.18) : 0
     const cx = h.x + side * cs,
       cz = h.z + side * sn,
       y = alt + elevation
     camera.position.set(cx - sn * len, y, cz + cs * len)
-    camera.lookAt(cx, y - Math.tan(pitch - 0.092 * storm(time) - 0.032 * accent) * len, cz)
-  }
-  if (h.pin) {
-    // Rise above the near lip to keep the falling chassis in sight.
-    const u = ramp(0.0, 0.83, h.pin.age)
-    const length = h.rear ? 15.4 : 10.2
-    camera.position.lerp(
-      new T.Vector3(h.x - sin(camA) * length, h.pin.ground + 14.5, h.z + cos(camA) * length),
-      u,
-    )
-    const old = camera.quaternion.clone()
-    camera.lookAt(h.x, h.y + 1.35, h.z)
-    camera.quaternion.slerp(old, 1 - u)
+    const targetY = y - Math.tan(pitch - 0.092 * storm(time) - 0.032 * accent) * len
+    if (h.pin) {
+      // Lock onto the falling chassis before rising above the near lip.
+      // Interpolating pitch alone loses sight of the car on a downhill entry.
+      const rise = ramp(0, 0.83, h.pin.age)
+      const lock = ramp(0, 0.52, h.pin.age)
+      const length = h.rear ? 15.4 : 10.2
+      camera.position.lerp(new T.Vector3(h.x - sn * length, h.pin.ground + 14.5, h.z + cs * length), rise)
+      camera.lookAt(mix(cx, h.x, lock), mix(targetY, h.y + 1.35, lock), mix(cz, h.z, lock))
+    } else camera.lookAt(cx, targetY, cz)
   }
   if (ending >= 0) crane(h, camA, ending)
   if (mode === 'play' || mode === 'paused') guide.show(t, camA)
   else guide.hide()
-  uni.centre.value.set(h.x, 0, h.z)
+  uni.centre.value.set(h.x, level(h.x, h.z), h.z)
   const phase = time % 104
   const dark = night ? 1 : ramp(31.3, 39.7, phase) * (1 - ramp(66, 76, phase))
   uni.gale.value = storm(time)
@@ -1419,8 +1439,8 @@ function view(dt) {
   const light = uni.nitroLight.value
   light.w = 0
   if (h.nitro && !h.pin && ending < 0) {
-    const tail = h.rear || h
-    const reach = tail.L + (h.bike ? 1.05 : 1.98)
+    const tail = h
+    const reach = h.exhaustZ + (h.bike ? 1.05 : 1.98)
     const power = ramp(0, 0.52, h.nitro) * (1 - clamp(h.clearance * 0.57))
     light.set(
       tail.x - sin(tail.a) * reach,

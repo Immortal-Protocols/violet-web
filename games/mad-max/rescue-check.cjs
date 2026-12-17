@@ -74,7 +74,8 @@ async function check(engine) {
         clear = 0
       for (let i = 0; i < 120 * 103 && md.state.mode === 'play'; i++) {
         if (i % 427 === 150) md.press(i % 854 < 427 ? 1 : -1)
-        if (i % 427 === 233) md.lift()
+        // Release one tick earlier to clear the covered pit after the first pass.
+        if (i % 427 === 232) md.lift()
         md.advance()
         const m = md.mission
         if (m.phase !== phase) {
