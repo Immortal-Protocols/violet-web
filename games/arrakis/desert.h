@@ -144,6 +144,12 @@ static float tracks(float x,float z){
  return mix(mix(depression(u,v),depression(u+1,v),x-u),mix(depression(u,v+1),depression(u+1,v+1),x-u),z-v);
 }
 static float basinRadius,collapse;
+static float wakeLift(float d,float size,float depth){
+ float reach=11+min(7,size*1.37f)+2*depth;
+ float phase=d*3.24f-now*18;
+ return (.012f+.014f*depth)*ramp(reach,3,d)*ramp(.4f,2,d)*
+        (sn(phase)+.32f*sn(1.74f*phase+.7f));
+}
 static float surface(float x,float z){
  float h=sand(x,z);
  float off2=sq(x-bow.x)+sq(z-bow.z);
@@ -158,6 +164,12 @@ static float surface(float x,float z){
   float d=(root(off)-f.spread)/w;
   float amp=ramp(0,.065f,f.age)*sq(1-f.age/f.life)*f.force;
   h+=f.r*amp*(.57f*sq(sat(1-d*d))-.21f*sq(sat(1-sq(d+1.1f))));
+ }
+ // A shallow packet of compression waves moves with the head. Taper
+ // it off locally so passing a patrol never launches a distant shockwave.
+ if(basinRadius<=0&&off2<sq(11+min(7,radius*1.37f)+2*dig)){
+  float d=root(off2);
+  h+=wakeLift(d,radius,dig);
  }
  if(basinRadius>0){
   float dx=(x-bow.x)/basinRadius,dz=(z-bow.z)/basinRadius;

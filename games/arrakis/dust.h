@@ -144,11 +144,12 @@ static void dustDraw(int cover){
     vapor(lift(p,.18f*s),(.72f-.38f*pulse)*s,0xffc582,pulse*.67f);
    }
   }
+  float wake=b->type==ROVER?ramp(0,6.5f,b->speed):1;
   loop(k,23){
    float j=(k+now*4.26f+b->phase)/23;j-=fl(j);
    V p=along(b->p,dir(b->a),-(2.36f+j*5.2f)*s);
    p=ground(along(p,side(dir(b->a)),(k%2?1:-1)*1.34f*s));
-   vapor(add(p,v(j*3,.27f*s+j*1.71f*s,.3f)),(.76f+1.43f*j)*s,k%3?0xf2b978:0xd08d59,(1-j)*.50f);
+   vapor(add(p,v(j*3,.22f*s+j*1.71f*s*wake,.3f)),(.76f+1.43f*j)*s*(.56f+.44f*wake),k%3?0xf2b978:0xd08d59,(1-j)*(.10f+.40f*wake));
   }
  }
  loop(i,COUNT(pool)){

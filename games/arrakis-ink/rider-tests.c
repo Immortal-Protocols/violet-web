@@ -25,10 +25,10 @@ static void readyAt(double length){
 }
 static void threshold(void){
  // Look at the true length on contact, including scores which round up on the HUD.
- double values[]={18,36,68,69.9,69.999,70,70.01,116,550,4000};
+ double values[]={18,19.9,19.999,20,20.01,36,68,70,116,550,4000};
  loop(i,COUNT(values)){
   opening(0);readyAt(values[i]);
-  if(values[i]<70){
+  if(values[i]<20){
    waitFor(QUIET_DUNES,240);assert(!rideScene()&&ride.slip==0);
    key(16,1);ticks(93);assert(dive>.8f&&diving);
   }else{
@@ -37,18 +37,18 @@ static void threshold(void){
    key(16,1);waitFor(FLUNG,690);assert(rideScale()==factor(FREMEN));
   }
  }
- opening(0);readyAt(69.9);ticks(25);
- feed(FREMEN,food[FREMEN],head);assert(mass>70);waitFor(VAULT,170);
- opening(0);readyAt(69.99);ticks(23);assert(distRun>1);
+ opening(0);readyAt(19.9);ticks(25);
+ feed(FREMEN,food[FREMEN],head);assert(mass>20);waitFor(VAULT,170);
+ opening(0);readyAt(19.99);ticks(23);assert(distRun>1);
  ride.mode=ASTRIDE;ride.slip=.27f;
  double size0=mass,travel=distRun;
  reloadHunt(0);
  assert(!rideScene()&&ride.mode==QUIET_DUNES&&ride.wait>0&&ride.slip==0);
  assert(fabs(mass-size0)<.00001&&fabs(distRun-travel)<.001);
- puts("Sub-70, exact threshold, crossing with food, large riders and legacy juvenile saves passed.");
+ puts("Sub-20, exact threshold, crossing with food, large riders and legacy juvenile saves passed.");
 }
 static float struggle(int phone,int rock,int restart){
- opening(phone);readyAt(70);waitFor(VAULT,180);assert(ride.distance<10.1f);
+ opening(phone);readyAt(phone?20:70);waitFor(VAULT,180);assert(ride.distance<10.1f);
  waitFor(ASTRIDE,215);ticks(67);assert(ride.slip==0&&!diving);
  if(phone)contact(1,180,530);
  int t=0;

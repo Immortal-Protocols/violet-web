@@ -27,10 +27,11 @@ int main(void){
  loop(i,CAP)if(folk[i].active&&len(sub(folk[i].p,head))<160){
   close++;if(folk[i].id==1){foot=i;initial=folk[i].p;}
  }
- assert(close==8&&foot>=0);moveFor(252);
+ assert(close==9&&foot>=0&&folk[foot].type==HARKONNEN&&mass==20);
+ moveFor(192);
  Animal b=folk[foot];assert(b.fear>.12f&&len(sub(initial,b.p))>1);
- moveFor(119);assert(folk[foot].speed>3&&dot(dir(folk[foot].a),sub(folk[foot].p,head))>0);
- moveFor(338);printf("Opening %.1fm after %d catches.\n",mass,total());assert(total()>=1&&mass<25);
+ moveFor(30);assert(folk[foot].speed>3&&dot(dir(folk[foot].a),sub(folk[foot].p,head))>0);
+ moveFor(487);printf("Opening %.1fm after %d catches.\n",mass,total());assert(eaten[HARKONNEN]==2&&eaten[ROVER]==1&&mass>25&&mass<26);
  float cruise0=speed;contact(1,380,144);contact(2,433,224);moveFor(125);assert(charge>.98f&&heading>.6f&&dive>.91f&&speed>2.2f*cruise0);checkScene();
  contact(3,433,224);moveFor(49);assert(leap>.89f&&dive<.1f&&fronts[1].spread>2);checkScene();
  float yaw=heading;contact(1,744,22);assert(mode==PAUSE);
@@ -49,8 +50,20 @@ int main(void){
  assert(solarTime==clock);gameSave.time=gameSave.sky=0;boot(1,0);restore();key(16,1);assert(solarTime==0&&mass==m);
  loop(i,CAP)assert(!folk[i].active||folk[i].id!=id);
  key(512,1);assert(mode==CONFIRM);key(128,1);assert(mode==PAUSE);
- key(512,1);key(16,1);assert(mass==18&&mode==PLAY&&world!=313);key(32,1);
- for(int k=3;k<=5;k++){
+ key(512,1);key(16,1);assert(mass==20&&mode==PLAY&&world!=313);key(32,1);
+ // The smallest truck can be eaten even in a legacy 18 m save.
+ resetGame();isolate();mass=shownSize=18;addBeast(ROVER,0,1,0,0);moveFor(1);
+ assert(eaten[ROVER]==1&&!scene.type&&mass>21&&!banner);
+ // A glancing pass should unsettle the patrol, including on a deep dive.
+ for(int deep=0;deep<=1;deep++){
+  resetGame();isolate();addBeast(SARDAUKAR,5,5,0,901);
+  if(deep){keys=16;diving=1;dive=1;}
+  moveFor(15);assert(brace(&folk[0])>.8f&&folk[0].fear>.25f);
+  int sound=0;loop(i,COUNT(footfall))if(footfall[i].k==6&&footfall[i].amp>0)sound++;
+  assert(sound==1&&folk[0].active);
+  moveFor(94);assert(folk[0].active&&brace(&folk[0])==0);
+ }
+ for(int k=4;k<=5;k++){
   resetGame();isolate();mass=shownSize=limit[k]-.1f;
   addBeast(k,0,1,0,0);moveFor(1);assert(!eaten[k]&&warning>0);
   mass=limit[k];moveFor(1);assert(eaten[k]==1&&mass>limit[k]&&level==k-2&&banner>3);
@@ -73,7 +86,7 @@ int main(void){
  placeRival(0,land(0,37),PI,58);worms[0].grace=0;moveFor(6);
  assert(threat==0);moveFor(143);assert(dying>0&&scene.type==EATEN);checkScene();moveFor(169);checkScene();
  moveFor(300);remember();assert(mode==LOST&&gameSave.magic==0);checkScene();
- contact(1,400,273);assert(mode==PLAY&&mass==18&&dying==0);
+ contact(1,400,273);assert(mode==PLAY&&mass==20&&dying==0);
  for(int scale=0;scale<6;scale++){
   int w[]={320,476,764,958,1400,1920},h[]={670,530,360,590,731,1080};
   size(w[scale],h[scale]);boot(scale<2,0);advance(.01f);checkScene();begin(1);

@@ -12,7 +12,7 @@ int main(){
   if(!i){
    key(16,1);key(16,0);
    // Isolated recording checkpoint at the minimum length. The playable
-   // game always starts a new hunt at 18 metres. Remove the introductory
+   // game always starts a new hunt at 20 metres. Remove the introductory
    // patrol from this fixture to keep the measurement fixed at 70 m.
    mass=shownSize=70;girth=radiusOf(mass);level=stage(mass);resetPath();
    loop(k,CAP)if(folk[k].active&&folk[k].type<ROVER&&folk[k].id<=10)folk[k].active=0;

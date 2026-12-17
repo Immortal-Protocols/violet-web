@@ -35,7 +35,7 @@ async function test(pointer,points,length,calm=false) {
  assert.equal(s(29),pointer==='fine'?0:1);
  const touch=pointer==='coarse';
  // Run a normal opening or restore a test checkpoint just before the lure.
- if(length>18){
+ if(length!==0){
   core.key(16,1);core.key(16,0);core.advance(.15);
   const bytes=new Uint8Array(core.memory.buffer,core.storage(),core.bytes()).slice();
   const cp=new DataView(bytes.buffer);
@@ -47,15 +47,16 @@ async function test(pointer,points,length,calm=false) {
  }
  if(touch){ptr('down',180,600);ptr('up',180,600);}
  else{key('Space');key('Space',false);key('KeyW');}
- if(length<70){
+ if(length&&length<20){
   for(let i=0;i<275&&s(45)!==0;i++){frame();assert(s(45)<2);}
-  assert.equal(s(45),0);assert(s(1)<70);
+  assert.equal(s(45),0);assert(s(1)<20);
   if(touch){ptr('down',180,600);ptr('move',180,682);}else key('Space');
   frame(11);assert(s(5)>.8);
   console.log(hosted?'Violet':'Standalone',pointer,length,'m passed the thumper and dived freely');return;
  }
  for(let i=0;i<275&&s(45)!==2;i++)frame();
  assert.equal(s(45),2);
+ if(!length)assert(s(11)===1&&s(3)>=3&&s(1)>25);
  if(!touch)key('KeyW',false);
  for(let i=0;i<47&&s(45)===2;i++)frame();
  assert.equal(s(45),3);
@@ -81,5 +82,5 @@ async function test(pointer,points,length,calm=false) {
  assert.equal(core.bytes(),1476);
  console.log(hosted?'Violet':'Standalone',pointer,'thumper, ride, shake-off and breach',effort.toFixed(2)+' seconds');
 }
-await test('fine',0,18);await test('coarse',5,69.999);
-await test('fine',0,70);await test('coarse',5,70);
+await test('fine',0,18);await test('coarse',5,19.999);
+await test('fine',0,70);await test('coarse',5,20);await test('coarse',5,0);

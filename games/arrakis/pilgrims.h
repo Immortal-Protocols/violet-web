@@ -239,5 +239,15 @@ static void person(Frame a,int k,float walk,float fear,float phase){
 static void footSoldier(Frame a,Animal*b){
  float t=1-b->landing/.57f;
  float compression=ramp(-.075f,.22f,t)*ramp(.97f,.25f,t);
- pose(a,b->type,b->walk,b->fear,b->phase,0,0,compression);
+ float jolt=brace(b);
+ if(b->stagger>0){
+  float t=.68f-b->stagger;
+  V offset=sub(b->p,head);offset.y=0;
+  float shake=sn(29*t)*ramp(.68f,.09f,t);
+  float lean=(.23f*jolt+.081f*shake)*(reduced?.5f:1);
+  V away=norm(offset);
+  tilt(&a,lean*dot(away,a.z),-lean*dot(away,a.x));
+  a.p.y+=wakeLift(len(offset),girth,dive)+.055f*max(0,shake);
+ }
+ pose(a,b->type,b->walk,b->fear,b->phase,0,0,max(compression,jolt*.84f));
 }

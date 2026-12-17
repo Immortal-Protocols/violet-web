@@ -56,7 +56,7 @@ static Soundstage prepareMix(void){
   StepNoise *f=footfall+j;
   if(f->amp<=0)continue;
   s.at[j]=sourcePan(f->src,&d);
-  s.volume[j]=f->amp*(1-.78f*dive)/(1+sq(d/(f->k==4?46:f->k>=3?36:11)));
+  s.volume[j]=f->amp*(f->k==6?1:1-.78f*dive)/(1+sq(d/(f->k==4?46:f->k>=3?36:11)));
  }
  return s;
 }
@@ -79,10 +79,14 @@ static inline float emit(Soundstage *s,float dt,float noise,float *lateral){
   if(q->amp<=0)continue;
   int k=q->k;
   float t=q->t;q->t+=dt;
-  float a=sq(sat(1-t/(k==4?.57f:k==3?.36f:.213f)))*sat(t*365)*s->volume[j];
+  float a=sq(sat(1-t/(k==6?.53f:k==4?.57f:k==3?.36f:.213f)))*sat(t*365)*s->volume[j];
   if(a<=0&&t>0){q->amp=0;continue;}
   float f=t*TAU;
-  float tick=k==4?(.46f*sn(f*51+2.67f*sn(45*t)*ramp(.11f,0,t))+.23f*sn(f*102)+.07f*sn(f*205)+.71f*hiss+.3f*noise*ramp(.035f,0,t)):
+  // A low ground roll and a second, gritty heel impact. It stays
+  // audible below the surface and pans from the disturbed patch of sand.
+  float tick=k==6?(.26f*sn(f*46+1.8f*sn(f*5))+.13f*sn(f*94)+.87f*bass+
+     ramp(.12f,.16f,t)*ramp(.31f,.16f,t)*(.39f*hiss+.073f*noise)):
+    k==4?(.46f*sn(f*51+2.67f*sn(45*t)*ramp(.11f,0,t))+.23f*sn(f*102)+.07f*sn(f*205)+.71f*hiss+.3f*noise*ramp(.035f,0,t)):
     k==5?(.29f*sn(f*378)+.16f*sn(f*868)+.28f*noise+.19f*sn(f*1163))*(.35f+.65f*ramp(.09f,0,t)):
     k==FREMEN?.076f*noise+.19f*hiss:
     k==HARKONNEN?.071f*sn(f*338)+.077f*noise+.041f*sn(f*590):

@@ -60,13 +60,19 @@ async function test(pointer,points,calm=false) {
  const move=(x,y)=>ptr('move',180+x,600+y);
  move(3,1);assert(s(30)===0);
  move(6,0);assert.equal(s(30),0);
- move(25,0);assert(s(30)>.16&&s(30)<.21);
- move(-25,0);assert(s(30)<-.16&&s(30)>-.21);
- move(63,0);assert(Math.abs(s(30)-.7)<.0001);
- move(47,24);assert(s(30)>.42&&s(30)<.49&&!s(32));
+ move(10,0);assert(s(30)>.04&&s(30)<.09);
+ move(25,0);assert(s(30)>.43&&s(30)<.5);
+ move(-25,0);assert(s(30)<-.43&&s(30)>-.5);
+ move(130,0);assert(Math.abs(s(30)-.76)<.0001);
+ // The origin follows a long drag. Reverse without crossing the screen.
+ move(97,0);assert(s(30)===0);
+ move(64,0);assert(Math.abs(s(30)+.76)<.0001);
+ ptr('up',244,600);ptr('down',180,600);
+ move(31,24);assert(s(30)>.63&&!s(32));
  move(4,30);assert(s(32)===1&&s(30)===0);
  move(4,180);assert(s(30)===0&&s(32)===1);
- move(51,180);assert(s(30)>.48&&s(30)<.56&&s(32)===1);
+ move(32,180);assert(s(30)>.7&&s(32)===1);
+ move(-32,180);assert(s(30)<-.7&&s(32)===1);
  move(0,134);assert(s(32)===1&&s(30)===0);
  ptr('up',180,734);assert(s(32)===0&&s(30)===0);
  key('KeyD');assert.equal(s(29),0);key('KeyD',false);

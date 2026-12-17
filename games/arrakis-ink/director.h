@@ -297,24 +297,24 @@ void contact(int type,float x,float y){
  if(type==3){finger=grip=padX=padY=0;held=pressed=0;}
  if(mode!=PLAY||!pressed)return;
  if(touch){
-  float r=padRadius(),dx=(x-stickX)/r,dy=(y-stickY)/r;
+  float r=padRadius(),span=.091f*min(W,H);
+  float dx=(x-stickX)/span,dy=(y-stickY)/r;
   // Let each axis follow long drags independently. A long dive should
   // leave the same amount of lateral steering as a shallow one.
-  dx=bounded(dx,-1.18f,1.18f);
+  dx=bounded(dx,-1,1);
   dy=bounded(dy,-1.18f,1.18f);
-  stickX=x-dx*r;stickY=y-dy*r;
+  stickX=x-dx*span;stickY=y-dy*r;
   float across=absf(dx);
   // Ignore a little side drift when the thumb is pulling straight down.
-  float dead=.112f+.071f*ramp(.24f,.94f,absf(dy));
-  float amount=sat((across-dead)/(1.105f-dead));
-  float steer=(dx>0?amount:-amount)*(.64f+.36f*amount);
-  // Keep fine thumb motion gentle. Give the rider the full gesture
-  // even though the worm now turns less for the same sideways drag.
-  finger=.70f*steer;
+  float dead=.185f+.065f*ramp(.24f,.94f,absf(dy));
+  float amount=sat((across-dead)/(1-dead));
+  // A shallow centre for tracking runners, then a short throw to full lock.
+  float steer=(dx>0?amount:-amount)*(.44f+.56f*amount);
+  finger=.76f*steer;
   grip=sat((-dy-.16f)*1.48f);
   // Prefer turning on shallow diagonals. Keep a deliberate dive engaged
   // while correcting the heading, until the thumb returns or lifts.
-  held=dy>(onBack()?(held?.16f:.46f):held?.27f:max(.525f,.61f*min(1.10f,across)));
+  held=dy>(onBack()?(held?.16f:.46f):held?.27f:max(.525f,.61f*across));
   padX=steer;padY=dy;
   return;
  }

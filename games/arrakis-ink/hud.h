@@ -186,7 +186,7 @@ static void hud(void){
  U l=ink(0,edge+74*u,base+12*u,151*u);
  indexBuf=0;decimal(shownSize);put(" M");
  label(edge,base,(28+2.5f*chew)*u,1.27f*u,textBuf,0,0,1,l);
- const char*next=level==0?"TRUCKS AT 36 M":level==1?"HARVESTERS AT 68 M":level==2?"HEAVIES AT 116 M":level==3?"ELDER AT 195 M":"ELDER";
+ const char*next=level==1?"HARVESTERS AT 68 M":level==2?"HEAVIES AT 116 M":level==3?"ELDER AT 195 M":"ELDER";
  if(level>=4){indexBuf=0;put("NEXT  ");metres(milestone(mass));put(" M");next=textBuf;}
  label(edge,base+35*u,small*.9f,1.38f*u,next,0,0,.98f,ink(6,edge+77*u,base+35*u,154*u));
  if(!webTurns)label(W-edge,base,28*u,2*u,"II",0,2,1,ink(1,W-edge,base,42*u));
@@ -194,6 +194,11 @@ static void hud(void){
  U c=ink(2,CX,top,254*u);
  if(rideScene()){ridingPrompts(top,u,small,c);return;}
  int lure=ride.mode==THUMPING&&ride.distance<68+2*girth&&dot(sub(ride.point,head),dir(heading))>-.26f*ride.distance;
+ // Keep a close catch in sight before calling out a more distant lure.
+ if(lure&&target>=0&&ride.distance>25){
+  V delta=sub(folk[target].p,head);
+  if(dot(delta,dir(heading))>0&&len(delta)<ride.distance*.72f)lure=0;
+ }
  int danger=threat>=0&&dive<.65f;
  if(danger){
   Rival*r=worms+threat;
@@ -229,7 +234,7 @@ static void hud(void){
   float y=H*(wide?(danger?.307f:.217f):.307f)+(1-k)*24*u;
   float px=(42+8*k)*u;
   U color=ink(3,CX,y,365*u);
-  const char*name=level==1?"SPICE TRUCKS":level==2?"HARVESTERS":level==3?"HEAVY HARVESTERS":"ELDER";
+  const char*name=level==2?"HARVESTERS":level==3?"HEAVY HARVESTERS":"ELDER";
   if(level==4&&mass>=250){indexBuf=0;metres(milestone(mass)*.5);put(" M");name=textBuf;}
   label(CX,y,px,(1+4.6f*k+1.57f*a)*u,name,1,1,t,color);
   if(level==4){indexBuf=0;put("NEXT  ");metres(milestone(mass));put(" M");}

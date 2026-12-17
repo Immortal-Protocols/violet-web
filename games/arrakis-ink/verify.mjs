@@ -13,14 +13,14 @@ for(let rate of [20,30,40,60,90,120]){
    g.advance(1/rate);g.pixels();
    assert(!pixels.includes(0x0cef23ac));
  }};
- frames(rate*6);assert(g.status(3)>0&&g.status(1)<25);
+ frames(rate*6);assert(g.status(3)===3&&g.status(11)===1&&g.status(1)>25);
  samples.push(g.status(4));
  g.contact(1,100,231);g.contact(2,123,297);frames(rate);assert(g.status(5)>.90);
  g.contact(3,123,297);frames(rate/2);assert(g.status(6)>.90);
  g.pauseGame();for(let i=1;i<=6;i++){g.key(2048,1);frames(1);assert.equal(g.status(26),i%6)}
  let d=g.status(4);frames(1);assert.equal(g.status(4),d);
  let b=await game();load(b).set(load(g));b.restore();b.contact(1,100,80);assert.equal(b.status(1),g.status(1));assert.equal(b.status(4),d);
- g.key(512,1);g.key(16,1);assert.equal(g.status(1),18);
+ g.key(512,1);g.key(16,1);assert.equal(g.status(1),20);
 }
 let g=await game(720,405,0);g.key(16,1);g.key(16,0);g.key(2,1);
 for (let i=0;i<30;i++)g.advance(.025);
@@ -55,6 +55,7 @@ async function mobilePage(){
   innerWidth:390,innerHeight:844,devicePixelRatio:3,matchMedia:()=>({matches:false}),
   navigator:{maxTouchPoints:5},console:{error(e){throw e}}
  };
+ page.window=page;
  await runInNewContext(html.split('<script>')[1].split('</script>')[0],page);
  function frames(n){for(let i=0;i<n;i++){clock+=50;tick(clock)}}
  function send(type,x,y,id=1){events[type]({type,pointerId:id,clientX:x,clientY:y+47})}
@@ -68,9 +69,9 @@ async function mobilePage(){
  send('pointerdown',33,81,2);send('pointerup',33,81,2);frames(1);
  assert.equal(core.status(0),1);assert(core.status(5)>.96);
  send('pointerup',167,678);frames(10);assert(core.status(6)>.9);
- send('pointerdown',182,631);send('pointermove',237,610);frames(9);
- // A 55 px correction for 450 ms used to swing through 0.55 radians.
- assert(core.status(2)>.25&&core.status(2)<.33);
+ send('pointerdown',182,631);send('pointermove',209,610);frames(9);
+ // A short correction should still be controllable during a breach.
+ assert(core.status(2)>.19&&core.status(2)<.36);
  assert(canvas.width>=780&&canvas.height>=1578);
  canvas.clientWidth=789;canvas.clientHeight=390;events.resize();frames(4);
  assert(canvas.width>canvas.height);

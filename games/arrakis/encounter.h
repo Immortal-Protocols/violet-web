@@ -19,7 +19,7 @@ static int cinematicRide(void){
 }
 // Eligibility follows the actual length, not the rounded HUD or unlock tier.
 // Harmless thumpers still make sound, but cannot catch a juvenile worm.
-static int canCarryRider(void){return mass>=70.0;}
+static int canCarryRider(void){return mass>=20.0;}
 static float rollAtPlate(float t){
  return (ride.roll+.035f*ride.effort*sn(t*3-ride.gait))*ramp(0,.62f,t)*ramp(6.7f,1.2f,t);
 }
