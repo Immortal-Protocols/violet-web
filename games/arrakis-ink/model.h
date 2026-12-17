@@ -312,7 +312,6 @@ static void truck(Frame a,int k,float drive){
  }
 }
 #include "shale.h"
-static float factor(int k){return k<3?1:k==ROVER?1.17f:k==HARVESTER?3.35f:5.43f;}
 static void cast(void){
  loop(i,CAP){
   Animal*b=folk+i;

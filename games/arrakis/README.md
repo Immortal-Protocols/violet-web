@@ -10,11 +10,11 @@ On a keyboard, A and D steer. W and S adjust speed. Hold Space to burrow and rel
 
 Tap the pause mark in the upper right or press Escape or P. **Resume** returns you to the same moment. **Controls** shows the moves for your device. **Settings** lets you change sound, motion and sky. Escape goes back one level or resumes from the main pause screen. **New Hunt** asks for confirmation before replacing your progress.
 
-A new hunt starts at 20 m. Stay on the surface to catch the Harkonnen escort and its small spice truck straight ahead. Larger harvesters still need 68 m and heavy harvesters need 116 m. Nearby troops stumble when the worm passes, even underground.
+A new hunt starts at 20 m. Stay on the surface to catch the Harkonnen escort and its small spice truck straight ahead. The first two spice trucks in a hunt trigger the full breach sequence. Later trucks go straight into the mouth. Both types of harvester always trigger the full sequence. Larger harvesters still need 68 m and heavy harvesters need 116 m. Nearby troops stumble when the worm passes, even underground.
 
 ## Thumpers and riders
 
-Thumpers sound at every size. Fremen can ride a worm from 20 m. Listen for the steady beat and approach a THUMPER on the surface. Some thumpers are unguarded. Steering clear or diving deep before you reach one evades a rider.
+Thumpers sound at every size. Fremen can ride a worm from 20 m. The camera pulls back on younger worms to show more of the crest. Listen for the steady beat and approach a THUMPER on the surface. Some thumpers are unguarded. Steering clear or diving deep before you reach one evades a rider.
 
 A Fremen who catches the worm holds the plates open. Hold Space or keep your thumb pulled down to buck. Alternate A and D or sweep your thumb from side to side while still pulling down for a quicker escape. The twelve marks show how much grip the rider has left. Letting up gives the rider time to recover. Keep holding through the throw to go under, then release to breach.
 

@@ -21,8 +21,14 @@ int main(void){
  size(360,764);boot(1,0);begin(0);loop(k,3)key(2048,1);
  FILE*file=fopen("approach.pcm","wb");
  float gap[DETAIL];loop(i,DETAIL)gap[i]=50;
- loop(n,530){
+ // Count active flight frames independently of the truck cutaway.
+ int pausedFrames=0;
+ for(int n=0;n<530;){
   tick3();soundBlock(file);
+  if(scene.type){
+   assert(scene.type==EAT_RIG&&scene.rig.type==ROVER);
+   pausedFrames++;assert(pausedFrames<140);continue;
+  }
   if(n%17==0){
    compose(0);illustrate(0);hud();
    loop(k,W*H)assert((page[k]>>24)==255&&isfinite(depth[k])&&depth[k]>=0);
@@ -45,7 +51,9 @@ int main(void){
    }
    assert(count==DETAIL);
   }
+  n++;
  }
+ assert(pausedFrames>120);
  assert(!vessel.active&&vessel.landed==DETAIL&&sideMax>0);
  assert(peak<=32767);printf("5 boots down, departure, pause. Stereo peak %d side %d.\n",peak,sideMax);
  fclose(file);file=fopen("patrols.pcm","wb");

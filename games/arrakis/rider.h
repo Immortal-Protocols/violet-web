@@ -1,8 +1,13 @@
 // The rider's boots and the ends of the lines are located on actual
 // annuli. The saddle tips through the spiral as the worm tries to dive.
-// Use exactly the same world-space size as a Fremen on foot, from
-// the first stride until the actor returns to the roaming population.
-static float rideScale(void){return factor(FREMEN);}
+// A close lens on the narrow juvenile crest exaggerated the rider.
+// Keep the boots on the same annulus and ease back to patrol scale
+// during the landing, before control passes to the runner on foot.
+static float youngMount(void){return ramp(radiusOf(70),radiusOf(20),girth);}
+static float rideScale(void){
+ float land=ride.mode==FLUNG?ramp(.55f*throwTime,throwTime,ride.phase):0;
+ return factor(FREMEN)*(1-.36f*youngMount()*(1-land));
+}
 static V saddle(void){
  int ring=4,N=ringSides(0);
  Joint j=joint(.04f+ring*.244f,0);
@@ -66,6 +71,7 @@ static void followRider(void){
  float extra=jump?ramp(.33f,1,t):fall?ramp(.49f,0,t):1;
  dist=(dist+1.54f*girth-giant*extra*.78f*girth)*(1.04f-.12f*drama*modest);
  if(!jump&&!fall)dist+=ramp(1,3,r->phase)*(1-r->effort)*(1.59f+girth);
+ dist+=youngMount()*(jump||fall?1.34f:1.84f);
  if(reduced)dist+=1.24f+.52f*girth;
  V eye0=along(aim,dir(yaw),-dist);
  eye0.y=mix(aim.y,saddle().y,.31f)+dist*(jump?.046f+.19f*ramp(.62f,1,t):fall?mix(.31f,.081f,ramp(0,.37f,t)):.15f+.16f*ramp(.6f,2,r->phase));
@@ -132,7 +138,7 @@ static void cord(V hand,V plate,int m,float cast,float slack,float snap){
  V end=between(hand,plate,cast),a=hand;
  float reach=len(sub(end,hand)),toss=sn(PI*cast);
  end=lift(end,toss*(.64f+.11f*reach));
- float w=bounded(.016f*F/max(1,zdist(hand)),.46f,2.26f);
+ float w=bounded(.016f*rideScale()*F/max(1,zdist(hand)),.46f,2.26f);
  loop(i,17){
   float q=(i+1)/17.f,u=sn(PI*q);
   V b=between(hand,end,q);
@@ -146,7 +152,7 @@ static void cord(V hand,V plate,int m,float cast,float slack,float snap){
   a=b;
  }
  if(cast>.73f){
-  Frame tip=orient(end,heading,.92f);
+  Frame tip=orient(end,heading,.92f*rideScale());
   brush=GRAPHITE;lathe(tip,0,-.042f,0,.074f,.148f,.062f,.65f,7,0x554736);
   brush=GLINT;lathe(tip,0,.04f,0,.056f,.032f,.054f,.9f,6,0xffce84);
  }
@@ -172,7 +178,7 @@ static void drawEncounter(void){
   float lean=jump?-.31f*r->side*flight:-r->roll*.41f;
   tilt(&a,jump?-.34f*sn(PI*t):-.16f*r->effort,lean);
  }
- if(flight>.1f)shadow(ground(p),.42f,.78f,yaw,.41f*flight);
+ if(flight>.1f)shadow(ground(p),.42f*scale,.78f*scale,yaw,.41f*flight);
  float push=jump?.32f:fall?.22f:sat(.35f+.55f*r->effort-.32f*cs(2*r->gait)*r->effort+r->impact);
  float loose=jump?flight*.55f:fall?flight:.97f*ramp(.63f,.95f,r->slip);
  reins=(Rigging){weight,1-flight,push,-r->roll,loose,r->hit,.54f*flight+.49f*r->effort};

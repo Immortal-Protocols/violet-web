@@ -54,7 +54,9 @@ async function test(pointer,points,length,calm=false) {
   frame(11);assert(s(5)>.8);
   console.log(hosted?'Violet':'Standalone',pointer,length,'m passed the thumper and dived freely');return;
  }
- for(let i=0;i<275&&s(45)!==2;i++)frame();
+ let truckShot=false;
+ for(let i=0;i<320&&s(45)!==2;i++){frame();truckShot ||= s(27)===2;}
+ if(!length)assert(truckShot);
  assert.equal(s(45),2);
  if(!length)assert(s(11)===1&&s(3)>=3&&s(1)>25);
  if(!touch)key('KeyW',false);

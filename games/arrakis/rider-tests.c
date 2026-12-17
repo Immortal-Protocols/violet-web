@@ -32,9 +32,14 @@ static void threshold(void){
    waitFor(QUIET_DUNES,240);assert(!rideScene()&&ride.slip==0);
    key(16,1);ticks(93);assert(dive>.8f&&diving);
   }else{
-   waitFor(VAULT,160);assert(rideScale()==factor(FREMEN));
-   waitFor(ASTRIDE,216);assert(rideScale()==factor(FREMEN));
-   key(16,1);waitFor(FLUNG,690);assert(rideScale()==factor(FREMEN));
+   waitFor(VAULT,160);
+   float scale=rideScale();
+   assert(scale>.6f&&scale<=factor(FREMEN));
+   if(values[i]<=25)assert(scale<.7f);
+   if(values[i]>=70)assert(scale==factor(FREMEN));
+   waitFor(ASTRIDE,216);assert(rideScale()==scale);
+   key(16,1);waitFor(FLUNG,690);assert(rideScale()==scale);
+   ticks(171);assert(rideScale()==factor(FREMEN)&&ride.impact==2);
   }
  }
  opening(0);readyAt(19.9);ticks(25);

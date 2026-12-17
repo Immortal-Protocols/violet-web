@@ -67,7 +67,7 @@ static void caughtRig(Joint j,float t){
  q.p=along(q.p,q.y,-.96f);
  if(t<.32f){
   shadow(b.p,s*2.28f,s*3.67f,b.a,.73f*ramp(.32f,.11f,t));
-  treadShade(b.p,b.a,s,1,ramp(.265f,.066f,t));
+  treadShade(b.p,b.a,s,b.type>=HARVESTER,ramp(.265f,.066f,t));
   footPlane=b.p;planeN=up;beginCast();truck(q,b.type,b.walk);finishCast(zdist(b.p),s,ramp(.32f,.11f,t));
  }
  material=ALLOY;truck(q,b.type,b.walk+.51f*t);material=PLAIN;

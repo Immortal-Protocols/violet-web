@@ -11,6 +11,12 @@ assert.equal(s(0),1);
 k(2);assert(s(2)<-.2);
 k(4);assert(Math.abs(s(2))<.04);
 k(5);assert(s(5)>.8);k(3);assert(s(5)>.9);k(5);assert(s(5)<.1&&s(6)>.5);
+// A breach directly under the truck enters the multi-turn feeding shot.
+if(s(27)){
+ assert.equal(s(27),2);
+ for(let i=0;i<5&&s(27);i++)k(7);
+ assert.equal(s(27),0);
+}
 for(let i=0;i<6;i++){k(9);assert.equal(s(26),(i+1)%6)}
 for(let i=0;i<3;i++){k(8);assert.equal(s(7),(i+1)%3)}
 k(10);assert.equal(s(0),3);k(12);assert.equal(s(0),1);

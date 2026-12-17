@@ -48,7 +48,12 @@ int main(void){
   key(2048,1);walkFor(60);
   assert(!visibleShip()&&!vessel.active&&phaseOfDay==n+1);
  }
- key(2048,1);walkFor(415);assert(vessel.active&&visibleShip()&&amber==1);
+ key(2048,1);walkFor(415);
+ // The opening truck takes over the camera while the transport waits.
+ assert(scene.type==EAT_RIG&&scene.rig.type==ROVER);
+ float flightAge=vessel.age;
+ walkFor(120);assert(vessel.age==flightAge);
+ walkFor(200);assert(!scene.type&&vessel.active&&visibleShip()&&amber==1);
  assert(prepareMix().jet>0);
  key(2048,1);assert(phaseOfDay==4&&visibleShip());
  key(2048,1);assert(!visibleShip()&&!vessel.active&&prepareMix().jet==0);

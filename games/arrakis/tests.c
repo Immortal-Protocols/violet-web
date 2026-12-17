@@ -32,6 +32,9 @@ int main(void){
  Animal b=folk[foot];assert(b.fear>.12f&&len(sub(initial,b.p))>1);
  moveFor(30);assert(folk[foot].speed>3&&dot(dir(folk[foot].a),sub(folk[foot].p,head))>0);
  moveFor(487);printf("Opening %.1fm after %d catches.\n",mass,total());assert(eaten[HARKONNEN]==2&&eaten[ROVER]==1&&mass>25&&mass<26);
+ assert(scene.type==EAT_RIG&&scene.rig.type==ROVER&&scene.small==factor(ROVER));
+ moveFor(154);checkScene();assert(scene.phase>.4f);
+ moveFor(204);assert(!scene.type&&afterglow>0);
  float cruise0=speed;contact(1,380,144);contact(2,433,224);moveFor(125);assert(charge>.98f&&heading>.6f&&dive>.91f&&speed>2.2f*cruise0);checkScene();
  contact(3,433,224);moveFor(49);assert(leap>.89f&&dive<.1f&&fronts[1].spread>2);checkScene();
  float yaw=heading;contact(1,744,22);assert(mode==PAUSE);
@@ -52,8 +55,23 @@ int main(void){
  key(512,1);assert(mode==CONFIRM);key(128,1);assert(mode==PAUSE);
  key(512,1);key(16,1);assert(mass==20&&mode==PLAY&&world!=313);key(32,1);
  // The smallest truck can be eaten even in a legacy 18 m save.
- resetGame();isolate();mass=shownSize=18;addBeast(ROVER,0,1,0,0);moveFor(1);
- assert(eaten[ROVER]==1&&!scene.type&&mass>21&&!banner);
+ resetGame();isolate();mass=shownSize=18;moveFor(24);
+ for(int n=1;n<=4;n++){
+  V p=along(head,dir(heading),1);
+  addBeast(ROVER,p.x,p.z,0,900+n);moveFor(1);
+  assert(eaten[ROVER]==n&&mass>21&&missing(900+n));
+  if(n<=2){
+   assert(scene.type==EAT_RIG&&scene.rig.type==ROVER&&scene.small==factor(ROVER));
+   moveFor(201);checkScene();assert(scene.phase>.5f);
+   moveFor(191);assert(!scene.type&&afterglow>0);
+  }else{
+   assert(!scene.type&&catch[(gulp+COUNT(catch)-1)%COUNT(catch)].actor.type==ROVER);
+  }
+  remember();boot(1,0);restore();begin(0);isolate();
+  assert(eaten[ROVER]==n&&!scene.type&&!filmRig(FREMEN));
+  assert(filmRig(HARVESTER)&&filmRig(CARRIER));
+ }
+ begin(1);assert(!eaten[ROVER]&&filmRig(ROVER));
  // A glancing pass should unsettle the patrol, including on a deep dive.
  for(int deep=0;deep<=1;deep++){
   resetGame();isolate();addBeast(SARDAUKAR,5,5,0,901);

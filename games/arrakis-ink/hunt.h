@@ -3,6 +3,7 @@ enum{COVER,PLAY,PAUSE,CONFIRM,LOST};
 enum{FREMEN,HARKONNEN,SARDAUKAR,ROVER,HARVESTER,CARRIER,RIVAL};
 static const char*kind[]={"FREMEN","HARKONNEN","SARDAUKAR","SPICE TRUCK","HARVESTER","HEAVY HARVESTER","SANDWORM"};
 static const float limit[]={0,0,0,0,68,116,195},food[]={.72f,.86f,1.02f,3.35f,6.8f,12.3f};
+static float factor(int k){return k<3?1:k==ROVER?1.17f:k==HARVESTER?3.35f:5.43f;}
 static float mouthSize(float size){return size*.045f;}
 // Slow the increase in girth as length grows. Each doubling still
 // changes the geometry, camera, turning circle and swallowing radius.
@@ -235,7 +236,7 @@ static Sequence scene;
 static float afterglow;
 static void startShot(int type,Animal *b,int victim){
  float big=type==EATEN?radiusOf(worms[victim].size):girth;
- float small=type==EATEN?girth:type==EAT_RIG?(b->type==CARRIER?5.43f:3.35f):radiusOf(worms[victim].size);
+ float small=type==EATEN?girth:type==EAT_RIG?factor(b->type):radiusOf(worms[victim].size);
  if(type==EAT_RIG)big=max(big*1.17f,small*3.43f);
  else big=max(big*1.14f,small*1.32f);
  V p=type==EAT_RIG?ground(b->p):ground(between(head,worms[victim].p,.46f));
@@ -319,9 +320,14 @@ static void feed(int k,float amount,V p){
  spray(p,power*(1+girth*.64f),k<3?49:122,k>=3&&k<RIVAL);
  note(k<3?1:3,power);
 }
+// The catch ledger is part of the hunt save shared by both editions.
+// Decide before feed increments it so a resumed hunt never repeats a shot.
+static int filmRig(int k){
+ return k==HARVESTER||k==CARRIER||(k==ROVER&&eaten[ROVER]<2);
+}
 static void swallow(Animal*b){
  int k=b->type;
- if(k>=HARVESTER){
+ if(filmRig(k)){
   b->active=0;removed(b->id);feed(k,food[k],b->p);
   startShot(EAT_RIG,b,-1);return;
  }
@@ -541,10 +547,10 @@ static void simulate(float dt){
   b->p=ground(along(b->p,dir(b->a),dt*b->speed));
   if(print&&dist<70){
    if(k>=ROVER){
-    float factor=k==ROVER?1.17f:k==HARVESTER?3.35f:5.43f;
+    float scale=factor(k);
     for(int m=-1;m<=1;m+=2){
-     V p=along(along(b->p,dir(b->a),-factor*2.32f),side(dir(b->a)),m*factor*1.51f);
-     trench(p,.54f*factor,.092f*factor*(.9f+.1f*sn(b->walk*18)));
+     V p=along(along(b->p,dir(b->a),-scale*2.32f),side(dir(b->a)),m*scale*1.51f);
+     trench(p,.54f*scale,.092f*scale*(.9f+.1f*sn(b->walk*18)));
     }
    }else if(b->fear>.19f&&absf(cs(b->walk+b->phase))<.39f){
     V u=mul(dir(b->a),-.83f);u.y=.98f;
@@ -559,7 +565,7 @@ static void simulate(float dt){
    mouth+=near*.58f;
   }
   float range=dist-mouth;
-  if(k<HARVESTER&&ok&&dive<.55f&&range<2.65f+girth&&f>0&&absf(x)<mouth*1.46f){
+  if(!filmRig(k)&&ok&&dive<.55f&&range<2.65f+girth&&f>0&&absf(x)<mouth*1.46f){
    float pull=ramp(2.65f+girth,0,range);
    b->fall=sat(b->fall+dt*pull*(k<3?4.1f:5.7f));
    b->p=ground(along(b->p,norm(r),-pull*dt*(speed*1.16f)));

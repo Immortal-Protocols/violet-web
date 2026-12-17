@@ -48,3 +48,21 @@ for(const [i,g] of games.entries()){
     assert.equal(other.status(stat),g.status(stat),'checkpoint field '+stat);
 }
 console.log('Cinematic and Ink match during the hunt and resume each other’s checkpoints.');
+
+// Replay a clean approach to the same truck with the count carried over
+// from the other edition. Slot 3 in the seven saved catches is the truck.
+let count=0;
+for(const name of [...editions,...editions]){
+ const g=await load(name);
+ for(let i=0;i<19;i++)g.advance(.1);
+ const save=checkpoint(g);
+ new DataView(save.buffer).setInt32(24+3*4,count,true);
+ const other=await load(name===editions[0]?editions[1]:editions[0],save);
+ assert.equal(other.status(11),count);
+ for(let i=0;i<64&&other.status(11)===count;i++)other.advance(.1);
+ assert.equal(other.status(11),count+1);
+ assert.equal(other.status(27),count<2?2:0);
+ count=new DataView(checkpoint(other).buffer).getInt32(24+3*4,true);
+}
+assert.equal(count,4);
+console.log('Trucks 1 and 2 start a breach. Trucks 3 and 4 feed in chase view across editions.');

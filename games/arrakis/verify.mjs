@@ -14,7 +14,10 @@ for(let rate of [20,30,40,60,90,120]){
    assert(!pixels.includes(0x0cef23ac));
  }};
  frames(rate*6);assert(g.status(3)===3&&g.status(11)===1&&g.status(1)>25);
+ assert.equal(g.status(27),2);
  samples.push(g.status(4));
+ // Resume the dive check after the first spice truck shot.
+ frames(rate*3);assert.equal(g.status(27),0);
  g.contact(1,100,231);g.contact(2,123,297);frames(rate);assert(g.status(5)>.90);
  g.contact(3,123,297);frames(rate/2);assert(g.status(6)>.90);
  g.pauseGame();for(let i=1;i<=6;i++){g.key(2048,1);frames(1);assert.equal(g.status(26),i%6)}
