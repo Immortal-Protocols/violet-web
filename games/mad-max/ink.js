@@ -55,6 +55,10 @@ void main(){
    p.xyz+=ball*(r-.775);
    st=vec2(a,r);
  }
+ if(kind==82.||kind==83.){
+   vec2 q=p.xz;
+   p.y+=dune(q)+.52*sin(.106*q.x+.087*q.y)+.39*cos(.146*q.y-.049*q.x)+.18*sin(.209*q.x-.135*q.y);
+ }
  if(kind==63.||kind==76.){
    float r=length(p.xz-centre.xz);
    sandKey=(dune(p.xz+vec2(1.68,.44))-dune(p.xz-vec2(1.68,.44)))*.25;
@@ -81,6 +85,7 @@ uniform sampler3D salt;
 uniform highp sampler2DShadow depth;
 uniform mat4 lightVP;
 uniform vec3 centre,sun;
+uniform vec4 basin;
 varying float sandKey;
 uniform float time,brake,evening,twilight,gale,ochre,parade,gust;
 varying float windward;
@@ -211,6 +216,7 @@ void main(){
  vec3 eye=toEye/d;
  vec3 n=normalize(cross(dFdx(pos),dFdy(pos)));
  if(dot(n,eye)<0.)n=-n;
+ if(k==85){gl_FragColor=vec4(base,.91);return;}
  if(k==78){
     float light=.5+.5*dot(n,normalize(vec3(-.66,.92,-.57)));
     vec3 ivory=mix(vec3(.732,.722,.708),vec3(.953,.944,.926),light);
@@ -232,6 +238,11 @@ void main(){
  vec3 sunSand=day(vec3(.957,.647,.297),vec3(.978,.579,.288),vec3(.058,.171,.301));
  vec3 coldSand=day(vec3(.639,.342,.237),vec3(.582,.281,.239),vec3(.008,.037,.083));
  if(k==63||k==76){
+    if(dot(basin.zw,basin.zw)>.5){
+      vec2 off=pos.xz-basin.xy;
+      vec2 q=vec2(dot(off,basin.zw),dot(off,vec2(-basin.w,basin.z)))/vec2(6.8,11.6);
+      if(dot(q,q)<1.)discard;
+    }
     tag=.11;
     vec2 p=sandPos.xz;
     float stain=gentle*.097+grain*.037+.016*inkNoise(sandPos*9.)*(1.-smoothstep(9.,28.,d));
@@ -316,6 +327,17 @@ void main(){
       c=mix(c,vec3(.219,.14,.137),alpha*(1.-smoothstep(35.,76.,d))*.98);
       c-=scuff(p*1.36,width)*clusters*.36*(1.-smoothstep(26.,46.,d));
     }
+ }else if(k==82||k==83){
+    float below=clamp(-obj.y*.14,0.,1.);
+    float hatch=step(.81,fract(dot(obj.xz,vec2(2.5,.64))+obj.y*1.3+grain*.86));
+    c=base*(.63+.34*lit+.16*bright)*(1.-.31*below)+.043*grain;
+    if(k==82){
+      c*=1.-.16*hatch*step(.1,grain+.21*below);
+      c=mix(c,mix(coldSand,sunSand,.69+.27*bright),smoothstep(-.5,.33,obj.y)*.61);
+      c=mix(c,vec3(.93,.75,.52),ochre*.38*smoothstep(-.7,.14,obj.y));
+    }else c+=vec3(.18,.125,.07)*max(0.,bright)*base;
+    c=mix(c,c*vec3(.154,.37,.59)+vec3(.018,.057,.093)*(1.-below),twilight*.88);
+    tag=k==82?.46:.61;
  }else if(k==65||k==66){
    // The dust volumes meet along a soft internal line, with a crisp outer edge.
    tag=k==65?.803:.785;
@@ -415,6 +437,17 @@ void main(){
    c+=vec3(1.,.51,.115)*(.84*flare.w*exp(-1.51*length(pos-flare.xyz))+.4*blast.w*exp(-.95*length(pos-blast.xyz)));
  }
  c+=vec3(1.,.373,.086)*(.62*blast.w*exp(-.686*distance(pos,blast.xyz))+.75*reply.w*exp(-.62*distance(pos,reply.xyz))+.76*strike.w*exp(-1.18*distance(pos,strike.xyz)));
+ if(k==84){
+   // Short stepped glances on the raised seams and stamped X. The light
+   // belongs to the painted metal, including when the can turns away.
+   float stroke=dot(obj,vec3(.85,.54,.55))+.022*grain;
+   float phase=fract(floor(time*16.)/23.);
+   float glint=1.-smoothstep(.02,.116,abs(stroke+1.04-phase*2.61));
+   float rim=pow(1.-max(0.,dot(n,eye)),2.);
+   c=max(c,base*vec3(.78,.63,.51));
+   c+=vec3(1.,.86,.55)*(.42*rim+.37*glint+.12*(.5+.5*sin(time*5.3)));
+   tag=.61;
+ }
  if(stageFire.w>.02){
    vec3 offset=pos-stageFire.xyz;
    float dist=min(length(offset-twinJet),length(offset+twinJet));

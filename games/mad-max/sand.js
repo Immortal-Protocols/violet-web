@@ -1,6 +1,20 @@
-import { T, Build, mesh, scene, mat, TAU, sin, cos, atan2, abs, hypot, clamp } from './core.js'
+import { T, uni, Build, mesh, scene, mat, TAU, sin, cos, atan2, abs, hypot, clamp } from './core.js'
 export const level = (x, z) =>
   0.52 * sin(0.106 * x + 0.087 * z) + 0.39 * cos(0.146 * z - 0.049 * x) + 0.18 * sin(0.209 * x - 0.135 * z)
+// Normalized distance in the same rotated frame as the cut in the dune shader.
+export const bowlWidth = 6.8,
+  bowlLength = 11.6
+export function pitRadius(x, z) {
+  const q = uni.basin.value
+  if (q.z === 0 && q.w === 0) return Infinity
+  x -= q.x
+  z -= q.y
+  return hypot((x * q.z + z * q.w) / bowlWidth, (z * q.z - x * q.w) / bowlLength)
+}
+export function looseFloor(x, z) {
+  const r = pitRadius(x, z)
+  return level(x, z) - (r < 1 ? 8.14 * clamp((1 - r) * 3.9) : 0)
+}
 let focusX = 0,
   focusZ = 0
 export function focus(h) {
@@ -85,7 +99,7 @@ export function sand() {
     }
     if (active)
       for (const c of vehicles) {
-        if (c.dead || (c.owner || c).clearance > 0.14) {
+        if (c.dead || (c.owner || c).pin || (c.owner || c).clearance > 0.14) {
           history.delete(c)
           continue
         }

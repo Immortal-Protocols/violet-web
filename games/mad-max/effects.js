@@ -1,4 +1,4 @@
-import { level } from './sand.js'
+import { looseFloor } from './sand.js'
 import { stepSparks } from './rub.js'
 import { puff } from './windtrail.js'
 import { Build, T, scene, mesh, PI, TAU, abs, cos, sin, hypot, rng, max, min, clamp, pick } from './core.js'
@@ -50,7 +50,7 @@ export function smoke(x, y, z, vx, vz, dark = false) {
   })
 }
 export function simulateFX(dt, clear = false) {
-  stepSparks(dt,clear)
+  stepSparks(dt, clear)
   for (let i = pool.length - 1; i >= 0; i--) {
     let o = pool[i]
     o.t -= dt
@@ -63,7 +63,7 @@ export function simulateFX(dt, clear = false) {
     o.x += o.vx * dt
     o.y += o.vy * dt
     o.z += o.vz * dt
-    let floor = level(o.x, o.z) + (o.wheel ? 0.34 : 0.052)
+    let floor = looseFloor(o.x, o.z) + (o.wheel ? 0.34 : 0.052)
     if (o.y < floor) {
       o.y = floor
       o.vy = abs(o.vy) * (o.wheel ? 0.54 : 0.348)

@@ -42,71 +42,93 @@ async function check(engine) {
       const jaw = md.lineup.findIndex(([id]) => id === 'jaw')
       md.select(jaw)
       md.begin()
-      let pinned = 100,
-        peak = 0,
-        airborne = false,
+
+      let peak = 0,
         spin = 0,
-        struck = false,
-        released = false,
         seen = false,
-        tumbled = false
+        plunge = 0,
+        enemyGone = false,
+        refraction = false,
+        tumble = false
+      const cans = new Map()
       for (let i = 0; i < 5900 && md.state.mode === 'play'; i++) {
         md.advance()
         const h = md.hero
-        if (h.pin) pinned = Math.min(pinned, h.v)
-        if (h.strike?.cause === 'trap') struck = true
-        if (struck && h.v > 14 && !h.pin) released = true
-        if (h.flight) {
-          peak = Math.max(peak, h.clearance)
-          spin = Math.max(spin, Math.abs(h.rollAir))
-          airborne = true
+        peak = Math.max(peak, h.clearance)
+        spin = Math.max(spin, Math.abs(h.rollAir))
+        for (const c of md.police) {
+          if (c.pin && !c.pin.wrecked) {
+            plunge = Math.max(plunge, c.pin.drop)
+            if (c.pin.hit && !c.root.visible) enemyGone = true
+          }
         }
-        if (md.traps.parts.some((p) => p.loose && Math.abs(p.roll) > 0.1 && p.vy > 0)) tumbled = true
+        for (const p of md.petrol.pieces) {
+          if (!p.m.visible) continue
+          refraction ||= p.flash.visible
+          const q = cans.get(p)
+          if (!q || p.age < q.age) cans.set(p, { age: p.age, rotation: p.m.quaternion.clone() })
+          else if (q.rotation.angleTo(p.m.quaternion) > 0.8) tumble = true
+        }
         if (i % 14 === 0) {
           md.view(14 / 120)
           if (md.scene.getObjectByName('Ridge rider')) throw Error('Unexpected canyon flyover')
           if (md.ravine.walls.length) seen = true
         }
       }
-      const { impaled, caught, chrome, refills, salutes } = md.state.stats
-      const grounded = airborne && !md.hero.flight && md.hero.clearance === 0
+      const { caught, chrome, refills, salutes, snags } = md.state.stats
+      const grounded = !md.hero.flight && md.hero.clearance === 0
+      md.select(0)
+      md.begin()
+      let tailLag = false,
+        fall = 0
+      for (let i = 0; i < 1200 && md.state.mode === 'play'; i++) {
+        if (i === 710) md.press(1)
+        if (i === 749) md.lift()
+        md.advance()
+        const h = md.hero
+        if (h.pin) {
+          if (h.rear.y > h.y + 1) tailLag = true
+          fall = Math.max(fall, h.pin.drop)
+        }
+        if (i % 6 === 0) md.view(0.05)
+      }
+      const fatal =
+        md.state.mode === 'end' && md.state.health === 0 && md.hero.pin?.hit && md.state.stats.impaled === 1
       md.select(jaw)
       md.begin()
       const fresh =
-        !md.traps.parts.length &&
+        !md.traps.pit &&
+        !md.scene.getObjectByName('Sunken basin').visible &&
         md.hero.fuel === 1 &&
         !md.hero.pin &&
         !md.hero.flight &&
         !md.petrol.pieces.some((p) => p.m.visible)
-      for (let i = 0; i < 1100; i++) {
-        if (i === 750) md.press(-1)
-        if (i === 762) md.lift()
-        md.advance()
-      }
       return {
-        impaled,
         caught,
         chrome,
         refills,
         salutes,
-        pinned,
+        snags,
+        plunge,
+        enemyGone,
+        refraction,
+        tumble,
         peak,
         spin,
         grounded,
-        struck,
-        released,
-        tumbled,
         seen,
+        tailLag,
+        fall,
+        fatal,
         fresh,
-        dodge: md.state.stats.snags,
-        others: md.state.stats.caught,
       }
     })
     console.log(engine.name(), results)
-    assert(results.impaled && results.caught && results.chrome && results.refills && results.salutes === 1)
-    assert(results.pinned < 2 && results.struck && results.released && results.tumbled)
+    assert(results.caught && results.chrome && results.refills && results.salutes === 1)
+    assert(results.plunge > 6 && results.enemyGone && results.snags === 0)
     assert(results.peak > 1.8 && results.spin > 0.42 && results.grounded && results.seen)
-    assert(results.fresh && results.dodge === 0 && results.others > 0)
+    assert(results.fall > 6 && results.fatal && results.tailLag && results.fresh)
+    assert(results.refraction && results.tumble)
     assert.deepEqual(errors, [])
   } finally {
     await browser.close()

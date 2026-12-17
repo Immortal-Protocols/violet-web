@@ -373,7 +373,7 @@ export function clash(h, pack, wear) {
             b = bodies[k],
             A = a.owner || a,
             B = b.owner || b
-          if (A === B) continue
+          if (A === B || A.pin || B.pin) continue
           if ((A.player && A.clearance > B.height + 0.1) || (B.player && B.clearance > A.height + 0.1))
             continue
           const q = overlap(a, b)
@@ -486,61 +486,15 @@ export function clash(h, pack, wear) {
       burst(c.x, c.y + 1.14, c.z, 23, c.dx, c.dz)
     }
   }
-  function snag(c, hero, side, x, z) {
-    const speed = clamp(c.v / 26, 0.4, 1.33)
-    const impulse = (side * speed * (c.track ? 1.29 : 5.35)) / Math.sqrt(c.mass)
-    c.dx = c.dx * 0.79 + cos(c.a) * impulse
-    c.dz = c.dz * 0.79 + sin(c.a) * impulse
-    c.yawRate += impulse * 0.62
-    c.impactRoll -= impulse * 0.056
-    c.bounce = 0.26 * speed
-    const pan = clamp(((c.x - hero.x) * cos(hero.a) + (c.z - hero.z) * sin(hero.a) + side) / 7, -1, 1)
-    bodyHit(pan)
-    if (c === hero) {
-      c.snared = 0.93
-      wear(speed * (c.track ? 0.018 : 0.044), side, true)
-      shake = max(shake, 0.14)
-      tyreSound(side * 0.52, c.mass > 2)
-    } else {
-      damage(
-        c,
-        4.6 * speed,
-        c.x + x * cos(c.a) - z * sin(c.a),
-        c.y + 0.37,
-        c.z + x * sin(c.a) + z * cos(c.a),
-        side,
-        true,
-      )
-      if (c.dead || c.hubLoss || c.track || c.bike || c.order) return
-      shearWheel(c, x, z, stats)
-      if (c.hubLoss) {
-        c.blowout = {
-          x,
-          z,
-          side,
-          heavy: !!c.trailer || c.mass > 2.61 || c.axes.length > 2,
-          age: 0,
-          next: 0,
-          pan,
-        }
-        tyreSound(pan, c.mass > 2)
-        stats.blowouts++
-      }
-    }
-  }
-  function rupture(c, side) {
-    const x = c.x + side * cos(c.a) * c.W * 0.65,
-      z = c.z + side * sin(c.a) * c.W * 0.65
-    wear(0.146, side, true)
-    c.strike = { age: 0, side, rear: false, cause: 'trap' }
-    buckle(c, x, c.y + 0.59, z, 0.77, 3, stats)
-    fx.erupt(x, c.y + 0.27, z, c.dx, c.dz, c.bike ? 0.81 : 1.34, null, true)
-    burst(x, c.y + 0.39, z, 29, c.dx, c.dz)
-    bodyHit(side)
-    c.bounce = 0.48
-    c.snared = 0.58
-    c.impactRoll -= side * 0.18
-    shake = max(shake, 0.32)
+  function pitBlast(c, ground) {
+    if (!c.pin.wrecked) stats.wrecks++
+    const side = clamp((c.x - h.x) * 0.08, -0.84, 0.84)
+    scatter(c, stats)
+    burst(c.x, ground + 0.09, c.z, 27, 0, 0)
+    fx.erupt(c.x, ground - 1.41, c.z, 0, 0, c.mass > 2 ? 1.63 : 1.21, null, true)
+    wreckSound(c, side)
+    shake = max(shake, 0.12)
+    c.root.visible = false
   }
   function hazard(c, hero, side, amount, fire) {
     if (c.dead) return
@@ -820,6 +774,10 @@ export function clash(h, pack, wear) {
   }
   function fallout(dt, t) {
     for (const c of pack) {
+      if (c.pin) {
+        c.root.visible = false
+        continue
+      }
       if (c.dead) {
         tumble(c, dt)
         continue
@@ -874,5 +832,5 @@ export function clash(h, pack, wear) {
     fire.draw()
     return shake
   }
-  return { draw, step, skid, snag, rupture, reset, wreck, fallout, tumble, solve, landing, hazard, loft }
+  return { draw, step, skid, pitBlast, reset, wreck, fallout, tumble, solve, landing, hazard, loft }
 }

@@ -1,174 +1,212 @@
-// Pockets of scrap buried in fixed dune coordinates. Only a tyre crossing
-// an intact segment can catch it. A broken segment tumbles out of play.
-import { T, Build, scene, mat, sin, cos, rng, clamp, abs, hypot } from './core.js'
-import { bar, tip, steel, salt, coal, rust, red, brass } from './hardware.js'
-import { roadless, level } from './sand.js'
+// A single excavated volume in dune coordinates. The sand shader cuts the same
+// ellipse used for contact. The collar overlaps the cut on both sides.
+import { Build, scene, uni, sin, cos, rng, clamp, abs, hypot, TAU, exp, mix } from './core.js'
+import { level, pitRadius as radius, bowlWidth as wide, bowlLength as long } from './sand.js'
 import { burst, smoke } from './effects.js'
+import { bodyHit } from './audio.js'
+import { trailer } from './fleet.js'
 
-function section() {
-  const b = new Build()
-  // The crown is mostly covered. Only a handful of chipped tips show above the drift.
-  for (let i = 0; i < 5; i++) {
-    const a = i * 2.39,
-      x = Math.sin(a) * 0.51,
-      z = Math.cos(a) * 0.42
-    const p = [x, -0.21, z]
-    bar(b, p, [x, 0.155, z], 0.177, coal)
-    tip(b, [x, 0.106, z], [x * 1.24, 0.44 + 0.24 * Math.sin(i * 5.04), z + 0.095], 0.166, i % 2 ? salt : rust)
+const ease = (x) => clamp(x) ** 2 * (3 - 2 * clamp(x))
+function bowl() {
+  const b = new Build(),
+    random = rng(417),
+    N = 68
+  const rim = Array.from({ length: N }, (_, i) => 0.032 * sin(i * 0.649) + 0.05 * (random() - 0.5))
+  const at = (a, r, y) => [wide * r * cos(a), y, long * r * sin(a)]
+  let prev
+  // Undercut lip, fractured shelves and the shaded floor, all true depth.
+  for (const [r, y, jitter, color] of [
+    [1.28, -0.54, 0.085, 0xc08349],
+    [1.105, 0.12, 0.18, 0xe6a156],
+    [1.021, 0.26, 0.28, 0xffc77e],
+    [0.963, 0.09, 0.22, 0xc6894a],
+    [0.956, -0.44, 0.32, 0x9c5d3a],
+    [0.905, -0.61, 0.31, 0xeaa45c],
+    [0.896, -1.47, 0.51, 0x854636],
+    [0.857, -1.67, 0.38, 0xbb7646],
+    [0.871, -3.02, 0.73, 0x703833],
+    [0.799, -3.38, 0.53, 0x985740],
+    [0.747, -5.79, 0.61, 0x582c29],
+    [0.61, -7.86, 0.53, 0x482421],
+    [0.32, -8.32, 0.28, 0x361d21],
+    [0, -8.5, 0, 0x241923],
+  ]) {
+    const ring = rim.map((v, i) =>
+      at((i * TAU) / N, r * (1 + v + 0.017 * (random() - 0.5)), y + jitter * (random() - 0.5)),
+    )
+    if (prev)
+      for (let i = 0; i < N; i++) {
+        const j = (i + 1) % N
+        b.q(prev[i], ring[i], ring[j], prev[j], color, 82, 0.84 + random() * 0.16, 0.82 + random() * 0.18)
+      }
+    prev = ring
   }
-  tip(b, [0, -0.13, 0.01], [0.07, 0.73, 0.19], 0.194, steel)
-  bar(b, [0.01, 0.11, 0], [0, 0.22, 0.05], 0.154, red)
-  return b.geo()
+  // Dense dark silhouette in the hollow, with irregular pale tips.
+  for (let i = 0; i < 54; i++) {
+    const a = i * 2.39996,
+      r = 0.756 * Math.sqrt((i + 0.32) / 54)
+    const q = at(a, r, -8.7)
+    const p = at(a + 0.143 * (random() - 0.5), r * 0.83, -4.19 + random() * 2.66 + 1.32 * r)
+    const f = (u) => q.map((v, i) => mix(v, p[i], u))
+    const R = 0.215 + random() * 0.217
+    b.tube(q, f(0.72), R * 1.37, R * 0.77, i % 3 ? 0x713b2d : 0x54403b, 83, 6)
+    b.tube(f(0.69), f(0.76), R * 0.89, R * 0.79, 0x312328, 83, 6)
+    b.tube(f(0.76), p, R * 0.79, 0.011, i % 4 ? 0xe5c189 : 0xffe4bb, 83, 6)
+  }
+  for (let i = 0; i < 84; i++) {
+    const a = random() * TAU,
+      r = 0.98 + 0.25 * random(),
+      p = at(a, r, r < 1.09 ? 0.17 : -0.06)
+    const d = 0.055 + random() ** 3 * 0.336
+    b.tube(
+      [p[0], p[1] - 0.16, p[2]],
+      [p[0] + d * 0.26, p[1] + d * 0.62, p[2]],
+      d * 1.23,
+      d * 0.78,
+      i % 3 ? 0xd99550 : 0x99503a,
+      82,
+      5,
+    )
+  }
+  const shell = b.done(scene)
+  shell.name = 'Sunken basin'
+  shell.frustumCulled = false
+  shell.layers.set(3)
+  return shell
 }
 export function snags() {
-  const batch = new T.InstancedMesh(section(), mat, 16)
-  batch.frustumCulled = false
-  batch.count = 0
-  batch.name = 'Scrap crossing'
-  scene.add(batch)
-  const o = new T.Object3D()
-  let parts = [],
-    next,
-    random,
-    ordinal,
-    age,
-    consumed
+  const shell = bowl(),
+    cut = uni.basin.value
+  let pit, next, ordinal, random
   function reset() {
-    batch.count = 0
-    parts = []
-    age = 0
+    pit = null
+    next = 74
     ordinal = 0
     random = rng(572)
-    next = 74
-    consumed = new Set()
+    cut.set(0, 0, 0, 0)
+    shell.visible = false
   }
+  reset()
   function lay(h, heading, distance) {
     const cs = cos(heading),
-      sn = sin(heading)
-    const side = ordinal++ % 2 === 0 ? 1 : -1
-    age = 0
-    consumed.clear()
-    const advance = 102 + random() * 17
-    // Disconnected pockets, with a full truck width and steering room between.
-    for (const i of [-7, -6, 0, 1, 5, 6]) {
-      const u = side * (i * 1.48 + 0.09),
-        v = advance + (i < 0 ? -5.1 : i > 3 ? 3.6 : 0) + 1.32 * random()
-      parts.push({
-        x: h.x + sn * v + cs * u,
-        z: h.z - cs * v + sn * u,
-        a: heading + 0.13 * (random() - 0.5),
-        tilt: 0.29 * (random() - 0.5),
-        loose: false,
-      })
-    }
-    next = distance + 403 + 128 * random()
+      sn = sin(heading),
+      side = ordinal++ % 2 ? -1 : 1
+    const u = side * (8.7 + random() * 1.5),
+      v = 105 + random() * 11
+    pit = { x: h.x + sn * v + cs * u, z: h.z - cs * v + sn * u, cs, sn, age: 0 }
+    shell.position.set(pit.x, 0, pit.z)
+    shell.rotation.y = -heading
+    shell.visible = true
+    cut.set(pit.x, pit.z, cs, sn)
+    next = distance + 415 + 135 * random()
   }
-  function scatter(p, c) {
-    p.loose = true
-    p.y = level(p.x, p.z) + 0.17
-    p.vx = c.dx * 0.54 + (random() - 0.5) * 7
-    p.vz = c.dz * 0.54 + (random() - 0.5) * 7
-    p.vy = 2.4 + random() * 4.1
-    p.roll = 0
-    p.spin = (random() - 0.5) * 24
-    p.life = 2.1
-    burst(p.x, p.y, p.z, 7, p.vx, p.vz)
-    smoke(p.x, p.y, p.z, c.dx, c.dz)
-  }
-  function contact(p, c, h, combat, stats) {
-    if (c.dead || c.pin || c.clearance > 0.46 || abs(c.x - p.x) > c.L + 2 || abs(c.z - p.z) > c.L + 2) return
+  function catchEdge(c, h, stats) {
+    if (c.pin || c.flight || c.clearance > 0.21 || radius(c.x, c.z) > 1.4) return
     const cs = cos(c.a),
-      sn = sin(c.a)
-    const dx = p.x - c.x,
-      dz = p.z - c.z
-    const x = dx * cs + dz * sn,
-      z = dz * cs - dx * sn
-    const side = x < 0 ? -1 : 1
-    if (abs(x) > c.W + 0.7 || abs(z) > c.L + 0.52) return
-    const hit =
-      c.track ||
-      c.wheels.some(
-        (w) =>
-          w.m.parent === c.root &&
-          w.m.visible &&
-          abs(w.m.position.x - x) < 0.92 &&
-          abs(w.m.position.z - z) < w.r + 0.38,
-      )
-    if (!hit) return
-    scatter(p, c)
-    const key = c === h ? -1 : c.rank
-    if (consumed.has(key)) return
-    consumed.add(key)
-    if (c === h) {
-      stats.snags++
-      combat.snag(c, h, side, x, z)
-      c.pin = { age: 0, side }
-    } else {
-      stats.caught++
-      combat.snag(c, h, side, x, z)
-      if (!c.dead) combat.hazard(c, h, side, 1, true)
+      sn = sin(c.a),
+      nose = c.L * 0.69
+    const front = radius(c.x + sn * nose, c.z - cs * nose)
+    if (radius(c.x, c.z) > 0.935 && front > 0.82) return
+    const x = pit.x - c.x,
+      z = pit.z - c.z
+    const side = x * cs + z * sn > 0 ? 1 : -1
+    const y = level(c.x, c.z)
+    c.pin = {
+      wrecked: !!c.dead,
+      age: 0,
+      side,
+      drop: 0,
+      vy: 0,
+      start: y,
+      roll: c.bank || 0,
+      pitch: c.slope || 0,
+      ground: level(pit.x, pit.z),
+      yaw: side * (0.51 + abs(c.dx * cs + c.dz * sn) * 0.045),
+      rearY: c.rear?.y,
     }
+    c.spent = true
+    c.boost = 0
+    if (c === h) stats.snags++
+    else {
+      if (!c.dead) stats.caught++
+      c.dead = 3.6
+      c.rise = 0
+      c.boom = 0
+      c.attack = 0
+      c.blowout = null
+    }
+    bodyHit(0.52 * side)
+    for (let i = -2; i <= 2; i++)
+      smoke(c.x + sn * nose + cs * i * 0.51, y, c.z - cs * nose + sn * i * 0.51, c.dx * 0.37, c.dz * 0.37)
+    burst(c.x + sn * nose, y, c.z - cs * nose, 14, c.dx * 0.21, c.dz * 0.21, false)
+  }
+  function plunge(dt, c, h, stats, combat) {
+    const p = c.pin
+    if (p.hit) {
+      p.after += dt
+      return
+    }
+    p.age += dt
+    const t = p.age
+    const drag = exp(-dt * 3.78)
+    const bias = c.rear ? ease(t / 0.88) * 3.75 : 0
+    // Carry entry velocity down the slope. The far bank brakes the nose.
+    c.dx = c.dx * drag + (pit.x - c.x + sin(c.a) * bias) * dt * 9.8
+    c.dz = c.dz * drag + (pit.z - c.z - cos(c.a) * bias) * dt * 9.8
+    c.x += c.dx * dt
+    c.z += c.dz * dt
+    c.v = hypot(c.dx, c.dz)
+    c.traveled += c.v * dt
+    c.a += p.yaw * dt * exp(-2.7 * t)
+    const sag = ease(t / 0.32)
+    p.vy += dt * (t < 0.135 ? 5 : 19.4)
+    p.drop += dt * p.vy
+    c.y = mix(p.start, p.ground, sag) - p.drop
+    c.bank = p.roll * (1 - sag) - p.side * (0.36 + 0.22 * sin(5 * t)) * sag
+    c.slope = p.pitch * (1 - sag) - (0.71 + 0.12 * cos(6 * t)) * sag
+    c.cross *= 1 - sag
+    if (c.rear) {
+      trailer(c, dt)
+      const delay = Math.max(0, t - 0.245)
+      c.rear.y = p.rearY - 9.65 * delay * delay
+      c.rear.slope = -0.71 * ease(delay / 0.41)
+      c.rear.cross = -p.side * 0.28 * ease(delay / 0.69)
+    }
+    if (p.drop < 6.68) return
+    p.hit = true
+    p.after = 0
+    c.dx = c.dz = c.v = 0
+    if (c === h) stats.impaled++
+    else combat.pitBlast(c, p.ground)
   }
   function step(dt, h, heading, distance, cars, combat, stats, open) {
-    if (!parts.length && distance >= next && open) {
+    if (!pit && distance >= next && open) {
       lay(h, heading, distance)
       stats.rows++
     }
-    age += dt
-    for (let i = parts.length - 1; i >= 0; i--) {
-      const p = parts[i]
-      const d = hypot(p.x - h.x, p.z - h.z)
-      if (p.loose) {
-        p.life -= dt
-        p.x += p.vx * dt
-        p.z += p.vz * dt
-        p.vy -= 21 * dt
-        p.y += p.vy * dt
-        p.roll += dt * p.spin
-        p.a += dt * p.spin * 0.56
-        const ground = level(p.x, p.z) + 0.14
-        if (p.y < ground) {
-          p.y = ground
-          p.vy *= -0.36
-          p.vx *= 0.8
-          p.vz *= 0.8
-          p.spin *= 0.73
-        }
-        if (p.life <= 0) parts.splice(i, 1)
-      } else if (
-        d > 170 ||
-        age > 19 ||
-        (age > 3 && d > 65 && (p.x - h.x) * sin(heading) - (p.z - h.z) * cos(heading) < 0)
-      )
-        parts.splice(i, 1)
-      else if (d < 52 && age <= 18 && age > 0.6) {
-        contact(p, h, h, combat, stats)
-        for (const c of cars) {
-          if (p.loose) break
-          contact(p, c, h, combat, stats)
-        }
-      }
+    if (!pit) return
+    pit.age += dt
+    for (const c of [h, ...cars]) {
+      catchEdge(c, h, stats)
+      if (c.pin) plunge(dt, c, h, stats, combat)
     }
-  }
-  function draw() {
-    batch.count = 0
-    for (const p of parts) {
-      const y = p.loose ? p.y : roadless(p.x, p.z) - 0.075
-      const size = p.loose ? clamp(p.life * 3) : clamp(age * 1.5) * clamp(19 - age)
-      o.position.set(p.x, y, p.z)
-      o.rotation.set(p.roll || 0, -p.a, p.tilt, 'YXZ')
-      o.scale.setScalar(size)
-      o.updateMatrix()
-      batch.setMatrixAt(batch.count++, o.matrix)
+    const d = hypot(pit.x - h.x, pit.z - h.z)
+    if (
+      !h.pin &&
+      !cars.some((c) => c.pin) &&
+      (d > 176 || (d > 70 && pit.age > 4 && (pit.x - h.x) * sin(heading) - (pit.z - h.z) * cos(heading) < 0))
+    ) {
+      shell.visible = false
+      cut.set(0, 0, 0, 0)
+      pit = null
     }
-    if (batch.count) batch.instanceMatrix.needsUpdate = true
   }
   return {
-    reset,
     step,
-    draw,
-    get parts() {
-      return parts
+    reset,
+    radius,
+    get pit() {
+      return pit
     },
   }
 }

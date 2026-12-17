@@ -29,7 +29,7 @@ const noise = Array.from({ length: 248 }, () => rand())
 // the last wheel contact. No time from this shot counts towards distance.
 export function crown(fire, trail, h, t) {
   const x = h.x,
-    y = h.y,
+    y = h.pin ? h.pin.ground - 1.24 : h.y,
     z = h.z
   const tick = Math.floor(t * 16) / 16
   const lift = out(t / 2.84)
@@ -240,8 +240,9 @@ export function crane(h, angle, t) {
   const bias = aspect > 1.25 ? ease((t - 1.47) / 1.38) * 0.178 * length : 0
   const cx = h.x + 0.27 * t * t * 0.65 - bias * cos(angle)
   const cz = h.z - bias * sin(angle)
-  eye.set(cx - sin(rotation) * length, h.y + height, cz + cos(rotation) * length)
-  target.set(cx, h.y + mix(1.83, 14.06, ease(t / 1.54)) + 1.42 * ease((t - 1.92) / 1.98), cz)
+  const base = h.pin ? h.pin.ground : h.y
+  eye.set(cx - sin(rotation) * length, base + height, cz + cos(rotation) * length)
+  target.set(cx, base + mix(1.83, 14.06, ease(t / 1.54)) + 1.42 * ease((t - 1.92) / 1.98), cz)
   start.copy(camera.quaternion)
   camera.position.lerp(eye, back)
   camera.lookAt(target)

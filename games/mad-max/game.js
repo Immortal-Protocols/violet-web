@@ -124,6 +124,7 @@ for (const name of [
   'v',
   'W',
   'height',
+  'pin',
   'seat',
   'pitch',
   'aim',
@@ -646,7 +647,7 @@ function drivePlayer(dt) {
   const heavy = clamp((c.mass - 1) / 2)
   steer = damp(steer, dir, dir ? 7.71 : 6.13, dt)
   let turn =
-    (c.pin ? 0 : c.flight ? 0.29 : 1) *
+    (c.flight ? 0.29 : 1) *
     (1.228 - 0.31 * heavy + (c.bike ? 0.42 : 0)) *
     steer *
     (1.13 - 0.14 * clamp(speed / 20))
@@ -695,21 +696,6 @@ function drivePlayer(dt) {
   if (stopped > 0.015 || sideStep > 0) {
     sideStep = max(0, sideStep - dt)
     side += steer * dt * 34.4
-  }
-  if (c.pin) {
-    // Tyres bind, the nose dives, then the blast frees the chassis.
-    const p = c.pin
-    p.age += dt
-    forward *= exp(-dt * 21)
-    side *= exp(-dt * 14)
-    c.kick = 2.3 * sin(p.age * 19) * exp(-p.age * 5)
-    if (p.age >= 0.54) {
-      combat.rupture(c, p.side)
-      forward = 7.6
-      side = -3.1 * p.side
-      c.pin = null
-      stats.impaled++
-    }
   }
   if (c.flight) {
     const f = c.flight
@@ -1014,7 +1000,7 @@ function step(dt) {
   }
   weatherBeat(time, dt)
   time += dt
-  drivePlayer(dt)
+  if (!hero.pin) drivePlayer(dt)
   gap = max(0, gap - dt)
   if ((!serial && time >= headStart - 1e-8) || mission.due(time)) {
     mission.start(time)
@@ -1033,6 +1019,14 @@ function step(dt) {
   if (hero.rear) bodies.push(hero.rear)
   for (let j = police.length - 1; j >= 0; j--) {
     let c = police[j]
+    if (c.pin) {
+      if (c === hazard) endRush(c, false)
+      if (c.pin.after > 0.35) {
+        release(c)
+        police.splice(j, 1)
+      }
+      continue
+    }
     if (c.dead) {
       surface(c)
       combat.tumble(c, dt)
@@ -1066,16 +1060,22 @@ function step(dt) {
     stats,
     !ravine.walls.length && !hero.flight && storm(time + 4.7) < 0.27 && storm(time) < 0.25 && !hazard,
   )
+  if (hero.pin) {
+    stopped = 0
+    speed = hero.v
+    leap.reset()
+    if (hero.pin.hit) {
+      integrity = 0
+      finish()
+    } else combat.step(dt, time, bodies, null)
+    return
+  }
   const blocked = combat.solve(bodies)
   speed = hero.v = hypot(hero.dx, hero.dz)
   const progress = hero.dx * sin(drive) - hero.dz * cos(drive)
   distance += max(0, progress) * dt
   if (blocked && progress < 4) sideStep = 0.4
-  stopped = hero.pin
-    ? 0
-    : blocked && progress < 3
-      ? stopped + dt
-      : max(0, stopped - dt * (progress < 4 ? 0.41 : 2.37))
+  stopped = blocked && progress < 3 ? stopped + dt : max(0, stopped - dt * (progress < 4 ? 0.41 : 2.37))
   whirl.step(dt, time, hero, drive, police, combat, stats)
   leap.step(dt, time, hero, police, camA, combat, stats)
   combat.step(dt, time, bodies, leap.active)
@@ -1293,6 +1293,18 @@ function view(dt) {
     camera.position.set(cx - sn * len, y, cz + cs * len)
     camera.lookAt(cx, y - Math.tan(pitch - 0.092 * storm(time) - 0.032 * accent) * len, cz)
   }
+  if (h.pin) {
+    // Rise above the near lip to keep the falling chassis in sight.
+    const u = ramp(0.0, 0.83, h.pin.age)
+    const length = h.rear ? 15.4 : 10.2
+    camera.position.lerp(
+      new T.Vector3(h.x - sin(camA) * length, h.pin.ground + 14.5, h.z + cos(camA) * length),
+      u,
+    )
+    const old = camera.quaternion.clone()
+    camera.lookAt(h.x, h.y + 1.35, h.z)
+    camera.quaternion.slerp(old, 1 - u)
+  }
   if (ending >= 0) crane(h, camA, ending)
   if (mode === 'play' || mode === 'paused') guide.show(t, camA)
   else guide.hide()
@@ -1341,7 +1353,7 @@ function view(dt) {
   dust(h, wheels.slice(1), dt, abs(steer), !intro && ending < 0)
   driftSand(h, all, t, intro, max(uni.gust.value, 0.84 * uni.gale.value))
   ravine.draw(time)
-  traps.draw()
+
   whirl.draw(time)
   leap.draw(time)
   hit = combat.draw(dt, !intro && ending < 0, ending)

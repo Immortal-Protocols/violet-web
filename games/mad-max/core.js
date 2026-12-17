@@ -37,6 +37,7 @@ export const uni = {
   parade: { value: 0 },
   gust: { value: 0 },
   gale: { value: 0 },
+  basin: { value: new T.Vector4() },
   liftVeil: { value: 0 },
   dustLoad: { value: 0 },
   thermal: { value: new T.Vector4() },

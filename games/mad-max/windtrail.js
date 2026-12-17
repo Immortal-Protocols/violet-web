@@ -65,7 +65,15 @@ export function plume() {
     if (active)
       for (let i = -1; i < police.length; i++) {
         const c = i === -1 ? h : police[i]
-        if ((c.owner || c).clearance > 0.14 || c.dead || c.v < 1.26 || c.post || c.breaking) continue
+        if (
+          (c.owner || c).pin ||
+          (c.owner || c).clearance > 0.14 ||
+          c.dead ||
+          c.v < 1.26 ||
+          c.post ||
+          c.breaking
+        )
+          continue
         let o = history.get(c)
         if (!o) history.set(c, (o = { x: 1e6, z: 1e6, parity: 1 }))
         if (hypot(o.x - c.x, o.z - c.z) < (c === h ? 0.55 : 1.44)) continue

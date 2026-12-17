@@ -99,7 +99,7 @@ export function vortex() {
     if (r > 65 || q.strength < 0.62) return
     for (const c of [h, ...cars]) {
       const key = c === h ? h : c.rank
-      if (q.touched.has(key) || c.whirled) continue
+      if (q.touched.has(key) || c.whirled || c.pin) continue
       const x = q.x - c.x,
         z = q.z - c.z,
         d = hypot(x, z)

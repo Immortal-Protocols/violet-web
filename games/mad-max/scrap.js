@@ -1,5 +1,5 @@
 import { T, scene, mesh, clamp, cos, sin, min, max, abs, hypot, exp, rng } from './core.js'
-import { level } from './sand.js'
+import { looseFloor } from './sand.js'
 import { smoke, burst } from './effects.js'
 import { bodyHit } from './audio.js'
 
@@ -181,7 +181,7 @@ function groundRadius(p, dt) {
     { x, y, z } = p.size
   // Project the rotating half extents onto world up. When the last
   // bounce dies, tip the broad face down and slide along the sand.
-  if (!p.tyre && p.bounces && abs(p.vy) < 1.3 && p.y - level(p.x, p.z) < 1.08) {
+  if (!p.tyre && p.bounces && abs(p.vy) < 1.3 && p.y - looseFloor(p.x, p.z) < 1.08) {
     normal.set(+(x <= y && x <= z), +(y < x && y <= z), +(z < x && z < y)).applyQuaternion(m.quaternion)
     if (normal.y < 0) normal.negate()
     flat.setFromUnitVectors(normal, up).multiply(m.quaternion)
@@ -216,7 +216,7 @@ export function stepScrap(dt, h, clear = false, bodies, stats) {
     const m = p.m
     turn.setFromEuler(deltaRotation.set(p.wx * dt, p.wy * dt, p.wz * dt, 'YXZ'))
     m.quaternion.multiply(turn).normalize()
-    const g = level(p.x, p.z) + groundRadius(p, dt)
+    const g = looseFloor(p.x, p.z) + groundRadius(p, dt)
     if (p.y <= g && p.vy <= 0) {
       const first = p.bounces === 0,
         power = -p.vy
