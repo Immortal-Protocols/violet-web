@@ -1,7 +1,7 @@
 // A single articulated stunt double. The contours are drawn in horizontal
 // sections, then joined into shells so the pen line follows every camera.
 import { T, Build, scene, group, clamp, cos, sin, mix, hypot, wrap, atan2 } from './core.js'
-import { rush } from './audio.js'
+import { rush, chromeHiss } from './audio.js'
 import { smoke } from './effects.js'
 import { level } from './sand.js'
 const ink = 0x271c24,
@@ -104,6 +104,33 @@ function figure() {
   for (let j = -2; j <= 2; j++) stroke(face, [j * 0.022, 0.033, -0.159], [j * 0.025, 0.092, -0.184], 0.009)
   const head = face.done(torso)
   head.position.set(0, 0.718, -0.054)
+  // A wind-bent fan of silver beads, lit with the same cel edges as the face.
+  const paint = new Build()
+  paint.tube([0, -0.111, 0], [0, 0.109, 0], 0.066, 0.066, 0xa8b4bd, 81, 8)
+  paint.tube([0, 0.107, 0], [0, 0.155, 0], 0.067, 0.029, ink, 77, 7)
+  const can = paint.done(root)
+  const lip = new Build()
+    .tube([0, 0.011, -0.14], [0, 0.108, -0.146], 0.088, 0.123, 0xc9d7de, 81, 8, 0.53)
+    .done(head)
+  const mist = new Build()
+  for (let i = 0; i < 42; i++) {
+    const u = (i + 0.75) / 43,
+      a = 2.4 * i
+    const p = [0.74 * u * cos(a), 0.45 * u + 0.54 * u * sin(a), 0.61 * u - 0.36]
+    const r = (0.026 + 0.032 * (1 - u)) * (i % 5 === 0 ? 1.85 : 1)
+    mist.tube(
+      p,
+      [p[0] * 1.2, p[1] + 0.085, p[2] + 0.184 * u],
+      r,
+      r * 0.15,
+      i % 4 ? 0xe4edee : 0x84939a,
+      81,
+      5,
+    )
+  }
+  const flecks = mist.done(head)
+  flecks.layers.set(3)
+  flecks.name = 'Chrome mist'
   const pennant = new Build()
   for (let i = 0; i < 10; i++) {
     const edge = (j, k) => [
@@ -222,6 +249,18 @@ function figure() {
     torso.rotation.set(-k[1], k[2], k[3], 'YXZ')
     head.rotation.x = 0.51 * k[1] - 0.18 + 0.17 * sin(7 * u)
     head.rotation.y = -0.46 * k[2]
+    const reach = smooth((u + 0.74) / 0.19) * (1 - smooth((u + 0.32) / 0.21))
+    const plume = smooth((u + 0.58) / 0.092) * (1 - smooth((u + 0.12) / 0.27))
+    head.rotation.x -= reach * 0.37
+    lip.visible = u > -0.54
+    can.visible = reach > 0.03
+    can.scale.setScalar(reach)
+    flecks.visible = plume > 0
+    const wind = smooth((u + 0.52) / 0.65)
+    flecks.position.set(0, 0.067 + wind * 0.52, -0.153 + wind * 0.6)
+    flecks.rotation.z = 0.21 * Math.floor(t * 16)
+    flecks.scale.set(plume * (1.12 + wind * 0.62), plume, plume * (1 + wind))
+
     scarf.rotation.set(
       0.11 + 0.37 * airborne * cos(Math.PI * clamp(u)) + 0.1 * sin(21 * t) + k[1],
       0.17 * sin(t * 13) - k[2],
@@ -239,9 +278,19 @@ function figure() {
       const shoulder = [v.x, hip + v.y, v.z]
       const elbow = stride(shoulder, k[8 + i], 0.32, s * (0.12 + 0.13 * airborne))
       const fist = stride(elbow, k[9 + i], 0.343, s * (0.031 + 0.048 * airborne))
+      if (s > 0 && reach > 0) {
+        v.set(0.105, 0.777, -0.47).applyQuaternion(torso.quaternion)
+        const aim = [v.x, hip + v.y, v.z]
+        for (let a = 0; a < 3; a++) {
+          fist[a] = mix(fist[a], aim[a], reach)
+          elbow[a] = mix(elbow[a], (shoulder[a] + aim[a]) * 0.5 + [0.136, -0.154, 0.008][a], reach)
+        }
+        can.position.set(...fist)
+      }
       line(arm, shoulder, elbow)
       line(wrist, elbow, fist)
       staff.position.set(...fist)
+      if (s > 0) staff.position.z += reach * 0.16
       staff.rotation.set(-k[12 + i / 2] + 0.041 * sin(15 * t + s), 0.07 * s, -s * (0.18 + 0.24 * airborne))
     }
   }
@@ -255,6 +304,8 @@ const decks = {
   giga: 4.11,
   doof: 5.03,
   rhino: 2.58,
+  jaw: 3.8,
+  bristle: 3.6,
 }
 function deck(c, side) {
   const base = c.rear || c,
@@ -348,6 +399,11 @@ export function vault() {
       const w = clamp((t - q.start) / q.prep)
       p[1] -= 2.34 * (1 - smooth(w / 0.38))
       root.position.set(...p)
+      if (!q.chromed && u >= -0.57) {
+        q.chromed = true
+        stats.chrome++
+        chromeHiss(side)
+      }
       if (u >= 0) {
         q.p = p
         // Momentum is fixed on release. Predict constant travel, never

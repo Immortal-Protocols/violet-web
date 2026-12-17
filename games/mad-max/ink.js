@@ -348,9 +348,17 @@ void main(){
      float edge=smoothstep(.31,.439,dent+.124-.155*clamp(obj.y-.22,0.,1.));
      c=mix(c,vec3(.403,.174,.099)*key+vec3(.071,.04,.018),edge*.8);
      c+=vec3(.151,.104,.043)*smoothstep(.24,.45,-dent);
+     // Abrasion on exposed folds, oxide in the seam and sand on upper faces.
+     float nick=inkNoise(obj*26.+vec3(2.,0.,0.));
+     float rim=pow(1.-max(0.,dot(n,eye)),3.);
+     float grit=smoothstep(.11,.46,dent*.64+nick*.62);
+     c=mix(c,vec3(.24,.113,.065)*key,grit*.54);
+     c+=vec3(.45,.36,.24)*rim*smoothstep(-.16,.32,nick);
+     c=mix(c,vec3(.64,.476,.317)*key,.23*max(n.y,0.)*smoothstep(-.33,.24,nick));
+     c*=.76+.24*smoothstep(.21,1.52,obj.y);
    }
    if(k==72||k==73||k==74)c=base*(.81+.29*lit)+.03;
-   if(k==8)c=mix(c,vec3(.786,.742,.622),.52*smoothstep(.37,.50,n.y));
+   if(k==8)c=mix(c,vec3(.786,.742,.622),(.31+.21*inkNoise(obj*8.))*smoothstep(.37,.50,n.y));
    if(k==12||k==29)c=vec3(.76+brake*.22,.125,.108);
    if(k==10||k==11){
       float beam=sin(time*24.)*(k==10?1.:-1.);
@@ -373,6 +381,11 @@ void main(){
     c=mix(wall,vec3(.973,.664,.405),.32*(1.-smoothstep(-.2,4.,pos.y)));
     tag=.39;
    }
+   if(k==81){
+      float rim=pow(1.-max(0.,dot(n,eye)),2.);
+      c=base*(.57+.43*lit)+vec3(.18,.21,.24)*rim;
+      tag=.83;
+   }
    if(k==77){tag=.721;c=base*(.91+.29*lit)+.035*grain+vec3(.028,.019,.018);}
    if(k==70)c=base*(.72+.33*lit)+grain*.031;
    if(ochre>.001&&k<40&&k!=28&&k!=31){
@@ -387,7 +400,7 @@ void main(){
       vec3 bounce=base*vec3(.855,.771,.715)+.014;
       c=mix(max(c*1.085,bounce),stage,twilight);
    }
-   if(twilight>0.&&((k!=28&&k!=29&&k!=12&&k!=31&&k<36)||k>=70)){
+   if(twilight>0.&&((k!=28&&k!=29&&k!=12&&k!=31&&k<36)||(k>=70&&k!=81))){
      vec3 moon=c*vec3(.182,.382,.613)+vec3(.002,.012,.038);
      float rim=pow(1.-max(.0,dot(n,eye)),2.)*smoothstep(.05,.63,bright);
      moon+=vec3(.035,.147,.247)*rim;

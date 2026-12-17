@@ -1,3 +1,4 @@
+import { salvage, tackle } from './salvage.js'
 import { Build, TAU, PI, cos, sin, abs, tone, rng } from './core.js'
 import {
   coal,
@@ -103,7 +104,6 @@ function cistern(b, z, y, L, r, c, war) {
       bar(b, [s * 0.886, h + 0.966, z - 0.713], [s * 0.987, y + 0.883, z + 1.374], 0.052, nickel)
       mast(b, s * 0.745, h, z + L * 0.337, 1.315, 1.4, s, s < 0 ? coal : red, 0.328)
     }
-    skull(b, 0, y, z + L * 0.55, 0.498, 1)
   }
 }
 const iron = 0x463b33,
@@ -254,11 +254,7 @@ function prime(id, b, f) {
       bar(b, [s * 0.909, 1.579, 0.312], [s * 0.237, 4.539, 4.723], 0.034, black)
       bar(b, [s * 1.119, 1.37, 0.909], [s * 1.119, 1.38, 3.346], 0.338, iron, 3, 10)
     }
-    bar(b, [0, 4.481, 4.721], [0, 2.283, 4.721], 0.046, coal)
-    for (let j = 0; j < 7; j++) {
-      const p = (t) => [0.269 * sin(t * 0.62), 2.022 + 0.269 * cos(t * 0.62), 4.721]
-      bar(b, p(j), p(j + 1), 0.064, nickel)
-    }
+    tackle(b, f, false)
   } else if (carrier) {
     f.trailer = trailer(false)
     const bed = f.trailer
@@ -360,13 +356,19 @@ function doof(b, f) {
   for (let j = 0; j < 3; j++) {
     let x = (j - 1) * 0.957
     bar(b, [x, 2.119, 3.746], [x, 2.261, 4.328], 0.479, nickel, 8, 11)
-    bar(b, [x, 2.261, 4.337], [x, 2.281, 4.381], 0.423, bone, 3, 11)
+    // Rolled seams on the repurposed resonators behind the drummers.
+    for (let n = 0; n < 4; n++) {
+      const z = 3.8 + n * 0.16,
+        y = 2.13 + 0.04 * n
+      bar(b, [x, y, z], [x, y + 0.015, z + 0.046], 0.51, n === 3 ? brass : steel, 8, 11)
+    }
   }
   f.seat = [0, 2.886, -2.982]
   f.jet = [1.591, 4.271, -2.196]
   f.jetpair = true
 }
 export function truck(id, b, f) {
-  if (id === 'doof') doof(b, f)
+  if (id === 'jaw' || id === 'bristle') salvage(id, b, f, platform)
+  else if (id === 'doof') doof(b, f)
   else prime(id, b, f)
 }

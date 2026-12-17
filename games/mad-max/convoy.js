@@ -35,6 +35,8 @@ const lanes = [
   ['plough', 17.82, 31.85],
   ['prince', -19.28, 26.46],
   ['med', 20.38, 22.5],
+  ['jaw', -2.5, 50.8],
+  ['bristle', 10.21, 46.3],
 ]
 export function procession() {
   const pack = []

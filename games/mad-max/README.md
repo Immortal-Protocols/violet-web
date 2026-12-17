@@ -12,7 +12,7 @@ Break clear with a drift and a boost, or outlast the pack. Two notes signal a fe
 
 - The hand-drawn speaker at the top left toggles all game audio. Sound starts on with your first game interaction. Press M or tap the icon to mute. The browser remembers your choice.
 
-- Tap a pursuer to bring it to the front. The white chevrons or bracket keys cycle through all 30 vehicles.
+- Tap a pursuer to bring it to the front. The white chevrons or bracket keys cycle through all 32 vehicles.
 - The white marks under the vehicle name compare **Speed** and **Armor**. More speed gives you quicker acceleration and a higher cruising speed. More armor reduces damage from direct hits. Try the Interceptor to outrun a pack, or the War Rig to absorb impacts. Both can stall when pinned.
 - Tap **Day run** for **Night run** or tap again for daylight. The convoy starts close under a clear sky. Only the tyres kick up dust. The pale dunes gradually turn gold over the first eleven seconds. The first red front starts forming eight seconds into a run. Watch the low horizon for the advancing wall. The wind rises before the lightning and delayed thunder. Inside the storm, drifting banks of sand swallow the horizon and can hide even nearby vehicles. Use the next break in the dust to line up for the canyon. The red clears around 31 seconds, returning to blue on a night start. A second cell arrives around 79 seconds.
 - Choose **Play** to launch straight toward the horizon. The opening line “Save the chicks” gives way to your distance travelled. Tap the lead vehicle or the open sand on either side to launch into a turn. You get two seconds of open dunes before the first pursuers start closing from behind. Tap for a small drift, hold to tighten the turn, slide across the middle to change sides and release to accelerate. Keyboard controls are Left and Right or A and D.
@@ -22,7 +22,8 @@ Break clear with a drift and a boost, or outlast the pack. Two notes signal a fe
 - Slide along a rival or ram a slower car from behind without spending health. Destroying a vehicle with a ram is safe even when the wreck bounces back. A head-on crash, a hard hit from behind, or a failed charge into a cutoff can still cost health.
 - A horn warns that a heavy truck is about to cut in. If the convoy pins you, steer out quickly. The gauge drains toward a stall in just over two seconds. Getting free restores the temporary loss. A stall or an empty health bar ends the run.
 - A white cross snaps inward with a short click on each hit. The small outer marks show how much armour remains. A gold cross closes on a second metallic click when you wreck a vehicle or knock out a roof rider. A truck that loses its rider can still ram you. Wrecks and trailers stay solid until you clear them.
-- Watch for a spear jumper on a pursuing truck. The leap and its sound are the warning. A drift or boost after takeoff can carry you clear. A hit makes the suspension compress and rebound on the struck side. On a long rig, the motion travels across the hitch. A direct hit costs about 6% of the strongest hull or 11% of the lightest.
+- Look for a break in the rows of rusty scrap. A short drift threads the gap, and a vehicle ahead can knock a piece loose. Hitting the row costs momentum and grip. Rivals can lose a wheel and roll.
+- Look for a silver puff just before launch. Watch for a spear jumper on a pursuing truck. The leap and its sound are the warning. A drift or boost after takeoff can carry you clear. A hit makes the suspension compress and rebound on the struck side. On a long rig, the motion travels across the hitch. A direct hit costs about 6% of the strongest hull or 11% of the lightest.
 - Watch the base of the fire whirl in the storm. It descends from the cloud bank, crosses the dunes and pulls the convoy sideways. Lighter vehicles caught inside tumble through the air and break apart on landing. In the sandstone pass, look for dust above the ledges. The rockfalls alternate sides and loose stones bounce across the gap.
 - The roof rider responds automatically. Pursuit intensity rises with distance. New pursuers enter from behind during each chase. In Day Run, the storm, night and dawn repeat.
 - Use P to pause, resume or switch vehicles. Switching vehicles starts a fresh run. Leaving the tab pauses play. After a wreck, distance freezes immediately. Tap either side to retry once the results appear, or choose **Change vehicle**.
@@ -31,12 +32,14 @@ Launch a specific vehicle with `?vehicle=doof` or `?vehicle=peace&night=1`. The 
 
 ## Garage
 
-The 30 vehicles are stylized models for this game, based on the reference images, the [Warner Bros. gallery published by CBS](https://www.cbsnews.com/pictures/the-cars-of-mad-max-fury-road/) and a [production vehicle index](https://furyroadvehicles.blogspot.com/p/vehicle-list.html). The gallery covers the principal convoy and a selection of support vehicles. The color treatment takes cues from [Eric Whipp's account of the grade](https://lowepost.com/casestudies/mad-max-fury-road-r9/). All scenes are original.
+The 32 vehicles are stylized models for this game, based on the reference images, the [Warner Bros. gallery published by CBS](https://www.cbsnews.com/pictures/the-cars-of-mad-max-fury-road/) and a [production vehicle index](https://furyroadvehicles.blogspot.com/p/vehicle-list.html). The gallery covers the principal convoy and a selection of support vehicles. The color treatment takes cues from [Eric Whipp's account of the grade](https://lowepost.com/casestudies/mad-max-fury-road-r9/). All scenes are original.
 
-- **Heavy vehicles** include the War Rig, Doof Wagon, People Eater, Mack, Car Carrier and Buzzard Excavator.
+- **Heavy vehicles** include the War Rig, Doof Wagon, People Eater, Mack, Car Carrier, Buzzard Excavator, Jawbreaker and Bristleback.
 - **Racers and interceptors** include the Gigahorse, Peacemaker, Interceptor, Razor Cola, Buick, Prince Valiant, Cuda, Ploughboy and Firecar No 4.
 - **Buggies, rods and pickups** include Plymouth Rock, Nux Car, Bigfoot, Polecat, Elvis, FDK, Cranky Frank, Dodge, Buggy 9, Tyre Medic, Bones, Rhino and Blitz Buggy.
 - **Motorcycles** include The Scout and Jerry Can.
+
+Jawbreaker (`jaw`) and Bristleback (`bristle`) are original trucks. The [film vehicle auction catalogue](https://www.lloydsauctions.com.au/madmax/) informed the towing gear, Doof Wagon resonators and road debris. The two motorbikes that cross the pass take their cue from the [canyon stunt riders](https://adbmag.com.au/editorial/review-mad-max-fury-road/).
 
 ## Art and motion
 
@@ -67,7 +70,7 @@ The main guitar performance is [The Wreck](https://opengameart.org/content/the-w
 The release includes the encoded performance. `python3 cut-track.py --fetch` rebuilds `riff.js` with NumPy, curl and FFmpeg. The title screen starts decoding locally. If MP3 decoding is unavailable, the game can fall back to the previous live arrangement, Redline, with two electric rhythm guitars, picked bass and a bending solo in `band.js`.
 
 - `score.js` runs the audio clock, the stereo backing and the percussion. The Doof Wagon flames and drum animation follow the same beat.
-- `foley.js` maps the 30 vehicle profiles to horn chords, tuning and phrasing. Approach speed changes the pitch and proximity controls level and direction. A vehicle cutting across the escape route has priority.
+- `foley.js` maps the 32 vehicle profiles to horn chords, tuning and phrasing. Approach speed changes the pitch and proximity controls level and direction. A vehicle cutting across the escape route has priority.
 - Impacts layer plate resonance, a second metallic transient and loose parts. Side contact adds a grinding loop with short hub clicks. The sounds follow the collision normal, mass, closing velocity and relative wheel motion.
 - A loaded turn produces tire slip, a spray of grit and a shorter sound as grip returns. Sand rumble follows slope and speed. The tracked car has a separate running-gear loop.
 - The speaker truck and fire cars use the same timing function for flames and sound. A continuous fire layer follows the closest burning vehicle. The two rapid attack phrases, heavy arcing effect and replies use separate layers.
@@ -102,6 +105,7 @@ node sound-check.cjs
 npm run chase
 npm run runs
 npm run rescue
+npm run convoy
 npm run handling
 npm run endless
 npm run camera
@@ -114,7 +118,9 @@ npm run stills
 
 Run `npm run mix` to render only the synchronized game audio as `take.f32` and its event counts as `mix-events.json`. The input and playback clock are identical to the preview recording.
 
-The handling test checks the garage ratings against acceleration and damage across all 30 vehicles in Chrome and WebKit. It also checks the flash, the motion of the cab and trailer, and the return to rest. The Rescue test uses touch input and a steering replay in Chromium and WebKit to verify the horizon guide, distance scoring past two kilometres, recurring waves, wheel loss and rollovers. The health check compares mirrored impacts, a T-bone, light and boosted impacts, a trailer hit, a scrape, a glancing blow, a separating pair, front and side rams, and the rebound from each wreck. The camera test measures framing during turns, checks the zoom rate and compares sparse and crowded stretches with three vehicle sizes. The endless test runs beyond the former finish, checks that the pursuit continues and verifies damage, restart and record persistence. The touch test measures frame intervals for up to one minute in Chrome. The transport test checks stereo decoding, pause, resume and a fresh start in both Chrome and WebKit. The chase test compares three steering patterns across seven vehicles. `npm run runs` simulates the recorded War Rig route and an alternating drift route for every vehicle. It checks where reinforcements enter, continuity of their motion, overtakes and distance travelled. The stills test replays a fixed input sequence. Run `npm run garage` to render and drive each vehicle. Run `node review.cjs sample wk 0 3 12 28 48` after `npm run fixture` to inspect WebKit frames. The debug build has its own filename, `crossfire-test.html`. Only the release HTML belongs on a website.
+The convoy test drives Jawbreaker through a row, checks debris spin and grip recovery, then repeats with a quick left drift through the gap. It checks both riders against the camera frustum and the storm intensity in the first canyon.
+
+The handling test checks the garage ratings against acceleration and damage across all 32 vehicles in Chrome and WebKit. It also checks the flash, the motion of the cab and trailer, and the return to rest. The Rescue test uses touch input and a steering replay in Chromium and WebKit to verify the horizon guide, distance scoring past two kilometres, recurring waves, wheel loss and rollovers. The health check compares mirrored impacts, a T-bone, light and boosted impacts, a trailer hit, a scrape, a glancing blow, a separating pair, front and side rams, and the rebound from each wreck. The camera test measures framing during turns, checks the zoom rate and compares sparse and crowded stretches with three vehicle sizes. The endless test runs beyond the former finish, checks that the pursuit continues and verifies damage, restart and record persistence. The touch test measures frame intervals for up to one minute in Chrome. The transport test checks stereo decoding, pause, resume and a fresh start in both Chrome and WebKit. The chase test compares three steering patterns across seven vehicles. `npm run runs` simulates the recorded War Rig route and an alternating drift route for every vehicle. It checks where reinforcements enter, continuity of their motion, overtakes and distance travelled. The stills test replays a fixed input sequence. Run `npm run garage` to render and drive each vehicle. Run `node review.cjs sample wk 0 3 12 28 48` after `npm run fixture` to inspect WebKit frames. The debug build has its own filename, `crossfire-test.html`. Only the release HTML belongs on a website.
 
 To record the 56-second preview, install FFmpeg and run the following commands. The movie script replays the steering inputs from `controls.cjs`, saves a still and renders a separate stereo audio track.
 

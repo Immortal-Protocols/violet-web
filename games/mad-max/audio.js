@@ -269,6 +269,17 @@ export function collapse() {
   }
 }
 
+export function chromeHiss(side) {
+  if (!ac || stopped) return
+  const at = ac.currentTime
+  const v = generator('noise', 0, 0.0001, 'bandpass', 5330, 1.75, stereo(0.61 * side))
+  v.cut.exponentialRampToValueAtTime(2700, at + 0.251)
+  v.gain.linearRampToValueAtTime(0.174, at + 0.026)
+  v.gain.linearRampToValueAtTime(0.123, at + 0.18)
+  v.gain.exponentialRampToValueAtTime(0.0001, at + 0.305)
+  v.osc.stop(at + 0.32)
+}
+
 // A short rising wind and a falling cloth snap cross the stereo field.
 export function rush(side) {
   if (!ac || stopped) return

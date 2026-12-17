@@ -214,6 +214,11 @@ export function solo(shell) {
     const lift = (age + 0.49) % 8
     if (!dead)
       axe.rotation.z -= 0.54 * Math.sin(0.5 * PI * clamp(lift / 0.66)) * clamp((length + 1.05 - lift) / 0.84)
+    // A kick away from the cabinets and a head toss on the long accents.
+    const kick = lick * clamp(1 - age / length)
+    head.rotation.x += 0.58 * kick
+    torso.rotation.x -= 0.19 * kick
+    belt.position.y += 0.137 * kick
     fire.visible = lick > 0
     if (fire.visible) {
       expose(fire, t, 5)
@@ -225,7 +230,7 @@ export function solo(shell) {
     axe.position.set(0.21, 0.097 + 0.029 * hit, -0.33)
     for (const { s, leg, cable, high, shoulder, a, b, hand } of sides) {
       leg.rotation.set(
-        0.151 * s * cos(phase * 0.5) + 0.09 * swing,
+        0.151 * s * cos(phase * 0.5) + 0.09 * swing + (s > 0 ? 0.45 : -0.23) * kick,
         0.186 * s,
         0.088 * s * (1 + sin(phase * 0.5)),
       )

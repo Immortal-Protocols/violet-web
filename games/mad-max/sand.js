@@ -7,7 +7,7 @@ export function focus(h) {
   focusX = h.x
   focusZ = h.z
 }
-function roadless(x, z) {
+export function roadless(x, z) {
   let r = hypot(x - focusX, z - focusZ)
   if (r <= 22) return level(x, z)
   const t = clamp((r - 22) / 92),

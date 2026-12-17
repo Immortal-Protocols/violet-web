@@ -1,6 +1,7 @@
 // A chain of sandstone buttresses, fixed in the desert once the pass is
 // in view. Every other ledge sheds its outer face into the ravine.
 import { T, Build, mat, throughDust, scene, cos, sin, rng, TAU, clamp, hypot, wrap, atan2 } from './core.js'
+import { crossing } from './crossing.js'
 import { level } from './sand.js'
 import { smoke, burst } from './effects.js'
 import { thunder, bodyHit } from './audio.js'
@@ -77,6 +78,7 @@ function batch(geo, name, n) {
 }
 const smooth = (x) => clamp(x) ** 2 * (3 - 2 * clamp(x))
 export function canyon() {
+  const bikes = crossing()
   const stone = batch(sandstone(125, false), 'Sandstone', 94)
   const reveal = throughDust(stone, -8, 'x')
   const fragments = batch(sandstone(297, true), 'Falling shale', 80)
@@ -92,6 +94,7 @@ export function canyon() {
     nearest
   function reset() {
     walls.length = chips.length = 0
+    bikes.reset()
     next = 309
     reveal(0)
     ordinal = 0
@@ -141,6 +144,7 @@ export function canyon() {
         })
       }
     }
+    bikes.stage(walls)
     ordinal++
   }
   function crumble(w, t, stats) {
@@ -174,11 +178,12 @@ export function canyon() {
       })
     }
   }
-  function step(dt, t, h, heading, distance, cars, stats, combat) {
-    if (!walls.length && distance >= next) {
+  function step(dt, t, h, heading, distance, cars, stats, combat, clearAhead) {
+    if (!walls.length && distance >= next && t > 21.3 && clearAhead) {
       start(h, heading, t, stats)
       next = distance + 773
     }
+    bikes.step(dt, h, stats)
     if (!walls.length) return 0
     nearest = Infinity
     let change = 0
@@ -284,6 +289,7 @@ export function canyon() {
     return change
   }
   function draw(t) {
+    bikes.draw(t)
     let count = 0
     // Fixed world coordinates from first sight to last. Air clears as we approach.
     const open = walls.length ? smooth((t - entered) / 3.4) * (1 - smooth((nearest - 56) / 184)) : 0

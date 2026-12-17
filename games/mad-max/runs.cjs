@@ -19,7 +19,7 @@ const assert = require('node:assert/strict')
     await p.goto(pathToFileURL(resolve('crossfire-test.html')).href + '?mode=endless#capture')
     await p.waitForFunction(() => window.md)
     const route = require('./controls.cjs')
-    const n = process.argv.includes('--all') ? 30 : 2
+    const n = process.argv.includes('--all') ? await p.evaluate(() => md.lineup.length) : 2
     for (let id = -1; id < n; id++) {
       const result = await p.evaluate(
         ([pick, controls]) => {

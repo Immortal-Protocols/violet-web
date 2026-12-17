@@ -477,6 +477,48 @@ export function clash(h, pack, wear) {
       burst(c.x, c.y + 1.14, c.z, 23, c.dx, c.dz)
     }
   }
+  function snag(c, hero, side, x, z) {
+    const speed = clamp(c.v / 26, 0.4, 1.33)
+    const impulse = (side * speed * (c.track ? 1.29 : 5.35)) / Math.sqrt(c.mass)
+    c.dx = c.dx * 0.79 + cos(c.a) * impulse
+    c.dz = c.dz * 0.79 + sin(c.a) * impulse
+    c.yawRate += impulse * 0.62
+    c.impactRoll -= impulse * 0.056
+    c.bounce = 0.26 * speed
+    const pan = clamp(((c.x - hero.x) * cos(hero.a) + (c.z - hero.z) * sin(hero.a) + side) / 7, -1, 1)
+    bodyHit(pan)
+    if (c === hero) {
+      c.snared = 0.93
+      wear(speed * (c.track ? 0.018 : 0.044), side, true)
+      shake = max(shake, 0.14)
+      tyreSound(side * 0.52, c.mass > 2)
+    } else {
+      damage(
+        c,
+        4.6 * speed,
+        c.x + x * cos(c.a) - z * sin(c.a),
+        c.y + 0.37,
+        c.z + x * sin(c.a) + z * cos(c.a),
+        side,
+        true,
+      )
+      if (c.dead || c.hubLoss || c.track || c.bike || c.order) return
+      shearWheel(c, x, z, stats)
+      if (c.hubLoss) {
+        c.blowout = {
+          x,
+          z,
+          side,
+          heavy: !!c.trailer || c.mass > 2.61 || c.axes.length > 2,
+          age: 0,
+          next: 0,
+          pan,
+        }
+        tyreSound(pan, c.mass > 2)
+        stats.blowouts++
+      }
+    }
+  }
   function hazard(c, hero, side, amount, fire) {
     if (c.dead) return
     if (c === hero) {
@@ -809,5 +851,5 @@ export function clash(h, pack, wear) {
     fire.draw()
     return shake
   }
-  return { draw, step, skid, reset, wreck, fallout, tumble, solve, landing, hazard, loft }
+  return { draw, step, skid, snag, reset, wreck, fallout, tumble, solve, landing, hazard, loft }
 }

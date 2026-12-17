@@ -19,6 +19,7 @@ import {
   abs,
 } from './core.js'
 import { signs, wheel, bar, tip, coal, tire, bone, steel, rust, red, chrome, salt } from './hardware.js'
+import { swing, trophy } from './salvage.js'
 import { band } from './pit.js'
 import { restore } from './scrap.js'
 import { outlier } from './outriders.js'
@@ -59,6 +60,8 @@ export const lineup = [
   ['blitz', 'Blitz Buggy', 4, 2],
   ['scout', 'The Scout', 5, 1],
   ['jerry', 'Jerry Can', 5, 1],
+  ['bristle', 'Bristleback', 1, 5],
+  ['jaw', 'Jawbreaker', 3, 4],
 ]
 const handling = new Map(
   lineup.map(([id, , speed, armor]) => [
@@ -78,7 +81,7 @@ export function spec(id) {
   if (cache.has(id)) return cache.get(id)
   const b = new Build(),
     f = { id, W: 1, L: 2.4, height: 2, mass: 1, spike: 0.38, axes: [], seat: [0, 2, 0] }
-  if (['rig', 'doof', 'mack', 'eater', 'carrier'].includes(id)) truck(id, b, f)
+  if (['rig', 'doof', 'mack', 'eater', 'carrier', 'jaw', 'bristle'].includes(id)) truck(id, b, f)
   else if (['digger', 'rhino', 'blitz', 'scout', 'jerry'].includes(id)) outlier(id, b, f)
   else small(id, b, f)
   f.geo = b.geo()
@@ -257,6 +260,7 @@ export function vehicle(id, player = false) {
     c = { ...spec(id), root: group(), wheels: [], jets: [] }
     c.shell = mesh(c.geo, c.root)
     tyres(c, c.root, c.axes, c.spike)
+    if (c.sling) c.tackle = swing(c)
     if (c.id === 'doof') c.band = band(c.shell)
     if (c.track) c.belt = belt(c.root)
     if (c.trailer) {
@@ -266,6 +270,7 @@ export function vehicle(id, player = false) {
       const chassis = (c.bed = group(c.hinge))
       chassis.position.z = a.L + 0.18
       c.tank = mesh(a.geo, chassis)
+      if (c.id === 'rig') c.emblem = trophy(c)
       tyres(c, chassis, a.axes, 0.305)
       c.rear = { W: a.W, L: a.L, owner: c, spike: 0.305 }
     }
@@ -293,6 +298,7 @@ export function vehicle(id, player = false) {
     engaged: false,
     hubLoss: 0,
     blowout: null,
+    snared: 0,
     grip: 1,
     impactRoll: 0,
     yawRate: 0,
@@ -375,6 +381,8 @@ function jolt(c) {
 export function pose(c, t, steer, intro) {
   const { root, shell, rider: g } = c
   if (c.band) c.band(c.dead ? t - (3.6 - c.dead) : t, c.dead, intro, c.player)
+  c.tackle?.(t, steer)
+  c.emblem?.(t, steer)
   c.grilleCrew?.(t, steer)
   c.salute?.(t)
   if (c.exhaust) c.exhaust(t)

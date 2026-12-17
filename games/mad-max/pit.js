@@ -41,7 +41,17 @@ bar(arm, [0, -0.146, 0.672], [0, -0.146, 0.794], 0.062, bone)
 const deckGeo = deck.geo(),
   man = drummer.geo(),
   beater = arm.geo()
+const skin = new Build()
+bar(skin, [0, 0, 0], [0, 0, 0.045], 0.427, bone, 3, 11)
+skin.tube([0, 0, 0.044], [0, 0, 0.092], 0.327, 0.17, steel, 8, 10)
+const cone = skin.geo()
 export function band(parent) {
+  const subs = [-1, 0, 1].map((x) => {
+    const m = mesh(cone, parent)
+    m.position.set(x * 0.957, 2.27, 4.323)
+    m.rotation.x = -0.22
+    return m
+  })
   const play = solo(parent)
   mesh(deckGeo, parent)
   const bodies = signs.map((s, i) => {
@@ -58,6 +68,10 @@ export function band(parent) {
   return (t, dead, intro, player) => {
     play(t, dead, intro, player)
     let beat = (t * 160) / 60
+    for (let i = 0; i < subs.length; i++) {
+      const phase = (beat * (i === 1 ? 1 : 2) + 1 - 0.055 * i) % 1
+      subs[i].scale.z = dead ? 1 : 1 + 1.65 * Math.exp(-phase * 8) * sin(phase * 18)
+    }
     for (let i = 0; i < 2; i++) {
       const { g, hands } = bodies[i],
         v = beat * 2 + i * 0.125

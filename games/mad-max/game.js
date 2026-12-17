@@ -1,3 +1,4 @@
+import { snags } from './snags.js'
 import { canyon } from './pass.js'
 import { vortex } from './vortex.js'
 import { vault } from './vault.js'
@@ -57,6 +58,7 @@ const dial = gauge($('health')),
   leap = vault(),
   whirl = vortex(),
   ravine = canyon(),
+  traps = snags(),
   motorcade = procession(),
   driftSand = spindrift(),
   police = [],
@@ -202,6 +204,8 @@ const pool = [
   'claw',
   'carrier',
   'rhino',
+  'jaw',
+  'bristle',
   'dodge',
   'bug',
   'digger',
@@ -260,6 +264,7 @@ function reset(retry = false) {
   mission.reset()
   guide.hide()
   ravine.reset()
+  traps.reset()
   whirl.reset()
   leap.reset()
   motorcade.clear()
@@ -294,6 +299,11 @@ function reset(retry = false) {
   deploy = headStart + 2.19
   stats = {
     passesEntered: 0,
+    crossings: 0,
+    rows: 0,
+    snags: 0,
+    caught: 0,
+    chrome: 0,
     falls: 0,
     rockHits: 0,
     whirls: 0,
@@ -656,6 +666,7 @@ function drivePlayer(dt) {
   }
   c.boost = ramp(0, 0.63, boost)
   driveKick = damp(driveKick, c.boost, boost ? 6.8 : 3.35, dt)
+  c.snared = max(0, (c.snared || 0) - dt)
   drive += turn * dt
   c.flinch = damp(c.flinch, 0, 5.5, dt) + c.yawRate * dt
   c.yawRate *= exp(-dt * 7.1)
@@ -668,7 +679,7 @@ function drivePlayer(dt) {
     side = c.dx * cs + c.dz * sn
   const limit = c.handling.cruise + stats.pressure * 0.44 - abs(steer) * 7.33 + 10.26 * c.boost
   forward += clamp((limit - forward) * 1.88, -12, c.handling.pull + 8.52 * c.boost) * dt
-  side *= exp(-dt * (4.75 - abs(steer) * 1.79))
+  side *= exp(-dt * (4.75 - abs(steer) * 1.79 - 2.15 * c.snared))
   if (stopped > 0.015 || sideStep > 0) {
     sideStep = max(0, sideStep - dt)
     side += steer * dt * 34.4
@@ -906,9 +917,9 @@ function launchPack() {
   if (mission.wave > 1) {
     const riders =
       mission.wave === 2
-        ? ['razor', 'nux', 'blitz', 'pole', 'doof']
+        ? ['jaw', 'nux', 'blitz', 'pole', 'doof']
         : mission.wave === 3
-          ? ['big', 'digger', 'giga', 'carrier', 'rock', 'pole']
+          ? ['big', 'bristle', 'giga', 'carrier', 'rock', 'pole']
           : [
               heavyPack[(mission.wave - 4) % heavyPack.length],
               pool[next++ % pool.length],
@@ -976,7 +987,8 @@ function step(dt) {
     if (c.rear) bodies.push(c.rear)
     if (!c.dead) count++
   }
-  drive += ravine.step(dt, time, hero, drive, distance, police, stats, combat)
+  drive += ravine.step(dt, time, hero, drive, distance, police, stats, combat, storm(time + 9) < 0.36)
+  traps.step(dt, hero, drive, distance, police, combat, stats)
   const blocked = combat.solve(bodies)
   speed = hero.v = hypot(hero.dx, hero.dz)
   const progress = hero.dx * sin(drive) - hero.dz * cos(drive)
@@ -1230,6 +1242,7 @@ function view(dt) {
   dust(h, wheels.slice(1), dt, abs(steer), !intro && ending < 0)
   driftSand(h, all, t, intro, max(uni.gust.value, 0.84 * uni.gale.value))
   ravine.draw(time)
+  traps.draw()
   whirl.draw(time)
   leap.draw(time)
   hit = combat.draw(dt, !intro && ending < 0, ending)
@@ -1300,6 +1313,7 @@ if (DEBUG) {
   window.md = {
     mission,
     ravine,
+    traps,
     whirl,
     leap,
     musicReady,

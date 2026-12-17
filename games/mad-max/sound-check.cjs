@@ -22,9 +22,9 @@ const lineup = Array.from(
     .matchAll(/\['([a-z0-9]+)', '/g),
   (x) => x[1],
 )
-assert.equal(lineup.length, 30)
+assert.equal(lineup.length, 32)
 assert.deepEqual(Object.keys(calls).sort(), lineup.slice().sort())
-assert.equal(new Set(Object.values(calls).map((a) => a.join('/'))).size, 30)
+assert.equal(new Set(Object.values(calls).map((a) => a.join('/'))).size, lineup.length)
 let sources = 0,
   running = 0
 function param() {
@@ -132,16 +132,9 @@ for (let i = 0; i < lineup.length; i++) {
   }
   running = sources
 }
-assert(fx.debug.counts.warning === 30)
-assert(fx.debug.counts.scrape === 30)
-assert(fx.debug.counts.drift === 30)
+assert(fx.debug.counts.warning === lineup.length)
+assert(fx.debug.counts.scrape === lineup.length)
+assert(fx.debug.counts.drift === lineup.length)
 assert(fx.debug.maxVoices <= 40)
 assert(pulse(true, 0.21) > 0.15 && pulse(true, 0.72) > 0.97)
-console.log(
-  'PASS',
-  hashes.size,
-  'unique sound buffers,',
-  lineup.length,
-  'vehicle profiles.',
-  fx.debug.counts,
-)
+console.log('PASS', hashes.size, 'unique sound buffers,', lineup.length, 'vehicle profiles.', fx.debug.counts)

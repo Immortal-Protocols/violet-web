@@ -34,6 +34,8 @@ export const calls = {
   blitz: [5, 1.036, 0],
   scout: [0, 1.122, 1],
   jerry: [0, 0.942, 2],
+  jaw: [6, 0.812, 3],
+  bristle: [8, 0.774, 1],
 }
 const faces = ['panel0', 'panel1'],
   sides = ['panel2', 'panel3']

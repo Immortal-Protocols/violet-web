@@ -19,6 +19,7 @@
     "art": "npm run fixture && node art-check.cjs",
     "camera": "npm run fixture && node camera.cjs",
     "handling": "npm run fixture && node handling-check.cjs",
+    "convoy": "npm run fixture && node convoy-check.cjs",
     "rescue": "npm run fixture && node rescue-check.cjs",
     "endless": "npm run fixture && node endless.cjs",
     "chase": "npm run fixture && node cadence.cjs crossfire",
