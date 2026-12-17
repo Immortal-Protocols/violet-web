@@ -6,9 +6,8 @@ import { smoke } from './effects.js'
 import { level } from './sand.js'
 const ink = 0x271c24,
   leather = 0x61352b,
-  red = 0xf13413,
-  ivory = 0xffedc1,
-  skin = 0xe9bd89,
+  ivory = 0xf4f0e4,
+  skin = 0xded8c9,
   ash = 0x928379
 const smooth = (x) => clamp(x) ** 2 * (3 - 2 * clamp(x))
 function contour(b, sections, c) {
@@ -75,7 +74,7 @@ function figure() {
       )
   }
   ribs.tube([0, 0.108, 0], [0, 0.216, 0], 0.204, 0.185, ink, 77, 10, 0.78)
-  ribs.tube([0, 0.63, 0], [0, 0.724, 0], 0.172, 0.113, red, 77, 11, 0.95)
+  ribs.tube([0, 0.63, 0], [0, 0.724, 0], 0.172, 0.105, skin, 77, 11, 0.95)
   for (let i = -2; i <= 2; i++)
     stroke(ribs, [i * 0.049, 0.165, 0.147], [i * 0.049, 0.201, 0.147], 0.014, ivory)
   ribs.done(torso)
@@ -85,8 +84,8 @@ function figure() {
       [-0.019, 0.054, 0.063, -0.046],
       [0.03, 0.115, 0.119, -0.034],
       [0.117, 0.137, 0.164, -0.022],
-      [0.166, 0.152, 0.169, -0.011, ink],
-      [0.192, 0.157, 0.155, 0, ink],
+      [0.166, 0.152, 0.169, -0.011, skin],
+      [0.192, 0.157, 0.155, 0, ivory],
       [0.239, 0.146, 0.148],
       [0.304, 0.103, 0.115, 0.011],
       [0.326, 0.014, 0.012, 0.019],
@@ -96,11 +95,10 @@ function figure() {
   for (let s of [-1, 1]) {
     stroke(face, [0.148 * s, 0.169, 0.022], [0.151 * s, 0.073, 0.004], 0.03, skin)
     stroke(face, [0.124 * s, 0.109, -0.1], [0.058 * s, 0.045, -0.165], 0.022, ink)
-    stroke(face, [0.025 * s, 0.158, -0.188], [0.1 * s, 0.182, -0.155], 0.013, 0xff8c26)
+    stroke(face, [0.025 * s, 0.158, -0.188], [0.1 * s, 0.182, -0.155], 0.028, ink)
+    face.tube([s * 0.086, 0.139, -0.15], [s * 0.084, 0.147, -0.189], 0.061, 0.045, ink, 77, 7, 0.81)
     stroke(face, [0.05 * s, 0.27, 0.118], [0.079 * s, 0.215, 0.139], 0.012)
   }
-  for (let i = 0; i < 6; i++)
-    stroke(face, [0, 0.298, 0.04 * i - 0.102], [0.008, 0.405 - 0.013 * i, 0.066 * i - 0.051], 0.033, leather)
   for (let j = -2; j <= 2; j++) stroke(face, [j * 0.022, 0.033, -0.159], [j * 0.025, 0.092, -0.184], 0.009)
   const head = face.done(torso)
   head.position.set(0, 0.718, -0.054)
@@ -131,19 +129,6 @@ function figure() {
   const flecks = mist.done(head)
   flecks.layers.set(3)
   flecks.name = 'Chrome mist'
-  const pennant = new Build()
-  for (let i = 0; i < 10; i++) {
-    const edge = (j, k) => [
-      0.08 * sin(j * 1.2),
-      -0.029 * j + k * (0.213 - 0.014 * j),
-      0.048 + j * 0.21,
-      j / 10,
-      k,
-    ]
-    pennant.q(edge(i, 0), edge(i, 1), edge(i + 1, 1), edge(i + 1, 0), i === 3 ? ivory : red, 72)
-  }
-  const scarf = pennant.done(torso)
-  scarf.position.y = 0.657
   const limbs = []
   for (const s of [-1, 1]) {
     const arm = contour(
@@ -261,11 +246,6 @@ function figure() {
     flecks.rotation.z = 0.21 * Math.floor(t * 16)
     flecks.scale.set(plume * (1.12 + wind * 0.62), plume, plume * (1 + wind))
 
-    scarf.rotation.set(
-      0.11 + 0.37 * airborne * cos(Math.PI * clamp(u)) + 0.1 * sin(21 * t) + k[1],
-      0.17 * sin(t * 13) - k[2],
-      0.16 * sin(17 * t),
-    )
     for (const { s, arm, wrist, thigh, boot, staff } of limbs) {
       const i = s < 0 ? 0 : 2
       const pelvis = [s * 0.091, hip, 0.058 * s * sin(k[2])]
@@ -302,6 +282,8 @@ const decks = {
   carrier: 4.07,
   mack: 3.12,
   giga: 4.11,
+  royal: 4.24,
+  cathedral: 3.2,
   doof: 5.03,
   rhino: 2.58,
   jaw: 3.8,
@@ -309,7 +291,7 @@ const decks = {
 }
 function deck(c, side) {
   const base = c.rear || c,
-    z = c.rear ? -0.91 : c.id === 'giga' ? 1.31 : c.id === 'doof' ? 2.79 : c.seat[2] + 0.57
+    z = c.rear ? -0.91 : c.id === 'giga' || c.id === 'royal' ? 1.31 : c.jetpair ? 2.79 : c.seat[2] + 0.57
   const x = side * (c.rear ? 0.57 : c.W * 0.55)
   return [
     base.x + x * cos(base.a) - z * sin(base.a),

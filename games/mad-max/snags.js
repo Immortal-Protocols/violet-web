@@ -1,4 +1,4 @@
-// Broken rows of iron in fixed dune coordinates. Only a tyre crossing
+// Pockets of scrap buried in fixed dune coordinates. Only a tyre crossing
 // an intact segment can catch it. A broken segment tumbles out of play.
 import { T, Build, scene, mat, sin, cos, rng, clamp, abs, hypot } from './core.js'
 import { bar, tip, steel, salt, coal, rust, red, brass } from './hardware.js'
@@ -7,15 +7,17 @@ import { burst, smoke } from './effects.js'
 
 function section() {
   const b = new Build()
-  for (const s of [-1, 1]) {
-    bar(b, [-0.78, 0.06, 0.18 * s], [0.78, 0.1, 0.18 * s], 0.092, coal, 3)
-    bar(b, [s * 0.65, 0.07, -0.28], [s * 0.65, 0.09, 0.28], 0.13, steel)
-    tip(b, [s * 0.41, 0.12, 0], [s * 0.69, 0.75, -0.22 * s], 0.16, salt)
-    bar(b, [s * 0.41, 0.11, 0], [s * 0.49, 0.32, -0.07 * s], 0.15, rust, 3)
+  // The crown is mostly covered. Only a handful of chipped tips show above the drift.
+  for (let i = 0; i < 5; i++) {
+    const a = i * 2.39,
+      x = Math.sin(a) * 0.51,
+      z = Math.cos(a) * 0.42
+    const p = [x, -0.21, z]
+    bar(b, p, [x, 0.155, z], 0.177, coal)
+    tip(b, [x, 0.106, z], [x * 1.24, 0.44 + 0.24 * Math.sin(i * 5.04), z + 0.095], 0.166, i % 2 ? salt : rust)
   }
-  b.box(0, 0.19, 0, 0.57, 0.28, 0.56, red, 3)
-  bar(b, [-0.26, 0.26, 0], [0.26, 0.26, 0], 0.13, brass)
-  tip(b, [0, 0.28, 0.03], [0.02, 0.92, 0.21], 0.16, steel)
+  tip(b, [0, -0.13, 0.01], [0.07, 0.73, 0.19], 0.194, steel)
+  bar(b, [0.01, 0.11, 0], [0, 0.22, 0.05], 0.154, red)
   return b.geo()
 }
 export function snags() {
@@ -47,10 +49,10 @@ export function snags() {
     age = 0
     consumed.clear()
     const advance = 102 + random() * 17
-    for (let i = -7; i <= 6; i++) {
-      if (i >= -4 && i <= -2) continue
-      const u = side * (i * 1.53 + 0.22),
-        v = advance - 0.16 * i + 0.31 * random()
+    // Disconnected pockets, with a full truck width and steering room between.
+    for (const i of [-7, -6, 0, 1, 5, 6]) {
+      const u = side * (i * 1.48 + 0.09),
+        v = advance + (i < 0 ? -5.1 : i > 3 ? 3.6 : 0) + 1.32 * random()
       parts.push({
         x: h.x + sn * v + cs * u,
         z: h.z - cs * v + sn * u,
@@ -59,7 +61,7 @@ export function snags() {
         loose: false,
       })
     }
-    next = distance + 334 + 110 * random()
+    next = distance + 403 + 128 * random()
   }
   function scatter(p, c) {
     p.loose = true
@@ -74,7 +76,7 @@ export function snags() {
     smoke(p.x, p.y, p.z, c.dx, c.dz)
   }
   function contact(p, c, h, combat, stats) {
-    if (c.dead || c.clearance > 0.46 || abs(c.x - p.x) > c.L + 2 || abs(c.z - p.z) > c.L + 2) return
+    if (c.dead || c.pin || c.clearance > 0.46 || abs(c.x - p.x) > c.L + 2 || abs(c.z - p.z) > c.L + 2) return
     const cs = cos(c.a),
       sn = sin(c.a)
     const dx = p.x - c.x,
@@ -97,12 +99,18 @@ export function snags() {
     const key = c === h ? -1 : c.rank
     if (consumed.has(key)) return
     consumed.add(key)
-    if (c === h) stats.snags++
-    else stats.caught++
-    combat.snag(c, h, side, x, z)
+    if (c === h) {
+      stats.snags++
+      combat.snag(c, h, side, x, z)
+      c.pin = { age: 0, side }
+    } else {
+      stats.caught++
+      combat.snag(c, h, side, x, z)
+      if (!c.dead) combat.hazard(c, h, side, 1, true)
+    }
   }
-  function step(dt, h, heading, distance, cars, combat, stats) {
-    if (!parts.length && distance >= next) {
+  function step(dt, h, heading, distance, cars, combat, stats, open) {
+    if (!parts.length && distance >= next && open) {
       lay(h, heading, distance)
       stats.rows++
     }
@@ -145,7 +153,7 @@ export function snags() {
   function draw() {
     batch.count = 0
     for (const p of parts) {
-      const y = p.loose ? p.y : roadless(p.x, p.z)
+      const y = p.loose ? p.y : roadless(p.x, p.z) - 0.075
       const size = p.loose ? clamp(p.life * 3) : clamp(age * 1.5) * clamp(19 - age)
       o.position.set(p.x, y, p.z)
       o.rotation.set(p.roll || 0, -p.a, p.tilt, 'YXZ')

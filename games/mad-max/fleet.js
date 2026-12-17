@@ -31,16 +31,18 @@ import { torchMesh, expose } from './cels.js'
 // Garage marks and gameplay use the same speed and armour grades.
 export const lineup = [
   ['rig', 'War Rig', 2, 5],
+  ['jaw', 'Jawbreaker', 3, 4],
+  ['bristle', 'Bristleback', 1, 5],
   ['doof', 'Doof Wagon', 2, 4],
   ['giga', 'Gigahorse', 3, 4],
-  ['peace', 'Peacemaker', 2, 5],
   ['rock', 'Plymouth Rock', 3, 4],
-  ['pursuit', 'Interceptor', 5, 2],
   ['nux', 'Nux Car', 4, 2],
   ['big', 'Bigfoot', 3, 4],
+  ['pole', 'Polecat', 4, 2],
+  ['peace', 'Peacemaker', 2, 5],
+  ['pursuit', 'Interceptor', 5, 2],
   ['razor', 'Razor Cola', 5, 2],
   ['eater', 'People Eater', 1, 5],
-  ['pole', 'Polecat', 4, 2],
   ['elvis', 'Elvis', 4, 3],
   ['fdk', 'FDK', 3, 4],
   ['mack', 'Mack', 2, 5],
@@ -60,8 +62,8 @@ export const lineup = [
   ['blitz', 'Blitz Buggy', 4, 2],
   ['scout', 'The Scout', 5, 1],
   ['jerry', 'Jerry Can', 5, 1],
-  ['bristle', 'Bristleback', 1, 5],
-  ['jaw', 'Jawbreaker', 3, 4],
+  ['cathedral', 'Cathedral', 1, 5],
+  ['royal', 'High King', 3, 5],
 ]
 const handling = new Map(
   lineup.map(([id, , speed, armor]) => [
@@ -81,7 +83,7 @@ export function spec(id) {
   if (cache.has(id)) return cache.get(id)
   const b = new Build(),
     f = { id, W: 1, L: 2.4, height: 2, mass: 1, spike: 0.38, axes: [], seat: [0, 2, 0] }
-  if (['rig', 'doof', 'mack', 'eater', 'carrier', 'jaw', 'bristle'].includes(id)) truck(id, b, f)
+  if (['rig', 'doof', 'cathedral', 'mack', 'eater', 'carrier', 'jaw', 'bristle'].includes(id)) truck(id, b, f)
   else if (['digger', 'rhino', 'blitz', 'scout', 'jerry'].includes(id)) outlier(id, b, f)
   else small(id, b, f)
   f.geo = b.geo()
@@ -215,7 +217,7 @@ const rod = boom.geo()
 // The cadence matches the speaker beat. The two jets use different cels.
 function fireShow(c, side) {
   const jet = torchMesh(c.shell)
-  const doof = c.id === 'doof'
+  const doof = c.jetpair
   jet.position.set(c.jet[0] * side, c.jet[1], c.jet[2])
   return (t, intro) => {
     const u = pulse(doof, t)
@@ -228,6 +230,23 @@ function fireShow(c, side) {
     jet.rotation.set(0.437 + 0.068 * sin(t * 6.3 + side * 0.23), -side * (doof ? 0.776 : 0.163), 0)
     jet.scale.set(1.41 * size * env, 1.33 * size * env, size * env * (1.04 + 0.073 * sin(t * 9 + side)))
   }
+}
+function stacks(c) {
+  const jets = signs.map((s) => {
+    const jet = torchMesh(c.shell)
+    jet.position.set(s * 1.447, 2.19, -1.023)
+    jet.rotation.set(0.99, -s * 2.79, 0, 'YXZ')
+    return jet
+  })
+  return (t) =>
+    jets.forEach((m, i) => {
+      const u = (t * (i ? 4.7 : 4.91) + 0.391 * i) % 1
+      m.visible = !c.dead && c.v > 8 && u < 0.38
+      if (m.visible) {
+        expose(m, t * 1.8, i * 4)
+        m.scale.setScalar((0.126 + 0.068 * c.boost) * sin((u * PI) / 0.38))
+      }
+    })
 }
 function exhaust(c) {
   const beams = signs.map((side) => {
@@ -260,8 +279,9 @@ export function vehicle(id, player = false) {
     c = { ...spec(id), root: group(), wheels: [], jets: [] }
     c.shell = mesh(c.geo, c.root)
     tyres(c, c.root, c.axes, c.spike)
+    if (c.id === 'elvis') c.stacks = stacks(c)
     if (c.sling) c.tackle = swing(c)
-    if (c.id === 'doof') c.band = band(c.shell)
+    if (c.jetpair) c.band = band(c.shell)
     if (c.track) c.belt = belt(c.root)
     if (c.trailer) {
       const a = c.trailer
@@ -299,6 +319,15 @@ export function vehicle(id, player = false) {
     hubLoss: 0,
     blowout: null,
     snared: 0,
+    pin: null,
+    flight: null,
+    clearance: 0,
+    rollAir: 0,
+    pitchAir: 0,
+    swingAir: 0,
+    fuel: 1,
+    starved: false,
+    spent: false,
     grip: 1,
     impactRoll: 0,
     yawRate: 0,
@@ -382,6 +411,7 @@ export function pose(c, t, steer, intro) {
   const { root, shell, rider: g } = c
   if (c.band) c.band(c.dead ? t - (3.6 - c.dead) : t, c.dead, intro, c.player)
   c.tackle?.(t, steer)
+  c.stacks?.(t)
   c.emblem?.(t, steer)
   c.grilleCrew?.(t, steer)
   c.salute?.(t)
@@ -389,6 +419,11 @@ export function pose(c, t, steer, intro) {
   const limp = c.hubLoss && !c.dead ? c.wobble * 0.106 : 0
   root.position.set(c.x, c.y, c.z)
   root.rotation.set(c.slope || 0, -c.a, c.bank + (c.cross || 0) - (c.bike ? 0.392 * steer : 0), 'YXZ')
+  if (c.player && c.flight) {
+    root.rotation.y += c.swingAir
+    root.rotation.z += c.rollAir
+    root.rotation.x += c.pitchAir
+  }
   shell.position.x = 0
   shell.position.y = -abs(limp) * 1.35 + 0.026 * sin(c.traveled * 1.41) + c.bounce
   shell.rotation.set(

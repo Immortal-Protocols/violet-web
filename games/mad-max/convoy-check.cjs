@@ -22,66 +22,91 @@ async function check(engine) {
     await page.waitForFunction(() => !!window.md)
     await page.evaluate(() => document.fonts.ready)
 
+    const selected = []
+    for (let i = 0; i < 9; i++) {
+      selected.push((await page.locator('#vehicle').innerText()).toLowerCase())
+      await page.locator('#next').tap()
+    }
+    assert.deepEqual(selected, [
+      'war rig',
+      'jawbreaker',
+      'bristleback',
+      'doof wagon',
+      'gigahorse',
+      'plymouth rock',
+      'nux car',
+      'bigfoot',
+      'polecat',
+    ])
     const results = await page.evaluate(() => {
-      md.select(30)
-      const heavy = md.hero.id
-      md.select(31)
+      const jaw = md.lineup.findIndex(([id]) => id === 'jaw')
+      md.select(jaw)
       md.begin()
-      const onScreen = new Set()
-      let snared = false,
-        free = false,
-        tumble = false,
-        vision = 0
-      for (let i = 0; i < 4400 && md.state.mode === 'play'; i++) {
+      let pinned = 100,
+        peak = 0,
+        airborne = false,
+        spin = 0,
+        struck = false,
+        released = false,
+        seen = false,
+        tumbled = false
+      for (let i = 0; i < 5900 && md.state.mode === 'play'; i++) {
         md.advance()
-        if (md.hero.snared > 0) snared = true
-        if (snared && md.hero.snared <= 0) free = true
-        if (md.traps.parts.some((p) => p.loose && p.vy > 0 && Math.abs(p.roll) > 0.12)) tumble = true
-        if (i % 8 !== 0) continue
-        md.view(8 / 120)
-        const rider = md.scene.getObjectByName('Ridge rider')
-        if (rider && rider.position.y > 7) {
-          const q = rider.position.clone().project(md.camera)
-          if (Math.abs(q.x) < 0.87 && Math.abs(q.y) < 0.94 && Math.abs(q.z) < 1) {
-            onScreen.add(md.state.stats.crossings)
-            vision = Math.max(vision, md.uni.gale.value)
-          }
+        const h = md.hero
+        if (h.pin) pinned = Math.min(pinned, h.v)
+        if (h.strike?.cause === 'trap') struck = true
+        if (struck && h.v > 14 && !h.pin) released = true
+        if (h.flight) {
+          peak = Math.max(peak, h.clearance)
+          spin = Math.max(spin, Math.abs(h.rollAir))
+          airborne = true
+        }
+        if (md.traps.parts.some((p) => p.loose && Math.abs(p.roll) > 0.1 && p.vy > 0)) tumbled = true
+        if (i % 14 === 0) {
+          md.view(14 / 120)
+          if (md.scene.getObjectByName('Ridge rider')) throw Error('Unexpected canyon flyover')
+          if (md.ravine.walls.length) seen = true
         }
       }
-      const { snags, caught, chrome, crossings } = md.state.stats
-      const light = md.hero.id
-      md.select(31)
+      const { impaled, caught, chrome, refills, salutes } = md.state.stats
+      const grounded = airborne && !md.hero.flight && md.hero.clearance === 0
+      md.select(jaw)
       md.begin()
-      const clear = md.traps.parts.length === 0 && !md.hero.snared
+      const fresh =
+        !md.traps.parts.length &&
+        md.hero.fuel === 1 &&
+        !md.hero.pin &&
+        !md.hero.flight &&
+        !md.petrol.pieces.some((p) => p.m.visible)
       for (let i = 0; i < 1100; i++) {
         if (i === 750) md.press(-1)
         if (i === 762) md.lift()
         md.advance()
       }
       return {
-        heavy,
-        light,
-        snags,
+        impaled,
         caught,
         chrome,
-        crossings,
-        visible: onScreen.size,
-        vision,
-        snared,
-        free,
-        tumble,
-        clear,
+        refills,
+        salutes,
+        pinned,
+        peak,
+        spin,
+        grounded,
+        struck,
+        released,
+        tumbled,
+        seen,
+        fresh,
         dodge: md.state.stats.snags,
         others: md.state.stats.caught,
       }
     })
     console.log(engine.name(), results)
-    assert.equal(results.heavy, 'bristle')
-    assert.equal(results.light, 'jaw')
-    assert(results.snags > 0 && results.caught > 0 && results.chrome > 0)
-    assert(results.snared && results.free && results.tumble && results.clear)
-    assert(results.crossings === 2 && results.visible === 2 && results.vision < 0.36)
-    assert(results.dodge === 0 && results.others > 0)
+    assert(results.impaled && results.caught && results.chrome && results.refills && results.salutes === 1)
+    assert(results.pinned < 2 && results.struck && results.released && results.tumbled)
+    assert(results.peak > 1.8 && results.spin > 0.42 && results.grounded && results.seen)
+    assert(results.fresh && results.dodge === 0 && results.others > 0)
     assert.deepEqual(errors, [])
   } finally {
     await browser.close()

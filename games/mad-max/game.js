@@ -1,3 +1,5 @@
+import { burst, smoke } from './effects.js'
+import { salvageFuel } from './petrol.js'
 import { snags } from './snags.js'
 import { canyon } from './pass.js'
 import { vortex } from './vortex.js'
@@ -39,7 +41,7 @@ import { turnControl } from './turn.js'
 import { gauge } from './gauge.js'
 import { clash, overlap } from './clash.js'
 import { plume } from './windtrail.js'
-import { musicReady, audioInfo, audioStart, audioUpdate, audioStop, upgrade, horn } from './audio.js'
+import { musicReady, audioInfo, audioStart, audioUpdate, audioStop, upgrade, horn, bodyHit } from './audio.js'
 const $ = (id) => document.getElementById(id),
   canvas = document.querySelector('canvas'),
   draw = setup(canvas)
@@ -59,6 +61,7 @@ const dial = gauge($('health')),
   whirl = vortex(),
   ravine = canyon(),
   traps = snags(),
+  petrol = salvageFuel(),
   motorcade = procession(),
   driftSand = spindrift(),
   police = [],
@@ -97,7 +100,7 @@ let zoom = 0,
   zoomRate = 0,
   coverage = 0
 const headStart = 2
-const heavyPack = ['mack', 'blitz', 'digger', 'rhino', 'doof', 'carrier']
+const heavyPack = ['mack', 'blitz', 'digger', 'rhino', 'doof', 'carrier', 'royal', 'cathedral']
 let input = null,
   key = 0,
   pressed = 0,
@@ -265,6 +268,7 @@ function reset(retry = false) {
   guide.hide()
   ravine.reset()
   traps.reset()
+  petrol.reset()
   whirl.reset()
   leap.reset()
   motorcade.clear()
@@ -299,7 +303,10 @@ function reset(retry = false) {
   deploy = headStart + 2.19
   stats = {
     passesEntered: 0,
-    crossings: 0,
+    impaled: 0,
+    playerToss: 0,
+    refills: 0,
+    salutes: 0,
     rows: 0,
     snags: 0,
     caught: 0,
@@ -638,7 +645,11 @@ function drivePlayer(dt) {
   if (!pressed && lockTime <= 0) dir = 0
   const heavy = clamp((c.mass - 1) / 2)
   steer = damp(steer, dir, dir ? 7.71 : 6.13, dt)
-  let turn = (1.228 - 0.31 * heavy + (c.bike ? 0.42 : 0)) * steer * (1.13 - 0.14 * clamp(speed / 20))
+  let turn =
+    (c.pin ? 0 : c.flight ? 0.29 : 1) *
+    (1.228 - 0.31 * heavy + (c.bike ? 0.42 : 0)) *
+    steer *
+    (1.13 - 0.14 * clamp(speed / 20))
   // A controlled carve stores a short burst. Commit, then let the tyres bite.
   const wasBoosting = boost > 0
   boost = max(0, boost - dt)
@@ -677,12 +688,51 @@ function drivePlayer(dt) {
     cs = cos(drive)
   let forward = c.dx * sn - c.dz * cs,
     side = c.dx * cs + c.dz * sn
-  const limit = c.handling.cruise + stats.pressure * 0.44 - abs(steer) * 7.33 + 10.26 * c.boost
+  const missing = c.starved ? (1 - c.fuel / 0.11) * (4.9 + 1.26 * sin(time * 24)) : 0
+  const limit = c.handling.cruise - missing + stats.pressure * 0.44 - abs(steer) * 7.33 + 10.26 * c.boost
   forward += clamp((limit - forward) * 1.88, -12, c.handling.pull + 8.52 * c.boost) * dt
-  side *= exp(-dt * (4.75 - abs(steer) * 1.79 - 2.15 * c.snared))
+  side *= exp(-dt * (c.flight ? 0.32 : 4.75 - abs(steer) * 1.79 - 2.15 * c.snared))
   if (stopped > 0.015 || sideStep > 0) {
     sideStep = max(0, sideStep - dt)
     side += steer * dt * 34.4
+  }
+  if (c.pin) {
+    // Tyres bind, the nose dives, then the blast frees the chassis.
+    const p = c.pin
+    p.age += dt
+    forward *= exp(-dt * 21)
+    side *= exp(-dt * 14)
+    c.kick = 2.3 * sin(p.age * 19) * exp(-p.age * 5)
+    if (p.age >= 0.54) {
+      combat.rupture(c, p.side)
+      forward = 7.6
+      side = -3.1 * p.side
+      c.pin = null
+      stats.impaled++
+    }
+  }
+  if (c.flight) {
+    const f = c.flight
+    f.age += dt
+    f.rise -= dt * 19
+    c.clearance = max(0, c.clearance + dt * f.rise)
+    const u = clamp((f.age * 19) / (2 * 12.6 * f.scale)),
+      k = sin(u * PI)
+    c.rollAir = f.side * k * (0.44 + 0.88 * f.scale) * sin(5.8 * u + 0.47)
+    c.pitchAir = k * 0.38 * cos(PI * u)
+    c.swingAir = f.side * k * 0.69
+    side -= dt * 12 * f.side * f.scale
+    if (!c.clearance) {
+      c.flight = null
+      c.strike = { side: f.side, age: 0, rear: !!c.rear, cause: 'wind' }
+      c.snared = 0.57
+      c.bounce = -0.23
+      side *= 0.61
+      forward *= 0.88
+      bodyHit(f.side)
+      burst(c.x, c.y, c.z, 18, c.dx, c.dz, false)
+      for (let i = -1; i < 2; i++) smoke(c.x + i * cs, c.y, c.z + i * sn, c.dx, c.dz)
+    }
   }
   c.dx = forward * sn + side * cs
   c.dz = -forward * cs + side * sn
@@ -698,7 +748,10 @@ function drivePlayer(dt) {
   if (c.rear) surface(c.rear)
   // Follow the travel line, never the truck's visual yaw or collision impulses.
   camA += wrap(drive - camA) * (1 - exp(-dt * (c.rear ? 6.4 : 5.58)))
-  elevation = damp(elevation, c.y, 6.6, dt)
+  // Follow a fraction of the rise. Keep the horizon stable through the roll.
+  elevation = damp(elevation, c.y + c.clearance * 0.28, 6.6, dt)
+  c.y += c.clearance
+  if (c.rear) c.rear.y += c.clearance
   horizon = damp(horizon, c.slope, 2.65, dt)
   uni.brake.value = abs(steer)
 }
@@ -919,7 +972,7 @@ function launchPack() {
       mission.wave === 2
         ? ['jaw', 'nux', 'blitz', 'pole', 'doof']
         : mission.wave === 3
-          ? ['big', 'bristle', 'giga', 'carrier', 'rock', 'pole']
+          ? ['big', 'bristle', 'royal', 'cathedral', 'rock', 'pole']
           : [
               heavyPack[(mission.wave - 4) % heavyPack.length],
               pool[next++ % pool.length],
@@ -934,7 +987,7 @@ function launchPack() {
   const tail = hero.rear ? hero.trailer.hitch + hero.trailer.L * 2 : 0
   // The damped camera trails the heading on tight turns.
   const bend = 12 * abs(wrap(drive - camA))
-  const start = 13.6 + tail + bend + (hero.id === 'doof' ? 5 : 0)
+  const start = 13.6 + tail + bend + (hero.jetpair ? 5 : 0)
   // Plymouth Rock is replaced by the longer War Rig when it is the lead.
   spawn('rock', 4.73, -start - (hero.id === 'rock' ? 4.8 : 0), 31)
   spawn('giga', -5.95, -start - 2.98, 32)
@@ -944,6 +997,21 @@ function launchPack() {
   breakAt = distance + 121
 }
 function step(dt) {
+  // A call and two responses across the convoy, before alternate storm fronts.
+  const warning = time % 208
+  for (let i = 0; i < 3; i++) {
+    const beat = 7.28 + 0.388 * i
+    if (warning < beat && warning + dt >= beat) {
+      const caller = police.find((c) => !c.dead && c.jetpair) || hero
+      horn(
+        i === 1 ? hero : i === 2 ? police.find((c) => !c.dead && c !== caller) || hero : caller,
+        [0.68, 0, -0.61][i],
+        18,
+        true,
+      )
+      if (i === 0) stats.salutes++
+    }
+  }
   weatherBeat(time, dt)
   time += dt
   drivePlayer(dt)
@@ -988,16 +1056,30 @@ function step(dt) {
     if (!c.dead) count++
   }
   drive += ravine.step(dt, time, hero, drive, distance, police, stats, combat, storm(time + 9) < 0.36)
-  traps.step(dt, hero, drive, distance, police, combat, stats)
+  traps.step(
+    dt,
+    hero,
+    drive,
+    distance,
+    police,
+    combat,
+    stats,
+    !ravine.walls.length && !hero.flight && storm(time + 4.7) < 0.27 && storm(time) < 0.25 && !hazard,
+  )
   const blocked = combat.solve(bodies)
   speed = hero.v = hypot(hero.dx, hero.dz)
   const progress = hero.dx * sin(drive) - hero.dz * cos(drive)
   distance += max(0, progress) * dt
   if (blocked && progress < 4) sideStep = 0.4
-  stopped = blocked && progress < 3 ? stopped + dt : max(0, stopped - dt * (progress < 4 ? 0.41 : 2.37))
+  stopped = hero.pin
+    ? 0
+    : blocked && progress < 3
+      ? stopped + dt
+      : max(0, stopped - dt * (progress < 4 ? 0.41 : 2.37))
   whirl.step(dt, time, hero, drive, police, combat, stats)
   leap.step(dt, time, hero, police, camA, combat, stats)
   combat.step(dt, time, bodies, leap.active)
+  petrol.step(dt, hero, police, stats, drive, storm(time) < 0.21 && !ravine.walls.length && !hero.flight)
   deploy -= dt
   if (
     feeding &&
@@ -1180,10 +1262,26 @@ function view(dt) {
       cs = cos(camA)
     const rig = h.rear ? h.trailer.hitch + h.trailer.L * 2 : 0
     const spread = 1 + 0.37 * (aspect - 1)
-    const tall = h.id === 'doof'
-    const follow = h.bike ? 10.55 : rear ? 14.56 + rig : tall ? 20.14 : 13.68 + heavy * 3.65
+    const tall = h.jetpair
+    const follow = h.bike
+      ? 10.55
+      : rear
+        ? 14.56 + rig
+        : h.id === 'cathedral'
+          ? 23.4
+          : tall
+            ? 20.14
+            : 13.68 + heavy * 3.65
     const len = (follow + reach * (h.bike ? 10.82 : rear ? 12.74 : 13.45)) * spread
-    const lift = h.bike ? 5.82 : rear ? 12.78 : tall ? 12.91 : 7.53 + heavy * 2.53
+    const lift = h.bike
+      ? 5.82
+      : rear
+        ? 12.78
+        : h.id === 'cathedral'
+          ? 14.7
+          : tall
+            ? 12.91
+            : 7.53 + heavy * 2.53
     const alt = (lift + reach * (h.bike ? 3.78 : rear ? 4.46 : tall ? 3.91 : 5.26)) * spread
     const pitch =
       mix(rear ? 0.337 : tall ? 0.394 : 0.349, atan2(alt - h.height * 0.43, len) - 0.019, reach) -
@@ -1202,6 +1300,7 @@ function view(dt) {
   const phase = time % 104
   const dark = night ? 1 : ramp(31.3, 39.7, phase) * (1 - ramp(66, 76, phase))
   uni.gale.value = storm(time)
+  uni.liftVeil.value = ramp(0.0, 1.21, h.clearance)
   skyFlash()
   uni.parade.value = intro ? 1 : 0
   uni.gust.value = intro ? 0 : gust(time)
@@ -1314,6 +1413,7 @@ if (DEBUG) {
     mission,
     ravine,
     traps,
+    petrol,
     whirl,
     leap,
     musicReady,

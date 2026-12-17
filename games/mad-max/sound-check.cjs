@@ -22,7 +22,7 @@ const lineup = Array.from(
     .matchAll(/\['([a-z0-9]+)', '/g),
   (x) => x[1],
 )
-assert.equal(lineup.length, 32)
+assert.equal(lineup.length, 34)
 assert.deepEqual(Object.keys(calls).sort(), lineup.slice().sort())
 assert.equal(new Set(Object.values(calls).map((a) => a.join('/'))).size, lineup.length)
 let sources = 0,

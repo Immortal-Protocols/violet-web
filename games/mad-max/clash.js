@@ -187,8 +187,14 @@ export function clash(h, pack, wear) {
   }
   function separate(A, B, q, weightA, weightB) {
     const push = max(0, q.depth - 0.001) / (weightA + weightB)
-    translate(A, -q.nx * push * weightA, -q.nz * push * weightA)
-    translate(B, q.nx * push * weightB, q.nz * push * weightB)
+    // A landing can put a roof directly below an axle. Resolve that deep
+    // compression over a few ticks instead of snapping a whole car sideways.
+    const a = min(A.travelBudget, push * weightA)
+    const b = min(B.travelBudget, push * weightB)
+    A.travelBudget -= a
+    B.travelBudget -= b
+    translate(A, -q.nx * a, -q.nz * a)
+    translate(B, q.nx * b, q.nz * b)
   }
   function mass(c) {
     return c.mass * (c.dead ? 0.68 : c.player ? 1.49 + 0.61 * c.boost : c.order === 3 ? 2.6 : 1)
@@ -357,6 +363,7 @@ export function clash(h, pack, wear) {
   // Solve compound bodies together so an impulse on a trailer also
   // moves its tractor. Iterate only positional constraints after impact.
   function solve(bodies) {
+    for (const c of bodies) (c.owner || c).travelBudget = 0.84
     let blocked = false
     for (let pass = 0; pass < 18; pass++) {
       let worst = 0
@@ -367,6 +374,8 @@ export function clash(h, pack, wear) {
             A = a.owner || a,
             B = b.owner || b
           if (A === B) continue
+          if ((A.player && A.clearance > B.height + 0.1) || (B.player && B.clearance > A.height + 0.1))
+            continue
           const q = overlap(a, b)
           if (!q) continue
           // Clearance is measured from the lowest point of the rotated
@@ -519,6 +528,20 @@ export function clash(h, pack, wear) {
       }
     }
   }
+  function rupture(c, side) {
+    const x = c.x + side * cos(c.a) * c.W * 0.65,
+      z = c.z + side * sin(c.a) * c.W * 0.65
+    wear(0.146, side, true)
+    c.strike = { age: 0, side, rear: false, cause: 'trap' }
+    buckle(c, x, c.y + 0.59, z, 0.77, 3, stats)
+    fx.erupt(x, c.y + 0.27, z, c.dx, c.dz, c.bike ? 0.81 : 1.34, null, true)
+    burst(x, c.y + 0.39, z, 29, c.dx, c.dz)
+    bodyHit(side)
+    c.bounce = 0.48
+    c.snared = 0.58
+    c.impactRoll -= side * 0.18
+    shake = max(shake, 0.32)
+  }
   function hazard(c, hero, side, amount, fire) {
     if (c.dead) return
     if (c === hero) {
@@ -545,7 +568,7 @@ export function clash(h, pack, wear) {
       return
     }
     wear(0.082, side, true)
-    car.strike = { age: 0, side, rear }
+    car.strike = { age: 0, side, rear, cause: 'jumper' }
     car.dx *= 0.94
     car.dz *= 0.94
     stats.received++
@@ -851,5 +874,5 @@ export function clash(h, pack, wear) {
     fire.draw()
     return shake
   }
-  return { draw, step, skid, snag, reset, wreck, fallout, tumble, solve, landing, hazard, loft }
+  return { draw, step, skid, snag, rupture, reset, wreck, fallout, tumble, solve, landing, hazard, loft }
 }

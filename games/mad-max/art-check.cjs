@@ -45,7 +45,7 @@ const controls = require('./controls.cjs')
           throw Error('Missing convoy member')
         if (md.uni.ochre.value !== 1 || md.uni.twilight.value !== 0) throw Error('Incorrect garage sky')
       }
-      md.select(1)
+      md.select(md.lineup.findIndex(([id]) => id === 'doof'))
       const guitar = md.hero.root.getObjectByName('Guitar flame')
       const fireCells = new Set()
       let rests = 0

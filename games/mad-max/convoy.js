@@ -36,6 +36,8 @@ const lanes = [
   ['prince', -19.28, 26.46],
   ['med', 20.38, 22.5],
   ['jaw', -2.5, 50.8],
+  ['royal', 4.4, 44.8],
+  ['cathedral', -13.9, 52.8],
   ['bristle', 10.21, 46.3],
 ]
 export function procession() {
@@ -62,7 +64,7 @@ export function procession() {
   }
   function drive(h, t) {
     const width = clamp((camera.aspect - 0.46) / 0.98)
-    const tall = h.id === 'doof'
+    const tall = h.jetpair
     const extra = clamp((h.W - 1) * 1.6)
     const back = h.rear ? 1 : 0
     const scale = mix(1.01, 1.47, width)
@@ -88,7 +90,7 @@ export function procession() {
       if (c.rear) surface(c.rear, level)
     }
     const len =
-      (h.bike ? 15.36 : 17.55 + 5.27 * extra + (tall ? 2.85 : 0)) +
+      (h.bike ? 15.36 : 17.55 + 5.27 * extra + (h.id === 'cathedral' ? 5.7 : tall ? 2.85 : 0)) +
       width * 0.51 +
       Math.max(0, 0.45 / camera.aspect - 1) * 6
     const alt =

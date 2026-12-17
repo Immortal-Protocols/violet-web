@@ -82,6 +82,7 @@ export function blowingSand(T, uni, mobile, camera, postCam) {
       veil: { value: target.textures[0] },
       sunlit: { value: target.textures[1] },
       density,
+      liftVeil: uni.liftVeil,
       range,
       twilight: uni.twilight,
       squallLight: uni.squallLight,
@@ -104,7 +105,7 @@ export function blowingSand(T, uni, mobile, camera, postCam) {
 
 export const extinction = `
 uniform sampler2D veil,sunlit;
-uniform float density,range,twilight;
+uniform float density,range,twilight,liftVeil;
 uniform vec3 squallLight;
 vec3 throughStorm(vec3 c,vec2 uv,float z){
  if(density<.001||z<.5)return c;
@@ -119,6 +120,8 @@ vec3 throughStorm(vec3 c,vec2 uv,float z){
  bank+=vec3(.027,.011,.005)*smoothstep(-.16,.16,sin(light*37.7));
  bank=mix(bank,bank*vec3(.59,.63,.93),twilight*.8);
  bank+=squallLight.z*vec3(.29,.21,.13);
+ // The hottest updraft thins the near dust while the far wall stays opaque.
+ dust*=1.-.64*liftVeil*(1.-smoothstep(.94,1.29,z/range));
  return mix(c,bank,dust);
 }
 `

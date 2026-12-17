@@ -367,8 +367,57 @@ function doof(b, f) {
   f.jet = [1.591, 4.271, -2.196]
   f.jetpair = true
 }
+// Cathedral keeps the travelling stage and adds two outboard organ towers.
+// The open centre gives the suspended musician room to swing front to back.
+function cathedral(b, f) {
+  doof(b, f)
+  f.mass = 4.05
+  f.W = 2.15
+  f.L = 5.28
+  f.height = 8.72
+  f.axes.push([4.754, 0.744, 0.71, 1.637])
+  b.box(0, 1.24, 4.47, 3.93, 0.31, 1.61, steel, 3)
+  grille(b, -4.718, 1.896, 2.19, 1.01, 19, brass)
+  skull(b, 0, 1.9, -4.86, 0.447)
+  for (const s of signs) {
+    const x = 2.07 * s
+    bar(b, [x, 1.25, 4.77], [x, 1.22, -3.24], 0.148, steel)
+    bar(b, [x, 1.22, -3.24], [s * 1.31, 1.67, -4.7], 0.121, brass)
+    for (const z of [-1.67, 0.75]) {
+      bar(b, [x, 1.23, z], [x, 8.42, z], 0.121, salt)
+      bar(b, [s * 1.68, 1.21, z + 2.54], [x, 7.13, z], 0.088, steel)
+    }
+    b.box(x, 5.78, -0.652, 1.02, 5.43, 1.71, coal, 3)
+    for (let i = 0; i < 6; i++) {
+      const y = 3.57 + i * 0.89
+      speaker(b, x, y, -1.562, 0.434, i % 2)
+      bar(b, [x, y, 0.198], [x, y, 0.337], 0.433, brass, 8, 12)
+      b.tube([x, y, 0.339], [x, y, 0.389], 0.396, 0.29, black, 0, 12)
+      bar(b, [x, y, 0.39], [x, y, 0.471], 0.143, nickel)
+      bar(b, [x + s * 0.488, y - 0.424, -1.572], [x + s * 0.488, y + 0.411, 0.258], 0.053, salt)
+    }
+    for (let i = 0; i < 4; i++) {
+      const z = 1.148 + 0.743 * i,
+        y = 7.717 - i * 0.651
+      bar(b, [x, 1.233, z], [x, y, z], 0.27, i % 2 ? rust : steel, 3, 10)
+      for (const h of [2.81, y - 0.43, y - 0.18]) bar(b, [x, h, z], [x, h + 0.109, z], 0.315, brass, 8, 10)
+      b.tube([x, y, z], [x + s * 0.47, y + 0.543, z + 0.33], 0.266, 0.476, salt, 8, 10)
+      bar(b, [x + s * 0.47, y + 0.543, z + 0.33], [x + s * 0.481, y + 0.552, z + 0.337], 0.41, black)
+    }
+    for (let i = 0; i < 3; i++) {
+      const y = 8.18 + 0.43 * i
+      b.tube([s * 1.92, 7.771, -0.72], [s * (2.73 - 0.384 * i), y, -2.042], 0.123, 0.392, brass, 8, 10)
+      bar(b, [s * (2.73 - 0.384 * i), y, -2.043], [s * (2.73 - 0.384 * i), y, -2.096], 0.337, coal)
+    }
+    mast(b, x, 6.81, 0.51, 2.8, 3.74, s, red, 0.75)
+    lamp(b, s * 1.712, 1.34, 5.31, 0.179, 1)
+    for (let i = 0; i < 3; i++) lamp(b, s * (1.19 + 0.244 * i), 1.997, -4.67, 0.13)
+  }
+  f.jet = [2.16, 5.13, -1.97]
+}
 export function truck(id, b, f) {
   if (id === 'jaw' || id === 'bristle') salvage(id, b, f, platform)
   else if (id === 'doof') doof(b, f)
+  else if (id === 'cathedral') cathedral(b, f)
   else prime(id, b, f)
 }

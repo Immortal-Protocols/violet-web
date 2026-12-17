@@ -5,6 +5,8 @@ const clamp = (x, a = 0, b = 1) => max(a, min(b, x))
 // so the rig and tanker calls still differ on small speakers.
 export const calls = {
   rig: [7, 0.934, 2],
+  cathedral: [8, 0.739, 2],
+  royal: [5, 0.817, 3],
   doof: [8, 0.951, 3],
   giga: [5, 1.09, 1],
   peace: [6, 1.047, 2],
@@ -339,7 +341,7 @@ export function sounds(ac, out, music) {
   function flame(c, d, lr, t) {
     if (!c.jet || c.dead) return
     const m = info(c),
-      doof = c.id === 'doof'
+      doof = c.jetpair || c.id === 'doof'
     const u = pulse(doof, t)
     const on = u > 0.005 && u < 0.995
     const power = clamp(1 - d / 28)
@@ -413,12 +415,21 @@ export function sounds(ac, out, music) {
       0.518,
       1.774,
     )
+    const miss = h.starved ? 0.57 + 0.43 * sin(t * 26 + sin(t * 32) * 1.3) : 1
+    if (h.id === 'elvis')
+      bed(
+        'twin',
+        'motor0',
+        0.143 * miss * (0.92 + 0.08 * sin(t * 13)),
+        rev * (0.924 + 0.015 * sin(t * 8)),
+        0.5,
+      )
     bed(
       'engine',
       'motor' + engine,
-      (engine === 0 ? 0.222 : 0.189) * (0.67 + 0.34 * load + rush * 0.42) * (1 - drag * 0.68),
+      (engine === 0 ? 0.222 : 0.189) * (0.67 + 0.34 * load + rush * 0.42) * (1 - drag * 0.68) * miss,
       rev * (engine === 2 ? 1.28 : engine === 0 ? 0.846 : 1),
-      0,
+      h.id === 'elvis' ? -0.5 : 0,
       0.035,
     )
     bed(

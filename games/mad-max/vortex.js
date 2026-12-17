@@ -104,15 +104,26 @@ export function vortex() {
         z = q.z - c.z,
         d = hypot(x, z)
       const player = c === h
-      const radius = player ? 11 : 23
+      const radius = player ? 14 : 23
       if (d >= radius) continue
       const gust = smooth(1 - d / radius) * q.strength
-      const wind = (dt * gust * (player ? 7 : 47 / Math.sqrt(c.mass))) / Math.max(0.6, d)
+      const wind = (dt * gust * (player ? 14 : 47 / Math.sqrt(c.mass))) / Math.max(0.6, d)
       c.dx += wind * (x * 0.86 - z * 0.51 * q.side)
       c.dz += wind * (z * 0.86 + x * 0.51 * q.side)
       if (!player && !c.dead) c.impactRoll += q.side * gust * dt * 0.94
-      if (player || c.rear) {
-        if (d < (player ? 3.1 : 6.4)) {
+      if (player) {
+        if (d < 6.3 + c.W * 0.48 && !c.flight && !c.pin) {
+          q.touched.add(key)
+          const scale = clamp(1.17 / Math.sqrt(c.mass), 0.67, 1.14)
+          c.flight = { age: 0, side: q.side, scale, rise: 12.6 * scale }
+          c.dx += cs * q.side * 7.4 * scale
+          c.dz += sn * q.side * 7.4 * scale
+          combat.hazard(c, h, q.side, 0.061, true)
+          stats.playerToss++
+          stats.scorched++
+        }
+      } else if (c.rear) {
+        if (d < 6.4) {
           q.touched.add(key)
           combat.hazard(c, h, q.side, 0.058, true)
           stats.scorched++

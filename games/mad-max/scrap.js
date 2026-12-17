@@ -245,8 +245,7 @@ export function shearWheel(c, x, z, stats) {
   const wheel = c.wheels
     .filter((w) => w.m.visible && w.m.parent === c.root)
     .sort(
-      (a, b) =>
-        hypot(a.m.position.x - x, a.m.position.z - z) - hypot(b.m.position.x - x, b.m.position.z - z),
+      (a, b) => hypot(a.m.position.x - x, a.m.position.z - z) - hypot(b.m.position.x - x, b.m.position.z - z),
     )[0]
   if (!wheel || c.track || c.hubLoss >= 2) return
   const { m, r } = wheel
@@ -291,6 +290,11 @@ export function buckle(body, px, py, pz, force, breaks, stats) {
     a[i] += k * ((-0.301 * x) / body.W + 0.081 * fold)
     a[i + 1] += k * (0.185 * fold - 0.197 * dy + 0.035)
     a[i + 2] += k * ((-0.412 * z) / body.L + 0.114 * fold)
+    // Local scraped patches break through the silver bodywork to black paint.
+    if (c.id === 'razor' && a[i + 3] > 0.29 && k > 0.13 + 0.095 * fold) {
+      const back = clamp((k - 0.07) * 1.98)
+      for (let j = 3; j <= 5; j++) a[i + j] += (0.103 + 0.018 * (j - 3) - a[i + j]) * back
+    }
     a[i + 3] *= 1 - 0.221 * k
     a[i + 4] *= 1 - 0.308 * k
     a[i + 5] *= 1 - 0.377 * k
@@ -344,15 +348,7 @@ export function scatter(c, stats) {
     for (let end of [-1, 1]) {
       const x = side * c.W * 0.92,
         z = end * c.L * 0.73
-      buckle(
-        c,
-        c.x + x * cos(c.a) - z * sin(c.a),
-        c.y + 1.14,
-        c.z + x * sin(c.a) + z * cos(c.a),
-        1,
-        5,
-        stats,
-      )
+      buckle(c, c.x + x * cos(c.a) - z * sin(c.a), c.y + 1.14, c.z + x * sin(c.a) + z * cos(c.a), 1, 5, stats)
     }
   }
   for (const { m, r } of c.wheels) {

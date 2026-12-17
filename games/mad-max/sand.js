@@ -85,7 +85,10 @@ export function sand() {
     }
     if (active)
       for (const c of vehicles) {
-        if (c.dead) continue
+        if (c.dead || (c.owner || c).clearance > 0.14) {
+          history.delete(c)
+          continue
+        }
         let w = c.W * 0.784,
           k = c.L * 0.64
         for (const s of [-1, 1]) {

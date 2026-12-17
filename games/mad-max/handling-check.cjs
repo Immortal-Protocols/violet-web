@@ -59,7 +59,7 @@ async function check(engine) {
           }
           if (n % 8 === 0 && /board|jump|dodge|shake|spear/i.test(el('status').textContent))
             throw Error('Unexpected jump prompt')
-          if (!h.strike) continue
+          if (h.strike?.cause !== 'jumper') continue
           const { rear } = h.strike
           if (rear) trailer++
           if (Math.abs(md.state.wound.loss - 0.082 * tune.damage) > 1e-6)

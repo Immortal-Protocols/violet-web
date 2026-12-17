@@ -30,8 +30,8 @@ const iron = 0x493f3a
 function stem(b, z, h, s) {
   bar(b, [s * 0.741, h, z], [s * 0.938, h + 1.282, z + 0.621], 0.014, salt)
 }
-function double(b, f) {
-  const c = 0x52767e
+function double(b, f, royal) {
+  const c = royal ? 0x285560 : 0x52767e
   f.L = 3.556
   f.W = 1.629
   f.height = 4.27
@@ -86,6 +86,69 @@ function double(b, f) {
   grille(b, -3.476, 1.067, 1.612, 0.593, 17, salt)
   plow(b, 1.321, 3.539, 0.39, 1)
   f.seat = [0, 4.108, 0.611]
+  if (royal) {
+    f.mass = 2.94
+    f.W = 1.796
+    f.spike = 0.634
+    f.axes[1] = [1.884, 1.46, 1.077, 1.245]
+    // A high polished spine with two ranks of fluted cylinders sweeping back like fins.
+    for (const s of signs) {
+      bar(b, [s * 1.07, 2.23, -1.76], [s * 1.02, 3.77, 2.82], 0.101, brass, 8)
+      for (let j = 0; j < 6; j++) {
+        const z = -1.92 + j * 0.407,
+          y = 1.58 + j * 0.168
+        const point = (u) => [
+          s * (1.095 + u * (0.67 + 0.086 * sin(j))),
+          y + u * (1.17 + j * 0.074),
+          z + u * 0.484,
+        ]
+        bar(b, point(0), point(1), 0.154, j % 2 ? chrome : steel, 8, 9)
+        for (const u of [0.33, 0.81, 0.96])
+          bar(b, point(u), point(u + 0.046), 0.174, u === 0.81 ? brass : salt, 8, 9)
+        bar(b, point(1.004), point(1.018), 0.127, coal, 0, 9)
+      }
+      for (let j = 0; j < 6; j++) {
+        const z = 0.73 + j * 0.428,
+          y = 3.23 + j * 0.154
+        bar(b, [s * 0.99, y, z], [s * 1.15, y + 0.14, z + 0.08], 0.127, steel)
+        tip(
+          b,
+          [s * 1.15, y + 0.136, z + 0.08],
+          [s * (1.54 + 0.117 * sin(j)), y + 0.654 + 0.08 * j, z + 0.58],
+          0.128,
+          salt,
+        )
+      }
+      for (let j = 0; j < 4; j++) {
+        const x = s * (0.25 + j * 0.29)
+        tip(b, [x, 1.26, -3.26], [x * 1.28, 1.75 + 0.11 * j, -3.9], 0.12, chrome)
+      }
+      bar(b, [s * 0.57, 1.49, 2.65], [s * 0.64, 3.24, 3.15], 0.146, brass)
+      bar(b, [s * 0.57, 1.49, 2.65], [-s * 0.64, 3.24, 3.15], 0.073, chrome)
+      mast(b, s * 0.57, 3.73, 2.37, 1.21, 3.87, s, s > 0 ? coal : red, 0.32)
+    }
+    for (let i = 0; i < 3; i++) {
+      const y = 2.23 + i * 0.469
+      bar(b, [-0.829, y, 3.08], [0.829, y, 3.08], 0.19, steel, 8, 10)
+      for (let s of signs) bar(b, [s * 0.52, y, 3.08], [s * 0.61, y, 3.08], 0.208, salt)
+    }
+    for (const s of signs) {
+      // Swept banks above the tyres, so both rows read from behind.
+      for (let i = 0; i < 3; i++) {
+        const x = s * (1.23 + 0.26 * i),
+          z = 1.89 - 0.424 * i,
+          y = 3.99 + 0.33 * i
+        bar(b, [s * 1.01, 2.57, z - 0.46], [x, 3.21, z], 0.152, brass, 8, 9)
+        bar(b, [x, 3.21, z], [x, y, z + 0.294], 0.144, steel, 8, 10)
+        bar(b, [x, y - 0.12, z + 0.26], [x, y, z + 0.294], 0.167, chrome, 8, 9)
+        bar(b, [x, y, z + 0.294], [x, y + 0.044, z + 0.31], 0.125, coal)
+        tip(b, [x, 3.54, z + 0.13], [x + s * 0.2, 3.67, z + 0.8], 0.085, salt)
+      }
+    }
+    skull(b, 0, 2.86, 3.29, 0.386, 1)
+    skull(b, 0, 1.13, -3.625, 0.321)
+    motor(b, -1.93, 1.94, 0.826, 3, true)
+  }
 }
 const nickel = 0xa19683
 function rocker(b, f) {
@@ -193,7 +256,7 @@ function fastback(id, b, f) {
   const c = {
     peace: 0xb6955e,
     pursuit: 0x343336,
-    razor: 0xa69983,
+    razor: 0xbcc2c1,
     prince: 0xa04b27,
     bug: 0xbca883,
     fire4: 0x877e6a,
@@ -466,7 +529,7 @@ function beetle(b, f) {
   f.jetpair = true
 }
 export function small(id, b, f) {
-  if (id === 'giga') double(b, f)
+  if (id === 'giga' || id === 'royal') double(b, f, id === 'royal')
   else if (id === 'rock') rocker(b, f)
   else if (id === 'fdk') beetle(b, f)
   else if (['nux', 'big', 'elvis', 'pole', 'dodge', 'med', 'frank', 'bones'].includes(id)) rod(id, b, f)

@@ -325,3 +325,19 @@ export function signal() {
     voice.osc.stop(end + 0.01)
   }
 }
+
+// A little buckle clack followed by a rising gulp.
+export function reclaim(pan) {
+  if (!ac || stopped) return
+  const bus = stereo(pan)
+  for (let i = 0; i < 4; i++) {
+    const at = ac.currentTime + i * 0.073
+    const f = i === 0 ? 1730 : 143 + 38 * i
+    const v = generator(i === 0 ? 'noise' : 'triangle', f, 0.0001, 'bandpass', f, 1.4, bus)
+    v.gain.setValueAtTime(0.0001, at)
+    v.gain.exponentialRampToValueAtTime(0.23, at + 0.008)
+    v.gain.exponentialRampToValueAtTime(0.0001, at + 0.177)
+    if (i) v.f.exponentialRampToValueAtTime(f * 1.66, at + 0.09)
+    v.osc.stop(at + 0.19)
+  }
+}
