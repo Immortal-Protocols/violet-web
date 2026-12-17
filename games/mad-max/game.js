@@ -348,6 +348,7 @@ function reset(retry = false) {
   if (!retry) motorcade.open(hero)
   next = 2
   mode = 'intro'
+  showPause()
   $('help').disabled = false
   $('help').textContent = 'Play'
   $('sky').textContent = night ? 'Night run' : 'Day run'
@@ -390,6 +391,7 @@ function begin() {
   if (hero.rear) surface(hero.rear)
   audioStart(hero)
   mode = 'play'
+  showPause()
   age = t
   hero.dz = -speed
   hero.v = speed
@@ -416,6 +418,7 @@ function summary(title, hint) {
 function finish() {
   if (mode !== 'play') return
   mode = 'end'
+  showPause()
   dial.update(health(), time, wound, lastRepair)
   $('health').hidden = true
   clearTouch()
@@ -436,10 +439,78 @@ function conclude(dt) {
     audioStop()
   }
 }
+// Ink stamps share the sound control's warm white and broken pencil edges.
+const pauseButton = $('pause')
+const bars = [
+  ' .###@     .##@',
+  ' #####.    ####@',
+  ' @####.   .#####',
+  ' #####    .#####',
+  ' ##@##     #####',
+  ' #####     ###@#',
+  ' #####.    #####',
+  ' @####.    #####',
+  ' #####.    #####',
+  ' #####     ####@',
+  ' #####     #####',
+  ' ####@    .#####',
+  ' #####    .#####',
+  ' #####     ##@##',
+  ' #####     #####',
+  ' #####     ####@',
+  ' @####     ####@',
+  '  @##.     @##@',
+]
+const triangle = [
+  '  @#.',
+  '  ###@.',
+  '  #####@.',
+  '  ##@####.',
+  '  ########@.',
+  '  ##########@.',
+  '  ############@.',
+  '  #########@####.',
+  '  ###############@',
+  '  ###############.',
+  '  #############@',
+  '  ############.',
+  '  ##########@',
+  '  ########@.',
+  '  #######.',
+  '  #####@',
+  '  ###@',
+  '  @#.',
+]
+function showPause() {
+  pauseButton.hidden = mode !== 'play' && mode !== 'paused'
+  if (pauseButton.hidden) return
+  const paused = mode === 'paused'
+  pauseButton.title = paused ? 'Resume game' : 'Pause game'
+  pauseButton.setAttribute('aria-label', pauseButton.title)
+  const pen = pauseButton.firstElementChild.getContext('2d')
+  pen.clearRect(0, 0, 24, 24)
+  pen.fillStyle = '#fffdf4'
+  const stamp = paused ? triangle : bars
+  stamp.forEach((row, y) => {
+    for (let x = 0; x < row.length; x++) {
+      const mark = row[x]
+      if (mark === ' ') continue
+      pen.globalAlpha = mark === '.' ? 0.44 : mark === '@' ? 0.77 : 1
+      pen.fillRect(3 + x, 3 + y, 1, 1)
+    }
+  })
+}
+function togglePause() {
+  if (mode === 'play') pause()
+  else resume()
+}
+pauseButton.onmousedown = (event) => event.preventDefault()
+pauseButton.onclick = togglePause
 function pause() {
   if (mode !== 'play') return
   clearTouch()
   mode = 'paused'
+  showPause()
   $('health').hidden = true
   audioStop()
   $('hud').className = ''
@@ -450,6 +521,7 @@ function resume() {
   $('end').className = ''
   audioStart()
   mode = 'play'
+  showPause()
   $('hud').className = 'on'
   display()
   last = 0
@@ -627,7 +699,7 @@ addEventListener('keydown', (e) => {
     key = ['ArrowLeft', 'a', 'A'].includes(e.key) ? -1 : 1
     press(key)
   }
-  if (e.key === 'Escape' || e.key === 'p') mode === 'play' ? pause() : resume()
+  if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') togglePause()
   if ((e.key === 'Enter' || e.code === 'Space') && mode !== 'play') {
     e.preventDefault()
     press(0)

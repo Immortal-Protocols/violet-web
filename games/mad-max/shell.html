@@ -285,6 +285,22 @@
     }
     #violet-sound {position:absolute;left:max(3cqw,env(safe-area-inset-left),8px);top:max(2.5cqh,env(safe-area-inset-top))}
     html.desktop:not(.upright) #violet-sound {left:max(2vw,env(safe-area-inset-left),8px);top:max(8px,calc(1.5vh + 1px))}
+    #pause {
+      position:absolute;z-index:10;right:var(--turn-right);
+      top:max(2.5cqh,env(safe-area-inset-top));width:46px;height:44px;
+    }
+    #pause[hidden] {display:none}
+    #pause canvas {
+      display:block;width:24px;height:24px;margin:auto;pointer-events:none;
+      filter:drop-shadow(0 1px 1px #180e08ee) drop-shadow(0 0 2px #1a0d08bb);
+    }
+    #pause:focus-visible {outline:2px solid white;outline-offset:-2px;border-radius:8px}
+    @media (hover:hover) {#pause:hover canvas {scale:1.06}}
+    html.desktop:not(.upright) #pause {top:max(8px,calc(1.5vh + 1px))}
+    main:has(.madmax-turn) #pause {margin-top:46px}
+    @container (min-width: 480px) {
+      main:has(.madmax-turn) #pause {margin-top:0;right:calc(var(--turn-right) + 48px)}
+    }
     main #sky {left:calc(max(3cqw,env(safe-area-inset-left),8px) + 46px)}
     </style>
   </head>
@@ -320,6 +336,9 @@
       <p id="again"></p>
       <button type="button" id="garage">Change vehicle</button>
     </section>
+    <button type="button" id="pause" hidden aria-label="Pause game" aria-keyshortcuts="P">
+      <canvas width="24" height="24" aria-hidden="true"></canvas>
+    </button>
     </main>
     <script>
       /*ENGINE*/

@@ -28,7 +28,7 @@ Break clear with a drift and a boost, or outlast the pack. Two notes signal a fe
 - Look for a silver puff just before launch. Watch for a spear jumper on a pursuing truck. The leap and its sound are the warning. A drift or boost after takeoff can carry you clear. A hit makes the suspension compress and rebound on the struck side. On a long rig, the motion travels across the hitch. A direct hit costs about 6% of the strongest hull or 11% of the lightest.
 - Watch the base of the fire whirl in the storm. It descends from the cloud bank, crosses the dunes and pulls the convoy sideways. Lighter vehicles caught inside tumble through the air and break apart on landing. In the sandstone pass, look for dust above the ledges. The rockfalls alternate sides and loose stones bounce across the gap.
 - The roof rider responds automatically. Pursuit intensity rises with distance. New pursuers enter from behind during each chase. In Day Run, the storm, night and dawn repeat.
-- Use P to pause, resume or switch vehicles. Switching vehicles starts a fresh run. Leaving the tab pauses play. After a wreck, distance freezes immediately. Tap either side to retry once the results appear, or choose **Change vehicle**.
+- Tap the pause icon at the top right or press P. Tap the play icon or the game to resume. Switching vehicles starts a fresh run. Leaving the tab pauses play. After a wreck, distance freezes immediately. Tap either side to retry once the results appear, or choose **Change vehicle**.
 
 Launch a specific vehicle with `?vehicle=doof` or `?vehicle=peace&night=1`. The names and URL keys are listed in `fleet.js`.
 
