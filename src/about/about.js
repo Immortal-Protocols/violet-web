@@ -17,7 +17,7 @@ for (const handle of section.querySelectorAll('.team-handle')) {
 // Each drawing includes the lid and pupil. Hold the closed pose across
 // two different pen strokes, then ease back through a wider open eye.
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
-const timing = [0, 38, 76, 134, 184, 232, 286]
+const timing = [0, 18, 36, 58, 78, 108, 140]
 for (const link of section.querySelectorAll('.teammate')) {
   const open = link.querySelector('.eyes')
   const source = open.getAttribute('href').split('#')[0]
