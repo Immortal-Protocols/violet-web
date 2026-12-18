@@ -14,29 +14,23 @@ for (const handle of section.querySelectorAll('.team-handle')) {
   handle.insertAdjacentHTML('beforeend', underline)
 }
 
-// Each drawing includes the lid and pupil. Hold the closed pose across
-// two different pen strokes, then ease back through a wider open eye.
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
-const timing = [0, 18, 36, 58, 78, 108, 140]
 for (const link of section.querySelectorAll('.teammate')) {
   const open = link.querySelector('.eyes')
-  const source = open.getAttribute('href').split('#')[0]
-  const frames = timing.slice(1).map((_, i) => {
-    const frame = open.cloneNode(false)
-    frame.setAttribute('href', source + '#blink-' + (i + 1))
-    frame.setAttribute('opacity', '0')
-    open.parentNode.append(frame)
-    return frame
-  })
+  const closed = open.cloneNode(false)
+  closed.setAttribute('href', open.getAttribute('href') + '-closed')
+  closed.setAttribute('visibility', 'hidden')
+  open.after(closed)
+
+  // Swap the entire eye drawing in one paint, with no in-between poses.
   function blink() {
-    if (reducedMotion.matches || open.getAnimations().length) return
-    const duration = timing.at(-1)
-    open.animate([{ opacity: 0 }, { opacity: 0 }], duration)
-    frames.forEach((frame, i) => {
-      frame.animate([{ opacity: 1 }, { opacity: 1 }], {
-        delay: timing[i], duration: timing[i + 1] - timing[i]
-      })
-    })
+    if (reducedMotion.matches || open.hasAttribute('visibility')) return
+    open.setAttribute('visibility', 'hidden')
+    closed.removeAttribute('visibility')
+    setTimeout(() => {
+      closed.setAttribute('visibility', 'hidden')
+      open.removeAttribute('visibility')
+    }, 100)
   }
   link.addEventListener('pointerenter', blink)
   link.addEventListener('focus', () => {

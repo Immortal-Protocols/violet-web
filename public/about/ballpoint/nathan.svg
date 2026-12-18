@@ -1,12 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1600" viewBox="0 0 160 160" fill="none" color="#fffdf4" stroke-linecap="round" stroke-linejoin="round">
 <title>Nathan — Ballpoint</title>
 <defs><filter id="grain2" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".32" numOctaves="3" result="grain" seed="17"></feTurbulence><feDisplacementMap in="SourceGraphic" in2="grain" scale="2.15" xChannelSelector="R" yChannelSelector="G"></feDisplacementMap></filter>
-<path id="blink-1" stroke="currentColor" stroke-width="2.12" d="M55 56L68 56M61 56Q61 62 64 61L64 56M85 54L99 53M92 53L92 59L94 56"/>
-<path id="blink-2" stroke="currentColor" stroke-width="2.12" d="M55 58Q62 60 68 57M61 59L63 61L64 59M86 56L93 57L99 55M92 57L93 59L94 57"/>
-<path id="blink-3" stroke="currentColor" stroke-width="2.12" d="M55 59L61 61Q66 61 69 58L64 61L59 61M85 57Q92 61 99 56L94 59L90 59"/>
-<path id="blink-4" stroke="currentColor" stroke-width="2.12" d="M56 59Q62 63 68 58L63 61M86 57L92 59L99 56M90 59L95 58"/>
-<path id="blink-5" stroke="currentColor" stroke-width="2.12" d="M55 57L62 58L68 56M61 58L63 61L64 58M85 55Q93 56 99 54M92 55L92 59L94 56"/>
-<path id="blink-6" stroke="currentColor" stroke-width="2.12" d="M55 54Q61 52 68 53M61 54Q61 62 64 61L64 54M85 51L99 50M92 51L92 59L94 55"/>
+<path id="eyes-closed" stroke="currentColor" stroke-width="2.12" d="M55 59L61 61Q66 61 69 58L64 61L59 61M85 57Q92 61 99 56L94 59L90 59"/>
 </defs>
 <g stroke="none" filter="url(#grain2)">
 <g id="face">

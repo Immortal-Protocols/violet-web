@@ -1,12 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1600" viewBox="0 0 160 160" fill="none" color="#fffdf4" stroke-linecap="round" stroke-linejoin="round">
 <title>Leander — Ballpoint</title>
 <defs><filter id="grain2" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".32" numOctaves="3" result="grain" seed="17"></feTurbulence><feDisplacementMap in="SourceGraphic" in2="grain" scale="2.15" xChannelSelector="R" yChannelSelector="G"></feDisplacementMap></filter>
-<path id="blink-1" stroke="currentColor" stroke-width="2.12" d="M60 64L74 64M66 65Q67 74 69 71L69 64M89 62L102 63M97 63L97 70L99 65"/>
-<path id="blink-2" stroke="currentColor" stroke-width="2.12" d="M61 67Q68 69 74 67M66 68L68 71L69 68M90 66Q95 68 102 67M96 67L97 70L99 67"/>
-<path id="blink-3" stroke="currentColor" stroke-width="2.12" d="M60 69Q67 74 74 69L69 71L64 71M90 68L95 70L102 68M93 69Q96 71 101 69"/>
-<path id="blink-4" stroke="currentColor" stroke-width="2.12" d="M61 69L66 71L73 70M64 71L70 72M89 68Q96 72 102 68L98 70"/>
-<path id="blink-5" stroke="currentColor" stroke-width="2.12" d="M60 66L68 67L73 66M66 67L67 71L69 67M90 65Q95 66 102 65M97 66L97 70L99 66"/>
-<path id="blink-6" stroke="currentColor" stroke-width="2.12" d="M60 61Q66 60 74 61M66 62Q66 76 69 70L69 62M89 59L102 60M97 61L97 70L99 64"/>
+<path id="eyes-closed" stroke="currentColor" stroke-width="2.12" d="M60 69Q67 74 74 69L69 71L64 71M90 68L95 70L102 68M93 69Q96 71 101 69"/>
 </defs>
 <g stroke="none" filter="url(#grain2)">
 <g id="face">

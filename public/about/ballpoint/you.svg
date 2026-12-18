@@ -1,12 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1600" viewBox="0 0 160 160" fill="none" color="#fffdf4" stroke-linecap="round" stroke-linejoin="round">
 <title>You — Ballpoint</title>
 <defs><filter id="grain2" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".32" numOctaves="3" result="grain" seed="17"></feTurbulence><feDisplacementMap in="SourceGraphic" in2="grain" scale="2.15" xChannelSelector="R" yChannelSelector="G"></feDisplacementMap></filter>
-<path id="blink-1" stroke="currentColor" stroke-width="2.7" d="M51 67L63 67M57 68Q56 77 59 74L59 67M88 64L100 64M94 65L95 71L96 64"/>
-<path id="blink-2" stroke="currentColor" stroke-width="2.7" d="M51 71Q57 73 63 70M57 72L59 74L59 71M88 68L95 69L100 67M94 69L95 71L96 69"/>
-<path id="blink-3" stroke="currentColor" stroke-width="2.7" d="M50 72Q56 78 64 72L59 75L55 75M87 69Q94 75 101 68L96 72L91 71"/>
-<path id="blink-4" stroke="currentColor" stroke-width="2.7" d="M51 73L57 75L63 72M54 74L59 76M88 69L94 72L100 69M92 72L97 71"/>
-<path id="blink-5" stroke="currentColor" stroke-width="2.7" d="M51 69L57 70L63 68M57 70Q57 77 59 74L59 70M88 66L95 67L100 65M94 67L95 71L96 66"/>
-<path id="blink-6" stroke="currentColor" stroke-width="2.7" d="M51 64Q57 62 62 63M57 64Q56 77 59 74L59 64M88 61L99 60M94 61L95 71L96 61"/>
+<path id="eyes-closed" stroke="currentColor" stroke-width="2.7" d="M50 72Q56 78 64 72L59 75L55 75M87 69Q94 75 101 68L96 72L91 71"/>
 </defs>
 <g stroke="none" filter="url(#grain2)">
 <g id="face">
