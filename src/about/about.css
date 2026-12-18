@@ -79,14 +79,6 @@
 #about .team-portrait { stroke:none; }
 #about .team-handle .team-pen { min-width:0; transform:rotate(-1deg); }
 #about .team-handle .team-pen svg { stroke-width:2.3; }
-@media (prefers-reduced-motion:no-preference) {
-  #about .eyes { transform-box:fill-box; transform-origin:50% 0; }
-  #about .teammate:is(:hover,:focus-visible) .eyes { animation:violet-blink 240ms ease-in-out; }
-}
-@keyframes violet-blink {
-  0%, 100% { transform:scaleY(1); opacity:1; }
-  38%, 52% { transform:scaleY(.04); opacity:0; }
-}
 #about .teammate:focus-visible { outline:none; }
 #about .teammate:focus-visible .team-handle {
   outline:2px solid currentColor;

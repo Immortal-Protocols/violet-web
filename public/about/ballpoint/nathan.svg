@@ -1,11 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1600" viewBox="0 0 160 160" fill="none" color="#fffdf4" stroke-linecap="round" stroke-linejoin="round">
 <title>Nathan — Ballpoint</title>
-<defs><filter id="grain2" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".32" numOctaves="3" result="grain" seed="17"></feTurbulence><feDisplacementMap in="SourceGraphic" in2="grain" scale="2.15" xChannelSelector="R" yChannelSelector="G"></feDisplacementMap></filter></defs>
+<defs><filter id="grain2" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".32" numOctaves="3" result="grain" seed="17"></feTurbulence><feDisplacementMap in="SourceGraphic" in2="grain" scale="2.15" xChannelSelector="R" yChannelSelector="G"></feDisplacementMap></filter>
+<path id="blink-1" stroke="currentColor" stroke-width="2.12" d="M55 56L68 56M61 56Q61 62 64 61L64 56M85 54L99 53M92 53L92 59L94 56"/>
+<path id="blink-2" stroke="currentColor" stroke-width="2.12" d="M55 58Q62 60 68 57M61 59L63 61L64 59M86 56L93 57L99 55M92 57L93 59L94 57"/>
+<path id="blink-3" stroke="currentColor" stroke-width="2.12" d="M55 59L61 61Q66 61 69 58L64 61L59 61M85 57Q92 61 99 56L94 59L90 59"/>
+<path id="blink-4" stroke="currentColor" stroke-width="2.12" d="M56 59Q62 63 68 58L63 61M86 57L92 59L99 56M90 59L95 58"/>
+<path id="blink-5" stroke="currentColor" stroke-width="2.12" d="M55 57L62 58L68 56M61 58L63 61L64 58M85 55Q93 56 99 54M92 55L92 59L94 56"/>
+<path id="blink-6" stroke="currentColor" stroke-width="2.12" d="M55 54Q61 52 68 53M61 54Q61 62 64 61L64 54M85 51L99 50M92 51L92 59L94 55"/>
+</defs>
 <g stroke="none" filter="url(#grain2)">
 <g id="face">
-<path stroke="currentColor" opacity="1" stroke-width="2.12" d="M15 138Q32 124 50 118L60 111L62 90M96 89L98 108L120 118L145 129M58 110L49 132L62 125L77 138M99 108L114 127L98 121L86 138M54 118L63 125M139 148L139 128Q141 119 123 127M43 57Q40 28 53 24L92 20L106 28L111 54M46 59Q32 48 40 68L48 72L58 88L71 96L90 96L106 78L111 66Q119 63 116 52L111 55M46 69Q60 102 89 95M55 55L68 54M85 52L99 51M75 56L75 68L78 68M63 75Q79 89 96 72Q81 76 63 75M62 71L59 76"/>
+<path stroke="currentColor" opacity="1" stroke-width="2.12" d="M15 138Q32 124 50 118L60 111L62 90M96 89L98 108L120 118L145 129M58 110L49 132L62 125L77 138M99 108L114 127L98 121L86 138M54 118L63 125M139 148L139 128Q141 119 123 127M43 57Q40 28 53 24L92 20L106 28L111 54M46 59Q32 48 40 68L48 72L58 88L71 96L90 96L106 78L111 66Q119 63 116 52L111 55M46 69Q60 102 89 95M75 56L75 68L78 68M63 75Q79 89 96 72Q81 76 63 75M62 71L59 76"/>
 <path stroke="currentColor" opacity="1" stroke-width="3" d="M46 58L44 38L47 51L51 29L51 42L58 29L55 42L71 26L60 41L80 24L71 38L90 23L82 34L94 25L94 33L100 27L102 42L104 32L108 56"/>
 </g>
-<path id="eyes" stroke="currentColor" stroke-width="2.12" d="M61 55Q61 62 64 61L64 55M92 52L92 59L94 56"/>
+<path id="eyes" stroke="currentColor" stroke-width="2.12" d="M55 55L68 54M85 52L99 51M61 55Q61 62 64 61L64 55M92 52L92 59L94 56"/>
 </g>
 </svg>

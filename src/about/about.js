@@ -10,3 +10,33 @@ for (const name of section.querySelectorAll('.team-pen')) letter(name)
 for (const handle of section.querySelectorAll('.team-handle')) {
   handle.insertAdjacentHTML('afterbegin', github)
 }
+
+// Each drawing includes the lid and pupil. Hold the closed pose across
+// two different pen strokes, then ease back through a wider open eye.
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
+const timing = [0, 38, 76, 134, 184, 232, 286]
+for (const link of section.querySelectorAll('.teammate')) {
+  const open = link.querySelector('.eyes')
+  const source = open.getAttribute('href').split('#')[0]
+  const frames = timing.slice(1).map((_, i) => {
+    const frame = open.cloneNode(false)
+    frame.setAttribute('href', source + '#blink-' + (i + 1))
+    frame.setAttribute('opacity', '0')
+    open.parentNode.append(frame)
+    return frame
+  })
+  function blink() {
+    if (reducedMotion.matches || open.getAnimations().length) return
+    const duration = timing.at(-1)
+    open.animate([{ opacity: 0 }, { opacity: 0 }], duration)
+    frames.forEach((frame, i) => {
+      frame.animate([{ opacity: 1 }, { opacity: 1 }], {
+        delay: timing[i], duration: timing[i + 1] - timing[i]
+      })
+    })
+  }
+  link.addEventListener('pointerenter', blink)
+  link.addEventListener('focus', () => {
+    if (link.matches(':focus-visible')) blink()
+  })
+}
