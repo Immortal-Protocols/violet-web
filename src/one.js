@@ -724,7 +724,10 @@ addEventListener('wheel', (e) => { const sh = document.querySelector('#look-shee
 // A gesture ends after 110 ms without the wheel, on a change of direction, or with a new push 240 ms after the last stage was taken. "missions": only
 // from the opening through the missions, as on the team's page; then the page scrolls as before. "free": the browser's own scroll
 { let acc = 0, lastT = -Infinity, lastD = 0, fired = -Infinity, lastJump = -Infinity; const askI = CH.findIndex((c) => c.id === 'ask');
-  addEventListener('wheel', (e) => { const mode = lay.wheel || 'stage'; if (mode === 'free' || way !== 'box' || innerWidth < 821 || e.defaultPrevented || !e.cancelable || e.ctrlKey || e.shiftKey || Math.abs(e.deltaY) <= Math.abs(e.deltaX) * 0.8 || (e.target instanceof Element && e.target.closest('.one-set, .look, dialog'))) return;
+  addEventListener('wheel', (e) => {
+    // Let the browser scroll back from the team to the last phone chapter.
+    if (scrollY > secTops[secs.length - 1] + 1) return;
+    const mode = lay.wheel || 'stage'; if (mode === 'free' || way !== 'box' || innerWidth < 821 || e.defaultPrevented || !e.cancelable || e.ctrlKey || e.shiftKey || Math.abs(e.deltaY) <= Math.abs(e.deltaX) * 0.8 || (e.target instanceof Element && e.target.closest('.one-set, .look, dialog'))) return;
     const d = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1), sg = Math.sign(d), now = performance.now(), gap = now - lastT > 110, flip = sg !== Math.sign(lastD) && Math.abs(d) >= 4, again = now - fired > 240 && Math.abs(lastD) <= 3 && Math.abs(d) >= 7;
     if (gap || flip || again) { fired = -Infinity; acc = 0; } lastT = now; lastD = d;
     const lastI = mode === 'missions' && askI > 0 ? askI : secs.length - 1; let near = 0, best = Infinity; for (let k = 0; k <= lastI; k++) { const t = Math.abs(secs[k].getBoundingClientRect().top); if (t < best) { best = t; near = k; } }
@@ -915,10 +918,10 @@ addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') { ptX = 
 
 // Ensure hash deep links (#ch-*) land accurately once chapters are measured
 measureSecs();
-if (location.hash && /^#ch-/.test(location.hash)) {
+if (location.hash === '#about' || /^#ch-/.test(location.hash)) {
   const target = document.getElementById(location.hash.slice(1));
   if (target) {
-    const targetTop = target.offsetTop;
+    const targetTop = target.getBoundingClientRect().top + scrollY;
     if (Math.abs(scrollY - targetTop) > 4) window.scrollTo({ top: targetTop, behavior: 'instant' });
     const hs = document.querySelector('.hero-start'); if (hs) hs.remove();
   }

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1600" viewBox="0 0 160 160" fill="none" color="#fffdf4" stroke-linecap="round" stroke-linejoin="round">
+<title>You — Ballpoint</title>
+<defs><filter id="grain2" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".32" numOctaves="3" result="grain" seed="17"></feTurbulence><feDisplacementMap in="SourceGraphic" in2="grain" scale="2.15" xChannelSelector="R" yChannelSelector="G"></feDisplacementMap></filter></defs>
+<g stroke="none" filter="url(#grain2)">
+<g id="face">
+<path stroke="currentColor" opacity="1" stroke-width="2.7" d="M59 31Q74 25 93 32L112 52Q131 86 109 110L92 124Q66 138 45 115L32 95Q25 73 37 53Q43 42 62 31M60 32L76 27M51 65L62 64M88 62L99 61M65 97Q77 102 89 94"/>
+</g>
+<path id="eyes" stroke="currentColor" stroke-width="2.7" d="M57 66Q56 77 59 74L59 65M94 63L95 71L96 63"/>
+</g>
+</svg>

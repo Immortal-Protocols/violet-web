@@ -268,7 +268,15 @@ function stage() {
 ground(); lookPanel();
 const phone = stage(); window.violet = { phone };
 const views = scenes(onLook);
-mountSections({ views, phone }).then(sectionSettings); mountV2(document.getElementById('v2')); mountV3(document.getElementById('v3')); mountV4(document.getElementById('v2'));
+const openTeam = location.hash === '#about';
+mountSections({ views, phone }).then(sectionSettings).then(async () => {
+  if (!openTeam) return;
+  // Section controls move into the settings menu after the modules mount.
+  await new Promise(requestAnimationFrame);
+  await document.fonts.ready;
+  if (location.hash === '#about') document.getElementById('about')?.scrollIntoView({ behavior: 'instant' });
+});
+mountV2(document.getElementById('v2')); mountV3(document.getElementById('v3')); mountV4(document.getElementById('v2'));
 // the bar: clear over the opening, on a little of the ground's colour over everything after it, and in the tones of the part under it
 { const bar = $('.bar'), tone = $('.tone'), st = $('#hero'), ag = $('#agent'); let was = ''; const set = () => { const r = tone ? tone.getBoundingClientRect() : { top: 9e9, bottom: 9e9 }, sb = ag && ag.dataset.ground === 'sky' ? ag.getBoundingClientRect().bottom : st.getBoundingClientRect().bottom,   /* (the sky goes on behind the agent's section: the bar stays as it is over the opening until that section has passed) */
   k = `${sb < 60 ? 1 : 0}${r.top < 30 && r.bottom > 30 ? 'grey' : sb >= 60 ? `hero-${st.dataset.v || 'a'}` : ''}`; if (k === was) return; was = k; bar.classList.toggle('over', k[0] === '1'); bar.dataset.tone = k.slice(1); }; addEventListener('scroll', set, { passive: true }); set(); }

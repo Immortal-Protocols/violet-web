@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1600" viewBox="0 0 160 160" fill="none" color="#fffdf4" stroke-linecap="round" stroke-linejoin="round">
+<title>Farb — Ballpoint</title>
+<defs><filter id="grain2" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".32" numOctaves="3" result="grain" seed="17"></feTurbulence><feDisplacementMap in="SourceGraphic" in2="grain" scale="2.15" xChannelSelector="R" yChannelSelector="G"></feDisplacementMap></filter></defs>
+<g stroke="none" filter="url(#grain2)">
+<g id="face">
+<path stroke="currentColor" opacity="1" stroke-width="2.1" d="M12 143Q14 126 38 125L67 114L72 92M98 83L100 111L141 128M104 113Q121 110 139 130M53 119Q67 130 96 116M44 64Q33 46 47 27Q54 18 89 15Q121 21 115 54Q128 57 114 70L107 72M110 66L105 78L90 94L68 96Q52 92 44 76L43 65M43 75L55 88L69 95M54 56L53 67M53 78L71 76M41 53L51 52M67 50L83 48"/>
+<path stroke="currentColor" opacity="1" stroke-width="2.9" d="M41 50L40 35L44 45L50 28L49 40L57 26L56 37L67 21L59 36L78 17L72 30L88 17L82 26L98 19L96 30L103 23L103 39L110 28L107 51L112 36L111 54M43 68L49 77L51 73L55 75L58 71L62 73L69 70L74 73L79 70L86 73L100 57L94 74L103 60L98 78L107 64L87 91L90 81L81 94L80 85L77 94L73 86L68 94L64 85L62 91L55 83L56 89L48 80"/>
+</g>
+<path id="eyes" stroke="currentColor" stroke-width="2.1" d="M47 53Q43 62 48 60L48 54M75 50L74 57L76 57L77 50"/>
+</g>
+</svg>
