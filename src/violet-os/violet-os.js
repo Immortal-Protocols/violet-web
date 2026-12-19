@@ -1,4 +1,5 @@
 import './violet-os.css'
+import { finishes } from './finishes.js'
 import { letter } from '../about/lettering.js'
 
 // The crown, shoulders and base share eight pen curves, so the contour
@@ -202,37 +203,7 @@ const timer = `
         <path d="M43 135Q159 132 309 136Q317 136 316 145Q315 155 308 155Q182 151 44 154C34 154 33 136 43 135Z"/>
         <path class="os-fill" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" stroke-width="3.6" d="${hatching}"/>
       </g>
-      <g class="os-finish" opacity="0">
-        <g class="os-jump" stroke-width="4.4">
-          <path class="os-left-arm" d="M42 87Q20 84 14 64M14 64L9 62M15 65L16 59"/>
-          <path class="os-right-arm" d="M109 81Q122 75 124 59M124 59L120 55M124 59L128 55"/>
-          <path class="os-left-leg" d="M59 116L55 142L45 142"/>
-          <path class="os-right-leg" d="M89 116L95 143L105 142"/>
-          <path d="M38 30Q57 28 87 29L110 50Q108 84 111 116Q78 115 39 118Q41 80 38 30Z"/>
-          <path d="M87 30L88 51L108 50"/>
-          <path stroke-width="3.7" d="M50 45L57 52L72 36"/>
-          <path stroke-width="6.5" d="M60 72L60 76"/>
-          <path class="os-wink" stroke-width="6.5" d="M89 71L89 75"/>
-          <path d="M61 90Q75 105 90 88"/>
-        </g>
-        <g class="os-cheer" stroke-width="3.8">
-          <path d="M17 44L4 36M29 29L22 15M52 14L51 3"/>
-          <path d="M114 12Q114 24 103 25Q115 25 116 36Q117 25 128 23Q116 23 114 12Z"/>
-          <path d="M317 18L313 6M330 16L337 2M344 23L357 16"/>
-        </g>
-        <g class="os-built" stroke-width="5.6" filter="url(#os-rough)">
-          <path d="M150 39Q147 69 144 108"/>
-          <path d="M143 39C206 18 205 66 153 71C207 60 199 114 144 108"/>
-          <path d="M205 66C189 129 227 112 239 65Q233 92 236 108"/>
-          <path d="M257 68L252 107"/>
-          <path stroke-width="7" d="M259 49L261 46"/>
-          <path d="M280 38Q271 98 275 109"/>
-          <path d="M305 48Q289 118 314 103"/>
-          <path d="M290 69L319 66"/>
-          <path d="M339 35Q335 55 330 85"/>
-          <path stroke-width="8" d="M329 104L328 107"/>
-        </g>
-      </g>
+      <g class="os-finish" opacity="0"></g>
     </g>
   </svg>`
 const section = document.createElement("section")
@@ -278,7 +249,7 @@ section.innerHTML = `
             </g>
             <path class="os-beak" fill="#354041" d="M57 57Q73 44 90 56Q73 74 57 57Z"/>
             <path d="M40 98L46 82M111 85L117 99"/>
-            <path class="os-feet" fill="#354041" d="M28 109L34 100L42 102Q46 90 54 104L62 117Q64 126 54 125L28 119Q21 116 28 109ZM94 107Q104 90 111 102L121 102L124 111Q132 118 122 120L99 125Q83 128 94 107Z"/>
+            <g class="os-feet"><path transform="translate(76 105) scale(.89 .94) translate(-76 -110)" fill="#354041" d="M28 109L34 100L42 102Q46 90 54 104L62 117Q64 126 54 125L28 119Q21 116 28 109ZM94 107Q104 90 111 102L121 102L124 111Q132 118 122 120L99 125Q83 128 94 107Z"/></g>
           </g>
           <path class="os-leaf os-solid" visibility="hidden" d="M76 45C74 33 84 21 98 19C99 32 89 45 76 45Z"/>
         </g>
@@ -311,7 +282,7 @@ section.innerHTML = `
       <p>Violet OS is 18&nbsp;MB. Google’s <a href="https://developer.android.com/topic/generic-system-image/releases#:~:text=BP2A.250605.031.A3" target="_blank" rel="noopener" title="Android 16 ARM64 · BP2A.250605.031.A3">Android 16 ARM64 image</a> is a 916&nbsp;MB download.</p>
     </article>
     <article>
-      <div class="os-figure os-clock" role="img" aria-label="A ${duration/1000}-second countdown illustrating compile time, followed by a smiling page and the word Built">${timer}</div>
+      <div class="os-figure os-clock" role="img" aria-label="An illustrated compile timer">${timer}</div>
       <h3>Compiles in seconds</h3>
       <p>Rebuild the whole OS and test your changes in the Violet emulator.</p>
     </article>
@@ -327,10 +298,11 @@ function ease(t, a, b) {
 }
 
 // A clock for each drawing. Sleep between gestures and when out of view.
-function playDrawing(node, length, draw, still=0) {
+function playDrawing(node, length, draw, still=0, canPlay=()=>!reduce.matches) {
   let frame, wake, start, visible = false
   function play(now) {
-    const elapsed = (now-start) % length
+    // The first frame timestamp can precede an observer-triggered reset.
+    const elapsed = Math.max(0,now-start) % length
     const delay = draw(elapsed)
     if (delay > 0) wake = setTimeout(() => { frame=requestAnimationFrame(play) }, delay)
     else frame = requestAnimationFrame(play)
@@ -338,8 +310,8 @@ function playDrawing(node, length, draw, still=0) {
   function reset() {
     cancelAnimationFrame(frame)
     clearTimeout(wake)
-    if (!visible || document.hidden || reduce.matches) {
-      draw(reduce.matches ? still : 0)
+    if (!visible || document.hidden || !canPlay()) {
+      draw(canPlay() ? 0 : still)
       return
     }
     start = performance.now()
@@ -379,6 +351,8 @@ function showPart(node,amount) {
 
 // A crouch, a short hop, then a landing. Change the contour near the
 // apex. Give the antennae, feet and leaf time to settle after the body.
+// Leave a chalk-width of clearance inside the rings.
+const fit=.925
 const dwell=3000
 function drawMark(ms) {
   const from=Math.floor(ms/dwell), to=(from+1)%3
@@ -392,8 +366,8 @@ function drawMark(ms) {
   const spring=Math.sin(tail*Math.PI*4)*(1-tail)**2
   const blink=ease(t,868,924)-ease(t,946,1028)
   const tilt=angle[from]*(1-change)+angle[to]*change
-  const width=1+.04*pull-.055*lift+.06*land-.024*spring
-  const height=1-.12*pull+.047*lift-.135*land+.047*spring
+  const width=fit*(1+.04*pull-.055*lift+.06*land-.024*spring)
+  const height=fit*(1-.12*pull+.047*lift-.135*land+.047*spring)
   const y=4*pull-6*lift+5*land-2*spring
   pose.setAttribute('transform','translate(76 '+(75+y)+') rotate('+(tilt-7*pull+8*lift-5*land+3*spring)+') scale('+width+' '+height+') translate(-76 -75)')
   const body=outline(from,to,change)
@@ -445,7 +419,76 @@ function drawMark(ms) {
   return 0
 }
 
-// Use the resting frames as letters. Both symbols stay with their names.
+// The character stays behind the slash. Only the tips of its hands cross
+// the front, at points on the same quadratic used to cut the silhouette.
+function bindStruggle(symbol,cut,kind) {
+  const find=name=>symbol.querySelector('.os-'+name)
+  const body=find('pose'), rail=find('bar'), gap=cut.querySelector('.os-bar')
+  const robot=kind===0
+  const eyes=symbol.querySelector(robot?'.os-eyes':'.os-tux .os-eyes')
+  const arms=symbol.querySelectorAll('.os-arm')
+  const antenna=find('aerial'), pupils=find('gaze'), feet=find('feet')
+  const grips=(robot?[.19,.815]:[.23]).map(u=>{
+    const paw=document.createElementNS(symbol.namespaceURI,'path')
+    paw.setAttribute('d',robot?'M-7 1C-8 -9 6 -10 7 -1L7 3C6 9 -6 10 -7 4Z':'M-10 0Q-3 -11 6 -6Q11 -2 6 5Q0 10 -10 0Z')
+    paw.setAttribute('stroke',robot?'#354041':'currentColor')
+    paw.setAttribute('fill',robot?'currentColor':'#354041')
+    paw.setAttribute('stroke-width',robot?'3.6':'3')
+    paw.setAttribute('visibility','hidden')
+    symbol.append(paw)
+    return {paw,u}
+  })
+  return t=>{
+    // Android braces twice. The penguin glances down, leans and paddles.
+    const effort=robot?t:t-95
+    const beat=(a,b,c)=>ease(effort,a,b)-ease(effort,b,c)
+    const reach=ease(effort,180,485)-ease(effort,1080,1340)
+    const wind=beat(125,320,520)
+    const push=robot?beat(420,685,913)+.78*beat(845,1025,1190)
+                    :beat(415,816,1140)
+    const release=robot?1125:1060
+    const rebound=beat(release,release+133,release+305)-.32*beat(release+298,release+385,release+535)
+    const force=push-.34*rebound
+    const x=78+13*force,y=80+19*force
+    const curve='M24 117Q'+x+' '+y+' 130 37'
+    rail.setAttribute('d',curve)
+    gap.setAttribute('d',curve)
+    grips.forEach(({paw,u},i)=>{
+      const size=ease(effort,353+i*52,482+i*52)-ease(effort,release-74+i*32,release+58+i*32)
+      paw.setAttribute('visibility',size>0?'visible':'hidden')
+      if (!size) return
+      const v=1-u
+      const px=24*v*v+2*x*v*u+130*u*u
+      const py=117*v*v+2*y*v*u+37*u*u
+      paw.setAttribute('transform','translate('+px+' '+py+') rotate(-34) scale('+size+')')
+    })
+
+    const close=robot?644:790
+    const blink=ease(effort,close,close+58)-ease(effort,close+98,close+168)
+    const lean=robot?8*wind-6*push+5*rebound: -10*wind+10*push-7*rebound
+    const dx=-3*wind+4*push-3*rebound
+    const dy=-4*wind+7*push-5*rebound
+    const squeeze=.06*push+.04*wind-.045*rebound
+    body.setAttribute('transform','translate('+(76+dx)+' '+(75+dy)+') rotate('+(angle[kind]+lean)+') scale('+(fit*(1-.042*push))+' '+(fit*(1-squeeze))+') translate(-76 -75)')
+    at(eyes,76,robot?49:45,1,1-.91*blink)
+    if (robot) {
+      // The antennae trail the head after the bar springs back.
+      const flick=beat(1160,1280,1415)-.5*beat(1415,1500,1630)
+      at(antenna,76,39,1+.22*push-.16*flick,1-.17*push-.27*flick,8*flick-7*wind)
+      at(arms[0],28,74,1,1-.14*reach,-21*reach)
+      arms[1].setAttribute('transform','translate('+(-5*reach)+' '+(-17*reach)+') rotate('+(-13*reach)+' 124 73)')
+    } else {
+      const look=ease(t,80,260)-ease(t,1140,1350)
+      pupils.setAttribute('transform','translate('+(-3*look)+' '+(1.6*look)+')')
+      const paddle=beat(432,611,785)-beat(701,846,1050)+.6*beat(981,1124,1290)
+      at(feet,76,110,1-.08*push,1-.14*push,-lean+12*paddle)
+    }
+    return t>=1800 ? 2100-t : 0
+  }
+}
+
+
+// Each letter has its own mask so its neighbor stays still.
 function stackedHeading() {
   const title=section.querySelector('.os-title')
   title.classList.add('os-stacked')
@@ -476,6 +519,8 @@ function stackedHeading() {
         M389 38Q404 56 429 82M435 34Q413 57 381 82`
     }
   ]
+  const gestures=[]
+  const defs=mark.querySelector('defs')
   for (const [i,line] of lines.entries()) {
     drawMark(i*dwell)
     const row=document.createElementNS(svg.namespaceURI,'g')
@@ -484,80 +529,89 @@ function stackedHeading() {
     const symbol=mark.querySelector('g[filter]').cloneNode(true)
     symbol.setAttribute('transform','translate(72 16) scale(.485)')
     symbol.querySelectorAll('[visibility="hidden"], .os-pop, .os-chomp').forEach(el=>el.remove())
+    const cut=i===0?defs.querySelector('#os-cut'):defs.querySelector('#os-cut').cloneNode(true)
+    if (i===1) {
+      cut.id='os-cut-linux'
+      defs.append(cut)
+      symbol.querySelector('.os-pose').parentNode.setAttribute('mask','url(#os-cut-linux)')
+    }
+    gestures.push(bindStruggle(symbol,cut,i))
     row.append(symbol)
     svg.insertBefore(row,violet)
   }
-  svg.prepend(mark.querySelector('defs'))
+  svg.prepend(defs)
   mark.remove()
+  // Leave a little stillness between attempts. Reset the previous
+  // actor even if a dropped frame or an offscreen reset skips the end.
+  let active=-1
+  playDrawing(title,4200,ms=>{
+    const current=ms<2100?0:1
+    if (active!==current && active>=0) gestures[active](0)
+    active=current
+    return gestures[current](ms%2100)
+  })
 }
 if (previewURL.searchParams.get('headline')==='stacked' && previewURL.searchParams.get('stack')!=='all') {
   stackedHeading()
 } else {
-  playDrawing(mark,3*dwell,drawMark)
+  const gestures=[0,1].map(i=>bindStruggle(mark.querySelector('g[filter]'),mark.querySelector('#os-cut'),i))
+  let active=-1
+  playDrawing(mark,3*dwell,ms=>{
+    const index=Math.floor(ms/dwell)
+    const t=ms%dwell
+    const next=index<2 && t<1880 ? index : -1
+    if (active!==next) {
+      if (active>=0) gestures[active](0)
+      if (next>=0) drawMark(index*dwell)
+      active=next
+    }
+    if (active<0) return drawMark(ms)
+    gestures[active](t)
+    return t>=1800 ? 1880-t : 0
+  })
 }
 
+// A normal visit shows one finish. Comparison links can also reveal all five.
 const clock=section.querySelector('.os-clock')
 const digits=clock.querySelectorAll('.os-numbers path')
 const fill=clock.querySelector('.os-fill')
 const readout=clock.querySelector('.os-readout')
 const track=clock.querySelector('.os-track')
-const finish=clock.querySelector('.os-finish')
-const sheet=clock.querySelector('.os-jump')
-const wink=clock.querySelector('.os-wink')
-const cheer=clock.querySelector('.os-cheer')
-const paperArms=sheet.querySelectorAll('[class$="-arm"]')
-const paperLegs=sheet.querySelectorAll('[class$="-leg"]')
-const pen=clock.querySelectorAll('.os-built path')
-const strokes=[0,76,258,352,399,443,521,595,645,706,759]
-const celebration=2330
-let previous='', celebrating=false
-
-pen.forEach(path=>{
-  path.setAttribute('pathLength','1')
-  path.setAttribute('stroke-dasharray','1')
-})
-
-// The paper springs from the filled line. Each piece follows the landing
-// with a small delay, and the strokes of "Built!" arrive in pen order.
-function drawFinish(t) {
-  const withdraw=ease(t,1880,2230)
-  const write=ease(t,94,316)
-  const land=ease(t,548,685)-ease(t,685,836)
-  const spring=ease(t,245,480)-ease(t,480,685)
-  const settle=ease(t,692,798)-ease(t,798,935)
-  const emerge=ease(t,218,418)
-  const lift=23*spring+4*settle
-  const sx=.5+.5*emerge+.08*land
-  const sy=.03+.97*emerge+.07*spring-.13*land
-  sheet.setAttribute('transform','translate(74 '+(138-lift)+') rotate('+(-8*spring+3*land-2*settle)+') scale('+sx+' '+sy+') translate(-74 -138)')
-  const raise=28*spring-10*land+9*settle
-  at(paperArms[0],42,87,1,1,raise)
-  at(paperArms[1],109,81,1,1,-raise)
-  at(paperLegs[0],59,116,1,1,22*spring)
-  at(paperLegs[1],89,116,1,1,-23*spring)
-  const closed=ease(t,1110,1160)-ease(t,1280,1340)
-  wink.setAttribute('d',closed>.5?'M94 68L85 73L94 78':'M89 71L89 75')
-  wink.setAttribute('stroke-width',closed>.5?'4':'6.5')
-  cheer.setAttribute('opacity',ease(t,718,842)-ease(t,1240,1570))
-  at(cheer,176,96,.93+.07*ease(t,680,1005)+.04*ease(t,1190,1570))
-  pen.forEach((path,i)=>{
-    const length=clamp((t-345-strokes[i])/(strokes[i+1]-strokes[i]))
-    path.setAttribute('visibility',length?'visible':'hidden')
-    path.setAttribute('stroke-dashoffset',1-length)
-  })
-  const reenter=ease(t,2130,celebration)
-  const hide=write-reenter
-  readout.setAttribute('opacity',1-hide)
-  readout.setAttribute('transform','translate(0 '+(-13*write*(1-withdraw)+10*(withdraw-reenter))+')')
-  at(track,177,144,1-.05*hide,1-.83*hide)
-  track.setAttribute('opacity',1-withdraw+reenter)
-  finish.setAttribute('opacity',emerge*(1-withdraw))
-  finish.setAttribute('transform','translate(0 '+(-11*withdraw)+')')
+const endArt=clock.querySelector('.os-finish')
+const endKey=previewURL.searchParams.get('finish')
+const finishIndex=key=>finishes.findIndex((item,i)=>key===item.id || key===String(i+1))
+const comparingFinishes=endKey==='all'||finishIndex(endKey)>=0
+function chosenFinish(key) {
+  const index=finishIndex(key)
+  return index<0 ? finishIndex('boot') : index
 }
+let selected=chosenFinish(endKey)
+let previous='', celebrating=false, animateFinish
+function mountFinish(index) {
+  selected=index
+  endArt.replaceChildren()
+  const finish=finishes[index]
+  clock.setAttribute('aria-label','A three-second compile countdown. '+finish.description+'.')
+  animateFinish=finish.art(endArt)
+}
+mountFinish(selected)
 
+// The hatch flattens into a single chalk line before the illustration takes over.
+const finishDuration=2650
+function drawFinish(t) {
+  const depart=ease(t,53,279), arrive=ease(t,2400,finishDuration)
+  const flat=ease(t,52,194)-ease(t,2420,finishDuration)
+  const swap=ease(t,159,206)-ease(t,2330,2490)
+  readout.setAttribute('opacity',1-depart+arrive)
+  readout.setAttribute('transform','translate(0 '+(-13*depart+23*ease(t,320,2300)-10*arrive)+')')
+  at(track,177,144,1,1-.82*flat)
+  track.setAttribute('opacity',1-swap)
+  endArt.setAttribute('opacity',swap)
+  if (swap>0) animateFinish(Math.max(0,t-178))
+}
 function drawCountdown(ms) {
   const end=ms-duration
-  const elapsed=end>=2130 ? 0 : Math.min(ms,duration)
+  const elapsed=end>=2325 ? 0 : Math.min(ms,duration)
   const value=String(Math.ceil(duration-elapsed)).padStart(5,'0')
   for (let i=0;i<5;i++) {
     if (previous[i] !== value[i]) digits[i].setAttribute('d',numerals[value[i]])
@@ -566,11 +620,10 @@ function drawCountdown(ms) {
   fill.setAttribute('stroke-dashoffset',1-elapsed/duration)
   if (end>=0 || celebrating || ms===0) drawFinish(Math.max(0,end))
   celebrating=end>=0
-  if (end>=1570 && end<1880) return 1880-end
-  return 0
 }
-playDrawing(clock,duration+celebration,drawCountdown)
+const restartClock=playDrawing(clock,duration+finishDuration,drawCountdown)
 
+const sketchArrow='<svg viewBox="0 0 44 28" aria-hidden="true" stroke-width="2.6"><path d="M4 15Q18 13 40 14M26 3Q32 9 40 14L27 25"/></svg>'
 
 const art=section.querySelector('.os-art')
 const ink=art.querySelector('.os-drawing')
@@ -656,8 +709,7 @@ function setupStack() {
     nav.className='os-choices'
     nav.setAttribute('role','group')
     nav.setAttribute('aria-label','Compare paper stacks')
-    const arrow='<svg viewBox="0 0 44 28" aria-hidden="true" stroke-width="2.6"><path d="M4 15Q18 13 40 14M26 3Q32 9 40 14L27 25"/></svg>'
-    nav.innerHTML='<button type="button" aria-label="Previous paper stack">'+arrow+'</button><a href="'+reviewURL('all')+'" title="Compare all five" aria-live="polite"></a><button type="button" aria-label="Next paper stack">'+arrow+'</button>'
+    nav.innerHTML='<button type="button" aria-label="Previous paper stack">'+sketchArrow+'</button><a href="'+reviewURL('all')+'" title="Compare all five" aria-live="polite"></a><button type="button" aria-label="Next paper stack">'+sketchArrow+'</button>'
     const caption=nav.querySelector('a')
     const label=()=>{caption.textContent=(activeStack+1)+' / 5  ·  '+designs[activeStack][0]}
     label()
@@ -705,5 +757,112 @@ function gallery() {
   pair.replaceChildren(...sketches,sample)
 }
 
+
+// Review-only controls. Each selection also has a direct URL.
+function finishURL(key) {
+  const url=new URL(location.href)
+  url.searchParams.set('finish',key)
+  url.hash='violet-os'
+  return url.href
+}
+function compareFinishes() {
+  const panel=document.createElement('div')
+  panel.className='os-options'
+  panel.innerHTML=`<p>Pick a sketch to see it with the timer.</p>
+    <div class="os-studies"></div>
+    <div class="os-controls">
+      <button type="button" class="os-replay">
+        <svg viewBox="0 0 30 30" aria-hidden="true"><path d="M5 11C8 -2 29 3 26 18C24 29 8 30 4 18M5 3L4 12L13 10"/></svg>Replay</button>
+      <button type="button" class="os-hold">
+        <svg viewBox="0 0 30 30" aria-hidden="true"><path d="M10 6L9 24M20 5L21 24"/></svg><span>Hold</span></button>
+    </div>`
+  section.append(panel)
+  const studies=panel.querySelector('.os-studies')
+  const heading=section.querySelector('.os-title')
+  const lettering=heading.querySelector('svg')
+  const label=heading.querySelector('.ink-label')
+  const fullTitle=label.textContent
+  const fullBox=lettering.getAttribute('viewBox')
+  const stacked=heading.classList.contains('os-stacked')
+  const links=finishes.map((finish,i)=>{
+    const link=document.createElement('a')
+    link.href=finishURL(finish.id)
+    link.innerHTML=`<svg class="os-study" viewBox="0 0 355 173" aria-hidden="true"><g transform="rotate(-3 175 73)"></g></svg><h3>${finish.name}</h3>`
+    letter(link.querySelector('h3'))
+    studies.append(link)
+    return {link, svg:link.querySelector('.os-study'), play:finish.art(link.querySelector('.os-study g'))}
+  })
+  const picker=document.createElement('div')
+  picker.className='os-choices os-finisher'
+  picker.setAttribute('role','group')
+  picker.setAttribute('aria-label','Compile animation')
+  picker.innerHTML='<button type="button" aria-label="Previous finish">'+sketchArrow+'</button><a title="See all five finishes" aria-live="polite"></a><button type="button" aria-label="Next finish">'+sketchArrow+'</button>'
+  clock.closest('article').append(picker)
+  const caption=picker.querySelector('a')
+  let held=reduce.matches
+  const hold=panel.querySelector('.os-hold')
+  const replay=panel.querySelector('.os-replay')
+  const setHold=()=>{
+    hold.querySelector('span').textContent=held?'Play':'Hold'
+    hold.querySelector('path').setAttribute('d',held?'M8 4L25 15L8 26Z':'M10 6L9 24M20 5L21 24')
+  }
+  function sample(ms) {
+    // All the drawings pause together on a readable pose, even on a small screen.
+    const time=ms<1240?ms:ms<2120?1240:ms-880
+    const alpha=ease(ms,0,110)*(1-ease(ms,3010,3200))
+    for(const {svg,play} of links) {
+      svg.style.opacity=alpha
+      play(time)
+    }
+    if (ms>=1240 && ms<2120) return 2120-ms
+  }
+  reduce.addEventListener('change',()=>{held=reduce.matches; setHold()})
+  const resetGrid=playDrawing(studies,3200,sample,1090,()=>!held)
+  setHold()
+  hold.onclick=()=>{held=!held;setHold();resetGrid()}
+  replay.onclick=()=>{held=false;setHold();resetGrid()}
+  function display(key,scroll=false) {
+    const all=key==='all'
+    section.classList.toggle('os-finishes',all)
+    if (stacked) {
+      lettering.setAttribute('viewBox',all?'77 224 413 109':fullBox)
+      label.textContent=all?'Violet OS':fullTitle
+    }
+    if (all) {
+      links.forEach(({link},i)=>{link.href=finishURL(finishes[i].id)})
+      resetGrid()
+    } else {
+      mountFinish(chosenFinish(key))
+      caption.textContent=(selected+1)+' / 5  ·  '+finishes[selected].name
+      caption.href=finishURL('all')
+      caption.setAttribute('aria-label',finishes[selected].name+' — compare all five finishes')
+      restartClock()
+    }
+    if (scroll) {
+      const focus=all?links[selected].link:caption
+      focus.focus({preventScroll:true})
+      if (all) section.scrollIntoView({block:'start',behavior:'instant'})
+      else clock.scrollIntoView({block:'center',behavior:'instant'})
+    }
+  }
+  const switchLink=key=>event=>{
+    if(event.ctrlKey||event.metaKey||event.altKey||event.shiftKey||event.button!==0) return
+    event.preventDefault()
+    history.pushState(history.state,'',finishURL(key))
+    display(key,true)
+  }
+  links.forEach(({link},i)=>link.addEventListener('click',switchLink(finishes[i].id)))
+  caption.addEventListener('click',switchLink('all'))
+  picker.querySelectorAll('button').forEach((btn,i)=>btn.addEventListener('click',()=>{
+    const key=finishes[(selected+(i?1:-1)+finishes.length)%finishes.length].id
+    history.replaceState(history.state,'',finishURL(key))
+    display(key)
+  }))
+  addEventListener('popstate',()=>display(new URL(location.href).searchParams.get('finish')))
+  display(endKey)
+}
 if (previewURL.searchParams.get('stack')==='all') gallery()
-else setupStack()
+else {
+  setupStack()
+  if (comparingFinishes) compareFinishes()
+}
