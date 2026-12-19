@@ -96,9 +96,8 @@ html[data-design='studio'][data-sthead='bare'] .one-page.over-violet-os .bar .ke
   margin-top:3px;
 }
 #violet-os .os-labels svg { stroke-width:2.3 }
-#violet-os .os-time { width:96%; transform:translateY(21%) }
+#violet-os .os-time { width:96%; transform:translateY(45%) }
 #violet-os .os-face { fill:currentColor; stroke:currentColor; stroke-width:2.8 }
-#violet-os .os-marks { stroke-width:3.8 }
 #violet-os h3 {
   font-size:clamp(23px,min(2.45vw,4svh),37px);
   max-width:100%;
@@ -122,7 +121,7 @@ html[data-design='studio'][data-sthead='bare'] .one-page.over-violet-os .bar .ke
   #violet-os .os-pair { grid-template-columns:1fr; gap:54px; width:min(90vw,436px); margin-top:52px }
   #violet-os .os-figure { width:min(73vw,315px); margin-bottom:18px }
   #violet-os .os-clock { aspect-ratio:350/184 }
-  #violet-os .os-time { width:94%; transform:translateY(6%) }
+  #violet-os .os-time { width:94%; transform:translateY(12%) }
   #violet-os h3 { font-size:clamp(23px,6.6vw,30px) }
   #violet-os p { font-size:16px; margin-top:9px }
 }

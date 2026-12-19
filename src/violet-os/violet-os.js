@@ -190,7 +190,6 @@ const timer = `
   <svg class="os-time" viewBox="0 0 355 173" aria-hidden="true">
     <g transform="rotate(-3 175 73)">
       <g class="os-readout">
-      <path class="os-marks" d="M23 49L8 35M39 31L33 14M14 68L1 65M330 55L342 42M337 73L354 69M332 92L347 99"/>
       <g class="os-numbers">
         ${[40,101,181,219,257].map((x,i) =>
           '<path transform="translate('+x+' '+[24,22,58,59,56][i]+') skewX(-6) scale('+(i<2?3.05:1.80)+')" stroke-width="'+(i<2?1.75:2.1)+'" d="'+numerals[initialDigits[i]]+'"/>'
