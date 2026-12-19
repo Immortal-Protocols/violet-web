@@ -22,6 +22,7 @@
 //   lit     the light on it: even, a pool passing over it, its edges lit from behind (rim), low, or the rim with a glint on an edge (flare)
 // Numbers (round 87) are sliders in the settings sheet: sizes, widths (so where a line breaks), spacings, the stage's length in scroll.
 // The handset's pose is read off the page's place, with every step between two stages, so it goes with the page and never jumps.
+import { violetOS } from './violet-os/violet-os.js';
 import { BUILD, MATH, ORDER, SECURITY } from './content.js';
 import { $, $$, clamp, smooth, lerp, still, css, frame, wake } from './kit.js';
 import { onLook, lookPanel, registerLayouts, layoutKeys, setLook, MODES, lookNums, osTheme } from './look.js';
@@ -201,6 +202,7 @@ const CH_TELL = (() => { const by = (id, more = {}) => ({ ...CH_NEW.find((c) => 
   by('proof', { h: 'Mathematically verifiable.', p: 'Open apps can’t reach protected data.', bp: 'Open apps can’t reach protected data.', t: [0.3, 0.3], mtop: 1, sel: 4 }),   /* (round 207: the kernel lit in the accent again) */
   { id: 'compile', nav: 'compiles in seconds', h: OS_EXP ? 'Builds faster.' : 'The first mobile OS that compiles in seconds.', p: OS_EXP ? 'VioletOS compiles in seconds.' : '', ...(OS_EXP ? { bp: 'VioletOS compiles in seconds.' } : {}), t: [0, 3.4], rate: 1.43, wait: 2.2, cam: COMPV === 'x-ray' ? { s: 1.02, ry: -0.42, rx: 0.06, scan: 1, xr: 0.72 } : { s: 1.16, y: 0.2, ry: -0.3, rx: 0.05 }, scene: 'compile', mtop: 1 },
   { id: 'open-source', mtop: 1, nav: 'open source', h: 'Open source kernel.\nOpen source OS.\nOpen source apps.', p: '', key: [GHMARK + 'GitHub', 'https://github.com/Immortal-Protocols/VioletOS', 'quiet gh tone'], t: [17.2, 21.0], rate: 1, cam: { s: 1.04, ry: 0.78, rx: 0.12, scan: 1, xr: 0.7 }, sel: 4, o: 0.2, wait: 2 },   /* (round 239: held 2 s before the wheel goes on) */
+  { id: 'violet-os', nav: 'Violet OS', h: 'Violet OS', p: '', t: [0.3, 0.3], cam: { s: 1.04, ry: 0.78, rx: 0.12 } },
   by('missions', { h: OS_EXP ? 'Contribute to Violet.' : 'Join the mission.', p: '', bp: undefined, mtop: 1, ...(OS_EXP ? { cam: { s: 1.92, y: -1.4, ry: -0.14, rx: 0.03 } } : {}) }), by('missions-apps', OS_EXP ? { scene: 'os-apps', mission: undefined, mtop: 1, cam: { s: 1.72, y: -0.2, ry: 0.24, rx: 0.05, rz: -0.02 } } : { mtop: 1 }), by('missions-os', OS_EXP ? { scene: 'os-settings', mission: undefined, mtop: 1, cam: { s: 1.76, y: 0.3, ry: -0.22, rx: -0.04, rz: 0.02 } } : { mission: 300, mtop: 0 }),
   ...(OS_EXP ? [] : [by('missions-security', { nav: 'strengthen the security', h: 'Strengthen the security.', key: undefined, mission: 640, mtop: 0 })]),
   by('ask', OS_EXP ? { nav: 'build it with Violet', h: 'Build it with Violet.', p: 'Locally or with your existing AI subscription.', bp: 'Locally or with your existing AI subscription.', t: [0.6, 15.85], need: 15.3, rate: 1.35, slows: [[0, 1], [2.4, 2.2]], wait: 3.3 } : { p: '', bp: undefined, t: [0.6, 9.4], rate: 1.35, wait: 3.3 })   /* (round 259, the owner: "you can still skip this, make the words Build me a game come in earlier": restored 0.6s start so the side double-tap plays before Build me a game) */, ...(OS_EXP ? [] : [by('write', { nav: 'build it with Violet', h: 'Build it with Violet.', p: 'Locally or with your existing AI subscription.', bp: 'Locally or with your existing AI subscription.' })]),   /* (round 242, the owner: only the words tellviolet.com has: no line under it) */   /* (round 215: the side-key line taken out) */   /* (round 207, the owner: these lines under Build it with Violet) */ by('build', OS_EXP ? { nav: 'you own it', h: 'You own it.', p: 'No account, no subscription.', bp: 'No account, no subscription.' } : { nav: 'test it', h: 'Test it, improve it.' }),
@@ -227,6 +229,7 @@ const BOXN = { mac: macB('Violet Agent', 0), 'mac-models': macB('Models', 1), 'm
   home: [[0.07, 0.5], 'app', 'Your app', { rx: 0.06, rz: -0.03 }, { s: 1.0, y: -0.5, ry: 0.44, rx: 0.12, rz: -0.06 }], points: [[0.64, 0.34], 'row', 'Your game', { s: 1.14, y: 0.3, rx: 0.04, rz: 0 }, { s: 1.15, y: 0.6, ry: -0.36, rx: 0.1, rz: 0.04 }],
   proof: [[0.7, 0.3], 'chip', '', { rx: 0.06, rz: 0.02 }, { s: 1.05, y: 0, rx: 0.06 }], order: [[0.58, 0.4], 'all', `$${PRICE}`, { s: 1.1, ry: 0.04, rx: 0.02, rz: 0 }, { s: 1.1, ry: 0.03, rx: 0.02, rz: 0 }] };   /* (round 240: less turned, more of the screen) */   /* (round 238, the owner: "the phone is kind of too much leaning and too small ... more frontal") */
 BOXN['order-again'] = BOXN.order;
+BOXN['violet-os'] = BOXN['open-source'];
 CH.forEach((c) => { const [say, part, pname, b, tour] = (NEW && BOXN[c.id]) || BOX[c.id]; Object.assign(c, { say, part, pname, b, tour }); });
 const N = CH.length, K1 = CH.findIndex((c) => c.side), MATHI = CH.findIndex((c) => c.id === 'math'), SHI = CH.findIndex((c) => c.id === 'shield'), SECL = SHI >= 0 ? SHI : CH.findIndex((c) => c.id === 'proof'), OSI = CH.findIndex((c) => c.id === 'open-source'),   /* (SECL: the last of security's stages; the new story ends it with the proof) */ plain = (s) => s.replace(/<[^>]+>/g, '');
 const words = (s) => s.split(' ').map((w, i) => `<span class="w" style="--i:${i}">${w}</span>`).join(' ');
@@ -344,6 +347,9 @@ const oneHost = $('#one');
     oneHost.innerHTML = CH.map((c) => `<section class="one-ch" id="ch-${c.id}" aria-label="${c.nav}"${c.long ? ` style="--long:${c.long}"` : ''}>${runHtml(c)}</section>`).join('') + restHtml;
   }
 }
+const osChapter = document.getElementById('ch-violet-os');
+const osIndex = CH.findIndex(c => c.id === 'violet-os');
+if (osChapter) osChapter.append(violetOS);
 // (round 202, the owner: "below the order, a small arrow that says you can scroll further; then, as short as the rest, the Mac companion app with
 // a demo of how it works (open it, connect your Violet phone, start building with your own tools or the frontier models) and its download; then
 // the order once more, with the phone") After the story (story "tell"): the Mac app comes up over the page like a sheet; the order after it stands
@@ -382,13 +388,15 @@ const STMENU = [['FAQ', 'https://tellviolet.com/about-violet/', 'about Violet'],
 $('#one-nav').innerHTML = `<ol>${CH.map((c) => `<li><a href="#ch-${c.id}"><span>${c.nav}</span><i></i></a></li>`).join('')}</ol>`;
 const secs = $$('.one-ch'), links = $$('#one-nav a'), navOl = $('#one-nav ol'), navLi = $$('#one-nav li'), says = $$('.one-say'), pills = $$('.one-pills li'), pol = $('.one-pills');
 if (TELL) {
-  const openingScenes = secs.slice(0, secs.findIndex((section) => section.id === 'ch-missions'));
+  const openingScenes = secs.slice(0, osIndex);
   let gesture;
   addEventListener('touchstart', (event) => {
     gesture = null;
     if (innerWidth >= 821 || lay.design !== 'studio' || lay.msnap !== 'page' || event.touches.length !== 1 ||
         (event.target instanceof Element && event.target.closest('input, textarea, select, button, form, .hero-updates, .hu-field, .one-set, dialog, .st-macwin'))) return;
-    const scene = openingScenes.findIndex((section) => Math.abs(section.getBoundingClientRect().top) < 6);
+    // Leave the taller OS comparison scrollable until its final line is visible.
+    const atEnd = Math.abs(osChapter.getBoundingClientRect().bottom - innerHeight) < 16;
+    const scene = atEnd ? osIndex : openingScenes.findIndex((section) => Math.abs(section.getBoundingClientRect().top) < 16);
     if (scene < 0) return;
     const { clientX, clientY } = event.touches[0];
     gesture = { scene, clientX, clientY, upward: false };
@@ -727,6 +735,12 @@ addEventListener('wheel', (e) => { const sh = document.querySelector('#look-shee
   addEventListener('wheel', (e) => {
     // Let the browser scroll back from the team to the last phone chapter.
     if (scrollY > secTops[secs.length - 1] + 1) return;
+    // On shorter screens allow the whole drawing to scroll into view before advancing.
+    if (osChapter) {
+      const y = scrollY - secTops[osIndex];
+      const overflow = secHeights[osIndex] - innerHeight;
+      if (y >= -1 && y <= overflow + 1 && (e.deltaY > 0 ? y < overflow - 1 : y > 1)) return;
+    }
     const mode = lay.wheel || 'stage'; if (mode === 'free' || way !== 'box' || innerWidth < 821 || e.defaultPrevented || !e.cancelable || e.ctrlKey || e.shiftKey || Math.abs(e.deltaY) <= Math.abs(e.deltaX) * 0.8 || (e.target instanceof Element && e.target.closest('.one-set, .look, dialog'))) return;
     const d = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1), sg = Math.sign(d), now = performance.now(), gap = now - lastT > 110, flip = sg !== Math.sign(lastD) && Math.abs(d) >= 4, again = now - fired > 240 && Math.abs(lastD) <= 3 && Math.abs(d) >= 7;
     if (gap || flip || again) { fired = -Infinity; acc = 0; } lastT = now; lastD = d;
@@ -918,7 +932,7 @@ addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') { ptX = 
 
 // Ensure hash deep links (#ch-*) land accurately once chapters are measured
 measureSecs();
-if (location.hash === '#about' || /^#ch-/.test(location.hash)) {
+if (location.hash === '#about' || location.hash === '#violet-os' || /^#ch-/.test(location.hash)) {
   const target = document.getElementById(location.hash.slice(1));
   if (target) {
     const targetTop = target.getBoundingClientRect().top + scrollY;
@@ -999,6 +1013,10 @@ h.onFrame = (time, dt) => {
   const mkKey = `${W}x${H}:${way}:${lay.msnap || ''}:${num.pace}`;
   if (!(narrow && isTyping) && (mkKey !== secMeasKey || secTops.length !== secs.length)) measureSecs();
   const sy = isTyping ? 0 : window.scrollY;
+  if (osChapter) {
+    const offset = sy + 28 - secTops[osIndex];
+    document.body.classList.toggle('over-violet-os', offset >= 0 && offset < secHeights[osIndex]);
+  }
   let i = 0, pos = 0;
   if (runWay) { const mid = H * (lay.runat === 'centre' && !narrow ? 0.86 : 0.5); let top = 0, hh = H; for (let k = 0; k < secs.length; k++) { const rt = secTops[k] - sy; if (rt <= mid) { i = k; top = rt; hh = secHeights[k]; } } pos = clamp(i + (mid - top) / Math.max(1, hh) - 0.5, 0, N - 1); }
   else { let k0 = 0, top = 0, hh = H; for (let k = 0; k < secs.length; k++) { const rt = secTops[k] - sy; if (rt <= 1) { k0 = k; top = rt; hh = secHeights[k]; } } pos = clamp(k0 - top / Math.max(1, hh), 0, N - 1); i = Math.round(pos); }

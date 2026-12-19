@@ -1,3 +1,4 @@
+import { violetOS } from './violet-os/violet-os.js';
 import { createPhone, SOC } from './phone.js';
 import { BY, BW, BH } from './inside.js';
 import { W as PW, H as PH, FH, IX, IY, RY } from './model.js';
@@ -268,13 +269,14 @@ function stage() {
 ground(); lookPanel();
 const phone = stage(); window.violet = { phone };
 const views = scenes(onLook);
-const openTeam = location.hash === '#about';
+document.getElementById('v2').before(violetOS);
+const openingHash = location.hash;
 mountSections({ views, phone }).then(sectionSettings).then(async () => {
-  if (!openTeam) return;
+  if (openingHash !== '#about' && openingHash !== '#violet-os') return;
   // Section controls move into the settings menu after the modules mount.
   await new Promise(requestAnimationFrame);
   await document.fonts.ready;
-  if (location.hash === '#about') document.getElementById('about')?.scrollIntoView({ behavior: 'instant' });
+  if (location.hash === openingHash) document.getElementById(openingHash.slice(1))?.scrollIntoView({ behavior: 'instant' });
 });
 mountV2(document.getElementById('v2')); mountV3(document.getElementById('v3')); mountV4(document.getElementById('v2'));
 // the bar: clear over the opening, on a little of the ground's colour over everything after it, and in the tones of the part under it

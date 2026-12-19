@@ -1,5 +1,13 @@
 // Use the same pen alphabet as the other Violet headings.
 const print={
+ A:'M0 17L11 -8L21 17M5 9L17 9',
+ O:'M12 -8C-1 -10 -3 16 9 17C23 20 26 -8 12 -8Z',
+ x:'M1 2L14 17M15 2L3 17',
+ '1':'M1 -1L10 -8L9 17M3 17L16 17',
+ '8':'M9 4C-5 -3 10 -13 15 -6C22 2 0 5 1 13C2 21 18 18 17 12Q17 8 9 4',
+ '9':'M16 1C15 -11 4 -12 2 -3C0 9 14 9 16 -1Q16 12 6 17',
+ '%':'M21 -9L1 18M6 -8C-1 -10 -2 2 4 2C10 3 12 -8 6 -8M18 8C12 7 10 18 17 18C23 18 24 8 18 8',
+ '.':'M2 16L3 17',
  '@':'M19 4C18 -4 8 -1 8 8C8 16 16 14 19 1Q15 19 25 10C34 -7 16 -16 5 -6C-5 4 0 25 21 19',
  w:'M1 1Q2 11 6 17L12 4Q14 15 18 17Q21 14 23 0',
  J:'M7 -8L22 -9 M17 -8L16 10C16 20 1 21 1 10',
@@ -46,7 +54,7 @@ const print={
  z:'M1 2L15 1L1 17L16 16',
 }
 // Keep the same letter height across names, including the descender in Spaun.
-const widths = {'@':32,I:18,m:27,w:26,M:29,l:9,i:9,t:16,f:16,' ':11,'!':9}
+const widths = {'.':6,'%':26,'@':32,I:18,m:27,w:26,M:29,l:9,i:9,t:16,f:16,' ':11,'!':9}
 export function letter(node) {
   const phrase = node.textContent
   if ([...phrase].some(c => c !== ' ' && !Object.hasOwn(print, c))) return

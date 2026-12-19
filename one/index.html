@@ -68,7 +68,7 @@
         d.style.setProperty('--n-stlum', '1');
         d.style.setProperty('--n-stwarm', '0');
         d.style.setProperty('--n-sttex', '0.34');
-        var isDeep = location.hash && location.hash !== '#ch-phone' && /^#ch-/.test(location.hash);
+        var isDeep = location.hash === '#violet-os' || (location.hash !== '#ch-phone' && /^#ch-/.test(location.hash));
         if (story === 'tell' && !isDeep) ds.heroBoot = '1';
       }
     })();
@@ -122,6 +122,7 @@
     <section class="one-ch" id="ch-proof" aria-label="mathematically verified"></section>
     <section class="one-ch" id="ch-compile" aria-label="compiles in seconds"></section>
     <section class="one-ch" id="ch-open-source" aria-label="open source"></section>
+    <section class="one-ch" id="ch-violet-os" aria-label="Violet OS"></section>
     <section class="one-ch" id="ch-missions" aria-label="join the mission"></section>
     <section class="one-ch" id="ch-missions-apps" aria-label="make the apps"></section>
     <section class="one-ch" id="ch-missions-os" aria-label="improve the OS"></section>

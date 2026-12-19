@@ -1,0 +1,213 @@
+/* Cover the fixed phone while the illustration scrolls through its chapter. */
+#one #ch-violet-os { min-height:100svh; height:auto; padding:0; position:relative; z-index:35; }
+#ch-violet-os .one-run { display:none }
+.one-page.over-violet-os .one-line { --st-ink:#fffdf4 }
+html[data-design='studio'][data-sthead='bare'] .one-page.over-violet-os .bar {
+  --st-ink:#fffdf4;
+  background:#303a3b !important;
+}
+html[data-design='studio'][data-sthead='bare'] .one-page.over-violet-os .bar .key.buy b,
+html[data-design='studio'][data-sthead='bare'] .one-page.over-violet-os .bar .key.buy:hover span {
+  color:#303a3b !important;
+}
+#violet-os {
+  position:relative;
+  pointer-events:auto;
+  background:#303a3b;
+  --ink:#fffdf4;
+  --soft:#dde2de;
+  font-family:"Space Grotesk Variable",sans-serif;
+  display:grid;
+  place-content:center;
+  justify-items:center;
+  text-align:center;
+  color:var(--ink,#fff);
+  min-height:100svh;
+  padding:clamp(68px,8svh,110px) 5vw clamp(72px,10svh,130px);
+}
+#violet-os svg {
+  display:block;
+  width:100%;
+  height:auto;
+  overflow:visible;
+  fill:none;
+  stroke:currentColor;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+#violet-os :is(.os-title, .os-labels span, h3) {
+  position:relative;
+  display:block;
+  margin:0;
+  line-height:1;
+}
+#violet-os .ink-label {
+  position:absolute;
+  width:1px;
+  height:1px;
+  overflow:hidden;
+  clip-path:inset(50%);
+  white-space:nowrap;
+}
+#violet-os .os-title { width:clamp(260px,min(32vw,41svh),442px); rotate:-2deg }
+#violet-os .os-title svg { stroke-width:4.6 }
+#violet-os .os-mark {
+  width:clamp(110px,min(12vw,16svh),160px);
+  rotate:-3deg;
+  margin:0 auto clamp(18px,2.6svh,28px);
+}
+#violet-os a {
+  color:inherit;
+  text-decoration:underline dotted;
+  text-underline-offset:.22em;
+  text-decoration-color:currentColor;
+}
+#violet-os a:hover, #violet-os a:focus-visible { color:var(--ink,#fff); text-decoration-style:solid }
+
+#violet-os .os-solid { fill:currentColor; stroke:none }
+#violet-os .os-board { fill:#354041; stroke:none }
+#violet-os .os-pair {
+  display:grid;
+  width:min(87vw,1030px);
+  grid-template-columns:1fr 1fr;
+  gap:clamp(18px,4vw,72px);
+  margin-top:clamp(36px,5.6svh,80px);
+}
+#violet-os article {
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+}
+#violet-os .os-figure {
+  display:grid;
+  place-items:center;
+  width:min(100%,clamp(267px,min(27vw,39svh),405px));
+  aspect-ratio:350/334;
+  margin:0 auto clamp(20px,3svh,40px);
+}
+#violet-os .os-stack { width:100% }
+#violet-os .os-labels {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  justify-items:center;
+  font-size:clamp(16px,min(1.55vw,2.3svh),22px);
+  rotate:-1deg;
+  margin-top:3px;
+}
+#violet-os .os-labels svg { stroke-width:2.3 }
+#violet-os .os-time { width:96%; transform:translateY(5%) }
+#violet-os .os-face { fill:currentColor; stroke:currentColor; stroke-width:2.8 }
+#violet-os .os-marks { stroke-width:3.8 }
+#violet-os h3 {
+  font-size:clamp(23px,min(2.45vw,4svh),37px);
+  max-width:100%;
+  rotate:-1.25deg;
+}
+#violet-os h3 svg { max-width:100%; stroke-width:1.94 }
+#violet-os p {
+  font-size:clamp(1rem,1.26vw,1.14rem);
+  font-weight:400;
+  line-height:1.5;
+  letter-spacing:-.015em;
+  color:var(--soft,#dde2de);
+  margin:10px auto 0;
+  max-width:35ch;
+  text-wrap:balance;
+}
+@media(max-width:740px) {
+  #violet-os { padding:72px 5vw 84px }
+  #violet-os .os-title { width:min(62vw,302px) }
+  #violet-os .os-mark { width:min(28vw,112px) }
+  #violet-os .os-pair { grid-template-columns:1fr; gap:54px; width:min(90vw,436px); margin-top:52px }
+  #violet-os .os-figure { width:min(73vw,315px); margin-bottom:18px }
+  #violet-os .os-clock { aspect-ratio:350/184 }
+  #violet-os .os-time { width:94%; transform:none }
+  #violet-os h3 { font-size:clamp(23px,6.6vw,30px) }
+  #violet-os p { font-size:16px; margin-top:9px }
+}
+
+#violet-os .os-choices {
+  display:flex;
+  align-items:center;
+  gap:3px;
+  margin-top:12px;
+  color:var(--ink,#fff);
+  font:500 15px/1.25 "Space Grotesk Variable",sans-serif;
+}
+#violet-os .os-choices a { min-width:156px; white-space:pre }
+#violet-os .os-choices button {
+  background:transparent;
+  color:inherit;
+  width:48px;
+  height:48px;
+  padding:6px;
+  border:0;
+  cursor:pointer;
+  touch-action:manipulation;
+}
+#violet-os .os-choices button:first-child svg { transform:rotate(178deg) }
+#violet-os .os-choices button:hover { scale:1.12 }
+#violet-os .os-choices button:active { scale:.9 }
+#violet-os .os-choices button:focus-visible { outline:2px dashed currentColor; border-radius:50% }
+#violet-os.os-review .os-mark { display:none }
+#violet-os.os-review .os-title { width:clamp(170px,24svh,290px) }
+#violet-os.os-review .os-pair {
+  width:min(90vw,1260px);
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:clamp(28px,5svh,56px) 3vw;
+  margin-top:clamp(26px,4svh,60px);
+}
+#violet-os.os-review .os-pair > * {
+  display:grid;
+  grid-template-rows:auto 1.55em;
+  gap:12px;
+  place-items:center;
+  text-decoration:none;
+  font-size:clamp(18px,1.85vw,32px);
+}
+#violet-os.os-review :is(.os-art,.os-figure) {
+  width:min(100%,31svh,365px);
+  aspect-ratio:350/305;
+  margin:0;
+}
+#violet-os.os-review h3 {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:1em;
+  white-space:nowrap;
+}
+#violet-os.os-review h3 span:first-child { width:1.15em; margin-right:.2em }
+#violet-os.os-review .os-pair a:is(:focus-visible,:hover) h3::after {
+  content:"";
+  position:absolute;
+  inset:auto -4% 0;
+  height:2px;
+  background:currentColor;
+  transform:rotate(-2deg);
+  border-radius:100%;
+}
+#violet-os.os-review article h3 { font-size:.84em }
+@media(max-width:740px) {
+  #violet-os.os-review { padding-inline:3vw }
+  #violet-os.os-review .os-pair { grid-template-columns:repeat(2,minmax(0,1fr)); width:94vw; gap:36px 4vw }
+  #violet-os.os-review .os-pair > * { font-size:clamp(14px,4.1vw,23px); gap:6px }
+  #violet-os.os-review article h3 { font-size:.78em }
+}
+
+#violet-os .os-title.os-stacked {
+  width:min(90vw,clamp(344px,min(44vw,55svh),608px));
+  rotate:-1.5deg;
+}
+#violet-os:has(.os-stacked) { padding-block:clamp(54px,7svh,92px) }
+#violet-os .os-stacked + .os-pair { margin-top:clamp(34px,5svh,72px) }
+@media(max-width:740px) {
+  #violet-os .os-title.os-stacked { width:min(88vw,420px) }
+  #violet-os:has(.os-stacked) { padding-block:84px }
+  #violet-os .os-stacked + .os-pair { margin-top:46px }
+}
+/* The inset symbols are drawn at just under half scale. */
+#violet-os .os-stacked .os-loop path:first-child { stroke-width:9.4 }
+#violet-os .os-stacked g > .os-bar { stroke-width:10 }
+#violet-os .os-stacked mask > .os-bar { stroke-width:17 }
