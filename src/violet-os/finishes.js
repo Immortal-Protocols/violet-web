@@ -131,34 +131,41 @@ function flight(host) {
 
 
 function firstBoot(host) {
-  // The ends of the bar run up the two sides of the phone. The bottom
-  // edge stays on the original baseline throughout, including the reset.
-  const base=line(host,'',4)
-  const left=line(host,'M155 144 Q143 144 143 131 C142 99 143 52 143 23 Q143 10 156 10 Q168 9 178 9.5',4)
-  const right=line(host,'M199 144 Q211 144 211 132 Q212 72 211 23 Q211 10 199 10 Q187 10 177 9.5',4)
-  const camera=line(host,'M176.4 19l.6 .1',5.3)
-  const home=line(host,'M167 135Q177 135.8 187 135',3)
-  const mark=line(host,'M159 60 Q166 76 173 96 C178 85 188 62 196 54',5.6)
-  // One asymmetric ease for the entire gesture. The stroke gathers
-  // quickly, turns the corner at speed and coasts into the last few pixels.
-  function sweep(u) {
-    const lead=u**3.6, tail=(.65*(1-u))**3.6
-    return lead/(lead+tail)
+  const rim=line(host,'',4)
+  const screen=group(host)
+  const camera=line(screen,'M176.4 19l.6 .1',5.3)
+  const home=line(screen,'M167 135Q177 135.8 187 135',3)
+  const tick=line(screen,'M155.5 77 Q162 82 169 90.5 Q182 74 199 60',6.6)
+
+  // Damped step response. Let the top edge pass its resting height once
+  // and settle while the lower edge stays pinned to the progress bar.
+  function rise(ms) {
+    const u=Math.max(0,ms)/49
+    return 1-Math.exp(-.84*u)*(Math.cos(u)+.84*Math.sin(u))
   }
   return t=>{
-    const progress=sweep(phase(t,0,820))-sweep(phase(t,1580,2210))
-    const inset=118*(1-progress)**2.75
-    draw(base,`M${155-inset} 144 Q177 ${144.6-2.6*inset/118} ${199+inset} 144`)
-    const outline=progress**1.75
-    left.setAttribute('transform',`translate(${-inset} 0)`)
-    right.setAttribute('transform',`translate(${inset} 0)`)
-    trace(left,outline)
-    trace(right,outline)
-    const awake=smooth(outline,.88,1)
+    const gather=smooth(t,0,206)-out(t,1840,2180)
+    const collapse=smooth(t,1710,1870)
+    const lift=(rise(t-146)+.026*bump(t,1590,1710,1800))*(1-collapse)
+    const half=140-106*gather-26*(lift-gather)
+    const height=134.5*lift
+    const x=177-half, right=177+half, top=144-height
+    const r=Math.min(12,height/2)
+    // One continuous outline from flat line to open screen. Keep corners
+    // round even on the fastest frames instead of scaling the stroke.
+    draw(rim,`M${x+r} 144 Q177 ${143+1.6*lift} ${right-r} 144
+      q${r} 0 ${r} ${-r} Q${right+lift} ${144-height/2} ${right} ${top+r}
+      q0 ${-r} ${-r} ${-r} Q177 ${top-lift} ${x+r} ${top}
+      q${-r} 0 ${-r} ${r} Q${x-lift} ${144-height/2} ${x} ${144-r}
+      q0 ${r} ${r} ${r}Z`)
+    screen.setAttribute('transform',`translate(0 ${144*(1-lift)}) scale(1 ${lift})`)
+    const awake=smooth(t,242,330)*(1-smooth(t,1640,1750))
     fade(camera,awake)
     fade(home,awake)
-    trace(mark,sweep(phase(t,618,1020)))
-    fade(mark,1-smooth(t,1530,1720))
+    // Short downstroke, a distinct turn, then a quick upward flick.
+    const ink=.31*smooth(t,380,458)+.69*out(t,464,661)
+    trace(tick,ink)
+    fade(tick,1-smooth(t,1560,1690))
   }
 }
 
@@ -276,7 +283,7 @@ function liveWire(host) {
 export const finishes=[
   {id:'swoosh',name:'Swoosh',art:swoosh,description:'A circling pen stroke and a check mark'},
   {id:'plane',name:'Paper plane',art:flight,description:'A paper plane looping into flight'},
-  {id:'boot',name:'First boot',art:firstBoot,description:'A phone switching on with the Violet V'},
+  {id:'boot',name:'First boot',art:firstBoot,description:'A phone switching on with a hand-drawn checkmark'},
   {id:'bloom',name:'Bloom',art:bloom,description:'A violet opening, petal by petal'},
   {id:'bolt',name:'Live wire',art:liveWire,description:'An electric pulse becoming a lightning bolt'}
 ]
