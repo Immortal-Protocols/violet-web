@@ -1,4 +1,4 @@
-// Browser port of Violet Agent 1.4.11 Ring.swift. Only the idle, typing and build states run here.
+// Browser port of Violet Agent 1.4.12 Ring.swift. Only the idle, typing and build states run here.
 const ring = (() => {
   const tau = 2 * Math.PI
   const {sin, cos, exp, min, max, imul} = Math

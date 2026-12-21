@@ -97,11 +97,18 @@ aside{width:clamp(200px,33%,490px);border-left:1px solid var(--line);display:fle
 #tray{flex:1;min-height:0;min-width:0;display:grid;place-items:center;container-type:size;margin:4px 12px;overflow:visible}
 #screen{position:relative;width:min(100cqw,45cqh);aspect-ratio:9/20;border-radius:11.4% / 5.1%;background:#1c1c1c;box-shadow:0 0 0 3px #111,0 0 0 4px #393939;overflow:hidden;isolation:isolate}
 #screen iframe,.launcher{width:360px;height:800px;position:absolute;inset:0;transform-origin:top left;transform:scale(var(--ratio));border:0}
-.launcher{background:#e1e1da;color:#222;padding:17px 12px;font-size:25px;line-height:1.2;font-weight:350;overflow:auto;scrollbar-width:none}
-.launcher>div{display:flex;justify-content:space-between;font-size:15px;font-weight:600;padding:0 17px 13px}
-.launcher button{justify-content:space-between;display:flex;width:100%;border-radius:21px;background:#f4f3ec;padding:0 18px;min-height:78px;margin-bottom:5px}
-.launcher .ic{width:30px;height:30px}
-
+.launcher{background:#fff;color:#222;overflow:auto;scrollbar-width:none;overscroll-behavior:contain}
+.launcher .status{display:flex;align-items:center;justify-content:space-between;height:36px;padding:0 20px;font-size:12px;font-weight:500}
+.launcher .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;padding:4px 12px 18px}
+.launcher button{height:88px;background:#efefef;border-radius:19px;justify-content:space-between;align-items:center;font-size:15px;gap:5px;padding:0 18px 0 15px}
+.launcher button:nth-child(-n+3){height:164px;align-items:flex-start;flex-direction:column;padding:22px}
+.launcher button:first-child{grid-column:span 2;font-size:17px}
+.launcher button:hover{background:#e2e2e2}
+.launcher button:active{transform:scale(.96)}
+.launcher .ic{width:27px;height:27px;stroke-width:1.55}
+.launcher .ic .f{fill:currentColor;stroke:none}
+.launcher button:nth-child(-n+3) .ic{width:40px;height:40px}
+.launcher button:first-child .ic{width:46px;height:46px}
 #shade{position:absolute;z-index:4;background:#0007;inset:0}
 #window.max aside{position:absolute;inset:0;width:100%;z-index:3;background:var(--bg)}
 #window.max #emulator-bar,#window.max #emulator-tools{width:min(100%,680px);margin-inline:auto}
@@ -278,3 +285,47 @@ dialog .sheet-close{position:absolute;right:12px;top:12px}
  .choices{margin-top:8px}
  .composer{padding:6px 9px;gap:4px}
 }
+
+/* Agent threads, local builds and version controls. */
+.examples img{width:35px;aspect-ratio:1;object-fit:cover;object-position:50% 24%;border-radius:9px;flex:none}
+.examples button{min-height:54px;gap:12px;padding:9px 12px}
+#sheet>p{color:var(--soft);line-height:1.45;font-size:.96em}
+.chat-row{display:flex;align-items:center;border-radius:11px}
+.chat-row.on,.chat-row:hover{background:var(--tile)}
+.history .chat-row .chat-link{flex:1;min-width:0}
+.history .chat-row .chat-link:hover{background:none}
+.history .chat-row button.icon{display:grid;place-items:center;min-height:28px;width:28px;margin:0 6px 0 0;background:none}
+.history .chat-row button.icon:hover{background:var(--over)}
+.rename{margin-top:24px}
+.rename label{color:var(--soft);font-size:.94em}
+.rename input{display:block;width:100%;border-radius:11px;margin:8px 0 22px;padding:12px;color:var(--ink);background:var(--tile)}
+.danger{color:#fa827b}
+.light .danger{color:#ac201d}
+.version-strip{display:flex;align-items:center;flex-wrap:wrap;font-size:.9em;color:var(--soft);gap:6px 12px}
+.version-strip button{font-size:1em;padding:4px 8px;min-height:28px;color:var(--ink);background:var(--tile)}
+.versions span small{display:block;margin-bottom:5px}
+.versions span,.bubble,.follow button{overflow-wrap:anywhere}
+.versions button{justify-content:space-between}
+.follow{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.follow button{padding:7px 12px;line-height:1.25;font-size:.92em;min-height:30px;border-radius:16px;background:var(--tile)}
+.follow button:hover{background:var(--over)}
+.code-tools{display:flex;gap:4px;padding:4px 12px;align-items:center;border-block:1px solid var(--line)}
+.code-tools small{margin-right:auto}
+.code-tools button{font-size:.93em}
+.source pre{margin:0;max-height:min(42vh,330px);white-space:pre;overflow:auto;padding:14px;line-height:1.6;font-size:12.5px;tab-size:2}
+.thread,.bottom,.source,.code-tools,.conversation{min-width:0}
+.thread .plan{gap:.62em}
+.thread:has(.version-strip) .bottom{padding-top:4px}
+.thread:has(.version-strip) .actions button{padding-inline:.82em}
+@container(max-width:365px){
+ .thread{gap:10px}
+ .thread .actions button{min-height:36px}
+ .code-tools{padding-inline:8px}
+ .code-tools button{padding-inline:6px}
+ .version-strip{font-size:12px}
+ .follow button{font-size:12px}
+}
+
+/* The local examples size their own workspace. Keep the iframe hit area at
+   the displayed size so nested browser coordinates stay in sync. */
+#screen iframe[srcdoc]{width:100%;height:100%;transform:none}

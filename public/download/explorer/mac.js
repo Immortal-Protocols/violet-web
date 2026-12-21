@@ -2,6 +2,8 @@
 // This browser preview runs the site's bundled apps. Requests never leave the page.
 const $=s=>document.querySelector(s)
 const paths={
+ more:'M5 12h.5m6.5 0h.5m6.5 0h.5',history:'M3 11a9 9 0 1 1 2 7M3 5v6h6m3-4v6l4 2',
+ copy:'M8 7h12v14H8zM4 17h-1V3h12v1',
  code:'M7 7l-5 5 5 5M17 7l5 5-5 5M14 4l-4 16',download:'M12 3v13m-6-6 6 6 6-6M3 16v5h18v-5',
  new:'M12 5H5q-2 0-2 2v12q0 2 2 2h12q2 0 2-2v-7 M10 11 19 2l3 3-9 9-4 1z',
  apps:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
@@ -23,6 +25,9 @@ const esc=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').re
 const button=(action,label,image='',cls='')=>'<button type="button" data-action="'+action+'" class="'+cls+'">'+svg(image)+esc(label)+'</button>'
 const icon=(action,label,image)=>'<button type="button" class="icon" aria-label="'+label+'" title="'+label+'" data-action="'+action+'">'+svg(image)+'</button>'
 const list=[
+ ['focus','Focus','A focus timer with breaks.','Build a 25 minute focus timer with 5 minute breaks.'],
+ ['notes','Notes','Write and search your notes.','Make a notes app with a note called Weekend plans.'],
+ ['calculator','Calculator','Calculate with the keyboard or touch.','Build a calculator that rounds to 2 decimals.'],
  ['sketch','Sketch','Draw with pens and watercolors.','Build a sketchbook with pens and watercolors.'],
  ['synth','Synth','Play a synthesizer.','Make me a synthesizer with a keyboard.'],
  ['pluck','Pluck','Interactive ukulele lessons','Build an app to practice the ukulele.'],
@@ -34,6 +39,9 @@ const list=[
  ['meld','Meld'],['hypernova','Hypernova'],['sandwake','Sandwake'],['chess','Chess']
 ]
 const mods={
+ focus:['studio:focus','Change it to 45 minutes with a 10 minute break.'],
+ calculator:['studio:calculator','Make the equals key orange.'],
+ notes:['studio:notes','Use larger text.'],
  sketch:['host:sketch','Draw the tools like pencil sketches.'],synth:['host:synth','Give my synth a hand-drawn interface.'],
  arrakis:['arrakis-ink','Draw the desert in ink.'],'dead-air':['deadair-blue','Light the corridors in blue.'],
  mulholland:['mulholland-dunes','Move the chase to the dunes.'],'night-shift':['nightshift-ink','Give the rooms an ink finish.'],
@@ -42,18 +50,18 @@ const mods={
 const editions={pluck:'host:pluck',inkwater:'host:inkwater',watercolor:'host:watercolor',hypernova:'host:hypernova','dead-air':'deadair',
  'night-shift':'nightshift','dead-west':'host:highmoon',roadkill:'hop',meld:'host:meld'}
 const catalog=list.map(([id,title,info,prompt])=>({id,title,game:!info,info:info||'',prompt:prompt||'Build a game like '+title+'.',
- img:info?'art/'+id+'.webp':'../games/'+id+'.webp',base:editions[id]||id,mod:mods[id]?.[0],request:mods[id]?.[1]}))
+ img:studio.supports(id)?'art/'+id+'.jpg':info?'art/'+id+'.webp':'../games/'+id+'.webp',base:editions[id]||id,mod:mods[id]?.[0],request:mods[id]?.[1]}))
 const item=id=>catalog.find(a=>a.id===id)
 const side=$('nav'),body=$('#content'),bar=$('#bar'),pane=$('aside'),win=$('#window'),screenBox=$('#screen'),sheet=$('#sheet')
 const mobile=matchMedia('(max-width:560px)'), drawer=matchMedia('(max-width:930px)'),calm=matchMedia('(prefers-reduced-motion:reduce)')
 const systemDark=matchMedia('(prefers-color-scheme:dark)')
 const state=message=>$('#announce').textContent=message
 const macGames={madmax:'madmax',mulholland:'drive-mac',roadkill:'hop'}
-const builtIn=new Set(['meld','chess','hypernova','inkwater','watercolor'])
-const maker=a=>builtIn.has(a.id)?'Built in':a.id==='pluck'?'wonderdawg':'Leanderlorenzo'
+const builtIn=new Set(['calculator','notes','meld','chess','hypernova','inkwater','watercolor'])
+const maker=a=>builtIn.has(a.id)?'Built in':a.id==='pluck'?'wonderdawg':a.id==='focus'?'Violet':'Leanderlorenzo'
 const jobs=[], installed=new Set(['pluck','sketch','synth',...builtIn])
 const projects=()=>jobs.filter(j=>j.step===4)
-let route='new', active=null, editing=null, draft='', note='', ticker, sequence=0
+let route='new', active=null, editing=null, draft='', note='', sequence=0
 let phone='pluck', shown=!mobile.matches, visible=true, wide=false, sideOpen=!drawer.matches, alt=false
 let project=null
 const mark=busy=>'<canvas width="224" height="224" class="orb '+(busy?'working':'')+'" aria-hidden="true"></canvas>'
@@ -67,8 +75,8 @@ function nav(){
  $('main').inert=overlay||wide
  pane.inert=overlay
  const builds=projects()
- const recent=builds.slice(0,3).map(job=>'<button data-action="job:'+job.key+'" class="project '+(active===job?'on':'')+'"><strong>'+esc(job.title)+'</strong><small>Installed in Preview</small></button>').join('')
- const history=jobs.map(job=>'<button class="chat-link '+(job===active?'on':'')+'" data-action="job:'+job.key+'"><span>'+esc(job.text)+'</span><small>'+esc(job.title)+'</small></button>').join('')
+ const recent=jobs.slice(0,3).map(job=>'<button data-action="job:'+job.key+'" class="project '+(active===job?'on':'')+'"><strong>'+esc(job.title)+'</strong><small>'+(job.step===4?'Installed in Preview':'Building the app')+'</small></button>').join('')
+ const history=jobs.map(job=>'<div class="chat-row '+(job===active?'on':'')+'"><button class="chat-link" data-action="job:'+job.key+'"><span>'+esc(job.chatTitle||job.text)+'</span><small>'+esc(job.title)+'</small></button>'+icon('manage:'+job.key,'Manage '+job.title,'more')+'</div>').join('')
  side.innerHTML='<div class="side-top">'+icon('sidebar','Hide sidebar','side')+'</div>'+
    button('new','New chat','new',route==='new'&&!editing?'on':'')+
    '<button data-action="apps" class="'+(['apps','your','mods'].includes(route)?'on':'')+'">'+svg('apps')+'Apps'+(builds.length?'<span>'+builds.length+'</span>':'')+'</button>'+
@@ -86,13 +94,8 @@ function popup(html){
  if(!sheet.open)sheet.showModal()
  sheet.scrollTop=0
 }
-function cancelBuild(){
- clearInterval(ticker)
- if(active?.step<4)jobs.splice(jobs.indexOf(active),1)
-}
 function go(dest,id){
  closeSheet()
- cancelBuild()
  active=editing=null
  if(drawer.matches)sideOpen=false
  draft=note=''
@@ -103,21 +106,21 @@ function go(dest,id){
  if(dest==='job'){
    active=byKey(id)
    if(!active){route='new'}else{
-     phone=active.app.id;project=active;alt=active.mod;shown=!mobile.matches
+     phone=active.app.id;project=active;alt=active.mod;shown=active.step===4&&!mobile.matches
    }
  }
  render()
 }
 function composer(){
- const label=editing?'What would you like to change?':active?'Tell your agent what to change…':'Try a sample prompt…'
+ const label=editing?'What would you like to change?':active?'Tell your agent what to change…':'Try “Build a 20 minute timer”'
  return '<form class="composer"><textarea rows="2" maxlength="280" aria-label="Sample prompt" placeholder="'+label+'">'+esc(draft)+'</textarea>'+
  '<div class="tools">'+icon('samples','Choose a sample','plus')+'<button type="button" data-action="about" class="provider">Violet '+svg('down')+'</button>'+
  '<button class="icon send" aria-label="'+(draft.trim()?'Send example':'Choose an example')+'">'+svg(draft.trim()?'send':'audio')+'</button></div></form>'+
  (note?'<p class="alert" role="status">'+esc(note)+'</p>':'')
 }
 function samples(){
- const choices=catalog.filter(a=>!a.game).map(a=>'<button data-action="fill:'+a.id+'">'+svg('apps')+'<span>'+esc(a.prompt)+'</span>'+svg('next')+'</button>').join('')
- popup('<h2 id="sheet-title">Build an app</h2><div class="options">'+choices+'</div>')
+ const choices=catalog.filter(a=>!a.game).map(a=>'<button data-action="fill:'+a.id+'"><img src="'+a.img+'" alt=""><span>'+esc(a.prompt)+'</span>'+svg('next')+'</button>').join('')
+ popup('<h2 id="sheet-title">Build an app</h2><p>Choose a starting point. You can edit the request before sending.</p><div class="options examples">'+choices+'</div>')
 }
 const suggestion=a=>'<button class="suggestion" data-action="use:'+a.id+'">'+esc(a.request)+svg('send')+'</button>'
 function start(){
@@ -128,7 +131,6 @@ function start(){
 }
 function presentPrompt(a,mod){
  closeSheet()
- cancelBuild()
  active=null; note=''; route='new';wide=false
  editing=mod?a:null
  draft=mod?'':a.prompt
@@ -148,25 +150,44 @@ function respond(){
  const value=draft.trim()
  const context=editing||active?.app
  if(!value){
+   if(active?.versions){showChanges();return}
    if(context?.mod){useChange(context);return}
    samples();return
  }
  const query=value.toLowerCase()
- const exact=catalog.find(a=>a.prompt===value||a.request===value)
- if(exact){begin(exact,exact.request===value);return}
- if(/^(show |browse |open )?(apps|games|settings|your apps)[.!]?$/.test(query)){
-   go(query.includes('your apps')?'your':query.includes('apps')?'apps':query.includes('games')?'games':'settings')
+ if(active?.versions&&/^(undo|previous version|go back)[.!]?$/.test(query)){
+   if(active.position>0)changeVersion(active.position-1)
+   else promptHelp('This is the first version.')
    return
  }
+ if(active?.versions&&/^(redo|next version)[.!]?$/.test(query)){
+   if(active.position<active.versions.length-1)changeVersion(active.position+1)
+   else promptHelp('This is the latest version.')
+   return
+ }
+ if(/^(show |browse |open )?(apps|games|settings|your apps|my apps)[.!]?$/.test(query)){
+   go(/your|my/.test(query)?'your':query.includes('apps')?'apps':query.includes('games')?'games':'settings')
+   return
+ }
+ const exact=catalog.find(a=>a.prompt===value||a.request===value)
+ if(exact&&!studio.supports(exact.id)){begin(exact,exact.request===value);return}
+ const local=studio.identify(query)
  const found=catalog.find(a=>query.includes(a.title.toLowerCase()))||
-    item([[/ukulele|guitar/,'pluck'],[/synth|piano|music|keyboard/,'synth'],[/watercolou?r/,'watercolor'],[/sketch|draw|paint/,'sketch'],[/writ|notes/,'typewriter'],[/chess/,'chess']].find(([r])=>r.test(query))?.[1])
- const a=found||context
+    item([[/ukulele|guitar/,'pluck'],[/synth|piano|music|keyboard/,'synth'],[/watercolou?r/,'watercolor'],[/sketch|draw|paint/,'sketch'],[/writ/,'typewriter'],[/chess/,'chess']].find(([r])=>r.test(query))?.[1])
+ const contextApp=!found&&context&&studio.supports(context.id)?context:null
+ const target=exact||(local?item(local):contextApp)
+ if(target&&!/^(open|play|launch|show)\b/.test(query)){
+   buildFromPrompt(value,target)
+   return
+ }
+ const a=local?item(local):found||context
  if(!a){
    promptHelp('This preview runs sample projects. Choose one to try, or download Violet for Mac for your own request.')
    return
  }
  if(/^(open|play|launch|show)\b/.test(query)){
-   if(macGames[a.id]&&!installed.has(a.id))playMac(a)
+   if(active?.app===a)openPhone(a.id,active.mod,true,active)
+   else if(macGames[a.id]&&!installed.has(a.id))playMac(a)
    else openPhone(a.id,false,true)
    return
  }
@@ -187,31 +208,6 @@ function useChange(a){
  draft=a.request;note=''
  render();if(!mobile.matches)focusText()
 }
-function begin(a,mod){
- closeSheet()
- const title=a.title+(mod?' Mod':'')
- let unique=title,n=1
- while(jobs.some(j=>j.title===unique))unique=title+' '+(++n)
- active={key:++sequence,title:unique,app:a,mod,text:mod?a.request:a.prompt,step:0}
- jobs.unshift(active)
- route='job';editing=null;note='';draft=''
- render()
- const job=active
- const tick=()=>{
-   if(active!==job)return
-   if(++job.step<4){
-     $('.plan').innerHTML=plan()
-     state(job.title+', step '+(job.step+1)+' of 4')
-     return
-   }
-   clearInterval(ticker)
-   installed.add(a.id)
-   phone=a.id;project=job;alt=mod;shown=!mobile.matches
-   render()
-   state(job.title+' is ready. Open in Preview.')
- }
- if(calm.matches){job.step=3;tick()}else ticker=setInterval(tick,490)
-}
 function plan(){
  const n=active.step
  return '<div class="row"><strong>Plan</strong><small>'+(n===4?'4 of 4 complete':'Step '+(n+1)+' of 4')+'</small></div>'+
@@ -223,12 +219,14 @@ function thread(){
  const source=edition.startsWith('host:')?'violet-apps':edition
  return '<div class="thread"><div class="bubble">'+esc(active.text)+'</div><div class="agent">'+mark(busy)+(busy?'Building the app':'Installed in Preview')+' · Sample</div>'+
  '<h2>'+esc(active.title)+'</h2><div class="plan">'+plan()+'</div>'+
- (busy?button('new','Stop','','quiet'):'<details class="source"><summary>'+svg('code')+'Code'+svg('down')+'</summary>'+
- '<a href="../demos/'+source+'.html" download>'+source+'.html '+svg('download')+'</a></details>'+
+ (busy?button('stop','Stop','','quiet'):versionStrip()+'<details class="source"><summary>'+svg('code')+'Code'+svg('down')+'</summary>'+
+ sourcePanel(source)+'</details>'+
  '<details class="receipt"><summary>Details</summary><div class="row"><span>Preview</span><span>'+esc(active.title)+'</span></div><div class="row"><span>Original</span><span>'+a.title+'</span></div><div class="row"><span>By</span><span>'+maker(a)+'</span></div></details>'+
  '<div class="actions">'+button('view','Open in Preview','preview','primary')+
- (active.mod?button('compare',alt&&phone===a.id?'Show original':'Show mod','mod'):a.mod?button('mod:'+a.id,'Mod','mod'):'')+
- button('your','Your apps','apps')+'</div><div class="bottom">'+composer()+'</div>')+'</div>'
+ (active.versions?button('changes','More','more'):active.mod?button('compare',alt&&phone===a.id?'Show original':'Show mod','mod'):a.mod?button('mod:'+a.id,'Mod','mod'):'')+
+ (active.versions?'':button('your','Your apps','apps'))+'</div><div class="bottom">'+
+ (active.versions?'<div class="follow">'+studio.suggestions(a.id,revision(active).options).map((q,i)=>button('suggest:'+i,q)).join('')+'</div>':'')+
+ composer()+'</div>')+'</div>'
 }
 
 function actions(a){
@@ -240,7 +238,7 @@ function card(a,job=null){
  const projectAction=job?'job:'+job.key:'detail:'+a.id
  const pick=route==='mods',action=pick?'mod:'+a.id:projectAction
  const title=job?job.title:a.title
- const poster=job?.mod?'art/'+a.id+'-mod.webp':a.img
+ const poster=job?.mod&&!studio.supports(a.id)?'art/'+a.id+'-mod.webp':a.img
  return '<article class="card"><button class="poster" data-action="'+action+'" aria-label="'+esc(title)+'">'+
  '<img alt="" src="'+poster+'"><strong>'+esc(title)+'</strong><small>'+(job?'Made by you':maker(a))+'</small></button>'+
  (pick?chip(action,'Mod'):job?'<div class="actions">'+chip('reopen:'+job.key,'Open')+chip(projectAction,'Chat')+'</div>':actions(a))+'</article>'
@@ -304,14 +302,19 @@ function prefs(){
  '<div class="mock-input">Tell Violet <i>'+svg('audio')+'</i></div></div>'+
  '<div class="choices-look"><div class="row"><h3>Ground color</h3><small>'+name+'</small></div><div class="swatches">'+swatches+'</div>'+
  '<h3>Appearance</h3>'+radio('appearance',['As the Mac is','Light','Dark'])+'<h3>Talk key</h3>'+radio('key',['Black','Red','Orange'])+'</div></div>':
- pref.section==='Models'?'<div class="prefs"><h3>Violet</h3><p>Browser examples run locally. Download Violet for Mac to connect a model and build with your own prompts.</p></div>':
- '<div class="prefs"><h3>Violet Agent</h3><p>Version 1.4.11 (30)</p><a href="https://tellviolet.com/download/mac" target="_blank" rel="noopener">Download for Mac</a></div>')+
+ pref.section==='Models'?'<div class="prefs"><h3>Violet</h3><p>This preview uses local examples. Download Violet for Mac to connect a model and build from any prompt.</p></div>':
+ '<div class="prefs"><h3>Violet Agent</h3><p>Version 1.4.12 (31)</p><a href="https://tellviolet.com/download/mac" target="_blank" rel="noopener">Download for Mac</a></div>')+
  '<button class="reset" data-action="reset">Reset browser preview</button></div></section>'
 }
 function render(){
  nav()
  body.innerHTML=route==='new'?start():route==='settings'?prefs():route==='job'?thread():browse()
  body.scrollTop=0
+ if(active?.versions&&active.step===4){
+   $('.source code').textContent=currentSource()
+   const overflow=body.scrollHeight-body.clientHeight
+   if(overflow>96)body.scrollTop=Math.max(0,overflow-135)
+ }
  emulator()
  ring.refresh()
 }
@@ -344,11 +347,14 @@ function emulator(){
   return
  }
  const a=item(phone)
- const version=a&&alt&&a.mod?a.mod:a?.base
+ // A follow-up is still showing the previous app while its plan runs.
+ const loaded=project?.step<4?{...project,position:project.previous}:project
+ const version=a&&studio.supports(a.id)?runtimeKey(a,loaded):a&&alt&&a.mod?a.mod:a?.base
  const title=project?.title||(a?a.title+(alt?' Mod':''):'Home')
- $('#emulator-bar').innerHTML='<div>Violet Emulator<small>'+title+'</small></div>'+
+ $('#emulator-bar').innerHTML='<div>Violet Emulator<small>'+esc(title)+'</small></div>'+
  (mobile.matches?icon('close','Back to Violet','x'):icon('size',wide?'Restore split view':'Enlarge emulator',wide?'side':'max'))
- $('#emulator-tools').innerHTML=button('home','Home','home')+(a?.mod?button('toggle',alt?'Original':'Mod','mod'):a?button('reload','Restart','repeat'):button('apps','Apps','apps'))
+ $('#emulator-tools').innerHTML=button('home','Home','home')+(a&&studio.supports(a.id)&&project?button('back-chat','Chat','new'):a?.mod?button('toggle',alt?'Original':'Mod','mod'):a?button('reload','Restart','repeat'):button('apps','Apps','apps'))
+ if(!a&&running==='home')releaseScreen()
  if(running===(version||'home')){
    const frame=currentFrame()
    if(frame){frame.title=title;frame.contentWindow.postMessage({cueVisible:true},'*')}
@@ -358,8 +364,7 @@ function emulator(){
  running=version||'home'
  resize()
  if(!a){
-  screenBox.insertAdjacentHTML('beforeend','<div class="launcher"><div>'+new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}).replace(/ [AP]M/,'')+'<span>••• ▰</span></div>'+
-   projects().map(job=>button('reopen:'+job.key,job.title,'mod')).join('')+catalog.filter(a=>installed.has(a.id)).map(entry=>button('open:'+entry.id,entry.title,entry.game?'games':entry.id==='pluck'||entry.id==='synth'?'music':'apps')).join('')+'</div>')
+  screenBox.insertAdjacentHTML('beforeend',homeScreen())
   return
  }
  const drawing=version==='sketch'||version==='host:sketch'
@@ -374,7 +379,9 @@ function emulator(){
  if(drawing)frame.dataset.sketch=version
  frame.title=title
  frame.setAttribute('sandbox','allow-scripts')
- if(version.startsWith('host:')){
+ if(studio.supports(a.id)){
+  frame.srcdoc=studio.source(a,revision(loaded)?.options,appState.get(version))
+ }else if(version.startsWith('host:')){
   frame.onload=()=>frame.contentWindow?.postMessage({sample:version.slice(5),neighbors:[],cueVisible:true},'*')
   frame.src='../demos/violet-apps.html'
  }else frame.src='../demos/'+version+'.html'
@@ -389,6 +396,11 @@ window.addEventListener('message',async event=>{
   return
  }
  const {type,id,kind}=event.data||{}
+ if(type==='studio-save'&&running.startsWith('studio:')&&event.source===currentFrame()?.contentWindow){
+   appState.set(running,event.data.data)
+   remember()
+   return
+ }
  if(event.source!==currentFrame()?.contentWindow||!event.ports[0])return
  let file
  if(type==='west-file'&&running==='host:highmoon'&&['game','audio'].includes(kind))
@@ -412,7 +424,7 @@ window.addEventListener('message',async event=>{
 })
 function openPhone(id,mod=false,full=false,job=null){
  phone=id;alt=!!mod;shown=true;wide=full&&!mobile.matches;project=job
- if(id)installed.add(id)
+ if(id&&!installed.has(id)){installed.add(id);remember()}
  nav();emulator()
 }
 function hidePhone(){
@@ -426,9 +438,31 @@ function toggleNav(){
  if(sideOpen)side.querySelector('button').focus({preventScroll:true})
  else bar.querySelector('button').focus({preventScroll:true})
 }
-function act(action){
+function act(action,target){
  const [key,id]=action.split(':')
  switch(key){
+  case 'stop':stopBuild(active);break
+  case 'manage':chatMenu(byKey(id));break
+  case 'delete':popup('<h2 id="sheet-title">Delete this chat?</h2><p>This also removes its preview and earlier versions from this tab.</p><div class="options">'+chip('dismiss','Cancel')+button('confirm-delete:'+id,'Delete chat','','danger')+'</div>');break
+  case 'confirm-delete':deleteChat(byKey(id));break
+  case 'versions':historyView();break
+  case 'revision':changeVersion(Number(id));break
+  case 'changes':showChanges();break
+  case 'suggest':{
+   closeSheet()
+   draft=studio.suggestions(active.app.id,revision(active).options)[Number(id)]
+   note=''
+   render();focusText()
+   break
+  }
+  case 'copy-code':copySource(target);break
+  case 'save-code':downloadSource();break
+  case 'back-chat':{
+    const key=project.key
+    go('job',key)
+    focusText()
+    break
+  }
   case 'sidebar':toggleNav();break
   case 'phone':if(shown)hidePhone();else openPhone(phone,alt,false,project);break
   case 'violet':sideOpen=!drawer.matches&&sideOpen;openPhone(phone,alt,true,project);break
@@ -472,10 +506,10 @@ function act(action){
   case 'samples':samples();break
   case 'use':useChange(item(id));break
   case 'fill':presentPrompt(item(id),false);break
-  case 'about':popup('<h2 id="sheet-title">Violet</h2><p>This preview runs local examples. Your prompts stay in this tab.</p><div class="options">'+button('samples','Build an app','build')+button('mods','Mod an app','mod')+button('settings','Settings','settings')+'</div>');break
+  case 'about':popup('<h2 id="sheet-title">Violet</h2><p>Focus, Notes and Calculator accept follow-up changes. Other apps use preset examples. Builds stay in this tab.</p><div class="options">'+button('samples','Build an app','build')+button('mods','Mod an app','mod')+button('settings','Settings','settings')+'</div>');break
   case 'setting':pref.section=id;render();break
   case 'appearance':case 'ground':case 'key':{
-    pref[key]=id
+    pref[key]=id;remember()
     const y=body.scrollTop
     render();applyLook()
     body.scrollTop=y
@@ -483,13 +517,23 @@ function act(action){
     break
   }
   case 'reset':popup('<h2 id="sheet-title">Reset browser preview?</h2><p>This clears the sample chats, copies and appearance choices in this tab.</p><div class="options">'+chip('clear','Reset')+chip('dismiss','Cancel')+'</div>');break
-  case 'clear':screenBox.replaceChildren();jobs.length=0;installed.clear();['pluck','sketch','synth',...builtIn].forEach(id=>installed.add(id));running='';Object.assign(pref,{ground:'aluminium',appearance:'Dark',key:'Black',section:'Look'});go('new');applyLook();break
+  case 'clear':
+   for(const timer of timers.values())clearInterval(timer)
+   timers.clear()
+   appState.clear()
+   sequence=0
+   screenBox.replaceChildren()
+   jobs.length=0
+   installed.clear();['pluck','sketch','synth',...builtIn].forEach(id=>installed.add(id))
+   running=''
+   Object.assign(pref,{ground:'aluminium',appearance:'Dark',key:'Black',section:'Look'})
+   go('new');applyLook();remember();break
   default:go(key,id)
  }
 }
 document.addEventListener('click',event=>{
  const target=event.target.closest('[data-action]')
- if(target)act(target.dataset.action)
+ if(target)act(target.dataset.action,target)
  else if(event.target===$('#shade'))toggleNav()
  else if(event.target===sheet){
    const rect=sheet.getBoundingClientRect()
@@ -498,7 +542,7 @@ document.addEventListener('click',event=>{
 })
 document.addEventListener('submit',event=>{event.preventDefault();respond()})
 document.addEventListener('input',event=>{
- if(event.target.matches('textarea')){
+ if(event.target.matches('.composer textarea')){
    draft=event.target.value
    $('.send').innerHTML=svg(draft.trim()?'send':'audio')
    $('.send').setAttribute('aria-label',draft.trim()?'Send example':'Choose an example')
@@ -507,7 +551,8 @@ document.addEventListener('input',event=>{
 })
 document.addEventListener('keydown',event=>{
  if(sheet.open||$('#player').open)return
- if(event.key==='Enter'&&event.target.matches('textarea')&&!event.shiftKey&&!event.isComposing){event.preventDefault();respond()}
+ if(event.key==='Enter'&&event.target.matches('.composer textarea')&&!event.shiftKey&&!event.isComposing){event.preventDefault();respond()}
+ if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='k'){event.preventDefault();go('new');focusText();return}
  if(event.metaKey&&event.ctrlKey&&event.key==='s'){event.preventDefault();toggleNav();return}
  if(event.key!=='Escape')return
  if(drawer.matches&&sideOpen)toggleNav()
@@ -525,5 +570,6 @@ mobile.addEventListener('change',()=>{
 })
 systemDark.addEventListener('change',applyLook)
 calm.addEventListener('change',ring.refresh)
+restoreSession()
 applyLook()
 render()
