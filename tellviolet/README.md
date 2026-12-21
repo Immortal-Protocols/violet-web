@@ -16,7 +16,7 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory "$review"
 ```
 
 - Check the [opening phone](http://127.0.0.1:8080/) and [app gallery](http://127.0.0.1:8080/?demo=arrakis#apps) at mobile and desktop widths. Each app should fill the display, including when swiping from Pluck into Dead Air.
-- Open [Dead West](http://127.0.0.1:8080/?demo=highmoon#apps). Check the moonlit spider cover, select each difficulty, then tap Ride Out. The sound control moves below the hearts during play. Check pause in the upper right.
+- Open [Dead West](http://127.0.0.1:8080/?demo=highmoon#apps). The gallery starts in play. Open Change, equip a weapon from the eight-gun rack and pause. In the opening phone, launch Dead West and check that the cover appears first. Tap Ride Out and verify the same rack and pause controls.
 - Start Arrakis and stay on the surface through the first escort and truck. Check the shorter capture motion and the full vehicle sequence. The same sequence applies to subsequent trucks in the same hunt and after restoring a save.
 - To test Ink independently, open the newly generated `/arcade/arrakis-ink-<hash>.html` file on the review server.
 
@@ -28,20 +28,20 @@ The builder leaves both chapter assets unchanged. It installs the viewport liste
 
 ## Updating browser games
 
-The [Violet Games release](https://github.com/Leanderlorenzo/Violet-Games-Leander-Lorenzo/tree/7fd046398623c7f090586a19f7a64ec59065c679) supplies 16 browser editions. The gallery IDs hop and highmoon load Roadkill and Dead West. Six editions ship as standalone HTML files with their own controls. These are Arrakis Ink, Night Shift Ink, Dead Air Blue, Mulholland Drive Dunes, Chess and Midnight Chess. The phone retains its built-in Chess, Sketch and Synth. The static build uses the checked-in files without fetching games.
+The [Violet Games release](https://github.com/Leanderlorenzo/Violet-Games-Leander-Lorenzo/tree/7fd046398623c7f090586a19f7a64ec59065c679) supplies 15 browser editions. The gallery ID hop loads Roadkill. Six editions ship as standalone HTML files with their own controls. These are Arrakis Ink, Night Shift Ink, Dead Air Blue, Mulholland Drive Dunes, Chess and Midnight Chess. The phone retains its built-in Chess, Sketch and Synth. The static build uses the checked-in files without fetching games.
 
 To reproduce the import, use a clean checkout of that revision in GAMES and the Violet Agent toolchain or clang and wasm-ld. Run these commands from the website repository.
 
 ```sh
 git -C "$GAMES" apply "$PWD/tellviolet/games.patch"
 python3 tellviolet/refresh_games.py "$GAMES"
-node --test tellviolet/*.test.mjs
+SITE="$SITE" node --test tellviolet/*.test.mjs
 for edition in arrakis arrakis-ink; do
   (cd "$GAMES/$edition" && clang -O2 -ffast-math tests.c -o build/tests && build/tests)
 done
 ```
 
-Dead West uses the title art and hit testing in its own WebAssembly engine. The standalone web renderer substitutes solid fills for its missing cover sheets. The builder replaces that title renderer in the phone bundle while preserving the release checksum.
+Dead West stays on the original homepage browser build. Both phones load the original dead-west-fbb8f921c76dea2a.wasm and its companion soundtrack from the static site. Keep those assets in place. The gallery starts a ride on initialization, and the opening phone keeps its original launch sequence.
 
 The patch includes the repeated truck regression test with save and restore, both harvester thresholds, and read-only hints for the gallery hand. The importer retains the published HTML and sound controls around rebuilt engines. When changing the pinned revision, check the driving game variable bindings in build.py against Mulholland Drive and Mad Max. Verify automatic steering before tapping, then touch input and sound after tapping.
 
@@ -55,4 +55,4 @@ Run `node --test tellviolet/game-audio.test.mjs` for the output gate. In a brows
 
 Keep the original `violet-site/three-ph/hero2/violet-hero-1ba342781bda.js` in the input directory. The builder updates the hero script and preload together. The phone and game frames report their inner viewport so the host can correct a scale mismatch without changing the phone's outer dimensions or sandbox permissions.
 
-Run `node --test tellviolet/*.test.mjs`. In Chrome, check a 393px viewport with an emulated pixel ratio of 3 on a 2x display. Check the opening phone, Arrakis, Mad Max and Dead Air. Verify that the games fill the display and receive taps.
+Run `SITE="$SITE" node --test tellviolet/*.test.mjs`. In Chrome, check a 393px viewport with an emulated pixel ratio of 3 on a 2x display. Check the opening phone, Arrakis, Mad Max and Dead Air. Verify that the games fill the display and receive taps.

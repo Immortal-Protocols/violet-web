@@ -58,9 +58,5 @@
   "hop": {
     "source": "roadkill/standalone/index.html",
     "sha256": "7ff77f956e53f1e94477a311cbc0a262f4e6b131db6198a75994b6a9bafeef86"
-  },
-  "highmoon": {
-    "source": "dead-west/standalone/index.html",
-    "sha256": "1bfe4df486d932745d57afaef179a6d6c47c9d070afd7498872f45b40d2e24e1"
   }
 }

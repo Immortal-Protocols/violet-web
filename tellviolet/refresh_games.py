@@ -17,7 +17,7 @@ GAMES = {
     'deadair':'hurl-ink', 'deadair-blue':'hurl-ink/editions/blue',
     'sunslip':'sunslip', 'sandwake':'sandwake', 'undercroft':'undercroft',
     'chess':'chess/standalone', 'midnight-chess':'midnight-chess/standalone',
-    'hop':'roadkill/standalone', 'highmoon':'dead-west/standalone',
+    'hop':'roadkill/standalone',
 }
 
 

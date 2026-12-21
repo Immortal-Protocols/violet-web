@@ -31,23 +31,25 @@ for (const name of ['arrakis', 'arrakis-ink']) {
   })
 }
 
-test('Dead West renders a detailed moving cover and uses the engine menu coordinates', () => {
-  const html = read('./arcade/highmoon.html').toString()
-  const wasm = Buffer.from(html.match(/AGFzbQ[\w+/]+=*/)[0], 'base64')
-  const api = new WebAssembly.Instance(new WebAssembly.Module(wasm)).exports
-  api.begin(17)
-  assert.deepEqual([82, 172, 274].map(x => api.point(x, 564)), [13, 14, 15])
-  assert.equal(api.point(180, 675), 1)
-  const frame = time => {
-    const ptr = api.panel(0, time, 0, true)
-    // Sample the illustrated region, excluding the title and menu strip.
-    const art = new Uint8Array(api.memory.buffer, ptr + 360 * 720 * 4, 680 * 720 * 4)
-    let highlights = 0
-    for (let i = 0; i < art.length; i += 16) {
-      if (art[i] > 160) highlights++
+// The homepage ships the engine used by both phones. Exercise its actual
+// title and rack hit map when reviewing against the static site snapshot.
+if (process.env.SITE) {
+  test('Dead West keeps the homepage engine and its eight-gun menu', () => {
+    assert.equal(games.highmoon, undefined)
+    const base = process.env.SITE + '/violet-site/three-ph/hero2/'
+    const data = readFileSync(base + 'dead-west-fbb8f921c76dea2a.wasm')
+    const game = new WebAssembly.Instance(new WebAssembly.Module(data)).exports
+    game.begin(17)
+    assert.equal(game.point(180, 675), 1, 'Ride Out')
+    game.command(1, 17)
+    assert.equal(game.point(180, 45), 4, 'Change')
+    game.command(4, 17)
+    for (let slot = 0; slot < 8; slot++) {
+      const x = slot % 2 ? 270 : 90
+      const y = 230 + 114 * Math.floor(slot / 2)
+      assert.equal(game.point(x, y), 20 + slot)
     }
-    assert.ok(highlights > 5000, 'moon and foreground should be visible')
-    return createHash('sha256').update(art).digest('hex')
-  }
-  assert.notEqual(frame(0), frame(1))
-})
+    game.command(21, 17)
+    assert.equal(game.point(325, 45), 2, 'selecting a gun returns to play')
+  })
+}

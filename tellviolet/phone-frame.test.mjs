@@ -29,3 +29,27 @@ test('fit only the reporting phone when its internal viewport is scaled', () => 
   report(540, 1200)
   assert.equal(frame.style.width, '360px')
 })
+
+test('the scaled top phone routes a real tap to the visible Ride Out coordinates', () => {
+  const listeners = {}
+  const events = []
+  const frame = {
+    contentWindow: { postMessage(data) { events.push(data.westPointer) } },
+    parentElement: { getBoundingClientRect: () => ({left: 44, top: 98, width: 306, height: 672}) },
+    clientWidth: 360, clientHeight: 800, style: {}, dataset: {},
+    addEventListener(type, handle) { listeners[type] = handle }
+  }
+  const document = {
+    documentElement: { hasAttribute: () => false }, currentScript: null,
+    querySelectorAll: () => [{ shadowRoot: { querySelector: () => frame } }]
+  }
+  runInNewContext(script, { document, addEventListener(type, fn) { listeners[type] = fn } })
+  listeners.message({source: frame.contentWindow, data: {violetViewport: [240, 533]}})
+  const tap = {currentTarget: frame, pointerId: 3, type: 'pointerdown', isPrimary: true,
+    clientX: 197, clientY: 665, preventDefault() {}}
+  listeners.pointerdown(tap)
+  listeners.pointerdown({...tap, isTrusted: true})
+  assert.equal(events.length, 1)
+  assert.equal(events[0].clientX, 180)
+  assert.equal(events[0].clientY, 675)
+})

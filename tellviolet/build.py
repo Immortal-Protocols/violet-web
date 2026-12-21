@@ -42,17 +42,6 @@ def game_frame(name, text):
    const id=state()===4?8:state()===5?3:1
    return {mode:state(),x:g.status(2),z:g.status(3),target:g.galleryRoute(0),vx:g.galleryRoute(1),button:g.bounds(id,1)+g.bounds(id,3)*.5}
  };""")
-    elif name == 'highmoon':
-        # The engine includes both the complete cover and its hit map.
-        title = (HERE / 'dead-west-title.js').read_text()
-        text = replace(text, 'SA=Nq()', 'SA=(' + title + ')()')
-        text = replace(text, 'I.mode==="title"&&D>=87?D>595&&D<654?q<117?13:q<213?14:15:'
-                       'D>=654&&D<734&&zA(q-180)<143?1:0:C.point(q,D)', 'C.point(q,D)')
-        # Keep the accessible control over the speaker drawn by the panel.
-        text = replace(text, "id === 'night-hunt' && !playing",
-                       "menu.dataset.state === 'title'")
-        text = replace(text, 'Math.max(0, rect.height * 0.06125 - 22)',
-                       'Math.max(0, rect.height * (playing ? 0.113 : 0.06125) - 22)')
     elif name in ('madmax', 'mulholland'):
         text = driving_demo(name, text)
     if name.startswith('deadair'):
@@ -121,9 +110,22 @@ def build(root, output):
         raise ValueError('Expected matching hero preload and script')
     index = index.replace(hero_path.name, hero_file)
 
-    direct = replace(direct, '...hg,hop:dg,highmoon:HC,', '...hg,')
-    # These editions have no separate loading poster in the phone assets.
-    direct = replace(direct, 'q.style.background=\'center / cover no-repeat', 'q.style.background=A==="hop"||A==="highmoon"?"#121212":\'center / cover no-repeat')
+    # Keep the homepage's Dead West renderer, eight-gun rack and robot controls.
+    # This shell is specific to the gallery. The build-a-game phone owns its title.
+    direct = replace(direct, '...hg,hop:dg,highmoon:HC,', '...hg,highmoon:HC,')
+    direct = replace(direct, 'J=qC(B.cue),T=!0,k&&TA()',
+                     'J=qC(B.cue),J.action(1),T=!0,k&&TA()')
+    # Leaving the carousel blurs the canvas and pauses the engine. Continue the
+    # same ride on re-entry without changing pause behavior on the active card.
+    direct = replace(direct, 'function Uq(){k||(k=!0,aq(),Y(),r.observe(V),N(),',
+                     'function Uq(){k||(k=!0,aq(),Y(),r.observe(V),N(),T&&L()==="pause"&&J.action(9),')
+    # Let visitor gestures unlock the original soundtrack. Robot actions stay silent.
+    direct = replace(direct, 'document.querySelector("[data-gallery-apps]")||globalThis.__galleryRobotActive',
+                     'globalThis.__heroAway||document.hidden||globalThis.__galleryRobotActive')
+    direct = replace(direct, 'BA.preventDefault(),q.focus({preventScroll:!0}),BA.isTrusted&&q.setPointerCapture(BA.pointerId)',
+                     'BA.preventDefault(),BA.isTrusted&&(q.focus({preventScroll:!0}),q.setPointerCapture(BA.pointerId))')
+    # Roadkill has no separate loading poster in the phone assets.
+    direct = replace(direct, 'q.style.background=\'center / cover no-repeat', 'q.style.background=A==="hop"?"#121212":\'center / cover no-repeat')
     games = json.loads((HERE / 'games.json').read_text())
     standalone = {'arrakis-ink', 'chess', 'midnight-chess', 'nightshift-ink',
                   'deadair-blue', 'mulholland-dunes'}
@@ -140,7 +142,7 @@ def build(root, output):
         text = replace(data.decode(), "+(script.dataset.top || 4)",
                        "Math.max(21, +(script.dataset.top || 4))")
         name = asset(path, (game_frame(key, text) + frame_script).encode())
-        if key in ('hop', 'highmoon'):
+        if key == 'hop':
             direct = replace(direct, 'var lg={', 'var lg={' + key + ':"' + name + '",')
         else:
             old, = re.findall(r'"(' + key + r'-[a-f0-9]{10}\.html)"', direct)
