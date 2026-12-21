@@ -1,0 +1,84 @@
+// With playwright-core available, run against npm run preview:
+// node tools/mac-explorer.cjs http://127.0.0.1:4420/download/
+// Set WEBKIT=1 to use an installed Playwright WebKit browser instead of Chrome.
+const { chromium, webkit } = require('playwright-core')
+const assert = require('node:assert/strict')
+const { createHash } = require('node:crypto')
+
+// MacGames, Violet Agent 1.4.11 (30), source 20728a24c797384e9c7dc29f2f151fcc37c5c07a
+const games = {
+  madmax: ['madmax', '9bb6bfebbbaa90269aad28dfc2db2c02781328185142892188698bb425c41adb'],
+  mulholland: ['drive-mac', 'e4c143c1ded42c6ceaae6941561121e24e8cc5823329e581ec93ab8c564be12f'],
+  roadkill: ['hop', '7ff77f956e53f1e94477a311cbc0a262f4e6b131db6198a75994b6a9bafeef86']
+}
+
+async function exercise(browser, width) {
+  const page = await browser.newPage({
+    viewport: {width, height: 900}, reducedMotion: 'reduce',
+    isMobile: width < 600, hasTouch: width < 600
+  })
+  page.setDefaultTimeout(10000)
+  const failures = []
+  page.on('pageerror', error => failures.push(error.message))
+  page.on('response', r => {
+    if (r.status() >= 400 && r.url().startsWith(page.url())) failures.push(r.url())
+  })
+  await page.goto(process.argv[2] || 'http://127.0.0.1:4420/download/')
+  const mac = page.frameLocator('#explore iframe')
+  const click = action => mac.locator('[data-action="' + action + '"]:visible').first().click()
+  const navigate = async action => {
+    if (await mac.locator('nav').isHidden()) await click('sidebar')
+    await click(action)
+  }
+  const send = () => mac.locator('.send').click()
+  await page.locator('.zoom').click()
+  await click('samples')
+  await click('fill:sketch')
+  await send()
+  await click('mod:sketch')
+  await click('use:sketch')
+  await send()
+  await click('view')
+  const phone = mac.frameLocator('#screen iframe:not([hidden])')
+  await phone.locator('.os-app[data-app=sketch]').waitFor()
+  await click('toggle')
+  await phone.locator('.vs-paper canvas').waitFor()
+  await click(width < 600 ? 'close' : 'size')
+  await click('your')
+  assert.equal(await mac.locator('.card').count(), 2)
+  assert.equal(await mac.locator('.card img').first().getAttribute('src'), 'art/sketch-mod.webp')
+  await navigate('games')
+  for (const [id, [filename, hash]] of Object.entries(games)) {
+    const url = new URL('demos/' + filename + '.html', page.url()).href
+    const response = page.waitForResponse(url)
+    await click('play:' + id)
+    assert.equal(createHash('sha256').update(await (await response).body()).digest('hex'), hash)
+    await mac.frameLocator('#player-body iframe').locator('canvas').first().waitFor({state: 'attached'})
+    await click('stop-game')
+  }
+  await navigate('settings')
+  await click('appearance:Light')
+  await click('ground:mist')
+  assert.equal(await mac.locator('html').evaluate(el => el.style.getPropertyValue('--bg')), '#dde9ec')
+  await click('reset')
+  await click('clear')
+  await mac.locator('textarea').waitFor()
+  await page.locator('.zoom').click()
+  await page.locator('[data-mode=watch]').click()
+  await page.locator('.deck video').waitFor()
+  await page.locator('[data-mode=explore]').click()
+  assert(await page.evaluate(() => document.documentElement.scrollWidth === innerWidth))
+  assert.deepEqual(failures, [])
+  await page.close()
+  console.log('Mac explorer passed at ' + width + 'px')
+}
+
+async function main() {
+  const browser = await (process.env.WEBKIT ? webkit.launch() : chromium.launch({channel: 'chrome'}))
+  try {
+    for (const width of [1440, 390]) await exercise(browser, width)
+  } finally {
+    await browser.close()
+  }
+}
+main().catch(error => { console.error(error); process.exitCode = 1 })

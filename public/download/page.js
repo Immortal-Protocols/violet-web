@@ -54,7 +54,7 @@ document.addEventListener('fullscreenchange',fullscreenControls)
 video.addEventListener('webkitendfullscreen',fullscreenControls)
 // Embedded browsers can deny native fullscreen. Enlarge the same player in place.
 const figure=video.closest('figure')
-const rest=document.querySelectorAll('header, .intro, .pager, .dots, .games, .mod, .details, .support, footer')
+const rest=document.querySelectorAll('header, .intro, .mode-bar, .pager, .dots, .games, .mod, .details, .support, footer')
 function setExpanded(active){
   figure.classList.toggle('wide',active)
   expand.setAttribute('aria-label',active?'Close expanded demo':'View demo full screen')
@@ -86,7 +86,7 @@ syncControls()
 if('IntersectionObserver' in window){
   new IntersectionObserver(([entry])=>{
     if(!entry.isIntersecting && !figure.classList.contains('wide') && !document.fullscreenElement && !video.webkitDisplayingFullscreen){ video.pause(); return }
-    if(!video.closest('.slide').hidden && entry.intersectionRatio>=.3 && auto && !video.ended && !reduced.matches)play()
+    if(!video.closest('[hidden]') && entry.intersectionRatio>=.3 && auto && !video.ended && !reduced.matches)play()
   },{threshold:[0,0.3]}).observe(video)
 }
 reduced.addEventListener('change',()=>{video.loop=!reduced.matches;if(reduced.matches && auto)video.pause()})

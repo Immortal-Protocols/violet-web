@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Violet for Mac · Interactive preview</title>
+<link rel="stylesheet" href="mac.css">
+<script defer src="palette.js"></script>
+<script defer src="ring.js"></script>
+<script defer src="mac.js"></script>
+</head>
+<body>
+<div id="window">
+ <div id="shade" hidden></div>
+ <nav aria-label="Violet sidebar" id="sidebar"></nav>
+ <main>
+  <header id="bar"></header>
+  <div id="content"></div>
+ </main>
+ <aside aria-label="Violet Emulator" hidden>
+  <div id="emulator-bar"></div>
+  <div id="tray"><div id="screen"></div></div>
+  <div id="emulator-tools"></div>
+ </aside>
+</div>
+<dialog id="player" aria-labelledby="player-title"><header><strong id="player-title"></strong><button type="button" data-action="stop-game" aria-label="Close game">✕</button></header><div id="player-body"></div></dialog>
+<dialog id="sheet" aria-labelledby="sheet-title"></dialog>
+<div class="sr" role="status" id="announce"></div>
+</body>
+</html>
