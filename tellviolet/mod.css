@@ -1,0 +1,24 @@
+#apps .mod-key {
+  position:absolute;z-index:6;top:1%;
+  left:min(calc(100% - 48px),calc(50% + var(--height)*.225 + 4px));
+  width:48px;min-height:54px;display:grid;justify-items:center;
+  gap:5px;padding:7px 0 2px;border:0;background:none;
+  cursor:pointer;color:#fffdf4;touch-action:manipulation;
+}
+#apps .mod-key[hidden] {display:none}
+#apps .mod-key .fork {
+  width:28px;fill:none;stroke:currentColor;stroke-width:2.55;
+  stroke-linejoin:round;stroke-linecap:round;transform:rotate(9deg);
+  transition:transform .18s ease;
+}
+#apps .mod-key .note {pointer-events:none;rotate:-4deg;display:block}
+#apps .mod-key .writing {width:39px!important;height:auto;stroke:currentColor;stroke-width:3.1!important;fill:none;display:block}
+#apps .mod-key:focus-visible {outline:2px dashed currentColor;outline-offset:3px;border-radius:6px}
+@media(hover:hover) {#apps .mod-key:hover .fork {transform:rotate(-8deg) scale(1.08)}}
+#apps .mod-key:active .fork {transform:rotate(-8deg) scale(.9)}
+@media(max-width:940px) {
+  #apps .mod-key {top:-1%}
+  #apps[data-layout=hand] .scene:has(.mod-key:not([hidden])) .apps-try {top:max(69px,13%)}
+  #apps .mod-key .fork {width:25px}
+  #apps .mod-key .writing {width:34px!important}
+}
