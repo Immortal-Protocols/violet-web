@@ -31,25 +31,54 @@ for (const name of ['arrakis', 'arrakis-ink']) {
   })
 }
 
-// The homepage ships the engine used by both phones. Exercise its actual
-// title and rack hit map when reviewing against the static site snapshot.
-if (process.env.SITE) {
-  test('Dead West keeps the homepage engine and its eight-gun menu', () => {
-    assert.equal(games.highmoon, undefined)
-    const base = process.env.SITE + '/violet-site/three-ph/hero2/'
-    const data = readFileSync(base + 'dead-west-fbb8f921c76dea2a.wasm')
-    const game = new WebAssembly.Instance(new WebAssembly.Module(data)).exports
-    game.begin(17)
-    assert.equal(game.point(180, 675), 1, 'Ride Out')
-    game.command(1, 17)
-    assert.equal(game.point(180, 45), 4, 'Change')
-    game.command(4, 17)
-    for (let slot = 0; slot < 8; slot++) {
-      const x = slot % 2 ? 270 : 90
-      const y = 230 + 114 * Math.floor(slot / 2)
-      assert.equal(game.point(x, y), 20 + slot)
+// Exercise the real browser engine with the same data as the phone channel.
+import { prepare } from './dead-west/figures.js'
+import { session, names } from './dead-west/game.js'
+
+test('Night Prints has both covers, chalk controls and all nine weapons', async t => {
+  globalThis.westFile = async kind => {
+    assert.equal(kind, 'game')
+    return Buffer.from(JSON.stringify({actors:read('./dead-west/actors.wasm').toString('base64')}))
+  }
+  t.after(() => { delete globalThis.westFile })
+  for (const file of ['buttons.webp','ridge.webp','veil.webp']) {
+    assert.equal(read('./dead-west/' + file).toString('ascii',8,12),'WEBP')
+  }
+  assert.notDeepEqual(read('./dead-west/ridge.webp'), read('./dead-west/veil.webp'))
+  assert.equal(read('./dead-west/title.png').toString('ascii',1,4),'PNG')
+  await prepare()
+  const game = session()
+  assert.equal(game.mode,'title')
+  assert.equal(game.point(180,694,360),1)
+  assert.equal(game.point(270,625,360),15)
+  game.action(15,17)
+  assert.ok(game.nightmare)
+  game.action(1,17)
+  assert.equal(game.point(180,45,360),4)
+  assert.equal(names.length,9)
+  for (const slot of names.keys()) {
+    game.action(4)
+    const x = slot === 8 ? 180 : slot % 2 ? 270 : 90
+    const y = slot === 8 ? 675 : 230 + 114 * Math.floor(slot / 2)
+    const action = game.point(x,y,360)
+    assert.equal(action,20+slot)
+    game.action(action)
+    assert.equal(game.player.slot,slot)
+    assert.equal(game.mode,'play')
+  }
+  assert.equal(names[8],'ROCKET LAUNCHER')
+
+  await t.test('flamethrower ignites live runners before leaving charred remains', () => {
+    const ride = session()
+    ride.action(1,17)
+    ride.action(27)
+    assert.equal(names[ride.player.slot],'FLAMETHROWER')
+    let burningFrames = 0
+    for (let i = 0; i < 230 && !ride.piles.some(p => p.charred); i++) {
+      ride.advance(0,0,360,4)
+      if (ride.runners.some(r => !r.dead && r.burn > 0)) burningFrames++
     }
-    game.command(21, 17)
-    assert.equal(game.point(325, 45), 2, 'selecting a gun returns to play')
+    assert.ok(burningFrames > 5)
+    assert.ok(ride.piles.some(p => p.charred))
   })
-}
+})
