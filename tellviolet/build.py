@@ -1,4 +1,4 @@
-"""Build a static overlay for the December tellviolet.com homepage."""
+"""Update the phone renderer and browser games on the static tellviolet.com homepage."""
 import argparse
 import re
 import json
@@ -42,15 +42,13 @@ def game_frame(name, text):
    const id=state()===4?8:state()===5?3:1
    return {mode:state(),x:g.status(2),z:g.status(3),target:g.galleryRoute(0),vx:g.galleryRoute(1),button:g.bounds(id,1)+g.bounds(id,3)*.5}
  };""")
-    elif name in ('madmax', 'mulholland', 'mulholland-dunes'):
+    elif name in ('madmax', 'mulholland'):
         text = driving_demo(name, text)
     if name.startswith('deadair'):
         # Carousel frames can first lay out inside a hidden app with a 0x0 viewport.
         text = replace(text, '360*innerHeight/innerWidth', '360*(innerHeight||800)/(innerWidth||360)')
         text = replace(text, 'Math.min(innerWidth/360,innerHeight/height)',
                        'Math.min((innerWidth||360)/360,(innerHeight||800)/height)')
-    if name == 'deadair-blue':
-        text = text.replace('Hurl Ink','Dead Air · Blue')
     return text.replace('<script', '<script>' + bridge + '</script><script', 1)
 
 
@@ -66,9 +64,8 @@ def driving_demo(name, text):
  }))};
 };"""
     else:
-        bindings = ('Ie,Mt,Lt,bt,OA,Zs,Fe,Fi,Pi' if name == 'mulholland' else 'Te,xt,kt,Wt,ql,vs,Pe,Rn,ti')
         hook = """window.galleryObserve=()=>{
- const [mode,hero,heading,speed,nearest,roads,wrap,police,traffic]=[BINDINGS];
+ const [mode,hero,heading,speed,nearest,roads,wrap,police,traffic]=[Ie,Mt,Lt,bt,OA,Zs,Fe,Fi,Pi];
  if(mode!=='play')return {mode};
  const i=nearest(hero.x,hero.z,heading);
  if(!i)return {mode,road:null};
@@ -87,7 +84,7 @@ def driving_demo(name, text):
    x:(c.x-hero.x)*cos+(c.z-hero.z)*sin,z:(c.x-hero.x)*sin-(c.z-hero.z)*cos
  }));
  return {mode,heading,speed,cars,road:{angle:i.a,lateral:i.l,width:i.r.w,corner,error:wrap(i.a-heading)}};
-};""".replace('BINDINGS',bindings)
+};"""
     end = '})();\n/*! Bundled license information:'
     return replace(text, end, hook + end)
 
@@ -117,63 +114,33 @@ def build(root, output):
     # These editions have no separate loading poster in the phone assets.
     direct = replace(direct, 'q.style.background=\'center / cover no-repeat', 'q.style.background=A==="hop"||A==="highmoon"?"#121212":\'center / cover no-repeat')
     games = json.loads((HERE / 'games.json').read_text())
-    gallery = (HERE / 'gallery.js').read_text()
-    for path in sorted((HERE / 'arcade').glob('*.html')):
-        data = path.read_bytes()
-        if path.stem in games:
-            if sha256(data).hexdigest() != games[path.stem]['sha256']:
-                raise ValueError('Release checksum mismatch: ' + path.name)
-            # Leave room for the phone status bar above standalone sound controls.
-            data = replace(data.decode(), "+(script.dataset.top || 4)",
-                           "Math.max(21, +(script.dataset.top || 4))").encode()
-            if path.stem in ('chess', 'midnight-chess'):
-                embed = (HERE / 'mod-embed.js').read_text()
-                data = replace(data.decode(), '</body>', '<script>' + embed + '</script></body>').encode()
-            else:
-                data = game_frame(path.stem, data.decode()).encode()
-        name = asset(Path('arcade') / path.name, data + frame_script.encode())
-        if path.stem in ('hop', 'highmoon'):
-            direct = replace(direct, 'var lg={', 'var lg={' + path.stem + ':"' + name + '",')
-        elif '"' + path.name + '"' in gallery:
-            gallery = replace(gallery, '"' + path.name + '"', '"' + name + '"')
+    standalone = {'arrakis-ink', 'chess', 'midnight-chess', 'nightshift-ink',
+                  'deadair-blue', 'mulholland-dunes'}
+    for key, release in games.items():
+        path = Path('arcade') / (key + '.html')
+        data = (HERE / path).read_bytes()
+        if sha256(data).hexdigest() != release['sha256']:
+            raise ValueError('Release checksum mismatch: ' + path.name)
+        if key in standalone:
+            # Keep alternate releases playable outside the phone with their own controls.
+            asset(path, data)
+            continue
+
+        text = replace(data.decode(), "+(script.dataset.top || 4)",
+                       "Math.max(21, +(script.dataset.top || 4))")
+        name = asset(path, (game_frame(key, text) + frame_script).encode())
+        if key in ('hop', 'highmoon'):
+            direct = replace(direct, 'var lg={', 'var lg={' + key + ':"' + name + '",')
         else:
-            old, = re.findall(r'"(' + path.stem + r'-[a-f0-9]{10}\.html)"', direct)
+            old, = re.findall(r'"(' + key + r'-[a-f0-9]{10}\.html)"', direct)
             direct = replace(direct, old, name)
-    frames = (HERE / 'frames.js').read_text()
     direct = replace(direct, 'M.galleryRobot&&I?.contentWindow?.postMessage({type:i,x:M.clientX,y:M.clientY},"*")',
                      '''(M.galleryRobot||M.isTrusted&&I?.hasAttribute("data-viewport-adjusted"))&&
                      I?.contentWindow?.postMessage({type:i,x:M.clientX,y:M.clientY,galleryInput:M.isTrusted},"*")''')
-    direct = replace(direct, 'function C(i){if(!I||i.source!==I.contentWindow)return;',
-                     frames + 'function C(i){if(inactiveFrame(i))return;')
-    direct = replace(direct, 'return{snapshot(){return g},restoreState(i)',
-                     'return{setInk,snapshot(){return g},restoreState(i)')
-    direct = replace(direct, 'I?.remove(),I=null,delete q.dataset.loaded',
-                     'I?.remove(),ink?.remove(),classic?.remove(),I=ink=classic=null,delete q.dataset.inkGame,delete q.dataset.loaded')
-    direct = replace(direct, 'function x(R){return R.querySelector("iframe")',
-                     'function x(R){if(R.hasAttribute("data-ink-game"))return false;return R.querySelector("iframe")')
-    direct = replace(direct, 'function FE(A,V){', gallery + 'function FE(A,V){')
-    direct = replace(direct, 'Q.api.onClose?.(),Q.host.hidden=!0', 'closeMod()||Q.api.onClose?.(),Q.host.hidden=!0')
-    direct = replace(direct, 'FE(V.sample,V.neighbors)',
-                     '(FE(V.sample,V.neighbors),showGalleryMod(V.sample,V.mod));if(V?.modApp===UV&&UV)showGalleryMod(UV,V.mod)')
     home = replace(home, 'direct-4ab07a8dfa84.txt', asset(ASSETS / 'direct.txt', direct.encode()))
-
-    # Create the button beside Share and keep the shared URL in sync.
-    button = (HERE / 'button.js').read_text()
-    home = replace(home, 'function lA(e,n){', button + '\nfunction lA(e,n){')
-    home = replace(home, 'e.append(o);const i=o.querySelector("span");let t,a;',
-                   'e.append(o);const showMod=makeModButton(e,o),i=o.querySelector("span");let t,a;')
-    home = replace(home, 't={title:"Open source and free",url:r.href}',
-                   'showMod(A,s,r),t={title:"Open source and free",get url(){return r.href}}')
-    home = replace(home, 'function La(e,n,o,i=null){',
-                   'function La(e,n,o,i=null){if(i)e.addEventListener("gallery-mod",event=>v(event.detail));')
-    home = replace(home, 'v({sample:n,neighbors:', 'v({sample:n,mod:currentMod(n),neighbors:')
-    index = replace(index, 'home-1331d0188cd7.js', asset(ASSETS / 'home.js', home.encode()))
-    for original in ('chapter-9f4a3d00565a.js', 'chapter-f684bc41fe02.css'):
-        path = Path('chapter' + Path(original).suffix)
-        data = (HERE / path).read_bytes()
-        if path.suffix == '.js':
-            data = (HERE / 'phone-frame.js').read_bytes() + b';\n' + data
-        index = replace(index, original, asset(ASSETS / path, data))
+    # Install the parent listener before any phones mount. Leave the chapter assets intact.
+    home = (HERE / 'phone-frame.js').read_bytes() + b';\n' + home.encode()
+    index = replace(index, 'home-1331d0188cd7.js', asset(ASSETS / 'home.js', home))
 
     # Write the entry point last, after all version checks have passed.
     files[Path('index.html')] = index.encode()
