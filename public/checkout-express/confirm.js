@@ -25,9 +25,17 @@ function complete() {
   $('#ship-name').textContent = order.shippingName || 'USPS Ground Advantage';
   const itemPrice = Number.isSafeInteger(order.deviceAmount) && order.deviceAmount > 0 ? order.deviceAmount : 9900;
   const itemPriceEl = $('#item-price'); if (itemPriceEl) itemPriceEl.textContent = usd(itemPrice);
-  $('#ship-paid').textContent = usd(order.shipping ?? order.amount - itemPrice);
+  const hasTax = Number.isSafeInteger(order.tax);
+  $('#ship-paid').textContent = usd(order.shipping ?? order.amount - itemPrice - (hasTax ? order.tax : 0));
+  if (hasTax && $('#tax-row')) {
+    $('#tax-paid').textContent = usd(order.tax);
+    $('#tax-row').hidden = false;
+  }
   $('#paid').textContent = usd(order.amount);
   const to = $('#ship-to'), address = order.address;
+  if (['AK', 'HI', 'PR', 'PUERTO RICO'].includes(String(address?.state).toUpperCase()) || address?.country === 'PR') {
+    $('#receipt .eta').textContent = 'USPS Ground Advantage takes 10 days or longer.';
+  }
   if (address?.line1) {
     const label = document.createElement('b'); label.textContent = 'Ships to'; to.append(label);
     for (const line of [order.name, address.line1, address.line2, [address.city, address.state].filter(Boolean).join(', ') + ' ' + (address.postal_code || '')]) {
@@ -76,69 +84,5 @@ async function comeBack() {
   }
 }
 
-function setupMacCard() {
-  const cv = $('#cm-ring');
-  if (cv && cv.getContext) {
-    const g = cv.getContext('2d'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const pts = Array.from({ length: 64 }, (_, k) => ({
-      a: (k / 64) * Math.PI * 2 + (k % 3) * 0.08,
-      r: 44 + ((k * 17) % 19) - 9,
-      s: 0.9 + ((k * 11) % 7) * 0.22,
-      w: (k % 2 ? 1 : -1) * (0.28 + (k % 5) * 0.06),
-      p: k * 0.43,
-    }));
-    const draw = (t) => {
-      g.clearRect(0, 0, 180, 180);
-      g.fillStyle = '#0f0f0f';
-      for (const p of pts) {
-        const a = p.a + t * p.w, rr = p.r + Math.sin(t * 1.4 + p.p) * 3.2;
-        g.globalAlpha = 0.35 + 0.55 * (0.5 + 0.5 * Math.sin(t * 1.9 + p.p));
-        g.beginPath();
-        g.arc(90 + Math.cos(a) * rr, 90 + Math.sin(a) * rr, p.s, 0, Math.PI * 2);
-        g.fill();
-      }
-      g.globalAlpha = 1;
-    };
-    draw(0);
-    if (!still) {
-      let t0 = 0;
-      const tick = (now) => { if (!t0) t0 = now; draw((now - t0) / 1000); requestAnimationFrame(tick); };
-      requestAnimationFrame(tick);
-    }
-  }
-  const stage = $('#cm-stage'), fly = $('#cm-fly');
-  if (stage && fly && matchMedia('(hover: hover) and (pointer: fine)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    stage.addEventListener('pointermove', (e) => {
-      const r = stage.getBoundingClientRect();
-      const nx = ((e.clientX - r.left) / r.width - 0.5) * 2, ny = ((e.clientY - r.top) / r.height - 0.5) * 2;
-      fly.style.transform = `rotateX(${(3 - ny * 3.5).toFixed(2)}deg) rotateY(${(-4.5 + nx * 4.5).toFixed(2)}deg)`;
-    });
-    stage.addEventListener('pointerleave', () => { fly.style.transform = ''; });
-  }
-  const shareBtn = $('#mac-share'), dlBtn = $('#mac-dl');
-  const isMobile = matchMedia('(pointer: coarse)').matches || /iPhone|iPad|Android/i.test(navigator.userAgent);
-  if (shareBtn && isMobile) {
-    shareBtn.hidden = false;
-    if (dlBtn) dlBtn.classList.add('quiet');
-    shareBtn.addEventListener('click', async () => {
-      const url = 'https://tellviolet.com/download/';
-      if (navigator.share) {
-        try {
-          await navigator.share({ title: 'Violet Agent for Mac', text: 'Download Violet Agent for Mac to start building apps while your Violet phone ships.', url });
-          return;
-        } catch (err) {
-          if (err && err.name === 'AbortError') return;
-        }
-      }
-      try {
-        await navigator.clipboard.writeText(url);
-        shareBtn.textContent = 'Download link copied';
-        setTimeout(() => { shareBtn.textContent = 'Send link to my Mac'; }, 2200);
-      } catch {
-        location.href = url;
-      }
-    });
-  }
-}
-
-if (document.body.dataset.page === 'complete') { complete(); setupMacCard(); } else comeBack();
+if (document.body.dataset.page === 'complete') complete();
+else comeBack();
