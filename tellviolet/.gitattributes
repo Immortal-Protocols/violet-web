@@ -1,0 +1,4 @@
+# Unified diffs need leading spaces on blank context lines.
+games.patch whitespace=-blank-at-eol
+# Preserve upstream shader and license text in the checksummed browser bundles.
+arcade/*.html linguist-vendored -text whitespace=-blank-at-eol
