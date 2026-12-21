@@ -30,7 +30,7 @@ function mount(box){
   f.title=box.dataset.title
   f.setAttribute('sandbox','allow-scripts')
   const id=box.dataset.app
-  if(id.startsWith('ink-') && ['ink-synth','ink-sketch'].includes(id)){
+  if(['ink-synth','ink-sketch'].includes(id)){
     // The illustrated editions live in the same app host the homepage uses.
     f.addEventListener('load',()=>f.contentWindow?.postMessage({sample:id.slice(4),neighbors:[],cueVisible:true},'*'))
     f.src='demos/violet-apps.html'
@@ -52,66 +52,66 @@ for(const box of apps){resize.observe(box);nearby.observe(box)}
 document.addEventListener('visibilitychange',()=>{
   if(!document.hidden)for(const box of isNear)mount(box)
 })
-// The two interactive examples animate the plan seen in the Mac walkthrough.
-// They open the site's actual app editions without sending any prompt.
-let ticker,typing
-function walkthrough(slide, replay=false){
-  clearInterval(ticker)
-  cancelAnimationFrame(typing)
-  const ui=$('.agent-ui',slide)
-  if(!ui)return
-  const box=$('.viewport',ui), steps=all('.checklist > span',ui)
-  const action=$('.preview-call',ui)
-  const progress=$('.checklist small',ui),phase=$('.phase span',ui)
-  const incoming=$('.bubble',ui)
-  const file=id=>{
-    if(box.dataset.app!==id){sleep(box);box.dataset.app=id}
-    mount(box)
-  }
-  const stages=['Reviewing the request','Writing the app','Building the app','Installing the app','Installed in Preview']
-  let current=calm.matches&&!replay?4:0
-  function update(n){
-    const ready=n===4
-    steps.forEach((step,i)=>{
-      step.classList.toggle('complete',i<n)
-      step.classList.toggle('doing',i===n)
-    })
-    phase.textContent=stages[n]
-    progress.textContent=ready?'4 of 4 complete':'Step '+(n+1)+' of 4'
-    ui.classList.remove('composing')
-    ui.classList.toggle('loading',!ready&&!box.dataset.start)
-    action.innerHTML='<span>▻</span> '+(ready?'Open in Preview':'Show Preview')
-    if(ready){clearInterval(ticker); file(box.dataset.result)}
-    else if(n===0)file(box.dataset.start||box.dataset.result)
-  }
-  update(current)
-  if(current<4){
-    const line=$('.composer-demo p',ui),text=incoming.textContent
-    const start=performance.now()
-    function type(t){
-      line.textContent=text.slice(0,Math.max(0,Math.floor((t-start)/28)))
-      if(t-start<text.length*28+420){
-        typing=requestAnimationFrame(type)
-      }else{
-        update(0)
-        ticker=setInterval(()=>update(++current),870)
-      }
-    }
-    ui.classList.add('composing')
-    type(start)
-  }
-  const finish=()=>{cancelAnimationFrame(typing);update(4);enlarge($('.sim',ui))}
-  action.onclick=finish
-  $('.grow',ui).onclick=()=>large?enlarge(large):finish()
-  $('.replay-flow',ui).onclick=()=>walkthrough(slide,true)
+// Demos and Explore run the same client. Only keep the active demo alive.
+// Give it a Mac-sized layout viewport, scaling the whole window together.
+const deck=$('.deck'), workbench=$('.workbench'), replay=$('.replay-flow')
+function fitDemo(box){
+  const {width,height}=box.getBoundingClientRect()
+  if(!width||!height)return
+  const apps=box.dataset.demo==='apps'
+  const compact=width/height<1.25
+  const full=workbench.classList.contains('big')
+  const logical=apps?(full&&width<560?width:compact?650:1120):(compact?578:932)
+  const scale=Math.min(1,width/logical)
+  box.style.setProperty('--demo-width',width/scale+'px')
+  box.style.setProperty('--demo-height',height/scale+'px')
+  box.style.setProperty('--demo-scale',scale)
 }
-function slideTo(to){
+const demoSize=new ResizeObserver(entries=>entries.forEach(e=>fitDemo(e.target)))
+function unmountDemo(){
+  const box=$('.walkthrough',active())
+  if(!box)return
+  demoSize.unobserve(box)
+  box.replaceChildren()
+}
+function walkthrough(){
+  unmountDemo()
+  const box=$('.walkthrough',active())
+  replay.hidden=!box||box.dataset.demo==='apps'||deck.hidden
+  $('.zoom',workbench).hidden=!deck.hidden&&!box
+  if(!box||deck.hidden)return
+  fitDemo(box)
+  demoSize.observe(box)
+  const frame=document.createElement('iframe')
+  frame.title=box.dataset.title
+  frame.src='explorer/index.html?demo='+box.dataset.demo
+  box.append(frame)
+}
+replay.onclick=walkthrough
+let initialDemo=new URLSearchParams(location.search).get('demos')
+deck.addEventListener('modechange',()=>{
+  const selected=initialDemo?slides.findIndex(s=>$('.walkthrough',s)?.dataset.demo===initialDemo):-1
+  initialDemo=null
+  if(selected>0)slideTo(selected,false)
+  else walkthrough()
+})
+window.addEventListener('message',e=>{
+  const frame=$('.walkthrough iframe',active())
+  if(!frame||e.origin!==location.origin||frame.contentWindow!==e.source)return
+  if(e.data==='exit'&&workbench.classList.contains('big'))$('.zoom').click()
+  if(e.data==='next-demo'||e.data==='prev-demo'){
+    if(performance.now()-track<350)return
+    track=performance.now()
+    slideTo(index+(e.data==='next-demo'?1:-1))
+  }
+})
+function slideTo(to,animate=true){
   const next=(to+slides.length)%slides.length
   if(next===index||large||$('.wide'))return
   const direction=to>index?1:-1
   movie.pause()
-  const box=$('.viewport',active())
-  if(box)sleep(box)
+  unmountDemo()
+  if(!next&&workbench.classList.contains('big'))$('.zoom').click()
   active().hidden=true
   index=next
   const slide=active()
@@ -119,9 +119,9 @@ function slideTo(to){
   dots.forEach((dot,i)=>dot.setAttribute('aria-pressed',i===index))
   $('#current-demo').textContent=slide.getAttribute('aria-label')
   all('.demo-label>span').forEach((el,i)=>el.hidden=index!==i)
-  walkthrough(slide)
-  if(!calm.matches){
-    slide.animate([{transform:'translateX('+direction*7+'%)',opacity:.38},{transform:'none',opacity:1}],{duration:310,easing:'cubic-bezier(.22,.82,.18,1)'})
+  walkthrough()
+  if(animate&&!calm.matches){
+    slide.animate([{transform:'translateX('+direction*2+'%)',opacity:.38},{transform:'none',opacity:1}],{duration:310,easing:'cubic-bezier(.22,.82,.18,1)'})
     if(slide.contains(movie)){if(movie.ended)movie.currentTime=0;movie.play().catch(()=>{})}
   }
 }
@@ -140,7 +140,7 @@ const screens=$('.screens')
 let origin,block=0,track=0
 screens.addEventListener('pointerdown',e=>{
   block=0
-  if(!e.isPrimary||e.button!==0||large||$('.wide')||e.target.closest('input,.controls,.grow,.preview-call,.replay-flow'))return
+  if(!e.isPrimary||e.button!==0||large||$('.wide')||e.target.closest('input,.controls,.grow'))return
   origin={x:e.clientX,y:e.clientY}
   e.target.setPointerCapture(e.pointerId)
 })
@@ -174,7 +174,7 @@ function enlarge(el){
     button.dataset.old=button.getAttribute('aria-label')
     for(const move of el.closest('.slide')?.getAnimations()||[])move.finish()
     el.setAttribute('role','dialog')
-    el.setAttribute('aria-label',$('.viewport',el)?.dataset.title||$('img',el).alt)
+    el.setAttribute('aria-label',$('.viewport',el).dataset.title)
     el.setAttribute('aria-modal','true')
   }else{
     large=null
@@ -187,7 +187,7 @@ function enlarge(el){
   button.focus({preventScroll:true})
   if($('.viewport',el))fit($('.viewport',el))
 }
-for(const b of all('.grow'))b.onclick=()=>enlarge(b.closest('.sim,.phone,.native'))
+for(const b of all('.grow'))b.onclick=()=>enlarge(b.closest('.phone'))
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&large)enlarge(large)})
 
 const dialog=$('#game-view'), jump=$('.to-mod'), shots=$('.shots')

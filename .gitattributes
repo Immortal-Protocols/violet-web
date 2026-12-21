@@ -1,0 +1,5 @@
+# Keep the distributed game and app bundles byte-identical, including GLSL whitespace.
+public/download/demos/drive-mac.html -text linguist-vendored whitespace=-trailing-space
+public/download/demos/madmax.html -text linguist-vendored whitespace=-trailing-space
+public/download/demos/hop.html -text linguist-vendored
+public/download/demos/typewriter.html -text linguist-vendored whitespace=-trailing-space
