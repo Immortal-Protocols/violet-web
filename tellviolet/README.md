@@ -24,3 +24,9 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory "$review"
 Run the builder with a fresh empty output directory to generate only changed files. Publish the versioned assets to the matching static site first, followed by index.html. Retain the old assets for cached pages and rollback.
 
 The chapter files own the layout and animations. The builder inserts button.js into the homepage and gallery.js and frames.js into the existing phone shell. The HTML files in arcade are self-contained app editions with their own graphics and controls.
+
+## Game audio
+
+The builder replaces the silent adapter in eight base games and four alternate editions. Keep their original HTML available under the input site's arcade directory. The game clock can run during automatic demonstrations. Web Audio reaches the browser output only during user-controlled play in a visible frame. The browser and the game's own sound controls still apply.
+
+Run `node --test tellviolet/game-audio.test.mjs` for the output gate. In a browser, play Arrakis, Mulholland Drive and Mad Max, then switch games, try Mod and scroll away. Check that only the active game is audible.

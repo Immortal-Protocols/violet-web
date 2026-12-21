@@ -13,6 +13,20 @@ def replace(text, original, updated):
     return text.replace(original, updated)
 
 
+def enable_audio(data):
+    """Replace the shared silent frame adapter, preserving each game’s own audio settings."""
+    text = data.decode()
+    start = text.index('const Context=window.AudioContext||window.webkitAudioContext')
+    end = text.index('const capture=Element.prototype.setPointerCapture', start)
+    if 'class SilentGameAudio' not in text[start:end] or 'this.muted=true' not in text[start:end]:
+        raise ValueError('Unexpected game audio adapter')
+    text = text[:start] + text[end:]
+    text = text.replace(' Keep game audio disconnected while preserving the clock for gameplay.', '')
+    # Register after the frame's existing input and visibility listeners.
+    marker = "addEventListener('load',()=>raf(()=>raf(()=>send({loaded:true}))))"
+    return replace(text, marker, (HERE / 'game-audio.js').read_text() + marker).encode()
+
+
 def build(root, output):
     index = (root / 'index.html').read_text()
     home = (root / ASSETS / 'home-1331d0188cd7.js').read_text()
@@ -26,9 +40,19 @@ def build(root, output):
         return target.name
 
     # Keep the original app shell. Hook into its frame lifecycle and messages.
+    for name in ('arrakis-dcf41ef07e.html', 'madmax-5a1e6249bc.html',
+                 'mulholland-8a7369eaa0.html', 'deadair-45c93c4d06.html',
+                 'nightshift-bac716f645.html', 'sandwake-7e20d6a1e0.html',
+                 'sunslip-50ee1613c1.html', 'undercroft-9f3c13d16a.html'):
+        game = Path('arcade') / name
+        data = enable_audio((root / game).read_bytes())
+        direct = replace(direct, name, asset(game.with_name(name.split('-')[0] + '.html'), data))
     gallery = (HERE / 'gallery.js').read_text()
     for app in sorted((HERE / 'arcade').glob('*.html')):
-        name = asset(Path('arcade') / app.name, app.read_bytes())
+        data = app.read_bytes()
+        if b'SilentGameAudio' in data:
+            data = enable_audio(data)
+        name = asset(Path('arcade') / app.name, data)
         gallery = replace(gallery, '"'+app.name+'"', '"'+name+'"')
     frames = (HERE / 'frames.js').read_text()
     direct = replace(direct, 'function C(i){if(!I||i.source!==I.contentWindow)return;',
