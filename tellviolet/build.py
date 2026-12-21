@@ -46,6 +46,9 @@ def build(root, output):
                  'sunslip-50ee1613c1.html', 'undercroft-9f3c13d16a.html'):
         game = Path('arcade') / name
         data = enable_audio((root / game).read_bytes())
+        if name.startswith('sunslip-'):
+            # This build also short-circuits its own sound initializer.
+            data = replace(data, b'function enable(){return;', b'function enable(){')
         direct = replace(direct, name, asset(game.with_name(name.split('-')[0] + '.html'), data))
     gallery = (HERE / 'gallery.js').read_text()
     for app in sorted((HERE / 'arcade').glob('*.html')):
