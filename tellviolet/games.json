@@ -1,0 +1,66 @@
+{
+  "arrakis": {
+    "source": "arrakis/index.html",
+    "sha256": "1ad3276b81db3f57717071f6ddd1963c76e1872a941b7ff214ef4d8dc7bb5857"
+  },
+  "arrakis-ink": {
+    "source": "arrakis-ink/index.html",
+    "sha256": "90ca427bb68d1346760b06b1f65d3e8cfb8b8d2e02604ea05b206cbbe822bd6d"
+  },
+  "madmax": {
+    "source": "mad-max/index.html",
+    "sha256": "9bb6bfebbbaa90269aad28dfc2db2c02781328185142892188698bb425c41adb"
+  },
+  "mulholland": {
+    "source": "mulholland-drive/index.html",
+    "sha256": "e4c143c1ded42c6ceaae6941561121e24e8cc5823329e581ec93ab8c564be12f"
+  },
+  "mulholland-dunes": {
+    "source": "mulholland-drive-dunes/index.html",
+    "sha256": "f3e93b9f8b08fa743b2cc0ad86c17a6a53f6eea61812e3fbff20cec1d50dca30"
+  },
+  "nightshift": {
+    "source": "night-shift/index.html",
+    "sha256": "19fa8a74458c89e52320b583a439533b2940b2acb98453019cfc6d3513c35992"
+  },
+  "nightshift-ink": {
+    "source": "night-shift-ink/index.html",
+    "sha256": "1c56009469c54ddc4c17766e4a26edf4b27e411443f26d82f400c7dcf85be451"
+  },
+  "deadair": {
+    "source": "hurl-ink/index.html",
+    "sha256": "6ac6114aa400542362c486f6dfad6a46f351fd58ec831a1572de398fcf79e3dc"
+  },
+  "deadair-blue": {
+    "source": "hurl-ink/editions/blue/index.html",
+    "sha256": "a2ec5d5ab5e009767dc7a8ceba1e3e6ba9d567214b9c26e53d160d8ef36edeed"
+  },
+  "sunslip": {
+    "source": "sunslip/index.html",
+    "sha256": "d3465400365b8b068dabebbef82afb31e5ab3846525e365de51f7ba7c4dfee95"
+  },
+  "sandwake": {
+    "source": "sandwake/index.html",
+    "sha256": "9ee06317196c25c6f83507cf76310b0fe4413a9ece02ddf29edc0697402844cc"
+  },
+  "undercroft": {
+    "source": "undercroft/index.html",
+    "sha256": "39280fba010113e30645f5ad3b6d639ed4ddc11655169b9a974ca2c67e302208"
+  },
+  "chess": {
+    "source": "chess/standalone/index.html",
+    "sha256": "d0fa7a2c81a141e9afb6640c5ee00df5c14cc35b1b9d271877478b58c94651e9"
+  },
+  "midnight-chess": {
+    "source": "midnight-chess/standalone/index.html",
+    "sha256": "2e3b5064e4e4e907a52284da114e4b2f3ee6bf5f967ad26727673b7c26070c1a"
+  },
+  "hop": {
+    "source": "roadkill/standalone/index.html",
+    "sha256": "7ff77f956e53f1e94477a311cbc0a262f4e6b131db6198a75994b6a9bafeef86"
+  },
+  "highmoon": {
+    "source": "dead-west/standalone/index.html",
+    "sha256": "1bfe4df486d932745d57afaef179a6d6c47c9d070afd7498872f45b40d2e24e1"
+  }
+}
