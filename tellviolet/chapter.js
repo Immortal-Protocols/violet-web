@@ -856,7 +856,15 @@
       let stop = false;
       for (let ev of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(ev, () => stop = true, { once: true });
       for (let ms of [0, 350, 1200, 2400]) setTimeout(() => {
-        if (!stop) target.scrollIntoView({ behavior: "instant", block: target.id === "verification" ? "center" : "start" });
+        if (stop) return;
+        // Show the full explanation below the fixed toolbar when it fits.
+        const kernel = section.querySelector(".os-kernel");
+        if (target.id === "verification" && kernel && innerWidth < 700 &&
+            target.getBoundingClientRect().bottom - kernel.getBoundingClientRect().top < innerHeight - 96) {
+          kernel.scrollIntoView({ behavior: "instant", block: "start" });
+          return;
+        }
+        target.scrollIntoView({ behavior: "instant", block: target.id === "verification" ? "center" : "start" });
       }, ms);
     }
   }

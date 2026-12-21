@@ -1,5 +1,6 @@
 """Build a static overlay for the December tellviolet.com homepage."""
 import argparse
+import json
 from hashlib import sha256
 from pathlib import Path
 
@@ -22,6 +23,10 @@ def enable_audio(data):
         raise ValueError('Unexpected game audio adapter')
     text = text[:start] + text[end:]
     text = text.replace(' Keep game audio disconnected while preserving the clock for gameplay.', '')
+    text = replace(text, "if(!type||!type.startsWith('pointer')||(manual&&type!=='pointercancel'))return",
+                   """const forwarded = e.data?.galleryInput === true
+ if(!type||!type.startsWith('pointer')||(manual&&!forwarded&&type!=='pointercancel'))return
+ if(forwarded && type==='pointerdown')take()""")
     # Register after the frame's existing input and visibility listeners.
     marker = "addEventListener('load',()=>raf(()=>raf(()=>send({loaded:true}))))"
     return replace(text, marker, (HERE / 'game-audio.js').read_text() + marker).encode()
@@ -39,6 +44,15 @@ def build(root, output):
         files[target] = data
         return target.name
 
+    frame_script = '<script data-phone-viewport>' + (HERE / 'phone-frame.js').read_text() + '</script>'
+    hero_path = Path('violet-site/three-ph/hero2/violet-hero-1ba342781bda.js')
+    hero = (root / hero_path).read_text()
+    hero = replace(hero, 'L.srcdoc=_0;', 'L.srcdoc=_0+' + json.dumps(frame_script) + ';')
+    hero_file = asset(hero_path.with_name('violet-hero.js'), hero.encode())
+    if index.count(hero_path.name) != 2:
+        raise ValueError('Expected matching hero preload and script')
+    index = index.replace(hero_path.name, hero_file)
+
     # Keep the original app shell. Hook into its frame lifecycle and messages.
     for name in ('arrakis-dcf41ef07e.html', 'madmax-5a1e6249bc.html',
                  'mulholland-8a7369eaa0.html', 'deadair-45c93c4d06.html',
@@ -49,15 +63,18 @@ def build(root, output):
         if name.startswith('sunslip-'):
             # This build also short-circuits its own sound initializer.
             data = replace(data, b'function enable(){return;', b'function enable(){')
-        direct = replace(direct, name, asset(game.with_name(name.split('-')[0] + '.html'), data))
+        direct = replace(direct, name, asset(game.with_name(name.split('-')[0] + '.html'), data + frame_script.encode()))
     gallery = (HERE / 'gallery.js').read_text()
     for app in sorted((HERE / 'arcade').glob('*.html')):
         data = app.read_bytes()
         if b'SilentGameAudio' in data:
             data = enable_audio(data)
-        name = asset(Path('arcade') / app.name, data)
+        name = asset(Path('arcade') / app.name, data + frame_script.encode())
         gallery = replace(gallery, '"'+app.name+'"', '"'+name+'"')
     frames = (HERE / 'frames.js').read_text()
+    direct = replace(direct, 'M.galleryRobot&&I?.contentWindow?.postMessage({type:i,x:M.clientX,y:M.clientY},"*")',
+                     '''(M.galleryRobot||M.isTrusted&&I?.hasAttribute("data-viewport-adjusted"))&&
+                     I?.contentWindow?.postMessage({type:i,x:M.clientX,y:M.clientY,galleryInput:M.isTrusted},"*")''')
     direct = replace(direct, 'function C(i){if(!I||i.source!==I.contentWindow)return;',
                      frames + 'function C(i){if(inactiveFrame(i))return;')
     direct = replace(direct, 'return{snapshot(){return g},restoreState(i)',
@@ -85,7 +102,10 @@ def build(root, output):
     index = replace(index, 'home-1331d0188cd7.js', asset(ASSETS / 'home.js', home.encode()))
     for original in ('chapter-9f4a3d00565a.js', 'chapter-f684bc41fe02.css'):
         path = Path('chapter' + Path(original).suffix)
-        index = replace(index, original, asset(ASSETS / path, (HERE / path).read_bytes()))
+        data = (HERE / path).read_bytes()
+        if path.suffix == '.js':
+            data = (HERE / 'phone-frame.js').read_bytes() + b';\n' + data
+        index = replace(index, original, asset(ASSETS / path, data))
 
     # Write the entry point last, after all version checks have passed.
     files[Path('index.html')] = index.encode()

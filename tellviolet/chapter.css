@@ -179,13 +179,15 @@
   #violet-os .verification {gap:clamp(22px,3svh,32px)}
 }
 @media(max-width:699px) {
-  #violet-os {padding-bottom:clamp(74px,12svh,120px)}
+  #violet-os {padding-bottom:clamp(52px,8svh,80px)}
   #violet-os .violet-opening {gap:clamp(20px,3svh,26px)}
   #violet-os .exploded {height:min(62vw,42svh);width:98vw;margin-top:clamp(19px,3svh,36px)}
-  #violet-os .blackboard {margin-top:clamp(40px,6svh,60px)}
-  #violet-os .os-kernel {gap:clamp(12px,1.8svh,18px)}
-  #violet-os .verification {gap:clamp(22px,3.2svh,30px)}
-  #violet-os .blackboard .verify {margin-block:10px 6px}
+  #violet-os .blackboard {margin-top:clamp(28px,4.2svh,42px)}
+  #violet-os .os-kernel {scroll-margin-top:76px;gap:clamp(12px,1.8svh,18px)}
+  #violet-os .verification {gap:clamp(16px,2.1svh,20px)}
+  #violet-os .verification .proof-heading {row-gap:6px}
+  #violet-os .formula .chalk-label {padding-bottom:10px}
+  #violet-os .blackboard .verify {margin-block:3px 0}
 }
 /* A single sequence from the introduction to the repository. */
 #violet-os .os-description {
@@ -258,6 +260,7 @@
 #story #source .repo .repo-ring {width:121%;left:-10.5%;height:150%;top:-25%}
 #story #source .repo:focus-visible {outline:2px dotted currentColor;outline-offset:10px}
 @media (max-width:760px){
+  #story #source.os-source {margin-top:clamp(56px,9svh,86px)}
   #story #source .repo {font-size:clamp(15px,4.55vw,19px)}
   #story #source .code {width:clamp(62px,17vw,76px)}
 }

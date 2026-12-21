@@ -30,3 +30,9 @@ The chapter files own the layout and animations. The builder inserts button.js i
 The builder replaces the silent adapter in eight base games and four alternate editions. Keep their original HTML available under the input site's arcade directory. The game clock can run during automatic demonstrations. Web Audio reaches the browser output only during user-controlled play in a visible frame. The browser and the game's own sound controls still apply.
 
 Run `node --test tellviolet/game-audio.test.mjs` for the output gate. In a browser, play Arrakis, Mulholland Drive and Mad Max, then switch games, try Mod and scroll away. Check that only the active game is audible.
+
+## Mobile phone viewport
+
+Keep the original `violet-site/three-ph/hero2/violet-hero-1ba342781bda.js` in the input directory. The builder updates the hero script and preload together. The phone and game frames report their inner viewport so the host can correct a scale mismatch without changing the phone's outer dimensions or sandbox permissions.
+
+Run `node --test tellviolet/*.test.mjs`. In Chrome, check a 393px viewport with an emulated pixel ratio of 3 on a 2x display. Check the opening phone, Arrakis, Mad Max and an alternate edition. Verify the games fill the display and receive taps. Open `/#verification` at the same width and check that the fixed controls clear the seL4 heading.
