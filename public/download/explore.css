@@ -50,3 +50,20 @@ html:has(.workbench.big){overflow:hidden}
  .workbench.big{padding-bottom:10px}
  .big .frame{display:none}
 }
+
+/* Keep the chalk controls outside the Mac window, clear of its own toolbar. */
+.mode-bar .replay-flow{position:absolute;left:0;top:50%;transform:translateY(-50%);width:44px;height:44px;display:grid;place-items:center}
+.replay-flow svg{width:26px}
+.walkthrough{position:absolute;inset:0;overflow:hidden;border-radius:2.2% / 3.2%;background:#0b0b0b}
+.walkthrough iframe{display:block;width:var(--demo-width);height:var(--demo-height);transform-origin:0 0;transform:scale(var(--demo-scale));border:0}
+.big .deck{display:flex;flex:1;min-height:0;flex-direction:column}
+.big .screens{flex:1;min-height:0}
+.big .slide{height:100%}
+.big .deck .pager{margin:2.8vh auto 0}
+.big .deck .dots{display:none}
+.big .walkthrough{border-radius:16px}
+@media(max-width:450px){
+ .mode-bar:has(.replay-flow:not([hidden])){padding:0 30px;gap:12px}
+ .mode-bar .replay-flow{left:-7px}
+ .mode-bar:has(.replay-flow:not([hidden])) [data-mode=explore] .pen{width:min(32vw,128px)!important}
+}

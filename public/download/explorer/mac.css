@@ -45,7 +45,6 @@ header button.icon:hover,nav .icon:hover,#emulator-bar button:hover{color:var(--
 #content{overflow:auto;scrollbar-width:none;flex:1;overscroll-behavior:contain;padding:0 var(--space) var(--space);container-type:inline-size}
 .start{display:flex;flex-direction:column;align-items:center;justify-content:center}
 .orb{margin:0 auto 5px;display:block}
-@keyframes pulse{to{transform:rotate(360deg)}}
 .start h1{text-align:center}
 .composer{width:100%;background:var(--tile);border:1px solid transparent;display:flex;flex-direction:column}
 .composer:focus-within{border-color:var(--wash)}
@@ -63,7 +62,7 @@ textarea::placeholder{color:var(--soft)}
 .options .ic:last-child{margin-left:auto}
 .alert{margin:1em 0;text-align:left;padding:1em;background:var(--tile);border-radius:13px}
 .row{justify-content:space-between;flex-wrap:wrap}
-.section{max-width:1100px;margin:0 auto;padding:4px 0}
+.section{max-width:700px;margin:0 auto;padding:4px 0}
 .filter{background:var(--tile);border-radius:8px;padding:3px;display:flex}
 .filter button{min-height:2em;font-size:.95em;border-radius:6px;padding:.28em .85em}
 .filter .on{background:var(--wash)}
@@ -85,8 +84,16 @@ textarea::placeholder{color:var(--soft)}
 .agent{color:var(--soft);font-size:.95em}
 .plan,.prefs{background:var(--tile);border-radius:15px;padding:1em 1.18em;display:grid;gap:.85em}
 .line{color:var(--soft)}
-.line.done{color:var(--ink)}
-.line.current .ic{animation:pulse .8s linear infinite}
+.plan .line.current{color:var(--ink);font-weight:500}
+.plan .current .ic{fill:currentColor;stroke:none}
+.plan .row{font-weight:500}
+.plan .row strong{font-weight:500}
+.plan .row small{font-variant-numeric:tabular-nums}
+.plan .ic{width:18px;height:18px}
+.agent>.ic{width:20px;height:20px;margin-inline:4px;color:var(--ink)}
+.thread h2{font:500 1.07em/1.25 -apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif;letter-spacing:0}
+.thread .agent{min-height:28px;margin-left:-5px;font-weight:500;gap:7px}
+.thread .elapsed{font-variant-numeric:tabular-nums}
 .prefs{margin:1em auto}
 
 aside{width:clamp(200px,33%,490px);border-left:1px solid var(--line);display:flex;flex-shrink:0;flex-direction:column}
@@ -152,7 +159,7 @@ header .line{gap:6px}
 .secondary{margin-top:5px}
 .bottom{margin-top:auto;padding-top:13px;display:grid;gap:12px}
 .thread{min-height:100%;padding-top:8px;gap:13px}
-.agent canvas.orb{width:26px;height:26px;margin:0}
+.agent canvas.orb{width:28px;height:28px;margin:0}
 .thread .actions button,.prefs button{font-size:.93em}
 .suggestion{justify-self:end;background:var(--over);border-radius:16px;padding:11px 15px;line-height:1.4;text-wrap:pretty}
 .suggestion:hover{background:var(--wash)}
@@ -169,7 +176,6 @@ header .line{gap:6px}
 .receipt .row{margin-top:7px}
 
 #content:has(.section){padding-bottom:36px}
-.section{max-width:1000px}
 .section h1{margin-bottom:0}
 .section>.row{margin-bottom:18px}
 .section>.row:not(:first-child){margin-bottom:12px}
@@ -177,26 +183,41 @@ header .line{gap:6px}
 .featured .feature-copy{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:clamp(8px,2cqw,13px);padding:clamp(14px,4cqw,21px) 0 clamp(14px,4cqw,21px) clamp(15px,5.7cqw,34px)}
 .featured .feature-copy>small{font-size:.93em}
 .feature-title{justify-content:start;padding:0;gap:13px}
-.feature-title img{width:clamp(30px,9cqw,55px);aspect-ratio:1;object-fit:cover;border-radius:25%}
+.feature-title :is(img,.pluck){width:clamp(30px,9cqw,55px);aspect-ratio:1;object-fit:cover;border-radius:25%}
+.feature-title .pluck{background:white;stroke:#262626;stroke-linecap:round;fill:#262626;flex:none}
+.feature-title h2{font-size:clamp(21px,5cqw,26px)}
 .featured .feature-title:hover{background:none;opacity:.85}
 .featured .feature-copy p{color:var(--soft);font-size:.96em}
 .featured .actions{margin-top:auto;padding-top:3px}
-.featured .art,.featured .art:hover{width:clamp(92px,34cqw,144px);flex:none;display:flex;justify-content:center;gap:13px;align-items:start;transform:none;overflow:hidden;margin:0;border-radius:0;min-height:0}
-.featured .art img{position:static;width:clamp(65px,23cqw,89px);height:auto;min-height:0;margin-top:clamp(16px,5cqw,34px);object-fit:cover;border-radius:10px;box-shadow:0 0 0 1px var(--line)}
-.featured .art img+img{margin-top:13px;display:none}
+.featured .art,.featured .art:hover{width:clamp(92px,34cqw,170px);flex:none;display:flex;justify-content:center;gap:13px;align-items:center;transform:none;overflow:hidden;margin:0;border-radius:0;min-height:0}
+.featured .art img{position:static;width:clamp(62px,21cqw,89px);height:auto;min-height:0;object-fit:contain;border-radius:10px;box-shadow:0 0 0 1px var(--line)}
+.featured .art img+img{display:none}
 .featured .art:hover{background:none}
 .featured .art:hover img{transform:translateY(-2px)}
-@container(min-width:554px){.featured .art,.featured .art:hover{width:254px}.featured .art img+img{display:block}}
+@container(min-width:554px){
+ .featured .art:has(img+img){width:254px}
+ .featured .art img+img{display:block}
+ .featured .art img:first-child:has(+img){transform:translateY(10px)}
+}
+/* The embedded Explorer can be shorter than the Mac window. Reserve
+   space for the app row and keep the featured phone inside its frame. */
+@media(max-height:565px){
+ .section>.row:first-child{margin-bottom:12px}
+ .featured{min-height:150px;margin-bottom:18px}
+ .featured .art img{max-width:57px}
+ .featured .feature-copy{gap:6px;padding-block:13px}
+ .featured .feature-title :is(img,.pluck){max-width:36px}
+}
 @container(min-width:560px){.card .poster img{max-height:295px}}
-.grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,152px),1fr));gap:8px;margin:13px 0 26px}
+.grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,152px),1fr));gap:clamp(12px,2.5cqw,18px);margin:14px 0 26px}
 .card{display:flex;flex-direction:column;border-radius:13px}
 .card .poster{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;padding:0;gap:0;width:100%;flex:1;border-radius:0;min-height:auto}
 .card .poster img{aspect-ratio:1/1.618;object-position:50% 0}
 .card strong,.card small{padding:0;display:block;margin:0 13px;font-weight:500}
-.card strong{margin-top:13px;font-size:clamp(13px,1.36vw,14px);white-space:normal;line-height:1.22;min-height:2.44em;overflow-wrap:anywhere}
+.card strong{margin-top:13px;font-size:clamp(13px,1.36vw,14px);white-space:normal;line-height:1.22;overflow-wrap:anywhere}
 .card small{margin-top:6px;font-size:12px;font-weight:400}
-.card .actions,.card>.quiet{margin:9px 13px 13px}
-.card .actions{gap:5px;flex-wrap:nowrap}
+.card .actions,.card>.quiet{margin:12px 13px 13px}
+.card .actions{gap:6px;flex-wrap:wrap}
 .card .actions button,.card>.quiet,.feature-copy .actions button{background:var(--over);font-weight:500;min-height:30px;font-size:13px;padding:4px 10px;border-radius:9px;justify-content:center;flex:1}
 .card .actions button:hover,.feature-copy .actions button:hover,.card>.quiet:hover{background:var(--wash)}
 .feature-copy .actions button{min-width:69px;flex:none}
@@ -250,11 +271,12 @@ dialog .sheet-close{position:absolute;right:12px;top:12px}
  .card strong,.card small{margin-inline:9px}
  .card .actions,.card>.quiet{margin:8px}
  .card .actions button,.card>.quiet{font-size:12px;padding:5px 7px}
+ .card .actions button{min-height:34px}
  .section>.row:first-child{gap:10px}
  .filter button{font-size:12px;padding:.42em .75em}
 }
 @container(max-width:295px){
- .feature-title img{display:none}
+ .feature-title :is(img,.pluck){display:none}
  .feature-copy .actions button{min-width:48px}
  .featured .feature-copy{padding-left:11px}
  .card .actions{flex-wrap:wrap}
@@ -314,7 +336,8 @@ dialog .sheet-close{position:absolute;right:12px;top:12px}
 .code-tools button{font-size:.93em}
 .source pre{margin:0;max-height:min(42vh,330px);white-space:pre;overflow:auto;padding:14px;line-height:1.6;font-size:12.5px;tab-size:2}
 .thread,.bottom,.source,.code-tools,.conversation{min-width:0}
-.thread .plan{gap:.62em}
+.thread .plan{gap:12px;font-size:.94em;padding:16px}
+.thread .plan .line{gap:10px}
 .thread:has(.version-strip) .bottom{padding-top:4px}
 .thread:has(.version-strip) .actions button{padding-inline:.82em}
 @container(max-width:365px){
@@ -329,3 +352,86 @@ dialog .sheet-close{position:absolute;right:12px;top:12px}
 /* The local examples size their own workspace. Keep the iframe hit area at
    the displayed size so nested browser coordinates stay in sync. */
 #screen iframe[srcdoc]{width:100%;height:100%;transform:none}
+
+
+/* Guided builds use the split window from the Mac walkthrough. The frame is
+   scaled as a unit by the deck. Controls remain accessible when expanded. */
+.demo #content{--space:clamp(16px,3vw,34px)}
+.demo aside{width:36.4%}
+.demo #bar,.demo #emulator-bar{min-height:52px}
+.demo .start,.demo .thread{width:min(100%,700px)}
+.demo .start{justify-content:flex-start;padding-top:clamp(22px,7vh,96px)}
+.demo .start h1{margin-bottom:25px;letter-spacing:-.01em}
+.demo .start textarea{height:2.4em}
+.demo .composer{gap:8px;padding:12px;border-radius:25px}
+.demo .thread{gap:10px;padding-top:6px}
+.demo .thread .bubble{margin-bottom:7px}
+.demo #bar strong,.demo #emulator-bar{font-size:1.08em}
+.demo .start .composer textarea{font-size:1.11em}
+.demo .thread .actions .ic{stroke-width:2}
+.demo .tools .send .ic{stroke-width:2.2}
+.demo .thread .plan{border-radius:16px}
+.demo .thread .bottom{padding-top:4px}
+.demo .thread .source summary{padding:10px 16px}
+.demo .thread .composer textarea{height:2.1em}
+.demo #content:has(.thread){padding-bottom:16px}
+.demo .thread .actions button{min-height:40px}
+.demo .thread .row h2{font-size:16px}
+/* Keep a full row in the gallery at the carousel's natural size. */
+@media(min-width:561px) and (max-height:800px){
+ .demo #content:has(.section){--space:24px}
+ .demo .section{padding:0}
+ .demo .section>.row:first-child{margin-bottom:14px}
+ .demo .featured{margin-bottom:22px;min-height:0}
+ .demo .featured .art img{max-width:76px}
+ .demo .featured .feature-copy{padding-block:16px;gap:10px}
+ .demo .featured .actions{margin-top:10px}
+ .demo .grid{margin-top:12px;row-gap:34px}
+ .demo .card .actions{margin-block:10px 12px}
+}
+@media(min-width:561px) and (max-width:780px){
+ .demo .section{max-width:512px}
+ .demo #bar:has(+ #content .section){min-height:42px}
+ .demo .section>.row:first-child{margin-bottom:13px}
+ .demo .featured .art img{max-width:60px}
+ .demo .featured .feature-copy{padding-block:14px;gap:6px}
+ .demo .featured .feature-title :is(img,.pluck){width:38px}
+ .demo .featured .actions{margin-top:4px}
+ .demo .featured .feature-copy p{font-size:13px}
+ .demo .grid{row-gap:22px}
+}
+@media(min-width:781px) and (max-height:740px){
+ .demo .card .poster img{max-height:clamp(160px,100vh - 485px,261px)}
+}
+.demo #screen{box-shadow:0 0 0 5px #111,0 0 0 6px #303030}
+.demo #tray{margin:10px 13px}
+
+@media(min-width:781px){
+ .demo .start,.demo .thread{width:min(100% - 5vw,700px)}
+ .demo .start h1{font-size:clamp(26px,4.2vw,42px)}
+ .demo .thread>:not(.bottom){margin-inline:14px}
+ .demo .thread>.agent{margin-left:9px}
+}
+@media(max-width:780px){
+ .demo aside{width:42%}
+ .demo .start{padding-top:7vh}
+ .demo .start h1{font-size:clamp(21px,4.1vw,31px)}
+ .demo .start .orb{width:100px}
+ .demo .thread .plan{gap:9px;padding:14px}
+ .demo .thread .bubble{max-width:100%}
+ .demo .thread .actions button{min-height:34px}
+ .demo .composer{padding:10px;gap:6px;border-radius:20px}
+ .demo .choices button{padding-inline:10px}
+}
+@media(max-width:560px){
+ .demo-apps aside{width:100%}
+ .demo-apps #bar{min-height:45px}
+ .demo-apps .featured{min-height:144px;margin-bottom:18px}
+ .demo-apps .featured .feature-copy{gap:6px;padding-block:12px}
+ .demo-apps .featured .art img{max-width:55px}
+ .demo-apps .section>.row:first-child{margin-bottom:14px}
+ .demo-apps .card .poster img{max-height:clamp(150px,100vh - 418px,320px)}
+ .demo-apps .grid{row-gap:22px}
+ .demo-apps .start{padding-top:12px}
+}
+.demo main,.demo nav{touch-action:pan-y pinch-zoom}

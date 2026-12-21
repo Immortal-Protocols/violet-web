@@ -43,7 +43,7 @@
   ${st}
   <div class="vs-width" hidden></div>
   <div class="vs-shelf" hidden></div>
- </section>`;let r=t=>e.querySelector(t),s=(t,o)=>r(t).onclick=o,n=r("canvas"),a=n.getContext("2d",{willReadFrequently:!0,alpha:!1}),f=r(".vs-paper"),v=r(".vs-shelf"),u=r(".vs-width"),i=[],m=[],c,w=2,h=!1,C=4,T=24,L=null,x=d.load();function I(t){let o=(t?W:N).map(l=>l.slice());y.splice(0,y.length,...o);for(let l of e.querySelectorAll("[data-swatch]")){let[b,p]=y[l.dataset.swatch];l.style.setProperty("--ink",p),l.ariaLabel=b}k()}J(f,{colors:I});function k(){r("[data-undo]").disabled=i.length===0,r("[data-redo]").disabled=m.length===0;for(let t of e.querySelectorAll("[data-swatch]"))t.setAttribute("aria-pressed",+t.dataset.swatch===w&&!h);r("[data-marker]").setAttribute("aria-pressed",!h),r("[data-eraser]").setAttribute("aria-pressed",h),f.style.setProperty("--dot",Math.min(32,h?T:C)+"px"),f.style.setProperty("--contrast",h||[1,3,4].includes(w)?"#111":"#fff"),f.style.setProperty("--marker-ink",y[w][1]),f.style.setProperty("--pigment",h?"#ede9de":y[w][1]),r("[data-width]").setAttribute("aria-expanded",!u.hidden),u.replaceChildren();for(let t of h?[8,15,24,33,42]:[1.3,2.4,4,8,15]){let o=document.createElement("button");o.setAttribute("aria-label",t+" px"),o.setAttribute("aria-pressed",t===(h?T:C)),o.style.setProperty("--size",Math.min(t,32)+"px"),o.onclick=()=>{h?T=t:C=t,M(h)},u.append(o)}}function M(t){h=t,f.dataset.nib=t?"eraser":"pencil",u.hidden=!0,k()}for(let t of e.querySelectorAll("[data-swatch]"))t.onclick=()=>{w=+t.dataset.swatch,M(!1)};s("[data-eraser]",()=>M(!0)),s("[data-marker]",()=>M(!1)),s("[data-width]",()=>{u.hidden=!u.hidden,k()}),a.scale(3,3),a.lineCap=a.lineJoin="round";function U(t,o){for(let l of t.program.matrices)a.save(),a.transform(...l),K(t,o),a.restore()}function K(t,o){let l=t.pts,b=l[o],p=l[o-1]||b,g=l[o-2]||p;if(a.lineWidth=t.width*(b.p+p.p)*.5,a.strokeStyle=a.fillStyle=t.colour,a.beginPath(),!o){a.arc(b.x,b.y,a.lineWidth*.5,0,Math.PI*2),a.fill();return}a.moveTo((g.x+p.x)*.5,(g.y+p.y)*.5),a.quadraticCurveTo(p.x,p.y,(p.x+b.x)*.5,(p.y+b.y)*.5),a.stroke()}function S(){a.fillStyle="#fff",a.fillRect(0,0,360,624),L&&a.drawImage(L,0,0,360,624);for(let t of i)t.pts.forEach((o,l)=>U(t,l));k()}function q(t){if(!c||c.id!==t.pointerId)return;let o=n.getBoundingClientRect(),l=t.pointerType==="pen"&&t.pressure?.78+.36*t.pressure:1;c.pts.push({x:(t.clientX-o.x)*360/o.width,y:(t.clientY-o.y)*624/o.height,p:l}),U(c,c.pts.length-1)}n.onpointerdown=t=>{if(!(!t.isPrimary||t.button>0)){if(!u.hidden){u.hidden=!0,k();return}n.setPointerCapture(t.pointerId),c={id:t.pointerId,program:f.brush||D(""),pts:[],width:h?T:C,colour:h?"white":y[w][1]},q(t)}},n.onpointermove=t=>{if(!c)return;let o=t.getCoalescedEvents?.();for(let l of o?.length?o:[t])q(l)},n.onpointerup=n.onlostpointercapture=n.onpointercancel=t=>{if(!(!c||t.pointerId!==c.id)){if(t.forPinch){c=null,S();return}t.type==="pointerup"&&q(t),c.pts.push(c.pts.at(-1)),U(c,c.pts.length-1),i.push(c),c=null,m=[],k()}},s("[data-undo]",()=>{i.length&&(m.push(i.pop()),S())}),s("[data-redo]",()=>{m.length&&(i.push(m.pop()),S())}),s("[data-close]",()=>P());function V(t){f.clearGuide(),i=[],m=[],L=t,G=t?.src||null,S(),v.hidden=!0,M(!1)}let G=null;function P(){u.hidden=!0,v.hidden=!1;let t=(i.length||L)&&n.toDataURL("image/png")!==G;v.innerHTML=`<header><h1>Sketches</h1></header>
+ </section>`;let r=t=>e.querySelector(t),s=(t,o)=>r(t).onclick=o,n=r("canvas"),a=n.getContext("2d",{willReadFrequently:!0,alpha:!1}),f=r(".vs-paper"),v=r(".vs-shelf"),u=r(".vs-width"),i=[],m=[],c,w=2,h=!1,C=4,T=24,L=null,x=d.load();function I(t){let o=(t?W:N).map(l=>l.slice());y.splice(0,y.length,...o);for(let l of e.querySelectorAll("[data-swatch]")){let[b,p]=y[l.dataset.swatch];l.style.setProperty("--ink",p),l.ariaLabel=b}k()}J(f,{colors:I});function k(){r("[data-undo]").disabled=i.length===0,r("[data-redo]").disabled=m.length===0;for(let t of e.querySelectorAll("[data-swatch]"))t.setAttribute("aria-pressed",+t.dataset.swatch===w&&!h);r("[data-marker]").setAttribute("aria-pressed",!h),r("[data-eraser]").setAttribute("aria-pressed",h),f.style.setProperty("--dot",Math.min(32,h?T:C)+"px"),f.style.setProperty("--contrast",h||[1,3,4].includes(w)?"#111":"#fff"),f.style.setProperty("--marker-ink",y[w][1]),f.style.setProperty("--pigment",h?"#ede9de":y[w][1]),r("[data-width]").setAttribute("aria-expanded",!u.hidden),u.replaceChildren();for(let t of h?[8,15,24,33,42]:[1.3,2.4,4,8,15]){let o=document.createElement("button");o.setAttribute("aria-label",t+" px"),o.setAttribute("aria-pressed",t===(h?T:C)),o.style.setProperty("--size",Math.min(t,32)+"px"),o.onclick=()=>{h?T=t:C=t,M(h)},u.append(o)}}function M(t){h=t,f.dataset.nib=t?"eraser":"pencil",u.hidden=!0,k()}for(let t of e.querySelectorAll("[data-swatch]"))t.onclick=()=>{w=+t.dataset.swatch,M(!1)};s("[data-eraser]",()=>M(!0)),s("[data-marker]",()=>M(!1)),s("[data-width]",()=>{u.hidden=!u.hidden,k()}),a.scale(3,3),a.lineCap=a.lineJoin="round";function U(t,o){for(let l of t.program.matrices)a.save(),a.transform(...l),K(t,o),a.restore()}function K(t,o){let l=t.pts,b=l[o],p=l[o-1]||b,g=l[o-2]||p;if(a.lineWidth=t.width*(b.p+p.p)*.5,a.strokeStyle=a.fillStyle=t.colour,a.beginPath(),!o){a.arc(b.x,b.y,a.lineWidth*.5,0,Math.PI*2),a.fill();return}a.moveTo((g.x+p.x)*.5,(g.y+p.y)*.5),a.quadraticCurveTo(p.x,p.y,(p.x+b.x)*.5,(p.y+b.y)*.5),a.stroke()}function S(){a.fillStyle="#fff",a.fillRect(0,0,360,624),L&&a.drawImage(L,0,0,360,624);for(let t of i)t.pts.forEach((o,l)=>U(t,l));k()}function q(t){if(!c||c.id!==t.pointerId)return;let o=n.getBoundingClientRect(),l=t.pointerType==="pen"&&t.pressure?.78+.36*t.pressure:1;c.pts.push({x:(t.clientX-o.x)*360/o.width,y:(t.clientY-o.y)*624/o.height,p:l}),U(c,c.pts.length-1)}n.onpointerdown=t=>{if(!(!t.isPrimary||t.button>0)){if(!u.hidden){u.hidden=!0,k();return}t.isTrusted&&n.setPointerCapture(t.pointerId),c={id:t.pointerId,program:f.brush||D(""),pts:[],width:h?T:C,colour:h?"white":y[w][1]},q(t)}},n.onpointermove=t=>{if(!c)return;let o=t.getCoalescedEvents?.();for(let l of o?.length?o:[t])q(l)},n.onpointerup=n.onlostpointercapture=n.onpointercancel=t=>{if(!(!c||t.pointerId!==c.id)){if(t.forPinch){c=null,S();return}t.type==="pointerup"&&q(t),c.pts.push(c.pts.at(-1)),U(c,c.pts.length-1),i.push(c),c=null,m=[],k()}},s("[data-undo]",()=>{i.length&&(m.push(i.pop()),S())}),s("[data-redo]",()=>{m.length&&(i.push(m.pop()),S())}),s("[data-close]",()=>P());function V(t){f.clearGuide(),i=[],m=[],L=t,G=t?.src||null,S(),v.hidden=!0,M(!1)}let G=null;function P(){u.hidden=!0,v.hidden=!1;let t=(i.length||L)&&n.toDataURL("image/png")!==G;v.innerHTML=`<header><h1>Sketches</h1></header>
    <main aria-label="Sketch library"></main>
    <footer><button data-new>New sketch</button><button data-return>Back to drawing</button></footer>`;let o=r("main"),l=()=>{v.hidden=!0,k()};s("[data-new]",()=>V(null)),s("[data-return]",l);function b(p,g,tt){let R=document.createElement("button"),Q=new Image,j=document.createElement("span");Q.src=p,Q.alt="",j.textContent=g,R.append(Q,j),R.onclick=()=>{Q.naturalWidth&&tt(Q)},o.append(R)}if(t&&b(n.toDataURL("image/png"),"Current drawing",l),x.forEach((p,g)=>b(p,"Sketch "+(x.length-g),V)),o.children.length||(o.innerHTML="<p>Saved drawings will appear here.</p>"),t){let p=()=>{let g=n.toDataURL("image/png");$(g)};for(let g of[r("[data-new]"),...o.querySelectorAll("button:not(:first-child)")])g.addEventListener("click",p,{once:!0,capture:!0})}}function $(t){G=t,x=[t,...x.filter(o=>o!==t)],d.save(x)}s("[data-save]",()=>{(i.length||L)&&$(n.toDataURL("image/png")),P()}),I(!1),S(),M(!1),x.length&&P()}var B=document.querySelector("#app");function _(){B.style.setProperty("--scale",Math.min(innerWidth/360,innerHeight/800))}_();addEventListener("resize",_);var A=document.createElement("div");A.setAttribute("role","status");var Y="violet.sketchbook.1",X;z(B,{load(){try{return JSON.parse(localStorage.getItem(Y)||"[]").filter(e=>typeof e=="string"&&e.startsWith("data:image/png;base64,iVBOR"))}catch{return[]}},save(e){try{localStorage.setItem(Y,JSON.stringify(e)),A.textContent="Saved on this device"}catch{A.textContent="Saved for this session only"}clearTimeout(X),X=setTimeout(()=>{A.textContent=""},1800)}});B.append(A);})();
 </script><!--
@@ -140,7 +140,43 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
---><script>// Gallery input and visibility adapter. The app owns all drawing and controls.
+--><script>
+// Play the four original gallery strokes through the normal Sketch pen so
+// Undo, Redo and Save work on them. Hand off immediately on real input.
+if(new URLSearchParams(location.search).has('walkthrough')){
+  const paper=document.querySelector('.vs-paper canvas')
+  const circle=(x,y,r)=>Array.from({length:56},(_,i)=>{
+    const t=i*Math.PI*2/55
+    return [x+Math.cos(t)*(r+2*Math.sin(3*t)),y+Math.sin(t)*r]
+  })
+  const strokes=[circle(180,262,92),circle(150,237,5),circle(207,237,5),
+    Array.from({length:37},(_,i)=>[135+i*2.5,276+Math.sin(i/36*Math.PI)*31])]
+  const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches
+  let timer,pen
+  function send(type,point){
+    pen=type==='pointerup'?null:point
+    paper.dispatchEvent(new PointerEvent(type,{pointerId:17,isPrimary:true,pointerType:'pen',
+      clientX:point[0],clientY:point[1],pressure:.5,buttons:pen?1:0}))
+  }
+  function stop(){
+    clearTimeout(timer)
+    if(pen)send('pointerup',pen)
+    removeEventListener('pointerdown',takeOver,true)
+  }
+  function takeOver(event){if(event.isTrusted)stop()}
+  addEventListener('pointerdown',takeOver,true)
+  function draw(){
+    const stroke=strokes[0]
+    const point=stroke.shift()
+    send(!pen?'pointerdown':stroke.length?'pointermove':'pointerup',point)
+    if(!stroke.length)strokes.shift()
+    if(!strokes.length)stop()
+    else if(reduced)draw()
+    else timer=setTimeout(draw,pen?9:135)
+  }
+  draw()
+}
+</script><script>// Gallery input and visibility adapter. The app owns all drawing and controls.
 (()=>{
   const send=data=>parent.postMessage(data,"*");
   let edge;

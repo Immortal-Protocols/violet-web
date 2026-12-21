@@ -36,6 +36,7 @@
     <div class="mode-bar" role="group" aria-label="Violet for Mac preview">
       <button type="button" data-mode="watch" aria-pressed="true" aria-controls="demos"><span class="sr">Demos</span><svg class="pen" aria-hidden="true" viewBox="0 0 119 39" style="width:73px;max-width:100%" fill="none" stroke="currentColor" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round"><path pathLength="1" style="--i:0" transform="translate(5 15.0) skewX(-7) rotate(0.0)" d="M2 -8L3 17 M1 -8C27 -11 28 18 3 17"/><path pathLength="1" style="--i:1" transform="translate(30 14.5) skewX(-7) rotate(-1.5)" d="M2 9L15 7C15 -3 2 -1 2 9C1 16 7 21 16 14"/><path pathLength="1" style="--i:2" transform="translate(50 14.3) skewX(-7) rotate(2.4)" d="M1 2L2 17Q3 1 9 2Q13 2 12 17Q13 1 19 1Q24 1 23 17"/><path pathLength="1" style="--i:3" transform="translate(77 14.5) skewX(-7) rotate(-2.5)" d="M8 1C-2 1 -2 18 8 17C19 17 18 0 7 1"/><path pathLength="1" style="--i:4" transform="translate(97 15.0) skewX(-7) rotate(1.7)" d="M13 3C5 -3 -2 5 5 8C23 13 9 21 1 15"/></svg><svg viewBox="0 0 222 27" class="swash" stroke="currentColor" fill="none" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21Q68 9 209 11Q123 15 87 21Q159 12 218 12"/></svg></button>
       <button type="button" data-mode="explore" aria-pressed="false" aria-controls="explore"><span class="sr">Explore Violet</span><svg class="pen" aria-hidden="true" viewBox="0 0 251 47" style="width:158px;max-width:100%" fill="none" stroke="currentColor" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round"><path pathLength="1" style="--i:0" transform="translate(5 15.0) skewX(-7) rotate(0.0)" d="M19 -9L2 -8L1 17L21 16M2 4L16 3"/><path pathLength="1" style="--i:1" transform="translate(30 14.5) skewX(-7) rotate(-1.5)" d="M1 2L14 17M15 2L3 17"/><path pathLength="1" style="--i:2" transform="translate(50 14.3) skewX(-7) rotate(2.4)" d="M2 2L2 27 M2 6C14 -6 23 14 8 16L2 15"/><path pathLength="1" style="--i:3" transform="translate(70 14.5) skewX(-7) rotate(-2.5)" d="M3 -10Q1 12 4 17"/><path pathLength="1" style="--i:4" transform="translate(79 15.0) skewX(-7) rotate(1.7)" d="M8 1C-2 1 -2 18 8 17C19 17 18 0 7 1"/><path pathLength="1" style="--i:5" transform="translate(99 15.5) skewX(-7) rotate(-0.3)" d="M2 2L2 17Q3 1 13 1"/><path pathLength="1" style="--i:6" transform="translate(119 15.7) skewX(-7) rotate(-1.2)" d="M2 9L15 7C15 -3 2 -1 2 9C1 16 7 21 16 14"/><path pathLength="1" style="--i:8" transform="translate(150 15.0) skewX(-7) rotate(-2.5)" d="M1 -8Q3 3 9 18Q13 6 21 -10"/><path pathLength="1" style="--i:9" transform="translate(175 14.5) skewX(-7) rotate(1.8)" d="M4 2L3 17M4 -5L5 -6"/><path pathLength="1" style="--i:10" transform="translate(184 14.3) skewX(-7) rotate(-0.5)" d="M8 1C-2 1 -2 18 8 17C19 17 18 0 7 1"/><path pathLength="1" style="--i:11" transform="translate(204 14.5) skewX(-7) rotate(-1.0)" d="M3 -10Q1 12 4 17"/><path pathLength="1" style="--i:12" transform="translate(213 15.0) skewX(-7) rotate(2.2)" d="M2 9L15 7C15 -3 2 -1 2 9C1 16 7 21 16 14"/><path pathLength="1" style="--i:13" transform="translate(233 15.5) skewX(-7) rotate(-2.5)" d="M5 -6Q4 16 7 17L12 16M0 3L12 3"/></svg><svg viewBox="0 0 222 27" class="swash" stroke="currentColor" fill="none" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21Q68 9 209 11Q123 15 87 21Q159 12 218 12"/></svg></button>
+      <button class="replay-flow" hidden aria-label="Replay walkthrough"><svg viewBox="0 0 36 34" class="" stroke="currentColor" fill="none" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 13C10 6 26 1 30 15C33 29 15 35 8 24M5 7L7 16L16 13"/></svg></button>
       <button class="zoom" aria-label="Expand Violet preview" hidden><svg viewBox="0 0 36 34" class="" stroke="currentColor" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13L6 6L15 5M23 6L31 5L31 13M4 21L5 29L13 28M23 29L30 28L31 21"/></svg><svg viewBox="0 0 36 34" class="" stroke="currentColor" fill="none" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 6L28 27M29 5L7 28"/></svg></button>
     </div>
     <section class="explorer" id="explore" aria-label="Interactive Violet for Mac preview" hidden>
@@ -72,30 +73,8 @@
     </svg></div>
  </div><div class="slide" role="group" aria-roledescription="slide" aria-label="Sketch, 2 of 4" hidden>
   <div class="mac">
-<div class="agent-ui">
- <div class="chat-ui">
-  <div class="appbar"><i><svg aria-hidden="true" viewBox="0 0 24 24" width="16" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M9 5V19M5 9h2m-2 3h2m-2 3h2"/></svg></i> Violet Mac app <i><svg aria-hidden="true" viewBox="0 0 18 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="2" width="12" height="20" rx="2.5"/><path d="M7 4h4M7 19h4"/></svg></i></div>
-  <div class="composer-demo" aria-hidden="true"><img src="ring.svg" alt=""><div>What should we build?</div><p></p></div>
-  <div class="session">
-   <div class="bubble">Build a sketchbook with pens and watercolors.</div>
-   <div class="phase"><img src="ring.svg" alt=""> <span>Installed in Preview</span></div>
-   <div class="package">Sketch</div>
-   <div class="checklist">
-    <div>Plan <small>4 of 4 complete</small></div>
-    <span><svg viewBox="0 0 24 24" class="check" stroke="currentColor" fill="none" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13L10 20L22 4"/></svg>Review the request</span><span><svg viewBox="0 0 24 24" class="check" stroke="currentColor" fill="none" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13L10 20L22 4"/></svg>Write the app</span><span><svg viewBox="0 0 24 24" class="check" stroke="currentColor" fill="none" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13L10 20L22 4"/></svg>Build and check the app</span><span><svg viewBox="0 0 24 24" class="check" stroke="currentColor" fill="none" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13L10 20L22 4"/></svg>Install the app</span>
-   </div>
-   <div class="code-row"><span>&lt;/&gt;</span> Code <span>⌄</span></div>
-   <button class="preview-call" aria-label="Open Sketch in Preview"><span>▻</span> Open in Preview</button>
-  </div>
-  <div class="input-bar" aria-hidden="true"><span>+</span>Violet ﹀ <svg viewBox="0 0 26 26" stroke="currentColor" fill="none" stroke-width="2"><rect x="10" y="3" width="6" height="13" rx="3"/><path d="M6 12a7 7 0 0 0 14 0M13 19v5"/></svg><b>ıIlı</b></div>
- </div>
- <div class="sim">
-  <div class="bar"><div>Violet Emulator<small>On this Mac</small></div><button class="grow" aria-label="Enlarge Sketch"><svg viewBox="0 0 36 34" class="" stroke="currentColor" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13L6 6L15 5M23 6L31 5L31 13M4 21L5 29L13 28M23 29L30 28L31 21"/></svg><svg viewBox="0 0 36 34" class="" stroke="currentColor" fill="none" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 6L28 27M29 5L7 28"/></svg></button></div>
-  <div class="viewport" data-title="Sketch" data-app="sketch" data-start="" data-result="sketch"></div>
-  <div class="emulator-foot" aria-hidden="true"><span>⌂ &nbsp;Home</span><span>▣ &nbsp;Screenshot</span></div>
- </div>
- <button class="replay-flow" aria-label="Replay Sketch walkthrough"><svg viewBox="0 0 36 34" class="" stroke="currentColor" fill="none" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 13C10 6 26 1 30 15C33 29 15 35 8 24M5 7L7 16L16 13"/></svg></button>
-</div><svg class="frame" viewBox="0 0 900 605" preserveAspectRatio="none" aria-hidden="true">
+    <div class="walkthrough" data-demo="sketch" data-title="Violet for Mac · Sketch"></div>
+    <svg class="frame" viewBox="0 0 900 605" preserveAspectRatio="none" aria-hidden="true">
      <path d="M136 7 Q301 9 475 6 T871 9Q893 7 892 33C888 166 895 411 893 571Q895 595 873 596C752 594 351 594 32 599Q4 600 8 571Q11 260 6 27Q3 5 25 9Q71 5 165 7"/>
      <path class="trace" pathLength="1" d="M605 4C855 8 900 -4 897 28Q891 251 896 572Q895 600 875 601C693 595 207 602 29 595Q2 594 4 575C9 406 1 131 11 23Q11 1 47 5C113 9 365 1 630 10"/>
      <path class="scratch" pathLength="1" d="M3 224Q6 107 1 41C0 8 9 2 35 4Q245 1 434 4T769 2L556 8M8 83L6 17Q13 5 42 9L126 10"/>
@@ -104,30 +83,8 @@
     </svg></div>
  </div><div class="slide" role="group" aria-roledescription="slide" aria-label="Synth, 3 of 4" hidden>
   <div class="mac">
-<div class="agent-ui">
- <div class="chat-ui">
-  <div class="appbar"><i><svg aria-hidden="true" viewBox="0 0 24 24" width="16" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M9 5V19M5 9h2m-2 3h2m-2 3h2"/></svg></i> Violet Mac app <i><svg aria-hidden="true" viewBox="0 0 18 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="2" width="12" height="20" rx="2.5"/><path d="M7 4h4M7 19h4"/></svg></i></div>
-  <div class="composer-demo" aria-hidden="true"><img src="ring.svg" alt=""><div>What should we build?</div><p></p></div>
-  <div class="session">
-   <div class="bubble">Give my synth a hand-drawn interface.</div>
-   <div class="phase"><img src="ring.svg" alt=""> <span>Installed in Preview</span></div>
-   <div class="package">Synth Mod</div>
-   <div class="checklist">
-    <div>Plan <small>4 of 4 complete</small></div>
-    <span><svg viewBox="0 0 24 24" class="check" stroke="currentColor" fill="none" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13L10 20L22 4"/></svg>Review the request</span><span><svg viewBox="0 0 24 24" class="check" stroke="currentColor" fill="none" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13L10 20L22 4"/></svg>Write the app</span><span><svg viewBox="0 0 24 24" class="check" stroke="currentColor" fill="none" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13L10 20L22 4"/></svg>Build and check the app</span><span><svg viewBox="0 0 24 24" class="check" stroke="currentColor" fill="none" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13L10 20L22 4"/></svg>Install the app</span>
-   </div>
-   <div class="code-row"><span>&lt;/&gt;</span> Code <span>⌄</span></div>
-   <button class="preview-call" aria-label="Open Synth Mod in Preview"><span>▻</span> Open in Preview</button>
-  </div>
-  <div class="input-bar" aria-hidden="true"><span>+</span>Violet ﹀ <svg viewBox="0 0 26 26" stroke="currentColor" fill="none" stroke-width="2"><rect x="10" y="3" width="6" height="13" rx="3"/><path d="M6 12a7 7 0 0 0 14 0M13 19v5"/></svg><b>ıIlı</b></div>
- </div>
- <div class="sim">
-  <div class="bar"><div>Violet Emulator<small>On this Mac</small></div><button class="grow" aria-label="Enlarge Synth Mod"><svg viewBox="0 0 36 34" class="" stroke="currentColor" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13L6 6L15 5M23 6L31 5L31 13M4 21L5 29L13 28M23 29L30 28L31 21"/></svg><svg viewBox="0 0 36 34" class="" stroke="currentColor" fill="none" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 6L28 27M29 5L7 28"/></svg></button></div>
-  <div class="viewport" data-title="Synth Mod" data-app="ink-synth" data-start="synth" data-result="ink-synth"></div>
-  <div class="emulator-foot" aria-hidden="true"><span>⌂ &nbsp;Home</span><span>▣ &nbsp;Screenshot</span></div>
- </div>
- <button class="replay-flow" aria-label="Replay Synth Mod walkthrough"><svg viewBox="0 0 36 34" class="" stroke="currentColor" fill="none" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 13C10 6 26 1 30 15C33 29 15 35 8 24M5 7L7 16L16 13"/></svg></button>
-</div><svg class="frame" viewBox="0 0 900 605" preserveAspectRatio="none" aria-hidden="true">
+    <div class="walkthrough" data-demo="synth" data-title="Violet for Mac · Synth"></div>
+    <svg class="frame" viewBox="0 0 900 605" preserveAspectRatio="none" aria-hidden="true">
      <path d="M136 7 Q301 9 475 6 T871 9Q893 7 892 33C888 166 895 411 893 571Q895 595 873 596C752 594 351 594 32 599Q4 600 8 571Q11 260 6 27Q3 5 25 9Q71 5 165 7"/>
      <path class="trace" pathLength="1" d="M605 4C855 8 900 -4 897 28Q891 251 896 572Q895 600 875 601C693 595 207 602 29 595Q2 594 4 575C9 406 1 131 11 23Q11 1 47 5C113 9 365 1 630 10"/>
      <path class="scratch" pathLength="1" d="M3 224Q6 107 1 41C0 8 9 2 35 4Q245 1 434 4T769 2L556 8M8 83L6 17Q13 5 42 9L126 10"/>
@@ -135,10 +92,9 @@
      <path class="nibs" d="M855 3L884 4Q898 4 898 24L898 72 M5 540L5 583Q6 602 26 601L93 601 M862 600L893 596L896 569"/>
     </svg></div>
  </div><div class="slide" role="group" aria-roledescription="slide" aria-label="Apps, 4 of 4" hidden>
-  <div class="mac"><div class="native" data-image="apps">
-  <picture><source media="(max-width:600px)" srcset="captures/apps-portrait.webp"><img loading="lazy" draggable="false" alt="Violet Agent’s Apps page with Pluck and the app directory." src="captures/apps.webp"></picture>
-  <button class="grow" aria-label="Enlarge apps screenshot"><svg viewBox="0 0 36 34" class="" stroke="currentColor" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13L6 6L15 5M23 6L31 5L31 13M4 21L5 29L13 28M23 29L30 28L31 21"/></svg><svg viewBox="0 0 36 34" class="" stroke="currentColor" fill="none" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 6L28 27M29 5L7 28"/></svg></button>
-</div><svg class="frame" viewBox="0 0 900 605" preserveAspectRatio="none" aria-hidden="true">
+  <div class="mac">
+    <div class="walkthrough" data-demo="apps" data-title="Violet for Mac · Apps"></div>
+    <svg class="frame" viewBox="0 0 900 605" preserveAspectRatio="none" aria-hidden="true">
      <path d="M136 7 Q301 9 475 6 T871 9Q893 7 892 33C888 166 895 411 893 571Q895 595 873 596C752 594 351 594 32 599Q4 600 8 571Q11 260 6 27Q3 5 25 9Q71 5 165 7"/>
      <path class="trace" pathLength="1" d="M605 4C855 8 900 -4 897 28Q891 251 896 572Q895 600 875 601C693 595 207 602 29 595Q2 594 4 575C9 406 1 131 11 23Q11 1 47 5C113 9 365 1 630 10"/>
      <path class="scratch" pathLength="1" d="M3 224Q6 107 1 41C0 8 9 2 35 4Q245 1 434 4T769 2L556 8M8 83L6 17Q13 5 42 9L126 10"/>

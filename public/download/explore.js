@@ -23,15 +23,16 @@
  }
  function change(mode){
    const explore=mode==='explore'
-   if(!explore)expand(false)
+   expand(false)
    for(const c of controls)c.setAttribute('aria-pressed',c.dataset.mode===mode)
    if(explore){
      resume=!movie.paused
      movie.pause()
      if(!app.hasAttribute('src'))app.src=app.dataset.src
    }
-   preview.hidden=zoom.hidden=!explore
+   preview.hidden=!explore
    demo.hidden=explore
+   demo.dispatchEvent(new Event('modechange'))
    if(!explore && resume && !movie.closest('.slide').hidden)movie.play().catch(()=>{})
    visible()
  }

@@ -127,7 +127,75 @@ async function exercise(browser, width) {
   await page.locator('.zoom').click()
   await page.locator('[data-mode=watch]').click()
   await page.locator('.deck video').waitFor()
+  const slide = page.frameLocator('.walkthrough iframe')
+  const inDemo = slide.frameLocator('#screen iframe:not([hidden])')
+  const showDemo = async id => {
+    await page.locator('.dots button').nth(id).click()
+    await slide.locator('#content > *').first().waitFor()
+    assert.equal(await page.locator('.walkthrough iframe').count(), 1)
+  }
+  // Chrome's automation reports unscaled offsets for nested frames. Hit the
+  // visible centres through the same transforms a visitor sees.
+  async function press(control, phone = false) {
+    const windowFrame = page.locator('.walkthrough iframe')
+    await windowFrame.evaluate(f => f.scrollIntoView({block:'center',behavior:'instant'}))
+    const point = await control.evaluate(el => {
+      const r = el.getBoundingClientRect()
+      return {x:r.left+r.width/2,y:r.top+r.height/2}
+    })
+    const frames = phone ? [slide.locator('#screen iframe:visible'),windowFrame] : [windowFrame]
+    for (const frame of frames) {
+      const rect = await frame.evaluate(el => {
+        const r = el.getBoundingClientRect()
+        return {left:r.left,top:r.top,sx:r.width/el.offsetWidth,sy:r.height/el.offsetHeight}
+      })
+      point.x = rect.left + point.x * rect.sx
+      point.y = rect.top + point.y * rect.sy
+    }
+    if (width < 600) await page.touchscreen.tap(point.x,point.y)
+    else await page.mouse.click(point.x,point.y)
+  }
+  const tap = action => press(slide.locator('[data-action="' + action + '"]:visible').first())
+  await showDemo(1)
+  const paper = inDemo.locator('.vs-paper canvas')
+  await paper.waitFor()
+  const strokes = async () => createHash('sha256').update(await paper.evaluate(c => c.toDataURL())).digest('hex')
+  const smile = await strokes()
+  await press(inDemo.locator('[data-undo]'), true)
+  assert.notEqual(await strokes(), smile)
+  await press(inDemo.locator('[data-redo]'), true)
+  assert.equal(await strokes(), smile)
+  await tap('view')
+  await slide.locator('#window.max').waitFor()
+  await tap('size')
+  await showDemo(2)
+  await inDemo.locator('.os-app[data-app=synth]').waitFor()
+  await tap('toggle')
+  await inDemo.locator('.vsyn').waitFor()
+  assert.match(await slide.locator('#screen iframe:visible').getAttribute('src'), /synth\.html/)
+  await tap('toggle')
+  await inDemo.locator('.os-app[data-app=synth]').waitFor()
+  await page.locator('.replay-flow').click()
+  await inDemo.locator('.os-app[data-app=synth]').waitFor()
+  await showDemo(3)
+  await slide.locator('.featured').waitFor()
+  assert.equal(await slide.locator('.featured .art img').count(), 1)
+  const fits = await slide.locator('.grid').evaluate(grid => {
+    const first = grid.firstElementChild.getBoundingClientRect()
+    const row = [...grid.children].map(card => card.getBoundingClientRect()).filter(r => r.y === first.y)
+    return row.length >= 3 && row.every((r,i) => r.bottom <= innerHeight && (!i || r.left - row[i-1].right >= 10))
+  })
+  assert(fits, 'The first row should fit inside the demo window')
+  await tap('detail:pluck')
+  await slide.locator('#sheet .detail-art').waitFor()
+  await tap('dismiss')
+  await tap('open:pluck')
+  await inDemo.locator('[data-native-ready]').waitFor()
   await page.locator('[data-mode=explore]').click()
+  assert.equal(await page.locator('.walkthrough iframe').count(), 0)
+  await navigate('apps')
+  await click('your')
+  assert.equal(await mac.locator('.card').count(), 0, 'Watching a demo must not add Explore projects')
   assert(await page.evaluate(() => document.documentElement.scrollWidth === innerWidth))
   assert.deepEqual(failures, [])
   await page.close()

@@ -1,6 +1,9 @@
 "use strict"
 // This browser preview runs the site's bundled apps. Requests never leave the page.
 const $=s=>document.querySelector(s)
+const requestedDemo=new URLSearchParams(location.search).get('demo')
+const demo=['sketch','synth','apps'].includes(requestedDemo)?requestedDemo:null
+if(demo)document.documentElement.classList.add('demo','demo-'+demo)
 const paths={
  more:'M5 12h.5m6.5 0h.5m6.5 0h.5',history:'M3 11a9 9 0 1 1 2 7M3 5v6h6m3-4v6l4 2',
  copy:'M8 7h12v14H8zM4 17h-1V3h12v1',
@@ -14,7 +17,8 @@ const paths={
  home:'M2 11 12 3l10 8M5 9v11h5v-6h4v6h5V9',plus:'M4 12h16M12 4v16',send:'M5 11l7-7 7 7m-7-7v16',
  x:'M5 5l14 14M5 19 19 5',back:'M15 5l-7 7 7 7',next:'M9 5l7 7-7 7',down:'M6 9l6 6 6-6',
  mod:'M6 8v8m1-4q11 1 11-5M3 5a3 3 0 1 0 6 0 3 3 0 1 0-6 0M3 19a3 3 0 1 0 6 0 3 3 0 1 0-6 0M15 5a3 3 0 1 0 6 0 3 3 0 1 0-6 0',
- check:'M4 11l6 6L20 6',waiting:'M5 12a7 7 0 1 1 14 0 7 7 0 1 1-14 0',busy:'M12 4a8 8 0 1 1-8 8',
+ complete:'M4 12a8 8 0 1 1 16 0 8 8 0 1 1-16 0 M8.5 12l2.5 2.5 4.5-5',
+ check:'M4 11l6 6L20 6',waiting:'M5 12a7 7 0 1 1 14 0 7 7 0 1 1-14 0',busy:'M7 12a5 5 0 1 1 10 0 5 5 0 1 1-10 0',
  build:'M3 18 14 7l3 3L6 21z M10 5l3-3 9 9-3 3z',
  max:'M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6',music:'M9 18V6L20 3v12M9 18a3 2.5 0 1 1-6 0 3 2.5 0 1 1 6 0M20 15a3 2.5 0 1 1-6 0 3 2.5 0 1 1 6 0',
  audio:'M4 10v4M8 5v14M12 3v18M16 7v10M20 10v4',repeat:'M5 7a9 9 0 1 1-1 8M5 2v6h6',
@@ -50,7 +54,7 @@ const mods={
 const editions={pluck:'host:pluck',inkwater:'host:inkwater',watercolor:'host:watercolor',hypernova:'host:hypernova','dead-air':'deadair',
  'night-shift':'nightshift','dead-west':'host:highmoon',roadkill:'hop',meld:'host:meld'}
 const catalog=list.map(([id,title,info,prompt])=>({id,title,game:!info,info:info||'',prompt:prompt||'Build a game like '+title+'.',
- img:studio.supports(id)?'art/'+id+'.jpg':info?'art/'+id+'.webp':'../games/'+id+'.webp',base:editions[id]||id,mod:mods[id]?.[0],request:mods[id]?.[1]}))
+ img:studio.supports(id)||id==='pluck'?'art/'+id+'.jpg':info?'art/'+id+'.webp':'../games/'+id+'.webp',base:editions[id]||id,mod:mods[id]?.[0],request:mods[id]?.[1]}))
 const item=id=>catalog.find(a=>a.id===id)
 const side=$('nav'),body=$('#content'),bar=$('#bar'),pane=$('aside'),win=$('#window'),screenBox=$('#screen'),sheet=$('#sheet')
 const mobile=matchMedia('(max-width:560px)'), drawer=matchMedia('(max-width:930px)'),calm=matchMedia('(prefers-reduced-motion:reduce)')
@@ -84,7 +88,7 @@ function nav(){
    '<div class="history">'+recent+(jobs.length?'<small>Chats</small>'+history:'')+'</div>'+
    button('violet','Violet','phone')+button('settings','Settings','settings',route==='settings'?'on':'')
  const mode=shown&&!mobile.matches?'Hide Preview':'Show Preview'
- bar.innerHTML='<div class="line">'+(sideOpen?'':icon('sidebar','Show sidebar','side')+icon('new','New chat','new'))+'</div>'+
+ bar.innerHTML='<div class="line">'+(sideOpen?'':icon('sidebar','Show sidebar','side')+(demo?'':icon('new','New chat','new')))+'</div>'+
   '<strong>'+(route==='new'||route==='job'?'Violet Mac app':'')+'</strong>'+icon('phone',mode,'phone')
 }
 
@@ -112,7 +116,7 @@ function go(dest,id){
  render()
 }
 function composer(){
- const label=editing?'What would you like to change?':active?'Tell your agent what to change…':'Try “Build a 20 minute timer”'
+ const label=demo&&!editing?'':editing?'What would you like to change?':active?'Tell your agent what to change…':'Try “Build a 20 minute timer”'
  return '<form class="composer"><textarea rows="2" maxlength="280" aria-label="Sample prompt" placeholder="'+label+'">'+esc(draft)+'</textarea>'+
  '<div class="tools">'+icon('samples','Choose a sample','plus')+'<button type="button" data-action="about" class="provider">Violet '+svg('down')+'</button>'+
  '<button class="icon send" aria-label="'+(draft.trim()?'Send example':'Choose an example')+'">'+svg(draft.trim()?'send':'audio')+'</button></div></form>'+
@@ -127,7 +131,7 @@ function start(){
  if(editing)return '<div class="thread conversation"><div class="bubble">Mod '+editing.title+'</div><div class="agent">'+mark(false)+'Violet</div><p>What would you like to change in '+editing.title+'?</p><div class="bottom">'+suggestion(editing)+composer()+'</div></div>'
  return '<section class="start">'+mark(false)+'<h1>What should we build?</h1>'+composer()+
  '<div class="choices">'+button('samples','Build an app','build','quiet')+button('mods','Mod an app','mod','quiet')+'</div>'+
- (side.hidden?'<div class="choices secondary">'+button('apps','Apps','apps')+button('games','Games','games')+'</div>':'')+'</section>'
+ (side.hidden&&!demo?'<div class="choices secondary">'+button('apps','Apps','apps')+button('games','Games','games')+'</div>':'')+'</section>'
 }
 function presentPrompt(a,mod){
  closeSheet()
@@ -213,20 +217,27 @@ function plan(){
  return '<div class="row"><strong>Plan</strong><small>'+(n===4?'4 of 4 complete':'Step '+(n+1)+' of 4')+'</small></div>'+
  ['Review the request','Write the app','Build and check the app','Install the app'].map((s,i)=>'<div class="line '+(i<n?'done':i===n?'current':'')+'">'+svg(i<n?'check':i===n?'busy':'waiting')+s+'</div>').join('')
 }
+const activities=['Reviewing the request','Writing the app','Building the app','Installing the app','Installed in Preview']
 function thread(){
  const a=active.app, busy=active.step<4
  const edition=active.mod?a.mod:a.base
  const source=edition.startsWith('host:')?'violet-apps':edition
- return '<div class="thread"><div class="bubble">'+esc(active.text)+'</div><div class="agent">'+mark(busy)+(busy?'Building the app':'Installed in Preview')+' · Sample</div>'+
- '<h2>'+esc(active.title)+'</h2><div class="plan">'+plan()+'</div>'+
- (busy?button('stop','Stop','','quiet'):versionStrip()+'<details class="source"><summary>'+svg('code')+'Code'+svg('down')+'</summary>'+
- sourcePanel(source)+'</details>'+
- '<details class="receipt"><summary>Details</summary><div class="row"><span>Preview</span><span>'+esc(active.title)+'</span></div><div class="row"><span>Original</span><span>'+a.title+'</span></div><div class="row"><span>By</span><span>'+maker(a)+'</span></div></details>'+
- '<div class="actions">'+button('view','Open in Preview','preview','primary')+
- (active.versions?button('changes','More','more'):active.mod?button('compare',alt&&phone===a.id?'Show original':'Show mod','mod'):a.mod?button('mod:'+a.id,'Mod','mod'):'')+
- (active.versions?'':button('your','Your apps','apps'))+'</div><div class="bottom">'+
- (active.versions?'<div class="follow">'+studio.suggestions(a.id,revision(active).options).map((q,i)=>button('suggest:'+i,q)).join('')+'</div>':'')+
- composer()+'</div>')+'</div>'
+ const demoJob=active.guided
+ const badge=busy?mark(true):svg('complete')
+ const showSource=!busy||demoJob
+ const sourceBlock=showSource?'<details class="source"><summary>'+svg('code')+'Code'+svg('down')+'</summary>'+sourcePanel(source)+'</details>':''
+ const elapsed=demoJob?'<small class="elapsed">'+active.step+'s</small>':''
+ const details='<details class="receipt"><summary>Details</summary><div class="row"><span>Preview</span><span>'+esc(active.title)+'</span></div><div class="row"><span>Original</span><span>'+a.title+'</span></div><div class="row"><span>By</span><span>'+maker(a)+'</span></div></details>'
+ const action=busy
+   ? (demoJob?button('view','Show Preview','preview','primary'):'')+button('stop','Stop','','quiet')
+   : button('view','Open in Preview','preview','primary')+
+     (demoJob||active.versions?button('changes','More','more'):active.mod?button('compare',alt&&phone===a.id?'Show original':'Show mod','mod'):a.mod?button('mod:'+a.id,'Mod','mod'):'')+
+     (demoJob||active.versions?'':button('your','Your apps','apps'))
+ const follow=!busy&&active.versions?'<div class="follow">'+studio.suggestions(a.id,revision(active).options).map((q,i)=>button('suggest:'+i,q)).join('')+'</div>':''
+ return '<div class="thread"><div class="bubble">'+esc(active.text)+'</div><div class="agent">'+badge+'<span>'+activities[active.step]+'</span></div>'+
+ '<div class="row"><h2>'+esc(active.title)+'</h2>'+elapsed+'</div><div class="plan">'+plan()+'</div>'+
+ (busy?'':versionStrip())+sourceBlock+(busy||demoJob?'':details)+
+ '<div class="actions">'+action+'</div>'+(!busy||demoJob?'<div class="bottom">'+follow+composer()+'</div>':'')+'</div>'
 }
 
 function actions(a){
@@ -246,11 +257,15 @@ function card(a,job=null){
 function browse(){
  const games=route==='games', pick=route==='mods', own=route==='your'
  const entries=catalog.filter(a=>pick?a.mod:a.game===games)
+ // AppDirectory.listing puts shared projects before built-in apps.
+ if(!pick&&!games)entries.sort((a,b)=>Number(builtIn.has(a.id))-Number(builtIn.has(b.id)))
  const feat=item(games?'arrakis':'pluck')
  const mine=projects()
+ // VioletAppArtwork.swift, Pluck drawn in the app's 128-point coordinate space.
+ const mark=games?'<img alt="" src="'+feat.img+'">':'<svg class="pluck" viewBox="0 0 128 128" aria-hidden="true"><path d="M43 36v58m14-58v58m14-58v58m14-58v58" stroke-width="4.5"/><path d="M40 34h48" stroke-width="7"/><circle cx="57" cy="56" r="8"/><circle cx="85" cy="76" r="8"/></svg>'
  const featured='<section class="featured"><div class="feature-copy"><small>Featured</small><button class="feature-title" data-action="detail:'+feat.id+'">'+
-  '<img alt="" src="'+feat.img+'"><h2>'+feat.title+'</h2></button><p>'+feat.info+'</p>'+actions(feat)+'</div>'+
- '<button class="art" data-action="detail:'+feat.id+'" aria-label="View '+feat.title+'"><img src="'+feat.img+'" alt=""><img src="art/'+feat.id+'-2.jpg" alt=""></button></section>'
+  mark+'<h2>'+feat.title+'</h2></button><p>'+feat.info+'</p>'+actions(feat)+'</div>'+
+ '<button class="art" data-action="detail:'+feat.id+'" aria-label="View '+feat.title+'"><img src="'+feat.img+'" alt="">'+(games?'<img src="art/arrakis-2.jpg" alt="">':'')+'</button></section>'
  const your=(own||route==='apps'&&mine.length)?'<div class="row"><h3>Your apps</h3>'+(mine.length>4&&!own?button('your','Show all','next'):'')+'</div>'+
  (mine.length?'<div class="grid">'+mine.slice(0,own?mine.length:4).map(job=>card(job.app,job)).join('')+'</div>':
  '<div class="empty"><p>Apps you build or mod in this preview appear here.</p>'+chip('new','New chat')+'</div>'):''
@@ -351,7 +366,8 @@ function emulator(){
  const loaded=project?.step<4?{...project,position:project.previous}:project
  const version=a&&studio.supports(a.id)?runtimeKey(a,loaded):a&&alt&&a.mod?a.mod:a?.base
  const title=project?.title||(a?a.title+(alt?' Mod':''):'Home')
- $('#emulator-bar').innerHTML='<div>Violet Emulator<small>'+esc(title)+'</small></div>'+
+ const subtitle=demo&&(route==='new'||active?.guided&&active.step<4)?'On this Mac':title
+ $('#emulator-bar').innerHTML='<div>Violet Emulator<small>'+esc(subtitle)+'</small></div>'+
  (mobile.matches?icon('close','Back to Violet','x'):icon('size',wide?'Restore split view':'Enlarge emulator',wide?'side':'max'))
  $('#emulator-tools').innerHTML=button('home','Home','home')+(a&&studio.supports(a.id)&&project?button('back-chat','Chat','new'):a?.mod?button('toggle',alt?'Original':'Mod','mod'):a?button('reload','Restart','repeat'):button('apps','Apps','apps'))
  if(!a&&running==='home')releaseScreen()
@@ -384,7 +400,10 @@ function emulator(){
  }else if(version.startsWith('host:')){
   frame.onload=()=>frame.contentWindow?.postMessage({sample:version.slice(5),neighbors:[],cueVisible:true},'*')
   frame.src='../demos/violet-apps.html'
- }else frame.src='../demos/'+version+'.html'
+ }else{
+   const illustrate=version==='sketch'&&project?.guided
+   frame.src='../demos/'+version+'.html'+(illustrate?'?walkthrough':'')
+ }
  screenBox.append(frame)
 }
 window.addEventListener('message',async event=>{
@@ -488,7 +507,10 @@ function act(action,target){
    if(job)openPhone(job.app.id,job.mod,true,job)
    break
   }
-  case 'view':openPhone(active.app.id,active.mod,true,active);break
+  case 'view':
+   if(active.step<4)openPhone(phone,alt,true,project)
+   else openPhone(active.app.id,active.mod,true,active)
+   break
   case 'toggle':{
    const copy=projects().find(j=>j.mod&&j.app.id===phone)
    if(!alt&&!copy){presentPrompt(item(phone),true);break}
@@ -497,6 +519,7 @@ function act(action,target){
    break
   }
   case 'compare':{
+   closeSheet()
    const next=phone!==active.app.id||!alt
    openPhone(active.app.id,next,false,next?active:null);render()
    break
@@ -562,7 +585,11 @@ document.addEventListener('keydown',event=>{
  else if(editing||route==='mods')go('new')
  else parent.postMessage('exit',location.origin)
 })
-drawer.addEventListener('change',()=>{sideOpen=!drawer.matches;render()})
+drawer.addEventListener('change',()=>{
+ sideOpen=!drawer.matches&&(!demo||route==='apps')
+ if(demo)nav()
+ else render()
+})
 mobile.addEventListener('change',()=>{
  if(mobile.matches){shown=wide;wide=false}
  else if(route==='new'||route==='job')shown=true
@@ -570,6 +597,7 @@ mobile.addEventListener('change',()=>{
 })
 systemDark.addEventListener('change',applyLook)
 calm.addEventListener('change',ring.refresh)
-restoreSession()
+if(!demo)restoreSession()
 applyLook()
-render()
+if(demo)startDemo(demo)
+else render()

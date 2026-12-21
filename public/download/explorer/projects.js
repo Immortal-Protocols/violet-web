@@ -5,6 +5,7 @@ const appState = new Map()
 const revision = job => job?.versions?.[job.position]
 const runtimeKey = (app,job) => 'studio:'+app.id+':'+(job ? job.key+':'+job.position : 'catalog')
 function remember() {
+ if(demo)return
  try {
    const ready = projects().map(({app,...job})=>({...job,id:app.id}))
    sessionStorage.setItem(sessionKey,JSON.stringify({jobs:ready,sequence,installed:[...installed],pref,apps:[...appState]}))
@@ -80,6 +81,7 @@ function showChanges(){
  popup('<h2 id="sheet-title">'+esc(active.title)+'</h2><div class="options">'+
    asks.map((text,i)=>button('suggest:'+i,text,'send')).join('')+
    (active.versions?.length>1?button('versions','Versions','history'):'')+
+   (!active.versions&&a.mod?(active.mod?button('compare',alt?'Show original':'Show mod','mod'):button('mod:'+a.id,'Mod','mod')):'')+
    button('your','Your apps','apps')+button('manage:'+active.key,'Manage chat','more')+'</div>')
 }
 function sourcePanel(file){
@@ -133,7 +135,7 @@ function stopBuild(job){
  }
  remember()
 }
-function begin(a,mod,text=mod?a.request:a.prompt,options=null){
+function begin(a,mod,text=mod?a.request:a.prompt,options=null,guided=false){
  closeSheet()
  const prior=options&&active?.app===a&&active.versions?active:null
  if(prior){
@@ -147,7 +149,7 @@ function begin(a,mod,text=mod?a.request:a.prompt,options=null){
    const title=a.title+(mod?' Mod':'')
    let unique=title,n=1
    while(jobs.some(j=>j.title===unique))unique=title+' '+(++n)
-   active={key:++sequence,title:unique,app:a,mod,text,step:0}
+   active={key:++sequence,title:unique,app:a,mod,text,step:0,guided}
    if(options){active.versions=[{text,options}];active.position=0}
  }
  jobs.unshift(active)
@@ -158,6 +160,8 @@ function begin(a,mod,text=mod?a.request:a.prompt,options=null){
    if(++job.step<4){
      if(active===job){
        $('.plan').innerHTML=plan()
+       $('.agent span').textContent=activities[job.step]
+       if(job.guided)$('.elapsed').textContent=job.step+'s'
        state(job.title+', step '+(job.step+1)+' of 4')
      }
      return
@@ -188,5 +192,5 @@ function begin(a,mod,text=mod?a.request:a.prompt,options=null){
    remember()
    state(job.title+' is ready. Open in Preview.')
  }
- if(calm.matches){job.step=3;tick()}else timers.set(job,setInterval(tick,405))
+ if(calm.matches){job.step=3;tick()}else timers.set(job,setInterval(tick,guided?1000:405))
 }
