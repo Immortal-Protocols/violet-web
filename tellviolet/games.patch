@@ -1,0 +1,375 @@
+diff --git a/arrakis-ink/README.md b/arrakis-ink/README.md
+index d395f83..eaa64a0 100644
+--- a/arrakis-ink/README.md
++++ b/arrakis-ink/README.md
+@@ -12,7 +12,7 @@ On a keyboard, A and D steer. W and S adjust speed. Hold Space to burrow and rel
+ 
+ Tap the pause mark in the upper right or press Escape or P. **Resume** returns you to the same moment. **Controls** shows the moves for your device. **Settings** lets you change sound, motion and sky. Escape goes back one level or resumes from the main pause screen. **New Hunt** asks for confirmation before replacing your progress.
+ 
+-A new hunt starts at 20 m. Stay on the surface to catch the Harkonnen escort and its small spice truck straight ahead. The first two spice trucks in a hunt trigger the full breach sequence. The camera follows the worm back under the dunes as you regain control. Later trucks go straight into the mouth. Both types of harvester always trigger the full sequence. Larger harvesters still need 68 m and heavy harvesters need 116 m. Nearby troops stumble when the worm passes, even underground.
++A new hunt starts at 20 m. Stay on the surface to catch the Harkonnen escort and its small spice truck straight ahead. All spice trucks trigger the full breach sequence. The camera follows the worm back under the dunes as you regain control. Both types of harvester always trigger the full sequence. Larger harvesters still need 68 m and heavy harvesters need 116 m. Nearby troops stumble when the worm passes, even underground.
+ 
+ ## Thumpers and riders
+ 
+diff --git a/arrakis-ink/browser.h b/arrakis-ink/browser.h
+index 660ea5e..0240ef3 100644
+--- a/arrakis-ink/browser.h
++++ b/arrakis-ink/browser.h
+@@ -74,3 +74,9 @@ int buttonMark(int index,int style,int width){
+  inscription(CX,22,style>1?27:32,3,words[index],0,1,1,color[style],W-10);
+  return 1;
+ }
++
++// Steering hint for the hands-off gallery demo, read only until input.
++float galleryBearing(void){
++ V delta=threat>=0?sub(worms[threat].p,head):aimAtPrey();
++ return angle(arc(delta.x,delta.z)-heading);
++}
+diff --git a/arrakis-ink/build.py b/arrakis-ink/build.py
+index a4424fd..fe96321 100644
+--- a/arrakis-ink/build.py
++++ b/arrakis-ink/build.py
+@@ -17,7 +17,7 @@ if "web" in sys.argv or len(sys.argv)==1:
+     cc=bin/"clang" if bin.exists() else "clang"
+     run(cc,"-target","wasm32","-ffreestanding","-fno-builtin",*flags,"-c","engine.c","-o",tmp/"worm.o")
+     ld=[bin/"lld","-flavor","wasm"] if bin.exists() else ["wasm-ld"]
+-    run(*ld,"--no-entry","--strip-all","--export-memory",*["--export="+a for a in "boot restore storage bytes key advance pixels contact size pauseGame sceneScale status audio spatialTrack tremorTrack browserStep controlMode studioLabels buttonMark menuRect menuAction menuFocus".split()],tmp/"worm.o","-o",tmp/"game.wasm")
++    run(*ld,"--no-entry","--strip-all","--export-memory",*["--export="+a for a in "boot restore storage bytes key advance pixels contact size pauseGame sceneScale status audio spatialTrack tremorTrack browserStep galleryBearing controlMode studioLabels buttonMark menuRect menuAction menuFocus".split()],tmp/"worm.o","-o",tmp/"game.wasm")
+     (out/"Arrakis.html").write_text(Path("shell.html").read_text().replace("__WASM__",base64.b64encode((tmp/"game.wasm").read_bytes()).decode()).replace("__LICENSE__",Path("OFL.txt").read_text()+Path("Inter-OFL.txt").read_text()))
+ 
+ if "phone" in sys.argv or len(sys.argv)==1:
+diff --git a/arrakis-ink/director.h b/arrakis-ink/director.h
+index 821c826..b8914db 100644
+--- a/arrakis-ink/director.h
++++ b/arrakis-ink/director.h
+@@ -41,17 +41,18 @@ static void drawCatch(void){
+   if(c.age>=c.span)continue;
+   float f=c.age/c.span;
+   Animal b=c.actor;
+-  float scale=factor(b.type),sz=scale*(1-.45f*b.fall)*sq(1-f*f);
+-  if(sz<.038f)continue;
+-  float a=ease(f);
+-  V towards=along(face.p,face.n,girth*(.24f-.49f*f));
+-  V p=between(lift(b.p,b.fall*scale),towards,a);
+-  p.y+=4*f*(1-f)*(.84f+girth*1.21f);
+-  Frame body=orient(p,b.a+1.56f*sq(f),sz);
++  // Continue the stumble already drawn on the sand. The feet lead
++  // into the mouth before the shoulders fold behind the lip.
++  float pull=ease(f),tuck=ramp(.47f,1,f);
++  float sz=(1-.45f*b.fall)*(1-.82f*tuck);
++  V start=lift(b.p,1.06f*b.fall);
++  V lip=along(face.p,face.n,girth*(.48f-.88f*tuck));
++  V p=between(start,lip,pull);
++  p.y+=4*f*(1-f)*min(.42f,.27f*girth);
+   if(zdist(p)<2*sz)continue;
+-  tilt(&body,b.fall+f*1.63f,.83f*b.fall+f*2.53f);
+-  if(b.type<3)person(body,b.type,b.walk+f*4,1,b.phase);
+-  else{material=ALLOY;truck(body,b.type,b.walk+f);material=PLAIN;}
++  Frame body=orient(p,b.a+.44f*pull,sz);
++  tilt(&body,mix(1.71f*b.fall,1.95f,pull),.7f*b.fall+.42f*pull);
++  person(body,b.type,b.walk+2.2f*pull,1,b.phase);
+  }
+ }
+ static void compose(int cover){
+diff --git a/arrakis-ink/hunt.h b/arrakis-ink/hunt.h
+index ef2a4b5..ce9e35d 100644
+--- a/arrakis-ink/hunt.h
++++ b/arrakis-ink/hunt.h
+@@ -342,10 +342,9 @@ static void feed(int k,float amount,V p){
+  spray(p,power*(1+girth*.64f),k<3?49:122,k>=3&&k<RIVAL);
+  note(k<3?1:3,power);
+ }
+-// The catch ledger is part of the hunt save shared by both editions.
+-// Decide before feed increments it so a resumed hunt never repeats a shot.
++// Vehicle shots are independent of the catch count, including restored hunts.
+ static int filmRig(int k){
+- return k==HARVESTER||k==CARRIER||(k==ROVER&&eaten[ROVER]<2);
++ return k==ROVER||k==HARVESTER||k==CARRIER;
+ }
+ static void swallow(Animal*b){
+  int k=b->type;
+@@ -353,7 +352,7 @@ static void swallow(Animal*b){
+   b->active=0;removed(b->id);feed(k,food[k],b->p);
+   startShot(EAT_RIG,b,-1);return;
+  }
+- catch[gulp]=(Catch){*b,0,k<3?.36f:k==ROVER?.47f:.62f};
++ catch[gulp]=(Catch){*b,0,.42f};
+  gulp=(gulp+1)%COUNT(catch);
+  b->active=0;removed(b->id);feed(k,food[k],b->p);
+ }
+diff --git a/arrakis-ink/tests.c b/arrakis-ink/tests.c
+index 19e5cbb..303ba84 100644
+--- a/arrakis-ink/tests.c
++++ b/arrakis-ink/tests.c
+@@ -66,13 +66,9 @@ int main(void){
+   V p=along(head,dir(heading),1);
+   addBeast(ROVER,p.x,p.z,0,900+n);moveFor(1);
+   assert(eaten[ROVER]==n&&mass>21&&missing(900+n));
+-  if(n<=2){
+-   assert(scene.type==EAT_RIG&&scene.rig.type==ROVER&&scene.small==factor(ROVER));
+-   moveFor(201);checkScene();assert(scene.phase>.5f);
+-   moveFor(191);assert(!scene.type&&afterglow>0);
+-  }else{
+-   assert(!scene.type&&catch[(gulp+COUNT(catch)-1)%COUNT(catch)].actor.type==ROVER);
+-  }
++  assert(scene.type==EAT_RIG&&scene.rig.type==ROVER&&scene.small==factor(ROVER));
++  moveFor(201);checkScene();assert(scene.phase>.5f);
++  moveFor(191);assert(!scene.type&&afterglow>0);
+   remember();boot(1,0);restore();begin(0);isolate();
+   assert(eaten[ROVER]==n&&!scene.type&&!filmRig(FREMEN));
+   assert(filmRig(HARVESTER)&&filmRig(CARRIER));
+diff --git a/arrakis/README.md b/arrakis/README.md
+index 7914ae0..36d11ec 100644
+--- a/arrakis/README.md
++++ b/arrakis/README.md
+@@ -10,7 +10,7 @@ On a keyboard, A and D steer. W and S adjust speed. Hold Space to burrow and rel
+ 
+ Tap the pause mark in the upper right or press Escape or P. **Resume** returns you to the same moment. **Controls** shows the moves for your device. **Settings** lets you change sound, motion and sky. Escape goes back one level or resumes from the main pause screen. **New Hunt** asks for confirmation before replacing your progress.
+ 
+-A new hunt starts at 20 m. Stay on the surface to catch the Harkonnen escort and its small spice truck straight ahead. The first two spice trucks in a hunt trigger the full breach sequence. The camera follows the worm back under the dunes as you regain control. Later trucks go straight into the mouth. Both types of harvester always trigger the full sequence. Larger harvesters still need 68 m and heavy harvesters need 116 m. Nearby troops stumble when the worm passes, even underground.
++A new hunt starts at 20 m. Stay on the surface to catch the Harkonnen escort and its small spice truck straight ahead. All spice trucks trigger the full breach sequence. The camera follows the worm back under the dunes as you regain control. Both types of harvester always trigger the full sequence. Larger harvesters still need 68 m and heavy harvesters need 116 m. Nearby troops stumble when the worm passes, even underground.
+ 
+ ## Thumpers and riders
+ 
+diff --git a/arrakis/browser.h b/arrakis/browser.h
+index 660ea5e..0240ef3 100644
+--- a/arrakis/browser.h
++++ b/arrakis/browser.h
+@@ -74,3 +74,9 @@ int buttonMark(int index,int style,int width){
+  inscription(CX,22,style>1?27:32,3,words[index],0,1,1,color[style],W-10);
+  return 1;
+ }
++
++// Steering hint for the hands-off gallery demo, read only until input.
++float galleryBearing(void){
++ V delta=threat>=0?sub(worms[threat].p,head):aimAtPrey();
++ return angle(arc(delta.x,delta.z)-heading);
++}
+diff --git a/arrakis/build.py b/arrakis/build.py
+index a4424fd..fe96321 100644
+--- a/arrakis/build.py
++++ b/arrakis/build.py
+@@ -17,7 +17,7 @@ if "web" in sys.argv or len(sys.argv)==1:
+     cc=bin/"clang" if bin.exists() else "clang"
+     run(cc,"-target","wasm32","-ffreestanding","-fno-builtin",*flags,"-c","engine.c","-o",tmp/"worm.o")
+     ld=[bin/"lld","-flavor","wasm"] if bin.exists() else ["wasm-ld"]
+-    run(*ld,"--no-entry","--strip-all","--export-memory",*["--export="+a for a in "boot restore storage bytes key advance pixels contact size pauseGame sceneScale status audio spatialTrack tremorTrack browserStep controlMode studioLabels buttonMark menuRect menuAction menuFocus".split()],tmp/"worm.o","-o",tmp/"game.wasm")
++    run(*ld,"--no-entry","--strip-all","--export-memory",*["--export="+a for a in "boot restore storage bytes key advance pixels contact size pauseGame sceneScale status audio spatialTrack tremorTrack browserStep galleryBearing controlMode studioLabels buttonMark menuRect menuAction menuFocus".split()],tmp/"worm.o","-o",tmp/"game.wasm")
+     (out/"Arrakis.html").write_text(Path("shell.html").read_text().replace("__WASM__",base64.b64encode((tmp/"game.wasm").read_bytes()).decode()).replace("__LICENSE__",Path("OFL.txt").read_text()+Path("Inter-OFL.txt").read_text()))
+ 
+ if "phone" in sys.argv or len(sys.argv)==1:
+diff --git a/arrakis/director.h b/arrakis/director.h
+index 62b98b3..49dd3d2 100644
+--- a/arrakis/director.h
++++ b/arrakis/director.h
+@@ -41,17 +41,18 @@ static void drawCatch(void){
+   if(c.age>=c.span)continue;
+   float f=c.age/c.span;
+   Animal b=c.actor;
+-  float scale=factor(b.type),sz=scale*(1-.45f*b.fall)*sq(1-f*f);
+-  if(sz<.038f)continue;
+-  float a=ease(f);
+-  V towards=along(face.p,face.n,girth*(.24f-.49f*f));
+-  V p=between(lift(b.p,b.fall*scale),towards,a);
+-  p.y+=4*f*(1-f)*(.84f+girth*1.21f);
+-  Frame body=orient(p,b.a+1.56f*sq(f),sz);
++  // Continue the stumble already drawn on the sand. The feet lead
++  // into the mouth before the shoulders fold behind the lip.
++  float pull=ease(f),tuck=ramp(.47f,1,f);
++  float sz=(1-.45f*b.fall)*(1-.82f*tuck);
++  V start=lift(b.p,1.06f*b.fall);
++  V lip=along(face.p,face.n,girth*(.48f-.88f*tuck));
++  V p=between(start,lip,pull);
++  p.y+=4*f*(1-f)*min(.42f,.27f*girth);
+   if(zdist(p)<2*sz)continue;
+-  tilt(&body,b.fall+f*1.63f,.83f*b.fall+f*2.53f);
+-  if(b.type<3)person(body,b.type,b.walk+f*4,1,b.phase);
+-  else{material=ALLOY;truck(body,b.type,b.walk+f);material=PLAIN;}
++  Frame body=orient(p,b.a+.44f*pull,sz);
++  tilt(&body,mix(1.71f*b.fall,1.95f,pull),.7f*b.fall+.42f*pull);
++  person(body,b.type,b.walk+2.2f*pull,1,b.phase);
+  }
+ }
+ static void compose(int cover){
+diff --git a/arrakis/hunt.h b/arrakis/hunt.h
+index ef2a4b5..ce9e35d 100644
+--- a/arrakis/hunt.h
++++ b/arrakis/hunt.h
+@@ -342,10 +342,9 @@ static void feed(int k,float amount,V p){
+  spray(p,power*(1+girth*.64f),k<3?49:122,k>=3&&k<RIVAL);
+  note(k<3?1:3,power);
+ }
+-// The catch ledger is part of the hunt save shared by both editions.
+-// Decide before feed increments it so a resumed hunt never repeats a shot.
++// Vehicle shots are independent of the catch count, including restored hunts.
+ static int filmRig(int k){
+- return k==HARVESTER||k==CARRIER||(k==ROVER&&eaten[ROVER]<2);
++ return k==ROVER||k==HARVESTER||k==CARRIER;
+ }
+ static void swallow(Animal*b){
+  int k=b->type;
+@@ -353,7 +352,7 @@ static void swallow(Animal*b){
+   b->active=0;removed(b->id);feed(k,food[k],b->p);
+   startShot(EAT_RIG,b,-1);return;
+  }
+- catch[gulp]=(Catch){*b,0,k<3?.36f:k==ROVER?.47f:.62f};
++ catch[gulp]=(Catch){*b,0,.42f};
+  gulp=(gulp+1)%COUNT(catch);
+  b->active=0;removed(b->id);feed(k,food[k],b->p);
+ }
+diff --git a/arrakis/tests.c b/arrakis/tests.c
+index 19e5cbb..303ba84 100644
+--- a/arrakis/tests.c
++++ b/arrakis/tests.c
+@@ -66,13 +66,9 @@ int main(void){
+   V p=along(head,dir(heading),1);
+   addBeast(ROVER,p.x,p.z,0,900+n);moveFor(1);
+   assert(eaten[ROVER]==n&&mass>21&&missing(900+n));
+-  if(n<=2){
+-   assert(scene.type==EAT_RIG&&scene.rig.type==ROVER&&scene.small==factor(ROVER));
+-   moveFor(201);checkScene();assert(scene.phase>.5f);
+-   moveFor(191);assert(!scene.type&&afterglow>0);
+-  }else{
+-   assert(!scene.type&&catch[(gulp+COUNT(catch)-1)%COUNT(catch)].actor.type==ROVER);
+-  }
++  assert(scene.type==EAT_RIG&&scene.rig.type==ROVER&&scene.small==factor(ROVER));
++  moveFor(201);checkScene();assert(scene.phase>.5f);
++  moveFor(191);assert(!scene.type&&afterglow>0);
+   remember();boot(1,0);restore();begin(0);isolate();
+   assert(eaten[ROVER]==n&&!scene.type&&!filmRig(FREMEN));
+   assert(filmRig(HARVESTER)&&filmRig(CARRIER));
+diff --git a/night-shift-ink/build.py b/night-shift-ink/build.py
+index c90fd11..2040507 100644
+--- a/night-shift-ink/build.py
++++ b/night-shift-ink/build.py
+@@ -17,7 +17,7 @@ if "web" in sys.argv or len(sys.argv)==1:
+     cc=bin/"clang" if bin.exists() else "clang"
+     run(cc,"-target","wasm32","-ffreestanding","-fno-builtin",*flags,"-c","engine.c","-o",tmp/"night.o")
+     ld=[bin/"lld","-flavor","wasm"] if bin.exists() else ["wasm-ld"]
+-    run(*ld,"--no-entry","--strip-all","--export-memory",*["--export="+a for a in "boot restore advance pixels contact size density pauseGame togglePause toggleSound status audio".split()],tmp/"night.o","-o",tmp/"game.wasm")
++    run(*ld,"--no-entry","--strip-all","--export-memory",*["--export="+a for a in "boot restore advance pixels contact size density pauseGame togglePause toggleSound status audio galleryTarget".split()],tmp/"night.o","-o",tmp/"game.wasm")
+     (out/"Night Shift Ink.html").write_text(Path("shell.html").read_text().replace("__WASM__",base64.b64encode((tmp/"game.wasm").read_bytes()).decode()).replace("__LICENSE__",Path("CREDITS.txt").read_text()))
+ 
+ if "phone" in sys.argv or len(sys.argv)==1:
+diff --git a/night-shift-ink/engine.c b/night-shift-ink/engine.c
+index 38641b2..2596db5 100644
+--- a/night-shift-ink/engine.c
++++ b/night-shift-ink/engine.c
+@@ -207,3 +207,18 @@ U* pixels(void){
+ #endif
+  return frame;
+ }
++
++#ifdef __wasm__
++// Read-only hints for the gallery hand before the first visitor gesture.
++float galleryTarget(int axis){
++ int pick=0;
++ float best=1e6f;
++ for(int i=1;i<total;i++)if(!people[i].dead){
++  V p=people[i].p;
++  float d=dist(p,me.p);
++  if(px(p)>0&&px(p)<W&&py(p,.86f)>0&&py(p,.86f)<H&&d<best){best=d;pick=i;}
++ }
++ V pos=people[pick].p;
++ return axis==0?px(pos)/W:py(pos,.86f)/H;
++}
++#endif
+diff --git a/night-shift/build.py b/night-shift/build.py
+index 56938d9..776b614 100644
+--- a/night-shift/build.py
++++ b/night-shift/build.py
+@@ -17,7 +17,7 @@ if "web" in sys.argv or len(sys.argv)==1:
+     cc=bin/"clang" if bin.exists() else "clang"
+     run(cc,"-target","wasm32","-ffreestanding","-fno-builtin",*flags,"-c","engine.c","-o",tmp/"night.o")
+     ld=[bin/"lld","-flavor","wasm"] if bin.exists() else ["wasm-ld"]
+-    run(*ld,"--no-entry","--strip-all","--export-memory",*["--export="+a for a in "boot restore advance pixels contact size density pauseGame togglePause toggleSound status audio".split()],tmp/"night.o","-o",tmp/"game.wasm")
++    run(*ld,"--no-entry","--strip-all","--export-memory",*["--export="+a for a in "boot restore advance pixels contact size density pauseGame togglePause toggleSound status audio galleryTarget".split()],tmp/"night.o","-o",tmp/"game.wasm")
+     (out/"Night Shift.html").write_text(Path("shell.html").read_text().replace("__WASM__",base64.b64encode((tmp/"game.wasm").read_bytes()).decode()).replace("__LICENSE__",Path("CREDITS.txt").read_text()))
+ 
+ if "phone" in sys.argv or len(sys.argv)==1:
+diff --git a/night-shift/engine.c b/night-shift/engine.c
+index 66c6b64..5dca87c 100644
+--- a/night-shift/engine.c
++++ b/night-shift/engine.c
+@@ -211,3 +211,18 @@ U* pixels(void){
+ #endif
+  return frame;
+ }
++
++#ifdef __wasm__
++// Read-only hints for the gallery hand before the first visitor gesture.
++float galleryTarget(int axis){
++ int pick=0;
++ float best=1e6f;
++ for(int i=1;i<total;i++)if(!people[i].dead){
++  V p=people[i].p;
++  float d=dist(p,me.p);
++  if(px(p)>0&&px(p)<W&&py(p,.86f)>0&&py(p,.86f)<H&&d<best){best=d;pick=i;}
++ }
++ V pos=people[pick].p;
++ return axis==0?px(pos)/W:py(pos,.86f)/H;
++}
++#endif
+diff --git a/sandwake/build.py b/sandwake/build.py
+index 5964e3e..f44d16d 100644
+--- a/sandwake/build.py
++++ b/sandwake/build.py
+@@ -19,7 +19,7 @@ if len(sys.argv)==1 or 'web' in sys.argv:
+     code=build/'sand.wasm'
+     call(bin/'clang' if bin.exists() else 'clang','-target','wasm32','-ffreestanding','-fno-builtin',*flags,'-c','engine.c','-o',obj)
+     ld=[bin/'lld','-flavor','wasm'] if bin.exists() else ['wasm-ld']
+-    exports='boot size insets pixels advance audio key move contact pauseGame status touchMode'
++    exports='boot size insets pixels advance audio key move contact pauseGame status touchMode galleryRoute'
+     call(*ld,'--no-entry','--export-memory','--strip-all',*['--export='+e for e in exports.split()],obj,'-o',code)
+     (out/'Sandwake.html').write_text(Path('shell.html').read_text().replace('__WASM__',base64.b64encode(code.read_bytes()).decode()))
+     (out/'Sandwake Ochre.html').write_text(Path('ochre.html').read_text().replace('__WASM__',base64.b64encode(code.read_bytes()).decode()))
+diff --git a/sandwake/engine.c b/sandwake/engine.c
+index 4522d6c..50c6f8b 100644
+--- a/sandwake/engine.c
++++ b/sandwake/engine.c
+@@ -133,3 +133,15 @@ static int mode;
+ #include "ui.h"
+ #include "sound.h"
+ #include "loop.h"
++
++#ifdef __wasm__
++// Read-only hints for the gallery hand before the first visitor gesture.
++float galleryRoute(int axis){
++ float x=target.x-hero.p.x,z=target.z-hero.p.z;
++ float d=maxf(1,len(x,z));
++ if(axis==2)return catchBeat-beast.age;
++ if(axis==3)return preparing();
++ if(axis==4)return !knocked&&!safe&&beast.state==REST&&charge<=0&&distance>46&&!plantTime;
++ return (axis?z:x)/d;
++}
++#endif
+diff --git a/sunslip/build.py b/sunslip/build.py
+index 1676efe..59ba39c 100644
+--- a/sunslip/build.py
++++ b/sunslip/build.py
+@@ -17,7 +17,7 @@ if "web" in sys.argv or len(sys.argv)==1:
+     cc=bin/"clang" if bin.exists() else "clang"
+     run(cc,"-target","wasm32","-ffreestanding","-fno-builtin",*flags,"-c","engine.c","-o",tmp/"jet.o")
+     ld=[bin/"lld","-flavor","wasm"] if bin.exists() else ["wasm-ld"]
+-    run(*ld,"--no-entry","--strip-all","--export-memory",*["--export="+a for a in "boot restore storage bytes key advance pixels contact size pauseGame status audio pan studioMode hover trigger bounds control".split()],tmp/"jet.o","-o",tmp/"game.wasm")
++    run(*ld,"--no-entry","--strip-all","--export-memory",*["--export="+a for a in "boot restore storage bytes key advance pixels contact size pauseGame status audio pan studioMode hover trigger bounds control galleryRoute".split()],tmp/"jet.o","-o",tmp/"game.wasm")
+     (out/"Sunslip.html").write_text(Path("shell.html").read_text().replace("__WASM__",base64.b64encode((tmp/"game.wasm").read_bytes()).decode()))
+ if "phone" in sys.argv or len(sys.argv)==1:
+     sys.path.insert(0,str(tools))
+diff --git a/sunslip/engine.c b/sunslip/engine.c
+index bae8534..53d08f5 100644
+--- a/sunslip/engine.c
++++ b/sunslip/engine.c
+@@ -186,3 +186,12 @@ static void cue(int id);
+ #include "type.h"
+ #include "pilot.h"
+ #include "sound.h"
++
++#ifdef __wasm__
++// Read-only hints for the gallery hand before the first visitor gesture.
++float galleryRoute(int axis){
++ if(axis)return ship.vx;
++ float z=ship.p.z+ship.speed*.3f;
++ return channel(z);
++}
++#endif
