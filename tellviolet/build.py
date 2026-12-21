@@ -161,6 +161,12 @@ def build(root, output):
     direct = replace(direct, '...hg,hop:dg,highmoon:HC,', '...hg,highmoon:HC,')
     # Roadkill has no separate loading poster in the phone assets.
     direct = replace(direct, 'q.style.background=\'center / cover no-repeat', 'q.style.background=A==="hop"?"#121212":\'center / cover no-repeat')
+    # The loading screen and adjacent carousel phone are separate from the game iframe.
+    poster = asset(Path('arcade/madmax.webp'), (HERE / 'arcade/madmax.webp').read_bytes())
+    neighbor = asset(ASSETS / 'madmax.webp', (HERE / 'arcade/madmax-neighbor.webp').read_bytes())
+    direct = replace(direct, 'new URL("arcade/"+A+".webp",document.baseURI)',
+                     f'new URL(A==="madmax"?"arcade/{poster}":"arcade/"+A+".webp",document.baseURI)')
+    home = replace(home, 'madmax-Czt7w91q.webp', neighbor)
     games = json.loads((HERE / 'games.json').read_text())
     gallery = (HERE / 'gallery.js').read_text()
     for app in ('synth', 'sketch'):
