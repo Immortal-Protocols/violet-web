@@ -1,5 +1,6 @@
 """Build a static overlay for the December tellviolet.com homepage."""
 import argparse
+import re
 import json
 from hashlib import sha256
 from pathlib import Path
@@ -14,22 +15,81 @@ def replace(text, original, updated):
     return text.replace(original, updated)
 
 
-def enable_audio(data):
-    """Replace the shared silent frame adapter, preserving each game’s own audio settings."""
-    text = data.decode()
-    start = text.index('const Context=window.AudioContext||window.webkitAudioContext')
-    end = text.index('const capture=Element.prototype.setPointerCapture', start)
-    if 'class SilentGameAudio' not in text[start:end] or 'this.muted=true' not in text[start:end]:
-        raise ValueError('Unexpected game audio adapter')
-    text = text[:start] + text[end:]
-    text = text.replace(' Keep game audio disconnected while preserving the clock for gameplay.', '')
-    text = replace(text, "if(!type||!type.startsWith('pointer')||(manual&&type!=='pointercancel'))return",
-                   """const forwarded = e.data?.galleryInput === true
- if(!type||!type.startsWith('pointer')||(manual&&!forwarded&&type!=='pointercancel'))return
- if(forwarded && type==='pointerdown')take()""")
-    # Register after the frame's existing input and visibility listeners.
-    marker = "addEventListener('load',()=>raf(()=>raf(()=>send({loaded:true}))))"
-    return replace(text, marker, (HERE / 'game-audio.js').read_text() + marker).encode()
+def game_frame(name, text):
+    """Keep the released game intact and attach the gallery lifecycle before input."""
+    bridge = replace((HERE / 'game-frame.js').read_text(), '/* GAME_AUDIO */',
+                     (HERE / 'game-audio.js').read_text())
+    if name.startswith('arrakis'):
+        text = replace(text, 'try{navigator.vibrate?.(', 'try{if(navigator.userActivation?.hasBeenActive)navigator.vibrate?.(')
+        marker = 'const {instance:{exports:g}}=await WebAssembly.instantiate(wasm);'
+        text = replace(text, marker, marker + """
+ window.galleryObserve=()=>({mode:g.status(0),scene:g.status(27),threat:g.status(20),bearing:g.galleryBearing()});""")
+    elif name.startswith('nightshift'):
+        marker = 'const {instance:{exports:game}}=await WebAssembly.instantiate(blob,{});'
+        text = replace(text, marker, marker + """
+ window.galleryObserve=()=>({mode:game.status(0),floor:game.status(1),downed:game.status(4),
+ tracked:game.status(10),victim:game.status(11),needed:game.status(12),x:game.galleryTarget(0),y:game.galleryTarget(1)});""")
+    elif name == 'sandwake':
+        marker = 'const {instance:{exports:g}}=await WebAssembly.instantiate(bytes)'
+        text = replace(text, marker, marker + """;
+ window.galleryObserve=()=>({mode:g.status(0),beast:g.status(4),x:g.galleryRoute(0),z:g.galleryRoute(1),
+ catchIn:g.galleryRoute(2),canRide:g.status(6),preparing:g.galleryRoute(3),knocked:g.status(14),planting:g.status(15),
+ plant:g.galleryRoute(4),aim:g.galleryRoute(3)});""")
+    elif name == 'sunslip':
+        marker = "state=()=>g.status(0);"
+        text = replace(text, marker, marker + """
+ window.galleryObserve=()=>{
+   const id=state()===4?8:state()===5?3:1
+   return {mode:state(),x:g.status(2),z:g.status(3),target:g.galleryRoute(0),vx:g.galleryRoute(1),button:g.bounds(id,1)+g.bounds(id,3)*.5}
+ };""")
+    elif name in ('madmax', 'mulholland', 'mulholland-dunes'):
+        text = driving_demo(name, text)
+    if name.startswith('deadair'):
+        # Carousel frames can first lay out inside a hidden app with a 0x0 viewport.
+        text = replace(text, '360*innerHeight/innerWidth', '360*(innerHeight||800)/(innerWidth||360)')
+        text = replace(text, 'Math.min(innerWidth/360,innerHeight/height)',
+                       'Math.min((innerWidth||360)/360,(innerHeight||800)/height)')
+    if name == 'deadair-blue':
+        text = text.replace('Hurl Ink','Dead Air · Blue')
+    return text.replace('<script', '<script>' + bridge + '</script><script', 1)
+
+
+def driving_demo(name, text):
+    # These bindings are specific to the minified release pinned in refresh_games.py.
+    if name == 'madmax':
+        hook = """window.galleryObserve=()=>{
+ const hero=NV, sin=Math.sin(zq), cos=Math.cos(zq);
+ return {mode:Tq,speed:oe,stopped:on,charge:or,boost:Ae,cooldown:_a,width:hero?.W,
+ cars:nt.filter(c=>hero && Math.hypot(c.x-hero.x,c.z-hero.z)<45).map(c=>({
+   x:(c.x-hero.x)*cos+(c.z-hero.z)*sin,z:(c.x-hero.x)*sin-(c.z-hero.z)*cos,
+   vx:(c.dx-hero.dx)*cos+(c.dz-hero.dz)*sin,vz:(c.dx-hero.dx)*sin-(c.dz-hero.dz)*cos,width:c.W
+ }))};
+};"""
+    else:
+        bindings = ('Ie,Mt,Lt,bt,OA,Zs,Fe,Fi,Pi' if name == 'mulholland' else 'Te,xt,kt,Wt,ql,vs,Pe,Rn,ti')
+        hook = """window.galleryObserve=()=>{
+ const [mode,hero,heading,speed,nearest,roads,wrap,police,traffic]=[BINDINGS];
+ if(mode!=='play')return {mode};
+ const i=nearest(hero.x,hero.z,heading);
+ if(!i)return {mode,road:null};
+ const ahead=i.r.ux*Math.sin(heading)-i.r.uz*Math.cos(heading)>0;
+ const end=ahead?i.r.B:i.r;
+ let corner=null;
+ if(Math.hypot(end.x-hero.x,end.z-hero.z)<Math.max(7,speed*.62)){
+  for(const r of roads)if(r!==i.r)for(const [p,a] of [[r,r.a],[r.B,r.a+Math.PI]]){
+   if(Math.hypot(p.x-end.x,p.z-end.z)>2.5)continue;
+   const turn=wrap(a-heading);
+   if(Math.abs(turn)<Math.abs(corner??2.7))corner=turn;
+  }
+ }
+ const sin=Math.sin(heading),cos=Math.cos(heading);
+ const cars=[...police,...traffic].filter(c=>!c.dead&&Math.hypot(c.x-hero.x,c.z-hero.z)<32).map(c=>({
+   x:(c.x-hero.x)*cos+(c.z-hero.z)*sin,z:(c.x-hero.x)*sin-(c.z-hero.z)*cos
+ }));
+ return {mode,heading,speed,cars,road:{angle:i.a,lateral:i.l,width:i.r.w,corner,error:wrap(i.a-heading)}};
+};""".replace('BINDINGS',bindings)
+    end = '})();\n/*! Bundled license information:'
+    return replace(text, end, hook + end)
 
 
 def build(root, output):
@@ -53,24 +113,32 @@ def build(root, output):
         raise ValueError('Expected matching hero preload and script')
     index = index.replace(hero_path.name, hero_file)
 
-    # Keep the original app shell. Hook into its frame lifecycle and messages.
-    for name in ('arrakis-dcf41ef07e.html', 'madmax-5a1e6249bc.html',
-                 'mulholland-8a7369eaa0.html', 'deadair-45c93c4d06.html',
-                 'nightshift-bac716f645.html', 'sandwake-7e20d6a1e0.html',
-                 'sunslip-50ee1613c1.html', 'undercroft-9f3c13d16a.html'):
-        game = Path('arcade') / name
-        data = enable_audio((root / game).read_bytes())
-        if name.startswith('sunslip-'):
-            # This build also short-circuits its own sound initializer.
-            data = replace(data, b'function enable(){return;', b'function enable(){')
-        direct = replace(direct, name, asset(game.with_name(name.split('-')[0] + '.html'), data + frame_script.encode()))
+    direct = replace(direct, '...hg,hop:dg,highmoon:HC,', '...hg,')
+    # These editions have no separate loading poster in the phone assets.
+    direct = replace(direct, 'q.style.background=\'center / cover no-repeat', 'q.style.background=A==="hop"||A==="highmoon"?"#121212":\'center / cover no-repeat')
+    games = json.loads((HERE / 'games.json').read_text())
     gallery = (HERE / 'gallery.js').read_text()
-    for app in sorted((HERE / 'arcade').glob('*.html')):
-        data = app.read_bytes()
-        if b'SilentGameAudio' in data:
-            data = enable_audio(data)
-        name = asset(Path('arcade') / app.name, data + frame_script.encode())
-        gallery = replace(gallery, '"'+app.name+'"', '"'+name+'"')
+    for path in sorted((HERE / 'arcade').glob('*.html')):
+        data = path.read_bytes()
+        if path.stem in games:
+            if sha256(data).hexdigest() != games[path.stem]['sha256']:
+                raise ValueError('Release checksum mismatch: ' + path.name)
+            # Leave room for the phone status bar above standalone sound controls.
+            data = replace(data.decode(), "+(script.dataset.top || 4)",
+                           "Math.max(21, +(script.dataset.top || 4))").encode()
+            if path.stem in ('chess', 'midnight-chess'):
+                embed = (HERE / 'mod-embed.js').read_text()
+                data = replace(data.decode(), '</body>', '<script>' + embed + '</script></body>').encode()
+            else:
+                data = game_frame(path.stem, data.decode()).encode()
+        name = asset(Path('arcade') / path.name, data + frame_script.encode())
+        if path.stem in ('hop', 'highmoon'):
+            direct = replace(direct, 'var lg={', 'var lg={' + path.stem + ':"' + name + '",')
+        elif '"' + path.name + '"' in gallery:
+            gallery = replace(gallery, '"' + path.name + '"', '"' + name + '"')
+        else:
+            old, = re.findall(r'"(' + path.stem + r'-[a-f0-9]{10}\.html)"', direct)
+            direct = replace(direct, old, name)
     frames = (HERE / 'frames.js').read_text()
     direct = replace(direct, 'M.galleryRobot&&I?.contentWindow?.postMessage({type:i,x:M.clientX,y:M.clientY},"*")',
                      '''(M.galleryRobot||M.isTrusted&&I?.hasAttribute("data-viewport-adjusted"))&&

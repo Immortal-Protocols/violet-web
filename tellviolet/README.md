@@ -25,9 +25,26 @@ Run the builder with a fresh empty output directory to generate only changed fil
 
 The chapter files own the layout and animations. The builder inserts button.js into the homepage and gallery.js and frames.js into the existing phone shell. The HTML files in arcade are self-contained app editions with their own graphics and controls.
 
+## Updating browser games
+
+The [Violet Games release](https://github.com/Leanderlorenzo/Violet-Games-Leander-Lorenzo/tree/7fd046398623c7f090586a19f7a64ec59065c679) supplies 16 browser editions. The gallery IDs hop and highmoon load Roadkill and Dead West. The phone retains its built-in apps, and the existing Synth and Sketch alternates retain their gallery adapters. The static build uses the checked-in files without fetching games.
+
+To reproduce the import, use a clean checkout of that revision in GAMES and the Violet Agent toolchain or clang and wasm-ld. Run these commands from the website repository.
+
+```sh
+git -C "$GAMES" apply "$PWD/tellviolet/games.patch"
+python3 tellviolet/refresh_games.py "$GAMES"
+node --test tellviolet/*.test.mjs
+for edition in arrakis arrakis-ink; do
+  (cd "$GAMES/$edition" && clang -O2 -ffast-math tests.c -o build/tests && build/tests)
+done
+```
+
+The patch includes the repeated truck regression test with save and restore, both harvester thresholds, and read-only hints for the gallery hand. The importer retains the published HTML and sound controls around rebuilt engines. When changing the pinned revision, check the driving game variable bindings in build.py against both Mulholland editions and Mad Max. Verify automatic steering before tapping, then touch input and sound after tapping.
+
 ## Game audio
 
-The builder replaces the silent adapter in eight base games and four alternate editions. Keep their original HTML available under the input site's arcade directory. The game clock can run during automatic demonstrations. Web Audio reaches the browser output only during user-controlled play in a visible frame. The browser and the game's own sound controls still apply.
+Each imported game includes its own sound toggle. The gallery adapter adds a visibility and interaction gate. The game clock can run during automatic demonstrations. Web Audio reaches the browser output only during user-controlled play in a visible frame. The browser and the game's own sound controls still apply.
 
 Run `node --test tellviolet/game-audio.test.mjs` for the output gate. In a browser, play Arrakis, Mulholland Drive and Mad Max, then switch games, try Mod and scroll away. Check that only the active game is audible.
 
